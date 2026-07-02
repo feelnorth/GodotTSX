@@ -2,7 +2,7 @@ import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, 
 import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
-import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";
+import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS } from "./godot.full.ids.js";
 
 void GODOT_FULL_CLASS_IDS;
 void GODOT_FULL_METHOD_IDS;
@@ -11,6 +11,610 @@ void GODOT_FULL_SIGNAL_IDS;
 void GODOT_FULL_ENUM_IDS;
 void GODOT_FULL_CONSTANT_IDS;
 void GODOT_FULL_ENUM_BITFIELD_FLAGS;
+void GODOT_FULL_GLOBAL_ENUM_IDS;
+void GODOT_FULL_GLOBAL_CONSTANT_IDS;
+void GODOT_FULL_UTILITY_FUNCTION_IDS;
+void GODOT_FULL_BUILTIN_CLASS_IDS;
+export const GodotGlobalSide = {
+  SIDE_LEFT: 0,
+  SIDE_TOP: 1,
+  SIDE_RIGHT: 2,
+  SIDE_BOTTOM: 3,
+} as const;
+export type GodotGlobalSide = (typeof GodotGlobalSide)[keyof typeof GodotGlobalSide];
+
+export const GodotGlobalCorner = {
+  CORNER_TOP_LEFT: 0,
+  CORNER_TOP_RIGHT: 1,
+  CORNER_BOTTOM_RIGHT: 2,
+  CORNER_BOTTOM_LEFT: 3,
+} as const;
+export type GodotGlobalCorner = (typeof GodotGlobalCorner)[keyof typeof GodotGlobalCorner];
+
+export const GodotGlobalOrientation = {
+  VERTICAL: 1,
+  HORIZONTAL: 0,
+} as const;
+export type GodotGlobalOrientation = (typeof GodotGlobalOrientation)[keyof typeof GodotGlobalOrientation];
+
+export const GodotGlobalClockDirection = {
+  CLOCKWISE: 0,
+  COUNTERCLOCKWISE: 1,
+} as const;
+export type GodotGlobalClockDirection = (typeof GodotGlobalClockDirection)[keyof typeof GodotGlobalClockDirection];
+
+export const GodotGlobalHorizontalAlignment = {
+  HORIZONTAL_ALIGNMENT_LEFT: 0,
+  HORIZONTAL_ALIGNMENT_CENTER: 1,
+  HORIZONTAL_ALIGNMENT_RIGHT: 2,
+  HORIZONTAL_ALIGNMENT_FILL: 3,
+} as const;
+export type GodotGlobalHorizontalAlignment = (typeof GodotGlobalHorizontalAlignment)[keyof typeof GodotGlobalHorizontalAlignment];
+
+export const GodotGlobalVerticalAlignment = {
+  VERTICAL_ALIGNMENT_TOP: 0,
+  VERTICAL_ALIGNMENT_CENTER: 1,
+  VERTICAL_ALIGNMENT_BOTTOM: 2,
+  VERTICAL_ALIGNMENT_FILL: 3,
+} as const;
+export type GodotGlobalVerticalAlignment = (typeof GodotGlobalVerticalAlignment)[keyof typeof GodotGlobalVerticalAlignment];
+
+export const GodotGlobalInlineAlignment = {
+  INLINE_ALIGNMENT_TOP_TO: 0,
+  INLINE_ALIGNMENT_CENTER_TO: 1,
+  INLINE_ALIGNMENT_BASELINE_TO: 3,
+  INLINE_ALIGNMENT_BOTTOM_TO: 2,
+  INLINE_ALIGNMENT_TO_TOP: 0,
+  INLINE_ALIGNMENT_TO_CENTER: 4,
+  INLINE_ALIGNMENT_TO_BASELINE: 8,
+  INLINE_ALIGNMENT_TO_BOTTOM: 12,
+  INLINE_ALIGNMENT_TOP: 0,
+  INLINE_ALIGNMENT_CENTER: 5,
+  INLINE_ALIGNMENT_BOTTOM: 14,
+  INLINE_ALIGNMENT_IMAGE_MASK: 3,
+  INLINE_ALIGNMENT_TEXT_MASK: 12,
+} as const;
+export type GodotGlobalInlineAlignment = (typeof GodotGlobalInlineAlignment)[keyof typeof GodotGlobalInlineAlignment];
+
+export const GodotGlobalEulerOrder = {
+  EULER_ORDER_XYZ: 0,
+  EULER_ORDER_XZY: 1,
+  EULER_ORDER_YXZ: 2,
+  EULER_ORDER_YZX: 3,
+  EULER_ORDER_ZXY: 4,
+  EULER_ORDER_ZYX: 5,
+} as const;
+export type GodotGlobalEulerOrder = (typeof GodotGlobalEulerOrder)[keyof typeof GodotGlobalEulerOrder];
+
+export const GodotGlobalKey = {
+  KEY_NONE: 0,
+  KEY_SPECIAL: 4194304,
+  KEY_ESCAPE: 4194305,
+  KEY_TAB: 4194306,
+  KEY_BACKTAB: 4194307,
+  KEY_BACKSPACE: 4194308,
+  KEY_ENTER: 4194309,
+  KEY_KP_ENTER: 4194310,
+  KEY_INSERT: 4194311,
+  KEY_DELETE: 4194312,
+  KEY_PAUSE: 4194313,
+  KEY_PRINT: 4194314,
+  KEY_SYSREQ: 4194315,
+  KEY_CLEAR: 4194316,
+  KEY_HOME: 4194317,
+  KEY_END: 4194318,
+  KEY_LEFT: 4194319,
+  KEY_UP: 4194320,
+  KEY_RIGHT: 4194321,
+  KEY_DOWN: 4194322,
+  KEY_PAGEUP: 4194323,
+  KEY_PAGEDOWN: 4194324,
+  KEY_SHIFT: 4194325,
+  KEY_CTRL: 4194326,
+  KEY_META: 4194327,
+  KEY_ALT: 4194328,
+  KEY_CAPSLOCK: 4194329,
+  KEY_NUMLOCK: 4194330,
+  KEY_SCROLLLOCK: 4194331,
+  KEY_F1: 4194332,
+  KEY_F2: 4194333,
+  KEY_F3: 4194334,
+  KEY_F4: 4194335,
+  KEY_F5: 4194336,
+  KEY_F6: 4194337,
+  KEY_F7: 4194338,
+  KEY_F8: 4194339,
+  KEY_F9: 4194340,
+  KEY_F10: 4194341,
+  KEY_F11: 4194342,
+  KEY_F12: 4194343,
+  KEY_F13: 4194344,
+  KEY_F14: 4194345,
+  KEY_F15: 4194346,
+  KEY_F16: 4194347,
+  KEY_F17: 4194348,
+  KEY_F18: 4194349,
+  KEY_F19: 4194350,
+  KEY_F20: 4194351,
+  KEY_F21: 4194352,
+  KEY_F22: 4194353,
+  KEY_F23: 4194354,
+  KEY_F24: 4194355,
+  KEY_F25: 4194356,
+  KEY_F26: 4194357,
+  KEY_F27: 4194358,
+  KEY_F28: 4194359,
+  KEY_F29: 4194360,
+  KEY_F30: 4194361,
+  KEY_F31: 4194362,
+  KEY_F32: 4194363,
+  KEY_F33: 4194364,
+  KEY_F34: 4194365,
+  KEY_F35: 4194366,
+  KEY_KP_MULTIPLY: 4194433,
+  KEY_KP_DIVIDE: 4194434,
+  KEY_KP_SUBTRACT: 4194435,
+  KEY_KP_PERIOD: 4194436,
+  KEY_KP_ADD: 4194437,
+  KEY_KP_0: 4194438,
+  KEY_KP_1: 4194439,
+  KEY_KP_2: 4194440,
+  KEY_KP_3: 4194441,
+  KEY_KP_4: 4194442,
+  KEY_KP_5: 4194443,
+  KEY_KP_6: 4194444,
+  KEY_KP_7: 4194445,
+  KEY_KP_8: 4194446,
+  KEY_KP_9: 4194447,
+  KEY_MENU: 4194370,
+  KEY_HYPER: 4194371,
+  KEY_HELP: 4194373,
+  KEY_BACK: 4194376,
+  KEY_FORWARD: 4194377,
+  KEY_STOP: 4194378,
+  KEY_REFRESH: 4194379,
+  KEY_VOLUMEDOWN: 4194380,
+  KEY_VOLUMEMUTE: 4194381,
+  KEY_VOLUMEUP: 4194382,
+  KEY_MEDIAPLAY: 4194388,
+  KEY_MEDIASTOP: 4194389,
+  KEY_MEDIAPREVIOUS: 4194390,
+  KEY_MEDIANEXT: 4194391,
+  KEY_MEDIARECORD: 4194392,
+  KEY_HOMEPAGE: 4194393,
+  KEY_FAVORITES: 4194394,
+  KEY_SEARCH: 4194395,
+  KEY_STANDBY: 4194396,
+  KEY_OPENURL: 4194397,
+  KEY_LAUNCHMAIL: 4194398,
+  KEY_LAUNCHMEDIA: 4194399,
+  KEY_LAUNCH0: 4194400,
+  KEY_LAUNCH1: 4194401,
+  KEY_LAUNCH2: 4194402,
+  KEY_LAUNCH3: 4194403,
+  KEY_LAUNCH4: 4194404,
+  KEY_LAUNCH5: 4194405,
+  KEY_LAUNCH6: 4194406,
+  KEY_LAUNCH7: 4194407,
+  KEY_LAUNCH8: 4194408,
+  KEY_LAUNCH9: 4194409,
+  KEY_LAUNCHA: 4194410,
+  KEY_LAUNCHB: 4194411,
+  KEY_LAUNCHC: 4194412,
+  KEY_LAUNCHD: 4194413,
+  KEY_LAUNCHE: 4194414,
+  KEY_LAUNCHF: 4194415,
+  KEY_GLOBE: 4194416,
+  KEY_KEYBOARD: 4194417,
+  KEY_JIS_EISU: 4194418,
+  KEY_JIS_KANA: 4194419,
+  KEY_UNKNOWN: 8388607,
+  KEY_SPACE: 32,
+  KEY_EXCLAM: 33,
+  KEY_QUOTEDBL: 34,
+  KEY_NUMBERSIGN: 35,
+  KEY_DOLLAR: 36,
+  KEY_PERCENT: 37,
+  KEY_AMPERSAND: 38,
+  KEY_APOSTROPHE: 39,
+  KEY_PARENLEFT: 40,
+  KEY_PARENRIGHT: 41,
+  KEY_ASTERISK: 42,
+  KEY_PLUS: 43,
+  KEY_COMMA: 44,
+  KEY_MINUS: 45,
+  KEY_PERIOD: 46,
+  KEY_SLASH: 47,
+  KEY_0: 48,
+  KEY_1: 49,
+  KEY_2: 50,
+  KEY_3: 51,
+  KEY_4: 52,
+  KEY_5: 53,
+  KEY_6: 54,
+  KEY_7: 55,
+  KEY_8: 56,
+  KEY_9: 57,
+  KEY_COLON: 58,
+  KEY_SEMICOLON: 59,
+  KEY_LESS: 60,
+  KEY_EQUAL: 61,
+  KEY_GREATER: 62,
+  KEY_QUESTION: 63,
+  KEY_AT: 64,
+  KEY_A: 65,
+  KEY_B: 66,
+  KEY_C: 67,
+  KEY_D: 68,
+  KEY_E: 69,
+  KEY_F: 70,
+  KEY_G: 71,
+  KEY_H: 72,
+  KEY_I: 73,
+  KEY_J: 74,
+  KEY_K: 75,
+  KEY_L: 76,
+  KEY_M: 77,
+  KEY_N: 78,
+  KEY_O: 79,
+  KEY_P: 80,
+  KEY_Q: 81,
+  KEY_R: 82,
+  KEY_S: 83,
+  KEY_T: 84,
+  KEY_U: 85,
+  KEY_V: 86,
+  KEY_W: 87,
+  KEY_X: 88,
+  KEY_Y: 89,
+  KEY_Z: 90,
+  KEY_BRACKETLEFT: 91,
+  KEY_BACKSLASH: 92,
+  KEY_BRACKETRIGHT: 93,
+  KEY_ASCIICIRCUM: 94,
+  KEY_UNDERSCORE: 95,
+  KEY_QUOTELEFT: 96,
+  KEY_BRACELEFT: 123,
+  KEY_BAR: 124,
+  KEY_BRACERIGHT: 125,
+  KEY_ASCIITILDE: 126,
+  KEY_YEN: 165,
+  KEY_SECTION: 167,
+} as const;
+export type GodotGlobalKey = (typeof GodotGlobalKey)[keyof typeof GodotGlobalKey];
+
+export const GodotGlobalKeyModifierMask = {
+  KEY_CODE_MASK: 8388607,
+  KEY_MODIFIER_MASK: 2130706432,
+  KEY_MASK_CMD_OR_CTRL: 16777216,
+  KEY_MASK_SHIFT: 33554432,
+  KEY_MASK_ALT: 67108864,
+  KEY_MASK_META: 134217728,
+  KEY_MASK_CTRL: 268435456,
+  KEY_MASK_KPAD: 536870912,
+  KEY_MASK_GROUP_SWITCH: 1073741824,
+} as const;
+export type GodotGlobalKeyModifierMask = (typeof GodotGlobalKeyModifierMask)[keyof typeof GodotGlobalKeyModifierMask];
+
+export const GodotGlobalKeyLocation = {
+  KEY_LOCATION_UNSPECIFIED: 0,
+  KEY_LOCATION_LEFT: 1,
+  KEY_LOCATION_RIGHT: 2,
+} as const;
+export type GodotGlobalKeyLocation = (typeof GodotGlobalKeyLocation)[keyof typeof GodotGlobalKeyLocation];
+
+export const GodotGlobalMouseButton = {
+  MOUSE_BUTTON_NONE: 0,
+  MOUSE_BUTTON_LEFT: 1,
+  MOUSE_BUTTON_RIGHT: 2,
+  MOUSE_BUTTON_MIDDLE: 3,
+  MOUSE_BUTTON_WHEEL_UP: 4,
+  MOUSE_BUTTON_WHEEL_DOWN: 5,
+  MOUSE_BUTTON_WHEEL_LEFT: 6,
+  MOUSE_BUTTON_WHEEL_RIGHT: 7,
+  MOUSE_BUTTON_XBUTTON1: 8,
+  MOUSE_BUTTON_XBUTTON2: 9,
+} as const;
+export type GodotGlobalMouseButton = (typeof GodotGlobalMouseButton)[keyof typeof GodotGlobalMouseButton];
+
+export const GodotGlobalMouseButtonMask = {
+  MOUSE_BUTTON_MASK_LEFT: 1,
+  MOUSE_BUTTON_MASK_RIGHT: 2,
+  MOUSE_BUTTON_MASK_MIDDLE: 4,
+  MOUSE_BUTTON_MASK_MB_XBUTTON1: 128,
+  MOUSE_BUTTON_MASK_MB_XBUTTON2: 256,
+} as const;
+export type GodotGlobalMouseButtonMask = (typeof GodotGlobalMouseButtonMask)[keyof typeof GodotGlobalMouseButtonMask];
+
+export const GodotGlobalJoyButton = {
+  JOY_BUTTON_INVALID: -1,
+  JOY_BUTTON_A: 0,
+  JOY_BUTTON_B: 1,
+  JOY_BUTTON_X: 2,
+  JOY_BUTTON_Y: 3,
+  JOY_BUTTON_BACK: 4,
+  JOY_BUTTON_GUIDE: 5,
+  JOY_BUTTON_START: 6,
+  JOY_BUTTON_LEFT_STICK: 7,
+  JOY_BUTTON_RIGHT_STICK: 8,
+  JOY_BUTTON_LEFT_SHOULDER: 9,
+  JOY_BUTTON_RIGHT_SHOULDER: 10,
+  JOY_BUTTON_DPAD_UP: 11,
+  JOY_BUTTON_DPAD_DOWN: 12,
+  JOY_BUTTON_DPAD_LEFT: 13,
+  JOY_BUTTON_DPAD_RIGHT: 14,
+  JOY_BUTTON_MISC1: 15,
+  JOY_BUTTON_PADDLE1: 16,
+  JOY_BUTTON_PADDLE2: 17,
+  JOY_BUTTON_PADDLE3: 18,
+  JOY_BUTTON_PADDLE4: 19,
+  JOY_BUTTON_TOUCHPAD: 20,
+  JOY_BUTTON_SDL_MAX: 21,
+  JOY_BUTTON_MAX: 128,
+} as const;
+export type GodotGlobalJoyButton = (typeof GodotGlobalJoyButton)[keyof typeof GodotGlobalJoyButton];
+
+export const GodotGlobalJoyAxis = {
+  JOY_AXIS_INVALID: -1,
+  JOY_AXIS_LEFT_X: 0,
+  JOY_AXIS_LEFT_Y: 1,
+  JOY_AXIS_RIGHT_X: 2,
+  JOY_AXIS_RIGHT_Y: 3,
+  JOY_AXIS_TRIGGER_LEFT: 4,
+  JOY_AXIS_TRIGGER_RIGHT: 5,
+  JOY_AXIS_SDL_MAX: 6,
+  JOY_AXIS_MAX: 10,
+} as const;
+export type GodotGlobalJoyAxis = (typeof GodotGlobalJoyAxis)[keyof typeof GodotGlobalJoyAxis];
+
+export const GodotGlobalMIDIMessage = {
+  MIDI_MESSAGE_NONE: 0,
+  MIDI_MESSAGE_NOTE_OFF: 8,
+  MIDI_MESSAGE_NOTE_ON: 9,
+  MIDI_MESSAGE_AFTERTOUCH: 10,
+  MIDI_MESSAGE_CONTROL_CHANGE: 11,
+  MIDI_MESSAGE_PROGRAM_CHANGE: 12,
+  MIDI_MESSAGE_CHANNEL_PRESSURE: 13,
+  MIDI_MESSAGE_PITCH_BEND: 14,
+  MIDI_MESSAGE_SYSTEM_EXCLUSIVE: 240,
+  MIDI_MESSAGE_QUARTER_FRAME: 241,
+  MIDI_MESSAGE_SONG_POSITION_POINTER: 242,
+  MIDI_MESSAGE_SONG_SELECT: 243,
+  MIDI_MESSAGE_TUNE_REQUEST: 246,
+  MIDI_MESSAGE_TIMING_CLOCK: 248,
+  MIDI_MESSAGE_START: 250,
+  MIDI_MESSAGE_CONTINUE: 251,
+  MIDI_MESSAGE_STOP: 252,
+  MIDI_MESSAGE_ACTIVE_SENSING: 254,
+  MIDI_MESSAGE_SYSTEM_RESET: 255,
+} as const;
+export type GodotGlobalMIDIMessage = (typeof GodotGlobalMIDIMessage)[keyof typeof GodotGlobalMIDIMessage];
+
+export const GodotGlobalError = {
+  OK: 0,
+  FAILED: 1,
+  ERR_UNAVAILABLE: 2,
+  ERR_UNCONFIGURED: 3,
+  ERR_UNAUTHORIZED: 4,
+  ERR_PARAMETER_RANGE_ERROR: 5,
+  ERR_OUT_OF_MEMORY: 6,
+  ERR_FILE_NOT_FOUND: 7,
+  ERR_FILE_BAD_DRIVE: 8,
+  ERR_FILE_BAD_PATH: 9,
+  ERR_FILE_NO_PERMISSION: 10,
+  ERR_FILE_ALREADY_IN_USE: 11,
+  ERR_FILE_CANT_OPEN: 12,
+  ERR_FILE_CANT_WRITE: 13,
+  ERR_FILE_CANT_READ: 14,
+  ERR_FILE_UNRECOGNIZED: 15,
+  ERR_FILE_CORRUPT: 16,
+  ERR_FILE_MISSING_DEPENDENCIES: 17,
+  ERR_FILE_EOF: 18,
+  ERR_CANT_OPEN: 19,
+  ERR_CANT_CREATE: 20,
+  ERR_QUERY_FAILED: 21,
+  ERR_ALREADY_IN_USE: 22,
+  ERR_LOCKED: 23,
+  ERR_TIMEOUT: 24,
+  ERR_CANT_CONNECT: 25,
+  ERR_CANT_RESOLVE: 26,
+  ERR_CONNECTION_ERROR: 27,
+  ERR_CANT_ACQUIRE_RESOURCE: 28,
+  ERR_CANT_FORK: 29,
+  ERR_INVALID_DATA: 30,
+  ERR_INVALID_PARAMETER: 31,
+  ERR_ALREADY_EXISTS: 32,
+  ERR_DOES_NOT_EXIST: 33,
+  ERR_DATABASE_CANT_READ: 34,
+  ERR_DATABASE_CANT_WRITE: 35,
+  ERR_COMPILATION_FAILED: 36,
+  ERR_METHOD_NOT_FOUND: 37,
+  ERR_LINK_FAILED: 38,
+  ERR_SCRIPT_FAILED: 39,
+  ERR_CYCLIC_LINK: 40,
+  ERR_INVALID_DECLARATION: 41,
+  ERR_DUPLICATE_SYMBOL: 42,
+  ERR_PARSE_ERROR: 43,
+  ERR_BUSY: 44,
+  ERR_SKIP: 45,
+  ERR_HELP: 46,
+  ERR_BUG: 47,
+  ERR_PRINTER_ON_FIRE: 48,
+} as const;
+export type GodotGlobalError = (typeof GodotGlobalError)[keyof typeof GodotGlobalError];
+
+export const GodotGlobalPropertyHint = {
+  PROPERTY_HINT_NONE: 0,
+  PROPERTY_HINT_RANGE: 1,
+  PROPERTY_HINT_ENUM: 2,
+  PROPERTY_HINT_ENUM_SUGGESTION: 3,
+  PROPERTY_HINT_EXP_EASING: 4,
+  PROPERTY_HINT_LINK: 5,
+  PROPERTY_HINT_FLAGS: 6,
+  PROPERTY_HINT_LAYERS_2D_RENDER: 7,
+  PROPERTY_HINT_LAYERS_2D_PHYSICS: 8,
+  PROPERTY_HINT_LAYERS_2D_NAVIGATION: 9,
+  PROPERTY_HINT_LAYERS_3D_RENDER: 10,
+  PROPERTY_HINT_LAYERS_3D_PHYSICS: 11,
+  PROPERTY_HINT_LAYERS_3D_NAVIGATION: 12,
+  PROPERTY_HINT_LAYERS_AVOIDANCE: 37,
+  PROPERTY_HINT_FILE: 13,
+  PROPERTY_HINT_DIR: 14,
+  PROPERTY_HINT_GLOBAL_FILE: 15,
+  PROPERTY_HINT_GLOBAL_DIR: 16,
+  PROPERTY_HINT_RESOURCE_TYPE: 17,
+  PROPERTY_HINT_MULTILINE_TEXT: 18,
+  PROPERTY_HINT_EXPRESSION: 19,
+  PROPERTY_HINT_PLACEHOLDER_TEXT: 20,
+  PROPERTY_HINT_COLOR_NO_ALPHA: 21,
+  PROPERTY_HINT_OBJECT_ID: 22,
+  PROPERTY_HINT_TYPE_STRING: 23,
+  PROPERTY_HINT_NODE_PATH_TO_EDITED_NODE: 24,
+  PROPERTY_HINT_OBJECT_TOO_BIG: 25,
+  PROPERTY_HINT_NODE_PATH_VALID_TYPES: 26,
+  PROPERTY_HINT_SAVE_FILE: 27,
+  PROPERTY_HINT_GLOBAL_SAVE_FILE: 28,
+  PROPERTY_HINT_INT_IS_OBJECTID: 29,
+  PROPERTY_HINT_INT_IS_POINTER: 30,
+  PROPERTY_HINT_ARRAY_TYPE: 31,
+  PROPERTY_HINT_DICTIONARY_TYPE: 38,
+  PROPERTY_HINT_LOCALE_ID: 32,
+  PROPERTY_HINT_LOCALIZABLE_STRING: 33,
+  PROPERTY_HINT_NODE_TYPE: 34,
+  PROPERTY_HINT_HIDE_QUATERNION_EDIT: 35,
+  PROPERTY_HINT_PASSWORD: 36,
+  PROPERTY_HINT_TOOL_BUTTON: 39,
+  PROPERTY_HINT_ONESHOT: 40,
+  PROPERTY_HINT_GROUP_ENABLE: 42,
+  PROPERTY_HINT_INPUT_NAME: 43,
+  PROPERTY_HINT_FILE_PATH: 44,
+  PROPERTY_HINT_MAX: 45,
+} as const;
+export type GodotGlobalPropertyHint = (typeof GodotGlobalPropertyHint)[keyof typeof GodotGlobalPropertyHint];
+
+export const GodotGlobalPropertyUsageFlags = {
+  PROPERTY_USAGE_NONE: 0,
+  PROPERTY_USAGE_STORAGE: 2,
+  PROPERTY_USAGE_EDITOR: 4,
+  PROPERTY_USAGE_INTERNAL: 8,
+  PROPERTY_USAGE_CHECKABLE: 16,
+  PROPERTY_USAGE_CHECKED: 32,
+  PROPERTY_USAGE_GROUP: 64,
+  PROPERTY_USAGE_CATEGORY: 128,
+  PROPERTY_USAGE_SUBGROUP: 256,
+  PROPERTY_USAGE_CLASS_IS_BITFIELD: 512,
+  PROPERTY_USAGE_NO_INSTANCE_STATE: 1024,
+  PROPERTY_USAGE_RESTART_IF_CHANGED: 2048,
+  PROPERTY_USAGE_SCRIPT_VARIABLE: 4096,
+  PROPERTY_USAGE_STORE_IF_NULL: 8192,
+  PROPERTY_USAGE_UPDATE_ALL_IF_MODIFIED: 16384,
+  PROPERTY_USAGE_SCRIPT_DEFAULT_VALUE: 32768,
+  PROPERTY_USAGE_CLASS_IS_ENUM: 65536,
+  PROPERTY_USAGE_NIL_IS_VARIANT: 131072,
+  PROPERTY_USAGE_ARRAY: 262144,
+  PROPERTY_USAGE_ALWAYS_DUPLICATE: 524288,
+  PROPERTY_USAGE_NEVER_DUPLICATE: 1048576,
+  PROPERTY_USAGE_HIGH_END_GFX: 2097152,
+  PROPERTY_USAGE_NODE_PATH_FROM_SCENE_ROOT: 4194304,
+  PROPERTY_USAGE_RESOURCE_NOT_PERSISTENT: 8388608,
+  PROPERTY_USAGE_KEYING_INCREMENTS: 16777216,
+  PROPERTY_USAGE_DEFERRED_SET_RESOURCE: 33554432,
+  PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT: 67108864,
+  PROPERTY_USAGE_EDITOR_BASIC_SETTING: 134217728,
+  PROPERTY_USAGE_READ_ONLY: 268435456,
+  PROPERTY_USAGE_SECRET: 536870912,
+  PROPERTY_USAGE_DEFAULT: 6,
+  PROPERTY_USAGE_NO_EDITOR: 2,
+} as const;
+export type GodotGlobalPropertyUsageFlags = (typeof GodotGlobalPropertyUsageFlags)[keyof typeof GodotGlobalPropertyUsageFlags];
+
+export const GodotGlobalMethodFlags = {
+  METHOD_FLAG_NORMAL: 1,
+  METHOD_FLAG_EDITOR: 2,
+  METHOD_FLAG_CONST: 4,
+  METHOD_FLAG_VIRTUAL: 8,
+  METHOD_FLAG_VARARG: 16,
+  METHOD_FLAG_STATIC: 32,
+  METHOD_FLAG_OBJECT_CORE: 64,
+  METHOD_FLAG_VIRTUAL_REQUIRED: 128,
+  METHOD_FLAGS_DEFAULT: 1,
+} as const;
+export type GodotGlobalMethodFlags = (typeof GodotGlobalMethodFlags)[keyof typeof GodotGlobalMethodFlags];
+
+export const GodotGlobalVariantType = {
+  TYPE_NIL: 0,
+  TYPE_BOOL: 1,
+  TYPE_INT: 2,
+  TYPE_FLOAT: 3,
+  TYPE_STRING: 4,
+  TYPE_VECTOR2: 5,
+  TYPE_VECTOR2I: 6,
+  TYPE_RECT2: 7,
+  TYPE_RECT2I: 8,
+  TYPE_VECTOR3: 9,
+  TYPE_VECTOR3I: 10,
+  TYPE_TRANSFORM2D: 11,
+  TYPE_VECTOR4: 12,
+  TYPE_VECTOR4I: 13,
+  TYPE_PLANE: 14,
+  TYPE_QUATERNION: 15,
+  TYPE_AABB: 16,
+  TYPE_BASIS: 17,
+  TYPE_TRANSFORM3D: 18,
+  TYPE_PROJECTION: 19,
+  TYPE_COLOR: 20,
+  TYPE_STRING_NAME: 21,
+  TYPE_NODE_PATH: 22,
+  TYPE_RID: 23,
+  TYPE_OBJECT: 24,
+  TYPE_CALLABLE: 25,
+  TYPE_SIGNAL: 26,
+  TYPE_DICTIONARY: 27,
+  TYPE_ARRAY: 28,
+  TYPE_PACKED_BYTE_ARRAY: 29,
+  TYPE_PACKED_INT32_ARRAY: 30,
+  TYPE_PACKED_INT64_ARRAY: 31,
+  TYPE_PACKED_FLOAT32_ARRAY: 32,
+  TYPE_PACKED_FLOAT64_ARRAY: 33,
+  TYPE_PACKED_STRING_ARRAY: 34,
+  TYPE_PACKED_VECTOR2_ARRAY: 35,
+  TYPE_PACKED_VECTOR3_ARRAY: 36,
+  TYPE_PACKED_COLOR_ARRAY: 37,
+  TYPE_PACKED_VECTOR4_ARRAY: 38,
+  TYPE_MAX: 39,
+} as const;
+export type GodotGlobalVariantType = (typeof GodotGlobalVariantType)[keyof typeof GodotGlobalVariantType];
+
+export const GodotGlobalVariantOperator = {
+  OP_EQUAL: 0,
+  OP_NOT_EQUAL: 1,
+  OP_LESS: 2,
+  OP_LESS_EQUAL: 3,
+  OP_GREATER: 4,
+  OP_GREATER_EQUAL: 5,
+  OP_ADD: 6,
+  OP_SUBTRACT: 7,
+  OP_MULTIPLY: 8,
+  OP_DIVIDE: 9,
+  OP_NEGATE: 10,
+  OP_POSITIVE: 11,
+  OP_MODULE: 12,
+  OP_POWER: 13,
+  OP_SHIFT_LEFT: 14,
+  OP_SHIFT_RIGHT: 15,
+  OP_BIT_AND: 16,
+  OP_BIT_OR: 17,
+  OP_BIT_XOR: 18,
+  OP_BIT_NEGATE: 19,
+  OP_AND: 20,
+  OP_OR: 21,
+  OP_XOR: 22,
+  OP_NOT: 23,
+  OP_IN: 24,
+  OP_MAX: 25,
+} as const;
+export type GodotGlobalVariantOperator = (typeof GodotGlobalVariantOperator)[keyof typeof GodotGlobalVariantOperator];
+
 export const AnimationTreeAnimationProcessCallback = {
   ANIMATION_PROCESS_PHYSICS: 0,
   ANIMATION_PROCESS_IDLE: 1,
@@ -8103,6 +8707,16251 @@ export type ObjectNotificationPredelete = typeof ObjectNotificationPredelete;
 export const ObjectNotificationExtensionReloaded = 2 as const;
 export type ObjectNotificationExtensionReloaded = typeof ObjectNotificationExtensionReloaded;
 
+export class GodotUtilityFunctions {
+  static sin(angleRad: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["sin"], [angleRad]) as number;
+  }
+  static cos(angleRad: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["cos"], [angleRad]) as number;
+  }
+  static tan(angleRad: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["tan"], [angleRad]) as number;
+  }
+  static sinh(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["sinh"], [x]) as number;
+  }
+  static cosh(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["cosh"], [x]) as number;
+  }
+  static tanh(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["tanh"], [x]) as number;
+  }
+  static asin(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["asin"], [x]) as number;
+  }
+  static acos(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["acos"], [x]) as number;
+  }
+  static atan(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["atan"], [x]) as number;
+  }
+  static atan2(y: number, x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["atan2"], [y, x]) as number;
+  }
+  static asinh(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["asinh"], [x]) as number;
+  }
+  static acosh(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["acosh"], [x]) as number;
+  }
+  static atanh(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["atanh"], [x]) as number;
+  }
+  static sqrt(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["sqrt"], [x]) as number;
+  }
+  static fmod(x: number, y: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["fmod"], [x, y]) as number;
+  }
+  static fposmod(x: number, y: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["fposmod"], [x, y]) as number;
+  }
+  static posmod(x: number, y: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["posmod"], [x, y]) as number;
+  }
+  static floor(x: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["floor"], [x]) as GodotVariant;
+  }
+  static floorf(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["floorf"], [x]) as number;
+  }
+  static floori(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["floori"], [x]) as number;
+  }
+  static ceil(x: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["ceil"], [x]) as GodotVariant;
+  }
+  static ceilf(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["ceilf"], [x]) as number;
+  }
+  static ceili(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["ceili"], [x]) as number;
+  }
+  static round(x: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["round"], [x]) as GodotVariant;
+  }
+  static roundf(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["roundf"], [x]) as number;
+  }
+  static roundi(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["roundi"], [x]) as number;
+  }
+  static abs(x: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["abs"], [x]) as GodotVariant;
+  }
+  static absf(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["absf"], [x]) as number;
+  }
+  static absi(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["absi"], [x]) as number;
+  }
+  static sign(x: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["sign"], [x]) as GodotVariant;
+  }
+  static signf(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["signf"], [x]) as number;
+  }
+  static signi(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["signi"], [x]) as number;
+  }
+  static snapped(x: GodotVariant, step: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["snapped"], [x, step]) as GodotVariant;
+  }
+  static snappedf(x: number, step: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["snappedf"], [x, step]) as number;
+  }
+  static snappedi(x: number, step: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["snappedi"], [x, step]) as number;
+  }
+  static pow(base: number, exp: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["pow"], [base, exp]) as number;
+  }
+  static log(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["log"], [x]) as number;
+  }
+  static exp(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["exp"], [x]) as number;
+  }
+  static isNan(x: number): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_nan"], [x]) as boolean;
+  }
+  static isInf(x: number): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_inf"], [x]) as boolean;
+  }
+  static isEqualApprox(a: number, b: number): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_equal_approx"], [a, b]) as boolean;
+  }
+  static isZeroApprox(x: number): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_zero_approx"], [x]) as boolean;
+  }
+  static isFinite(x: number): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_finite"], [x]) as boolean;
+  }
+  static ease(x: number, curve: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["ease"], [x, curve]) as number;
+  }
+  static stepDecimals(x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["step_decimals"], [x]) as number;
+  }
+  static lerp(from: GodotVariant, to: GodotVariant, weight: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["lerp"], [from, to, weight]) as GodotVariant;
+  }
+  static lerpf(from: number, to: number, weight: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["lerpf"], [from, to, weight]) as number;
+  }
+  static cubicInterpolate(from: number, to: number, pre: number, post: number, weight: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["cubic_interpolate"], [from, to, pre, post, weight]) as number;
+  }
+  static cubicInterpolateAngle(from: number, to: number, pre: number, post: number, weight: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["cubic_interpolate_angle"], [from, to, pre, post, weight]) as number;
+  }
+  static cubicInterpolateInTime(from: number, to: number, pre: number, post: number, weight: number, toT: number, preT: number, postT: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["cubic_interpolate_in_time"], [from, to, pre, post, weight, toT, preT, postT]) as number;
+  }
+  static cubicInterpolateAngleInTime(from: number, to: number, pre: number, post: number, weight: number, toT: number, preT: number, postT: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["cubic_interpolate_angle_in_time"], [from, to, pre, post, weight, toT, preT, postT]) as number;
+  }
+  static bezierInterpolate(start: number, control1: number, control2: number, end: number, t: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["bezier_interpolate"], [start, control1, control2, end, t]) as number;
+  }
+  static bezierDerivative(start: number, control1: number, control2: number, end: number, t: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["bezier_derivative"], [start, control1, control2, end, t]) as number;
+  }
+  static angleDifference(from: number, to: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["angle_difference"], [from, to]) as number;
+  }
+  static lerpAngle(from: number, to: number, weight: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["lerp_angle"], [from, to, weight]) as number;
+  }
+  static inverseLerp(from: number, to: number, weight: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["inverse_lerp"], [from, to, weight]) as number;
+  }
+  static remap(value: number, istart: number, istop: number, ostart: number, ostop: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["remap"], [value, istart, istop, ostart, ostop]) as number;
+  }
+  static smoothstep(from: number, to: number, x: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["smoothstep"], [from, to, x]) as number;
+  }
+  static moveToward(from: number, to: number, delta: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["move_toward"], [from, to, delta]) as number;
+  }
+  static rotateToward(from: number, to: number, delta: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["rotate_toward"], [from, to, delta]) as number;
+  }
+  static degToRad(deg: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["deg_to_rad"], [deg]) as number;
+  }
+  static radToDeg(rad: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["rad_to_deg"], [rad]) as number;
+  }
+  static linearToDb(lin: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["linear_to_db"], [lin]) as number;
+  }
+  static dbToLinear(db: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["db_to_linear"], [db]) as number;
+  }
+  static wrap(value: GodotVariant, min: GodotVariant, max: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["wrap"], [value, min, max]) as GodotVariant;
+  }
+  static wrapi(value: number, min: number, max: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["wrapi"], [value, min, max]) as number;
+  }
+  static wrapf(value: number, min: number, max: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["wrapf"], [value, min, max]) as number;
+  }
+  static max(arg1: GodotVariant, arg2: GodotVariant, ...varargs: readonly GodotVariant[]): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["max"], [arg1, arg2, ...varargs]) as GodotVariant;
+  }
+  static maxi(a: number, b: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["maxi"], [a, b]) as number;
+  }
+  static maxf(a: number, b: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["maxf"], [a, b]) as number;
+  }
+  static min(arg1: GodotVariant, arg2: GodotVariant, ...varargs: readonly GodotVariant[]): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["min"], [arg1, arg2, ...varargs]) as GodotVariant;
+  }
+  static mini(a: number, b: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["mini"], [a, b]) as number;
+  }
+  static minf(a: number, b: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["minf"], [a, b]) as number;
+  }
+  static clamp(value: GodotVariant, min: GodotVariant, max: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["clamp"], [value, min, max]) as GodotVariant;
+  }
+  static clampi(value: number, min: number, max: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["clampi"], [value, min, max]) as number;
+  }
+  static clampf(value: number, min: number, max: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["clampf"], [value, min, max]) as number;
+  }
+  static nearestPo2(value: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["nearest_po2"], [value]) as number;
+  }
+  static pingpong(value: number, length: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["pingpong"], [value, length]) as number;
+  }
+  static randomize(): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["randomize"], []) as void;
+  }
+  static randi(): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["randi"], []) as number;
+  }
+  static randf(): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["randf"], []) as number;
+  }
+  static randiRange(from: number, to: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["randi_range"], [from, to]) as number;
+  }
+  static randfRange(from: number, to: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["randf_range"], [from, to]) as number;
+  }
+  static randfn(mean: number, deviation: number): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["randfn"], [mean, deviation]) as number;
+  }
+  static seed(base: number): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["seed"], [base]) as void;
+  }
+  static randFromSeed(seed: number): PackedInt64Array {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["rand_from_seed"], [seed]) as PackedInt64Array;
+  }
+  static weakref(obj: GodotVariant): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["weakref"], [obj]) as GodotVariant;
+  }
+  static typeof_(variable: GodotVariant): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["typeof"], [variable]) as number;
+  }
+  static typeConvert(variant: GodotVariant, type: number): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["type_convert"], [variant, type]) as GodotVariant;
+  }
+  static str(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): string {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["str"], [arg1, ...varargs]) as string;
+  }
+  static errorString(error: number): string {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["error_string"], [error]) as string;
+  }
+  static typeString(type: number): string {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["type_string"], [type]) as string;
+  }
+  static print(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["print"], [arg1, ...varargs]) as void;
+  }
+  static printRich(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["print_rich"], [arg1, ...varargs]) as void;
+  }
+  static printerr(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["printerr"], [arg1, ...varargs]) as void;
+  }
+  static printt(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["printt"], [arg1, ...varargs]) as void;
+  }
+  static prints(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["prints"], [arg1, ...varargs]) as void;
+  }
+  static printraw(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["printraw"], [arg1, ...varargs]) as void;
+  }
+  static printVerbose(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["print_verbose"], [arg1, ...varargs]) as void;
+  }
+  static pushError(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["push_error"], [arg1, ...varargs]) as void;
+  }
+  static pushWarning(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["push_warning"], [arg1, ...varargs]) as void;
+  }
+  static varToStr(variable: GodotVariant): string {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["var_to_str"], [variable]) as string;
+  }
+  static strToVar(string: string): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["str_to_var"], [string]) as GodotVariant;
+  }
+  static varToBytes(variable: GodotVariant): PackedByteArray {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["var_to_bytes"], [variable]) as PackedByteArray;
+  }
+  static bytesToVar(bytes: PackedByteArray): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["bytes_to_var"], [bytes]) as GodotVariant;
+  }
+  static varToBytesWithObjects(variable: GodotVariant): PackedByteArray {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["var_to_bytes_with_objects"], [variable]) as PackedByteArray;
+  }
+  static bytesToVarWithObjects(bytes: PackedByteArray): GodotVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["bytes_to_var_with_objects"], [bytes]) as GodotVariant;
+  }
+  static hash(variable: GodotVariant): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["hash"], [variable]) as number;
+  }
+  static instanceFromId(instanceId: number): Object {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["instance_from_id"], [instanceId]) as Object;
+  }
+  static isInstanceIdValid(id: number): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_instance_id_valid"], [id]) as boolean;
+  }
+  static isInstanceValid(instance: GodotVariant): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_instance_valid"], [instance]) as boolean;
+  }
+  static ridAllocateId(): number {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["rid_allocate_id"], []) as number;
+  }
+  static ridFromInt64(base: number): RidVariant {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["rid_from_int64"], [base]) as RidVariant;
+  }
+  static isSame(a: GodotVariant, b: GodotVariant): boolean {
+    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_same"], [a, b]) as boolean;
+  }
+}
+
+export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
+  "Nil": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Nil"],
+    name: "Nil",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [],
+  },
+  "bool": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["bool"],
+    name: "bool",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [],
+  },
+  "int": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["int"],
+    name: "int",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [],
+  },
+  "float": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["float"],
+    name: "float",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [],
+  },
+  "String": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["String"],
+    name: "String",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "casecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "nocasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "naturalcasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "naturalnocasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "filecasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "filenocasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "length",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "substr",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "len",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "get_slice",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "slice",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3535100402
+        },
+        {
+            "name": "get_slicec",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "slice",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "get_slice_count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "findn",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "to",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2343087891
+        },
+        {
+            "name": "countn",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "to",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2343087891
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "rfindn",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "match",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "expr",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "matchn",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "expr",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "begins_with",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "ends_with",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "is_subsequence_of",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "is_subsequence_ofn",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "bigrams",
+            "returnType": "PackedStringArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 747180633
+        },
+        {
+            "name": "similarity",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2697460964
+        },
+        {
+            "name": "format",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "values",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "placeholder",
+                    "type": "String",
+                    "defaultValue": "\"{_}\""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3212199029
+        },
+        {
+            "name": "replace",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "forwhat",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1340436205
+        },
+        {
+            "name": "replacen",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "forwhat",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1340436205
+        },
+        {
+            "name": "replace_char",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "replace_chars",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "keys",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3535100402
+        },
+        {
+            "name": "remove_char",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "remove_chars",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "chars",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "repeat",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "count",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "reverse",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "insert",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 248737229
+        },
+        {
+            "name": "erase",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "chars",
+                    "type": "int",
+                    "defaultValue": "1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "capitalize",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_camel_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_pascal_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_snake_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_kebab_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "split",
+            "returnType": "PackedStringArray",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                },
+                {
+                    "name": "allow_empty",
+                    "type": "bool",
+                    "defaultValue": "true"
+                },
+                {
+                    "name": "maxsplit",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1252735785
+        },
+        {
+            "name": "rsplit",
+            "returnType": "PackedStringArray",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                },
+                {
+                    "name": "allow_empty",
+                    "type": "bool",
+                    "defaultValue": "true"
+                },
+                {
+                    "name": "maxsplit",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1252735785
+        },
+        {
+            "name": "split_floats",
+            "returnType": "PackedFloat64Array",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "allow_empty",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2092079095
+        },
+        {
+            "name": "join",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "parts",
+                    "type": "PackedStringArray",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3595973238
+        },
+        {
+            "name": "to_upper",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_lower",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "left",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "length",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "right",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "length",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "strip_edges",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "left",
+                    "type": "bool",
+                    "defaultValue": "true"
+                },
+                {
+                    "name": "right",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 907855311
+        },
+        {
+            "name": "strip_escapes",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "lstrip",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "chars",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "rstrip",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "chars",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "get_extension",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_basename",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "path_join",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "path",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "unicode_at",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "indent",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "prefix",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "dedent",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "hash",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "md5_text",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "sha1_text",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "sha256_text",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "md5_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sha1_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sha256_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "contains",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "containsn",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "is_absolute_path",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_relative_path",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "simplify_path",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_base_dir",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_file",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "xml_escape",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "escape_quotes",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3429816538
+        },
+        {
+            "name": "xml_unescape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "uri_encode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "uri_decode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "uri_file_decode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "c_escape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "c_unescape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "json_escape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "validate_node_name",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "validate_filename",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "is_valid_ascii_identifier",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_unicode_identifier",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_identifier",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_int",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_float",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_hex_number",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "with_prefix",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 593672999
+        },
+        {
+            "name": "is_valid_html_color",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_ip_address",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_filename",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "to_int",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_float",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "hex_to_int",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "bin_to_int",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "lpad",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "min_length",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "character",
+                    "type": "String",
+                    "defaultValue": "\" \""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 248737229
+        },
+        {
+            "name": "rpad",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "min_length",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "character",
+                    "type": "String",
+                    "defaultValue": "\" \""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 248737229
+        },
+        {
+            "name": "pad_decimals",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "digits",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "pad_zeros",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "digits",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "trim_prefix",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "prefix",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "trim_suffix",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "suffix",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "to_ascii_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_utf8_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_utf16_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_utf32_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_wchar_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_multibyte_char_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [
+                {
+                    "name": "encoding",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3055765187
+        },
+        {
+            "name": "hex_decode",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "num_scientific",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "number",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2710373411
+        },
+        {
+            "name": "num",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "number",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "decimals",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 1555901022
+        },
+        {
+            "name": "num_int64",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "number",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "base",
+                    "type": "int",
+                    "defaultValue": "10"
+                },
+                {
+                    "name": "capitalize_hex",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2111271071
+        },
+        {
+            "name": "num_uint64",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "number",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "base",
+                    "type": "int",
+                    "defaultValue": "10"
+                },
+                {
+                    "name": "capitalize_hex",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2111271071
+        },
+        {
+            "name": "chr",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "code",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 897497541
+        },
+        {
+            "name": "humanize_size",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 897497541
+        }
+    ],
+  },
+  "Vector2": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
+    name: "Vector2",
+    members: [
+        {
+            "name": "x",
+            "type": "float"
+        },
+        {
+            "name": "y",
+            "type": "float"
+        }
+    ],
+    constants: [
+        {
+            "name": "ZERO",
+            "type": "Vector2",
+            "value": "Vector2(0, 0)"
+        },
+        {
+            "name": "ONE",
+            "type": "Vector2",
+            "value": "Vector2(1, 1)"
+        },
+        {
+            "name": "INF",
+            "type": "Vector2",
+            "value": "Vector2(inf, inf)"
+        },
+        {
+            "name": "LEFT",
+            "type": "Vector2",
+            "value": "Vector2(-1, 0)"
+        },
+        {
+            "name": "RIGHT",
+            "type": "Vector2",
+            "value": "Vector2(1, 0)"
+        },
+        {
+            "name": "UP",
+            "type": "Vector2",
+            "value": "Vector2(0, -1)"
+        },
+        {
+            "name": "DOWN",
+            "type": "Vector2",
+            "value": "Vector2(0, 1)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Axis",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "AXIS_X",
+                    "value": 0
+                },
+                {
+                    "name": "AXIS_Y",
+                    "value": 1
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "angle",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "angle_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3819070308
+        },
+        {
+            "name": "angle_to_point",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3819070308
+        },
+        {
+            "name": "direction_to",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3819070308
+        },
+        {
+            "name": "distance_squared_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3819070308
+        },
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "limit_length",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "length",
+                    "type": "float",
+                    "defaultValue": "1.0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2544004089
+        },
+        {
+            "name": "normalized",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "is_normalized",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3190634762
+        },
+        {
+            "name": "is_zero_approx",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "posmod",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "mod",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2544004089
+        },
+        {
+            "name": "posmodv",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "modv",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "project",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "lerp",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4250033116
+        },
+        {
+            "name": "slerp",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4250033116
+        },
+        {
+            "name": "cubic_interpolate",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 193522989
+        },
+        {
+            "name": "cubic_interpolate_in_time",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "b_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b_t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1957055074
+        },
+        {
+            "name": "bezier_interpolate",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "control_1",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "control_2",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 193522989
+        },
+        {
+            "name": "bezier_derivative",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "control_1",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "control_2",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 193522989
+        },
+        {
+            "name": "max_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "min_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "move_toward",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "delta",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4250033116
+        },
+        {
+            "name": "rotated",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2544004089
+        },
+        {
+            "name": "orthogonal",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "floor",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "ceil",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "round",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "aspect",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "dot",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3819070308
+        },
+        {
+            "name": "slide",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "n",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "bounce",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "n",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "reflect",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "line",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "cross",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3819070308
+        },
+        {
+            "name": "abs",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "sign",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "clamp",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 318031021
+        },
+        {
+            "name": "clampf",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3464402636
+        },
+        {
+            "name": "snapped",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "snappedf",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2544004089
+        },
+        {
+            "name": "min",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "minf",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2544004089
+        },
+        {
+            "name": "max",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "maxf",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2544004089
+        },
+        {
+            "name": "from_angle",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 889263119
+        }
+    ],
+  },
+  "Vector2i": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"],
+    name: "Vector2i",
+    members: [
+        {
+            "name": "x",
+            "type": "int"
+        },
+        {
+            "name": "y",
+            "type": "int"
+        }
+    ],
+    constants: [
+        {
+            "name": "ZERO",
+            "type": "Vector2i",
+            "value": "Vector2i(0, 0)"
+        },
+        {
+            "name": "ONE",
+            "type": "Vector2i",
+            "value": "Vector2i(1, 1)"
+        },
+        {
+            "name": "MIN",
+            "type": "Vector2i",
+            "value": "Vector2i(-2147483648, -2147483648)"
+        },
+        {
+            "name": "MAX",
+            "type": "Vector2i",
+            "value": "Vector2i(2147483647, 2147483647)"
+        },
+        {
+            "name": "LEFT",
+            "type": "Vector2i",
+            "value": "Vector2i(-1, 0)"
+        },
+        {
+            "name": "RIGHT",
+            "type": "Vector2i",
+            "value": "Vector2i(1, 0)"
+        },
+        {
+            "name": "UP",
+            "type": "Vector2i",
+            "value": "Vector2i(0, -1)"
+        },
+        {
+            "name": "DOWN",
+            "type": "Vector2i",
+            "value": "Vector2i(0, 1)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Axis",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "AXIS_X",
+                    "value": 0
+                },
+                {
+                    "name": "AXIS_Y",
+                    "value": 1
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "aspect",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "max_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "min_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 707501214
+        },
+        {
+            "name": "distance_squared_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1130029528
+        },
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "sign",
+            "returnType": "Vector2i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3444277866
+        },
+        {
+            "name": "abs",
+            "returnType": "Vector2i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3444277866
+        },
+        {
+            "name": "clamp",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 186568249
+        },
+        {
+            "name": "clampi",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3686769569
+        },
+        {
+            "name": "snapped",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1735278196
+        },
+        {
+            "name": "snappedi",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2161988953
+        },
+        {
+            "name": "min",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1735278196
+        },
+        {
+            "name": "mini",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2161988953
+        },
+        {
+            "name": "max",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1735278196
+        },
+        {
+            "name": "maxi",
+            "returnType": "Vector2i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2161988953
+        }
+    ],
+  },
+  "Rect2": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"],
+    name: "Rect2",
+    members: [
+        {
+            "name": "position",
+            "type": "Vector2"
+        },
+        {
+            "name": "size",
+            "type": "Vector2"
+        },
+        {
+            "name": "end",
+            "type": "Vector2"
+        }
+    ],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get_center",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "get_area",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "has_area",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "has_point",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3190634762
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "rect",
+                    "type": "Rect2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1908192260
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "intersects",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "include_borders",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 819294880
+        },
+        {
+            "name": "encloses",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1908192260
+        },
+        {
+            "name": "intersection",
+            "returnType": "Rect2",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2282977743
+        },
+        {
+            "name": "merge",
+            "returnType": "Rect2",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2282977743
+        },
+        {
+            "name": "expand",
+            "returnType": "Rect2",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 293272265
+        },
+        {
+            "name": "get_support",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "direction",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "grow",
+            "returnType": "Rect2",
+            "arguments": [
+                {
+                    "name": "amount",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 39664498
+        },
+        {
+            "name": "grow_side",
+            "returnType": "Rect2",
+            "arguments": [
+                {
+                    "name": "side",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "amount",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4177736158
+        },
+        {
+            "name": "grow_individual",
+            "returnType": "Rect2",
+            "arguments": [
+                {
+                    "name": "left",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "top",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "right",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "bottom",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3203390369
+        },
+        {
+            "name": "abs",
+            "returnType": "Rect2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3107653634
+        }
+    ],
+  },
+  "Rect2i": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"],
+    name: "Rect2i",
+    members: [
+        {
+            "name": "position",
+            "type": "Vector2i"
+        },
+        {
+            "name": "size",
+            "type": "Vector2i"
+        },
+        {
+            "name": "end",
+            "type": "Vector2i"
+        }
+    ],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get_center",
+            "returnType": "Vector2i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3444277866
+        },
+        {
+            "name": "get_area",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "has_area",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "has_point",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 328189994
+        },
+        {
+            "name": "intersects",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3434691493
+        },
+        {
+            "name": "encloses",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3434691493
+        },
+        {
+            "name": "intersection",
+            "returnType": "Rect2i",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 717431873
+        },
+        {
+            "name": "merge",
+            "returnType": "Rect2i",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Rect2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 717431873
+        },
+        {
+            "name": "expand",
+            "returnType": "Rect2i",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector2i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1355196872
+        },
+        {
+            "name": "grow",
+            "returnType": "Rect2i",
+            "arguments": [
+                {
+                    "name": "amount",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1578070074
+        },
+        {
+            "name": "grow_side",
+            "returnType": "Rect2i",
+            "arguments": [
+                {
+                    "name": "side",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "amount",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3191154199
+        },
+        {
+            "name": "grow_individual",
+            "returnType": "Rect2i",
+            "arguments": [
+                {
+                    "name": "left",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "top",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "right",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "bottom",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1893743416
+        },
+        {
+            "name": "abs",
+            "returnType": "Rect2i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1469025700
+        }
+    ],
+  },
+  "Vector3": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
+    name: "Vector3",
+    members: [
+        {
+            "name": "x",
+            "type": "float"
+        },
+        {
+            "name": "y",
+            "type": "float"
+        },
+        {
+            "name": "z",
+            "type": "float"
+        }
+    ],
+    constants: [
+        {
+            "name": "ZERO",
+            "type": "Vector3",
+            "value": "Vector3(0, 0, 0)"
+        },
+        {
+            "name": "ONE",
+            "type": "Vector3",
+            "value": "Vector3(1, 1, 1)"
+        },
+        {
+            "name": "INF",
+            "type": "Vector3",
+            "value": "Vector3(inf, inf, inf)"
+        },
+        {
+            "name": "LEFT",
+            "type": "Vector3",
+            "value": "Vector3(-1, 0, 0)"
+        },
+        {
+            "name": "RIGHT",
+            "type": "Vector3",
+            "value": "Vector3(1, 0, 0)"
+        },
+        {
+            "name": "UP",
+            "type": "Vector3",
+            "value": "Vector3(0, 1, 0)"
+        },
+        {
+            "name": "DOWN",
+            "type": "Vector3",
+            "value": "Vector3(0, -1, 0)"
+        },
+        {
+            "name": "FORWARD",
+            "type": "Vector3",
+            "value": "Vector3(0, 0, -1)"
+        },
+        {
+            "name": "BACK",
+            "type": "Vector3",
+            "value": "Vector3(0, 0, 1)"
+        },
+        {
+            "name": "MODEL_LEFT",
+            "type": "Vector3",
+            "value": "Vector3(1, 0, 0)"
+        },
+        {
+            "name": "MODEL_RIGHT",
+            "type": "Vector3",
+            "value": "Vector3(-1, 0, 0)"
+        },
+        {
+            "name": "MODEL_TOP",
+            "type": "Vector3",
+            "value": "Vector3(0, 1, 0)"
+        },
+        {
+            "name": "MODEL_BOTTOM",
+            "type": "Vector3",
+            "value": "Vector3(0, -1, 0)"
+        },
+        {
+            "name": "MODEL_FRONT",
+            "type": "Vector3",
+            "value": "Vector3(0, 0, 1)"
+        },
+        {
+            "name": "MODEL_REAR",
+            "type": "Vector3",
+            "value": "Vector3(0, 0, -1)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Axis",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "AXIS_X",
+                    "value": 0
+                },
+                {
+                    "name": "AXIS_Y",
+                    "value": 1
+                },
+                {
+                    "name": "AXIS_Z",
+                    "value": 2
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "min_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "max_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "angle_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "signed_angle_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "axis",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2781412522
+        },
+        {
+            "name": "direction_to",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "distance_squared_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "limit_length",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "length",
+                    "type": "float",
+                    "defaultValue": "1.0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 514930144
+        },
+        {
+            "name": "normalized",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "is_normalized",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1749054343
+        },
+        {
+            "name": "is_zero_approx",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "inverse",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "clamp",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4145107892
+        },
+        {
+            "name": "clampf",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2329594628
+        },
+        {
+            "name": "snapped",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "snappedf",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 514930144
+        },
+        {
+            "name": "rotated",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "axis",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1682608829
+        },
+        {
+            "name": "lerp",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1682608829
+        },
+        {
+            "name": "slerp",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1682608829
+        },
+        {
+            "name": "cubic_interpolate",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2597922253
+        },
+        {
+            "name": "cubic_interpolate_in_time",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "b_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b_t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3256682901
+        },
+        {
+            "name": "bezier_interpolate",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "control_1",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "control_2",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2597922253
+        },
+        {
+            "name": "bezier_derivative",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "control_1",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "control_2",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2597922253
+        },
+        {
+            "name": "move_toward",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "delta",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1682608829
+        },
+        {
+            "name": "dot",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "cross",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "outer",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3934786792
+        },
+        {
+            "name": "abs",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "floor",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "ceil",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "round",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "posmod",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "mod",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 514930144
+        },
+        {
+            "name": "posmodv",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "modv",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "project",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "slide",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "n",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "bounce",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "n",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "reflect",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "n",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "sign",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "octahedron_encode",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "min",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "minf",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 514930144
+        },
+        {
+            "name": "max",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "maxf",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 514930144
+        },
+        {
+            "name": "octahedron_decode",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "uv",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3991820552
+        }
+    ],
+  },
+  "Vector3i": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"],
+    name: "Vector3i",
+    members: [
+        {
+            "name": "x",
+            "type": "int"
+        },
+        {
+            "name": "y",
+            "type": "int"
+        },
+        {
+            "name": "z",
+            "type": "int"
+        }
+    ],
+    constants: [
+        {
+            "name": "ZERO",
+            "type": "Vector3i",
+            "value": "Vector3i(0, 0, 0)"
+        },
+        {
+            "name": "ONE",
+            "type": "Vector3i",
+            "value": "Vector3i(1, 1, 1)"
+        },
+        {
+            "name": "MIN",
+            "type": "Vector3i",
+            "value": "Vector3i(-2147483648, -2147483648, -2147483648)"
+        },
+        {
+            "name": "MAX",
+            "type": "Vector3i",
+            "value": "Vector3i(2147483647, 2147483647, 2147483647)"
+        },
+        {
+            "name": "LEFT",
+            "type": "Vector3i",
+            "value": "Vector3i(-1, 0, 0)"
+        },
+        {
+            "name": "RIGHT",
+            "type": "Vector3i",
+            "value": "Vector3i(1, 0, 0)"
+        },
+        {
+            "name": "UP",
+            "type": "Vector3i",
+            "value": "Vector3i(0, 1, 0)"
+        },
+        {
+            "name": "DOWN",
+            "type": "Vector3i",
+            "value": "Vector3i(0, -1, 0)"
+        },
+        {
+            "name": "FORWARD",
+            "type": "Vector3i",
+            "value": "Vector3i(0, 0, -1)"
+        },
+        {
+            "name": "BACK",
+            "type": "Vector3i",
+            "value": "Vector3i(0, 0, 1)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Axis",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "AXIS_X",
+                    "value": 0
+                },
+                {
+                    "name": "AXIS_Y",
+                    "value": 1
+                },
+                {
+                    "name": "AXIS_Z",
+                    "value": 2
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "min_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "max_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1975170430
+        },
+        {
+            "name": "distance_squared_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2947717320
+        },
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "sign",
+            "returnType": "Vector3i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3729604559
+        },
+        {
+            "name": "abs",
+            "returnType": "Vector3i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3729604559
+        },
+        {
+            "name": "clamp",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1086892323
+        },
+        {
+            "name": "clampi",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1077216921
+        },
+        {
+            "name": "snapped",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1989319750
+        },
+        {
+            "name": "snappedi",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2377625641
+        },
+        {
+            "name": "min",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1989319750
+        },
+        {
+            "name": "mini",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2377625641
+        },
+        {
+            "name": "max",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1989319750
+        },
+        {
+            "name": "maxi",
+            "returnType": "Vector3i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2377625641
+        }
+    ],
+  },
+  "Transform2D": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"],
+    name: "Transform2D",
+    members: [
+        {
+            "name": "x",
+            "type": "Vector2"
+        },
+        {
+            "name": "y",
+            "type": "Vector2"
+        },
+        {
+            "name": "origin",
+            "type": "Vector2"
+        }
+    ],
+    constants: [
+        {
+            "name": "IDENTITY",
+            "type": "Transform2D",
+            "value": "Transform2D(1, 0, 0, 1, 0, 0)"
+        },
+        {
+            "name": "FLIP_X",
+            "type": "Transform2D",
+            "value": "Transform2D(-1, 0, 0, 1, 0, 0)"
+        },
+        {
+            "name": "FLIP_Y",
+            "type": "Transform2D",
+            "value": "Transform2D(1, 0, 0, -1, 0, 0)"
+        }
+    ],
+    enums: [],
+    methods: [
+        {
+            "name": "inverse",
+            "returnType": "Transform2D",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1420440541
+        },
+        {
+            "name": "affine_inverse",
+            "returnType": "Transform2D",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1420440541
+        },
+        {
+            "name": "get_rotation",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "get_origin",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "get_scale",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "get_skew",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "orthonormalized",
+            "returnType": "Transform2D",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1420440541
+        },
+        {
+            "name": "rotated",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 729597514
+        },
+        {
+            "name": "rotated_local",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 729597514
+        },
+        {
+            "name": "scaled",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1446323263
+        },
+        {
+            "name": "scaled_local",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1446323263
+        },
+        {
+            "name": "translated",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1446323263
+        },
+        {
+            "name": "translated_local",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1446323263
+        },
+        {
+            "name": "determinant",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "basis_xform",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "v",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "basis_xform_inv",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "v",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2026743667
+        },
+        {
+            "name": "interpolate_with",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "xform",
+                    "type": "Transform2D",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 359399686
+        },
+        {
+            "name": "is_conformal",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "xform",
+                    "type": "Transform2D",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3837431929
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "looking_at",
+            "returnType": "Transform2D",
+            "arguments": [
+                {
+                    "name": "target",
+                    "type": "Vector2",
+                    "defaultValue": "Vector2(0, 0)"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1446323263
+        }
+    ],
+  },
+  "Vector4": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
+    name: "Vector4",
+    members: [
+        {
+            "name": "x",
+            "type": "float"
+        },
+        {
+            "name": "y",
+            "type": "float"
+        },
+        {
+            "name": "z",
+            "type": "float"
+        },
+        {
+            "name": "w",
+            "type": "float"
+        }
+    ],
+    constants: [
+        {
+            "name": "ZERO",
+            "type": "Vector4",
+            "value": "Vector4(0, 0, 0, 0)"
+        },
+        {
+            "name": "ONE",
+            "type": "Vector4",
+            "value": "Vector4(1, 1, 1, 1)"
+        },
+        {
+            "name": "INF",
+            "type": "Vector4",
+            "value": "Vector4(inf, inf, inf, inf)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Axis",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "AXIS_X",
+                    "value": 0
+                },
+                {
+                    "name": "AXIS_Y",
+                    "value": 1
+                },
+                {
+                    "name": "AXIS_Z",
+                    "value": 2
+                },
+                {
+                    "name": "AXIS_W",
+                    "value": 3
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "min_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "max_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "abs",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "sign",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "floor",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "ceil",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "round",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "lerp",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2329757942
+        },
+        {
+            "name": "cubic_interpolate",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 726768410
+        },
+        {
+            "name": "cubic_interpolate_in_time",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "b_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b_t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 681631873
+        },
+        {
+            "name": "posmod",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "mod",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3129671720
+        },
+        {
+            "name": "posmodv",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "modv",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2031281584
+        },
+        {
+            "name": "snapped",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2031281584
+        },
+        {
+            "name": "snappedf",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3129671720
+        },
+        {
+            "name": "clamp",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 823915692
+        },
+        {
+            "name": "clampf",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4072091586
+        },
+        {
+            "name": "normalized",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "is_normalized",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "direction_to",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2031281584
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3770801042
+        },
+        {
+            "name": "distance_squared_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3770801042
+        },
+        {
+            "name": "dot",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3770801042
+        },
+        {
+            "name": "inverse",
+            "returnType": "Vector4",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 80860099
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 88913544
+        },
+        {
+            "name": "is_zero_approx",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "min",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2031281584
+        },
+        {
+            "name": "minf",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3129671720
+        },
+        {
+            "name": "max",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2031281584
+        },
+        {
+            "name": "maxf",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3129671720
+        }
+    ],
+  },
+  "Vector4i": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"],
+    name: "Vector4i",
+    members: [
+        {
+            "name": "x",
+            "type": "int"
+        },
+        {
+            "name": "y",
+            "type": "int"
+        },
+        {
+            "name": "z",
+            "type": "int"
+        },
+        {
+            "name": "w",
+            "type": "int"
+        }
+    ],
+    constants: [
+        {
+            "name": "ZERO",
+            "type": "Vector4i",
+            "value": "Vector4i(0, 0, 0, 0)"
+        },
+        {
+            "name": "ONE",
+            "type": "Vector4i",
+            "value": "Vector4i(1, 1, 1, 1)"
+        },
+        {
+            "name": "MIN",
+            "type": "Vector4i",
+            "value": "Vector4i(-2147483648, -2147483648, -2147483648, -2147483648)"
+        },
+        {
+            "name": "MAX",
+            "type": "Vector4i",
+            "value": "Vector4i(2147483647, 2147483647, 2147483647, 2147483647)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Axis",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "AXIS_X",
+                    "value": 0
+                },
+                {
+                    "name": "AXIS_Y",
+                    "value": 1
+                },
+                {
+                    "name": "AXIS_Z",
+                    "value": 2
+                },
+                {
+                    "name": "AXIS_W",
+                    "value": 3
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "min_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "max_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "sign",
+            "returnType": "Vector4i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4134919947
+        },
+        {
+            "name": "abs",
+            "returnType": "Vector4i",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4134919947
+        },
+        {
+            "name": "clamp",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3046490913
+        },
+        {
+            "name": "clampi",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "max",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2994578256
+        },
+        {
+            "name": "snapped",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1181693102
+        },
+        {
+            "name": "snappedi",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "step",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1476494415
+        },
+        {
+            "name": "min",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1181693102
+        },
+        {
+            "name": "mini",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1476494415
+        },
+        {
+            "name": "max",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1181693102
+        },
+        {
+            "name": "maxi",
+            "returnType": "Vector4i",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1476494415
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3446086573
+        },
+        {
+            "name": "distance_squared_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Vector4i",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 346708794
+        }
+    ],
+  },
+  "Plane": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Plane"],
+    name: "Plane",
+    members: [
+        {
+            "name": "x",
+            "type": "float"
+        },
+        {
+            "name": "y",
+            "type": "float"
+        },
+        {
+            "name": "z",
+            "type": "float"
+        },
+        {
+            "name": "d",
+            "type": "float"
+        },
+        {
+            "name": "normal",
+            "type": "Vector3"
+        }
+    ],
+    constants: [
+        {
+            "name": "PLANE_YZ",
+            "type": "Plane",
+            "value": "Plane(1, 0, 0, 0)"
+        },
+        {
+            "name": "PLANE_XZ",
+            "type": "Plane",
+            "value": "Plane(0, 1, 0, 0)"
+        },
+        {
+            "name": "PLANE_XY",
+            "type": "Plane",
+            "value": "Plane(0, 0, 1, 0)"
+        }
+    ],
+    enums: [],
+    methods: [
+        {
+            "name": "normalized",
+            "returnType": "Plane",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1051796340
+        },
+        {
+            "name": "get_center",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "to_plane",
+                    "type": "Plane",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1150170233
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_point_over",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1749054343
+        },
+        {
+            "name": "distance_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "has_point",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "tolerance",
+                    "type": "float",
+                    "defaultValue": "1e-05"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1258189072
+        },
+        {
+            "name": "project",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "intersect_3",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Plane",
+                    "defaultValue": null
+                },
+                {
+                    "name": "c",
+                    "type": "Plane",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2012052692
+        },
+        {
+            "name": "intersects_ray",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "from",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "dir",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2048133369
+        },
+        {
+            "name": "intersects_segment",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "from",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2048133369
+        }
+    ],
+  },
+  "Quaternion": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"],
+    name: "Quaternion",
+    members: [
+        {
+            "name": "x",
+            "type": "float"
+        },
+        {
+            "name": "y",
+            "type": "float"
+        },
+        {
+            "name": "z",
+            "type": "float"
+        },
+        {
+            "name": "w",
+            "type": "float"
+        }
+    ],
+    constants: [
+        {
+            "name": "IDENTITY",
+            "type": "Quaternion",
+            "value": "Quaternion(0, 0, 0, 1)"
+        }
+    ],
+    enums: [],
+    methods: [
+        {
+            "name": "length",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "length_squared",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "normalized",
+            "returnType": "Quaternion",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4274879941
+        },
+        {
+            "name": "is_normalized",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1682156903
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "inverse",
+            "returnType": "Quaternion",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4274879941
+        },
+        {
+            "name": "log",
+            "returnType": "Quaternion",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4274879941
+        },
+        {
+            "name": "exp",
+            "returnType": "Quaternion",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4274879941
+        },
+        {
+            "name": "angle_to",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3244682419
+        },
+        {
+            "name": "dot",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3244682419
+        },
+        {
+            "name": "slerp",
+            "returnType": "Quaternion",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1773590316
+        },
+        {
+            "name": "slerpni",
+            "returnType": "Quaternion",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1773590316
+        },
+        {
+            "name": "spherical_cubic_interpolate",
+            "returnType": "Quaternion",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2150967576
+        },
+        {
+            "name": "spherical_cubic_interpolate_in_time",
+            "returnType": "Quaternion",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b",
+                    "type": "Quaternion",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "b_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "pre_a_t",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "post_b_t",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1436023539
+        },
+        {
+            "name": "get_euler",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "order",
+                    "type": "int",
+                    "defaultValue": "2"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1394941017
+        },
+        {
+            "name": "from_euler",
+            "returnType": "Quaternion",
+            "arguments": [
+                {
+                    "name": "euler",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 4053467903
+        },
+        {
+            "name": "get_axis",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "get_angle",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        }
+    ],
+  },
+  "AABB": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+    name: "AABB",
+    members: [
+        {
+            "name": "position",
+            "type": "Vector3"
+        },
+        {
+            "name": "size",
+            "type": "Vector3"
+        },
+        {
+            "name": "end",
+            "type": "Vector3"
+        }
+    ],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "abs",
+            "returnType": "AABB",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1576868580
+        },
+        {
+            "name": "get_center",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "get_volume",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "has_volume",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "has_surface",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "has_point",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "point",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1749054343
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "aabb",
+                    "type": "AABB",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 299946684
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "intersects",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "AABB",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 299946684
+        },
+        {
+            "name": "encloses",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "AABB",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 299946684
+        },
+        {
+            "name": "intersects_plane",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "plane",
+                    "type": "Plane",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1150170233
+        },
+        {
+            "name": "intersection",
+            "returnType": "AABB",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "AABB",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1271470306
+        },
+        {
+            "name": "merge",
+            "returnType": "AABB",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "AABB",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1271470306
+        },
+        {
+            "name": "expand",
+            "returnType": "AABB",
+            "arguments": [
+                {
+                    "name": "to_point",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2851643018
+        },
+        {
+            "name": "grow",
+            "returnType": "AABB",
+            "arguments": [
+                {
+                    "name": "by",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 239217291
+        },
+        {
+            "name": "get_support",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "direction",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2923479887
+        },
+        {
+            "name": "get_longest_axis",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "get_longest_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_longest_axis_size",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "get_shortest_axis",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "get_shortest_axis_index",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_shortest_axis_size",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "get_endpoint",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "idx",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1394941017
+        },
+        {
+            "name": "intersects_segment",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "from",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "to",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2048133369
+        },
+        {
+            "name": "intersects_ray",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "from",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "dir",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2048133369
+        }
+    ],
+  },
+  "Basis": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Basis"],
+    name: "Basis",
+    members: [
+        {
+            "name": "x",
+            "type": "Vector3"
+        },
+        {
+            "name": "y",
+            "type": "Vector3"
+        },
+        {
+            "name": "z",
+            "type": "Vector3"
+        }
+    ],
+    constants: [
+        {
+            "name": "IDENTITY",
+            "type": "Basis",
+            "value": "Basis(1, 0, 0, 0, 1, 0, 0, 0, 1)"
+        },
+        {
+            "name": "FLIP_X",
+            "type": "Basis",
+            "value": "Basis(-1, 0, 0, 0, 1, 0, 0, 0, 1)"
+        },
+        {
+            "name": "FLIP_Y",
+            "type": "Basis",
+            "value": "Basis(1, 0, 0, 0, -1, 0, 0, 0, 1)"
+        },
+        {
+            "name": "FLIP_Z",
+            "type": "Basis",
+            "value": "Basis(1, 0, 0, 0, 1, 0, 0, 0, -1)"
+        }
+    ],
+    enums: [],
+    methods: [
+        {
+            "name": "inverse",
+            "returnType": "Basis",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 594669093
+        },
+        {
+            "name": "transposed",
+            "returnType": "Basis",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 594669093
+        },
+        {
+            "name": "orthonormalized",
+            "returnType": "Basis",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 594669093
+        },
+        {
+            "name": "determinant",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "rotated",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "axis",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1998708965
+        },
+        {
+            "name": "scaled",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3934786792
+        },
+        {
+            "name": "scaled_local",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3934786792
+        },
+        {
+            "name": "get_scale",
+            "returnType": "Vector3",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776574132
+        },
+        {
+            "name": "get_euler",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "order",
+                    "type": "int",
+                    "defaultValue": "2"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1394941017
+        },
+        {
+            "name": "tdotx",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "tdoty",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "tdotz",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "with",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1047977935
+        },
+        {
+            "name": "slerp",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Basis",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3118673011
+        },
+        {
+            "name": "is_conformal",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "b",
+                    "type": "Basis",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3165333982
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "get_rotation_quaternion",
+            "returnType": "Quaternion",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4274879941
+        },
+        {
+            "name": "looking_at",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "target",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "up",
+                    "type": "Vector3",
+                    "defaultValue": "Vector3(0, 1, 0)"
+                },
+                {
+                    "name": "use_model_front",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3728732505
+        },
+        {
+            "name": "from_scale",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3703240166
+        },
+        {
+            "name": "from_euler",
+            "returnType": "Basis",
+            "arguments": [
+                {
+                    "name": "euler",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "order",
+                    "type": "int",
+                    "defaultValue": "2"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2802321791
+        }
+    ],
+  },
+  "Transform3D": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"],
+    name: "Transform3D",
+    members: [
+        {
+            "name": "basis",
+            "type": "Basis"
+        },
+        {
+            "name": "origin",
+            "type": "Vector3"
+        }
+    ],
+    constants: [
+        {
+            "name": "IDENTITY",
+            "type": "Transform3D",
+            "value": "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)"
+        },
+        {
+            "name": "FLIP_X",
+            "type": "Transform3D",
+            "value": "Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)"
+        },
+        {
+            "name": "FLIP_Y",
+            "type": "Transform3D",
+            "value": "Transform3D(1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)"
+        },
+        {
+            "name": "FLIP_Z",
+            "type": "Transform3D",
+            "value": "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)"
+        }
+    ],
+    enums: [],
+    methods: [
+        {
+            "name": "inverse",
+            "returnType": "Transform3D",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3816817146
+        },
+        {
+            "name": "affine_inverse",
+            "returnType": "Transform3D",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3816817146
+        },
+        {
+            "name": "orthonormalized",
+            "returnType": "Transform3D",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3816817146
+        },
+        {
+            "name": "rotated",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "axis",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1563203923
+        },
+        {
+            "name": "rotated_local",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "axis",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "angle",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1563203923
+        },
+        {
+            "name": "scaled",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1405596198
+        },
+        {
+            "name": "scaled_local",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "scale",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1405596198
+        },
+        {
+            "name": "translated",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1405596198
+        },
+        {
+            "name": "translated_local",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1405596198
+        },
+        {
+            "name": "looking_at",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "target",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "up",
+                    "type": "Vector3",
+                    "defaultValue": "Vector3(0, 1, 0)"
+                },
+                {
+                    "name": "use_model_front",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 90889270
+        },
+        {
+            "name": "interpolate_with",
+            "returnType": "Transform3D",
+            "arguments": [
+                {
+                    "name": "xform",
+                    "type": "Transform3D",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1786453358
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "xform",
+                    "type": "Transform3D",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 696001652
+        },
+        {
+            "name": "is_finite",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        }
+    ],
+  },
+  "Projection": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Projection"],
+    name: "Projection",
+    members: [
+        {
+            "name": "x",
+            "type": "Vector4"
+        },
+        {
+            "name": "y",
+            "type": "Vector4"
+        },
+        {
+            "name": "z",
+            "type": "Vector4"
+        },
+        {
+            "name": "w",
+            "type": "Vector4"
+        }
+    ],
+    constants: [
+        {
+            "name": "IDENTITY",
+            "type": "Projection",
+            "value": "Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"
+        },
+        {
+            "name": "ZERO",
+            "type": "Projection",
+            "value": "Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)"
+        }
+    ],
+    enums: [
+        {
+            "name": "Planes",
+            "isBitfield": false,
+            "values": [
+                {
+                    "name": "PLANE_NEAR",
+                    "value": 0
+                },
+                {
+                    "name": "PLANE_FAR",
+                    "value": 1
+                },
+                {
+                    "name": "PLANE_LEFT",
+                    "value": 2
+                },
+                {
+                    "name": "PLANE_TOP",
+                    "value": 3
+                },
+                {
+                    "name": "PLANE_RIGHT",
+                    "value": 4
+                },
+                {
+                    "name": "PLANE_BOTTOM",
+                    "value": 5
+                }
+            ]
+        }
+    ],
+    methods: [
+        {
+            "name": "create_depth_correction",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "flip_y",
+                    "type": "bool",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 1228516048
+        },
+        {
+            "name": "create_light_atlas_rect",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "rect",
+                    "type": "Rect2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2654950662
+        },
+        {
+            "name": "create_perspective",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "fovy",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "aspect",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "flip_fov",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 390915442
+        },
+        {
+            "name": "create_perspective_hmd",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "fovy",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "aspect",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "flip_fov",
+                    "type": "bool",
+                    "defaultValue": null
+                },
+                {
+                    "name": "eye",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "intraocular_dist",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "convergence_dist",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2857674800
+        },
+        {
+            "name": "create_for_hmd",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "eye",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "aspect",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "intraocular_dist",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "display_width",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "display_to_lens",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "oversample",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 4184144994
+        },
+        {
+            "name": "create_orthogonal",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "left",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "right",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "bottom",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "top",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3707929169
+        },
+        {
+            "name": "create_orthogonal_aspect",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "size",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "aspect",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "flip_fov",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 390915442
+        },
+        {
+            "name": "create_frustum",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "left",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "right",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "bottom",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "top",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3707929169
+        },
+        {
+            "name": "create_frustum_aspect",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "size",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "aspect",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "offset",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_near",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "z_far",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "flip_fov",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 1535076251
+        },
+        {
+            "name": "create_fit_aabb",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "aabb",
+                    "type": "AABB",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2264694907
+        },
+        {
+            "name": "determinant",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "perspective_znear_adjusted",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "new_znear",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3584785443
+        },
+        {
+            "name": "get_projection_plane",
+            "returnType": "Plane",
+            "arguments": [
+                {
+                    "name": "plane",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1551184160
+        },
+        {
+            "name": "flipped_y",
+            "returnType": "Projection",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4212530932
+        },
+        {
+            "name": "jitter_offseted",
+            "returnType": "Projection",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2448438599
+        },
+        {
+            "name": "get_fovy",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "fovx",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "aspect",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3514207532
+        },
+        {
+            "name": "get_z_far",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "get_z_near",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "get_aspect",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "get_fov",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "is_orthogonal",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "get_viewport_half_extents",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "get_far_plane_half_extents",
+            "returnType": "Vector2",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2428350749
+        },
+        {
+            "name": "inverse",
+            "returnType": "Projection",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4212530932
+        },
+        {
+            "name": "get_pixels_per_meter",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "for_pixel_width",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "get_lod_multiplier",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        }
+    ],
+  },
+  "Color": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Color"],
+    name: "Color",
+    members: [
+        {
+            "name": "r",
+            "type": "float"
+        },
+        {
+            "name": "g",
+            "type": "float"
+        },
+        {
+            "name": "b",
+            "type": "float"
+        },
+        {
+            "name": "a",
+            "type": "float"
+        },
+        {
+            "name": "r8",
+            "type": "int"
+        },
+        {
+            "name": "g8",
+            "type": "int"
+        },
+        {
+            "name": "b8",
+            "type": "int"
+        },
+        {
+            "name": "a8",
+            "type": "int"
+        },
+        {
+            "name": "h",
+            "type": "float"
+        },
+        {
+            "name": "s",
+            "type": "float"
+        },
+        {
+            "name": "v",
+            "type": "float"
+        },
+        {
+            "name": "ok_hsl_h",
+            "type": "float"
+        },
+        {
+            "name": "ok_hsl_s",
+            "type": "float"
+        },
+        {
+            "name": "ok_hsl_l",
+            "type": "float"
+        }
+    ],
+    constants: [
+        {
+            "name": "ALICE_BLUE",
+            "type": "Color",
+            "value": "Color(0.9411765, 0.972549, 1, 1)"
+        },
+        {
+            "name": "ANTIQUE_WHITE",
+            "type": "Color",
+            "value": "Color(0.98039216, 0.92156863, 0.84313726, 1)"
+        },
+        {
+            "name": "AQUA",
+            "type": "Color",
+            "value": "Color(0, 1, 1, 1)"
+        },
+        {
+            "name": "AQUAMARINE",
+            "type": "Color",
+            "value": "Color(0.49803922, 1, 0.83137256, 1)"
+        },
+        {
+            "name": "AZURE",
+            "type": "Color",
+            "value": "Color(0.9411765, 1, 1, 1)"
+        },
+        {
+            "name": "BEIGE",
+            "type": "Color",
+            "value": "Color(0.9607843, 0.9607843, 0.8627451, 1)"
+        },
+        {
+            "name": "BISQUE",
+            "type": "Color",
+            "value": "Color(1, 0.89411765, 0.76862746, 1)"
+        },
+        {
+            "name": "BLACK",
+            "type": "Color",
+            "value": "Color(0, 0, 0, 1)"
+        },
+        {
+            "name": "BLANCHED_ALMOND",
+            "type": "Color",
+            "value": "Color(1, 0.92156863, 0.8039216, 1)"
+        },
+        {
+            "name": "BLUE",
+            "type": "Color",
+            "value": "Color(0, 0, 1, 1)"
+        },
+        {
+            "name": "BLUE_VIOLET",
+            "type": "Color",
+            "value": "Color(0.5411765, 0.16862746, 0.8862745, 1)"
+        },
+        {
+            "name": "BROWN",
+            "type": "Color",
+            "value": "Color(0.64705884, 0.16470589, 0.16470589, 1)"
+        },
+        {
+            "name": "BURLYWOOD",
+            "type": "Color",
+            "value": "Color(0.87058824, 0.72156864, 0.5294118, 1)"
+        },
+        {
+            "name": "CADET_BLUE",
+            "type": "Color",
+            "value": "Color(0.37254903, 0.61960787, 0.627451, 1)"
+        },
+        {
+            "name": "CHARTREUSE",
+            "type": "Color",
+            "value": "Color(0.49803922, 1, 0, 1)"
+        },
+        {
+            "name": "CHOCOLATE",
+            "type": "Color",
+            "value": "Color(0.8235294, 0.4117647, 0.11764706, 1)"
+        },
+        {
+            "name": "CORAL",
+            "type": "Color",
+            "value": "Color(1, 0.49803922, 0.3137255, 1)"
+        },
+        {
+            "name": "CORNFLOWER_BLUE",
+            "type": "Color",
+            "value": "Color(0.39215687, 0.58431375, 0.92941177, 1)"
+        },
+        {
+            "name": "CORNSILK",
+            "type": "Color",
+            "value": "Color(1, 0.972549, 0.8627451, 1)"
+        },
+        {
+            "name": "CRIMSON",
+            "type": "Color",
+            "value": "Color(0.8627451, 0.078431375, 0.23529412, 1)"
+        },
+        {
+            "name": "CYAN",
+            "type": "Color",
+            "value": "Color(0, 1, 1, 1)"
+        },
+        {
+            "name": "DARK_BLUE",
+            "type": "Color",
+            "value": "Color(0, 0, 0.54509807, 1)"
+        },
+        {
+            "name": "DARK_CYAN",
+            "type": "Color",
+            "value": "Color(0, 0.54509807, 0.54509807, 1)"
+        },
+        {
+            "name": "DARK_GOLDENROD",
+            "type": "Color",
+            "value": "Color(0.72156864, 0.5254902, 0.043137256, 1)"
+        },
+        {
+            "name": "DARK_GRAY",
+            "type": "Color",
+            "value": "Color(0.6627451, 0.6627451, 0.6627451, 1)"
+        },
+        {
+            "name": "DARK_GREEN",
+            "type": "Color",
+            "value": "Color(0, 0.39215687, 0, 1)"
+        },
+        {
+            "name": "DARK_KHAKI",
+            "type": "Color",
+            "value": "Color(0.7411765, 0.7176471, 0.41960785, 1)"
+        },
+        {
+            "name": "DARK_MAGENTA",
+            "type": "Color",
+            "value": "Color(0.54509807, 0, 0.54509807, 1)"
+        },
+        {
+            "name": "DARK_OLIVE_GREEN",
+            "type": "Color",
+            "value": "Color(0.33333334, 0.41960785, 0.18431373, 1)"
+        },
+        {
+            "name": "DARK_ORANGE",
+            "type": "Color",
+            "value": "Color(1, 0.54901963, 0, 1)"
+        },
+        {
+            "name": "DARK_ORCHID",
+            "type": "Color",
+            "value": "Color(0.6, 0.19607843, 0.8, 1)"
+        },
+        {
+            "name": "DARK_RED",
+            "type": "Color",
+            "value": "Color(0.54509807, 0, 0, 1)"
+        },
+        {
+            "name": "DARK_SALMON",
+            "type": "Color",
+            "value": "Color(0.9137255, 0.5882353, 0.47843137, 1)"
+        },
+        {
+            "name": "DARK_SEA_GREEN",
+            "type": "Color",
+            "value": "Color(0.56078434, 0.7372549, 0.56078434, 1)"
+        },
+        {
+            "name": "DARK_SLATE_BLUE",
+            "type": "Color",
+            "value": "Color(0.28235295, 0.23921569, 0.54509807, 1)"
+        },
+        {
+            "name": "DARK_SLATE_GRAY",
+            "type": "Color",
+            "value": "Color(0.18431373, 0.30980393, 0.30980393, 1)"
+        },
+        {
+            "name": "DARK_TURQUOISE",
+            "type": "Color",
+            "value": "Color(0, 0.80784315, 0.81960785, 1)"
+        },
+        {
+            "name": "DARK_VIOLET",
+            "type": "Color",
+            "value": "Color(0.5803922, 0, 0.827451, 1)"
+        },
+        {
+            "name": "DEEP_PINK",
+            "type": "Color",
+            "value": "Color(1, 0.078431375, 0.5764706, 1)"
+        },
+        {
+            "name": "DEEP_SKY_BLUE",
+            "type": "Color",
+            "value": "Color(0, 0.7490196, 1, 1)"
+        },
+        {
+            "name": "DIM_GRAY",
+            "type": "Color",
+            "value": "Color(0.4117647, 0.4117647, 0.4117647, 1)"
+        },
+        {
+            "name": "DODGER_BLUE",
+            "type": "Color",
+            "value": "Color(0.11764706, 0.5647059, 1, 1)"
+        },
+        {
+            "name": "FIREBRICK",
+            "type": "Color",
+            "value": "Color(0.69803923, 0.13333334, 0.13333334, 1)"
+        },
+        {
+            "name": "FLORAL_WHITE",
+            "type": "Color",
+            "value": "Color(1, 0.98039216, 0.9411765, 1)"
+        },
+        {
+            "name": "FOREST_GREEN",
+            "type": "Color",
+            "value": "Color(0.13333334, 0.54509807, 0.13333334, 1)"
+        },
+        {
+            "name": "FUCHSIA",
+            "type": "Color",
+            "value": "Color(1, 0, 1, 1)"
+        },
+        {
+            "name": "GAINSBORO",
+            "type": "Color",
+            "value": "Color(0.8627451, 0.8627451, 0.8627451, 1)"
+        },
+        {
+            "name": "GHOST_WHITE",
+            "type": "Color",
+            "value": "Color(0.972549, 0.972549, 1, 1)"
+        },
+        {
+            "name": "GOLD",
+            "type": "Color",
+            "value": "Color(1, 0.84313726, 0, 1)"
+        },
+        {
+            "name": "GOLDENROD",
+            "type": "Color",
+            "value": "Color(0.85490197, 0.64705884, 0.1254902, 1)"
+        },
+        {
+            "name": "GRAY",
+            "type": "Color",
+            "value": "Color(0.74509805, 0.74509805, 0.74509805, 1)"
+        },
+        {
+            "name": "GREEN",
+            "type": "Color",
+            "value": "Color(0, 1, 0, 1)"
+        },
+        {
+            "name": "GREEN_YELLOW",
+            "type": "Color",
+            "value": "Color(0.6784314, 1, 0.18431373, 1)"
+        },
+        {
+            "name": "HONEYDEW",
+            "type": "Color",
+            "value": "Color(0.9411765, 1, 0.9411765, 1)"
+        },
+        {
+            "name": "HOT_PINK",
+            "type": "Color",
+            "value": "Color(1, 0.4117647, 0.7058824, 1)"
+        },
+        {
+            "name": "INDIAN_RED",
+            "type": "Color",
+            "value": "Color(0.8039216, 0.36078432, 0.36078432, 1)"
+        },
+        {
+            "name": "INDIGO",
+            "type": "Color",
+            "value": "Color(0.29411766, 0, 0.50980395, 1)"
+        },
+        {
+            "name": "IVORY",
+            "type": "Color",
+            "value": "Color(1, 1, 0.9411765, 1)"
+        },
+        {
+            "name": "KHAKI",
+            "type": "Color",
+            "value": "Color(0.9411765, 0.9019608, 0.54901963, 1)"
+        },
+        {
+            "name": "LAVENDER",
+            "type": "Color",
+            "value": "Color(0.9019608, 0.9019608, 0.98039216, 1)"
+        },
+        {
+            "name": "LAVENDER_BLUSH",
+            "type": "Color",
+            "value": "Color(1, 0.9411765, 0.9607843, 1)"
+        },
+        {
+            "name": "LAWN_GREEN",
+            "type": "Color",
+            "value": "Color(0.4862745, 0.9882353, 0, 1)"
+        },
+        {
+            "name": "LEMON_CHIFFON",
+            "type": "Color",
+            "value": "Color(1, 0.98039216, 0.8039216, 1)"
+        },
+        {
+            "name": "LIGHT_BLUE",
+            "type": "Color",
+            "value": "Color(0.6784314, 0.84705883, 0.9019608, 1)"
+        },
+        {
+            "name": "LIGHT_CORAL",
+            "type": "Color",
+            "value": "Color(0.9411765, 0.5019608, 0.5019608, 1)"
+        },
+        {
+            "name": "LIGHT_CYAN",
+            "type": "Color",
+            "value": "Color(0.8784314, 1, 1, 1)"
+        },
+        {
+            "name": "LIGHT_GOLDENROD",
+            "type": "Color",
+            "value": "Color(0.98039216, 0.98039216, 0.8235294, 1)"
+        },
+        {
+            "name": "LIGHT_GRAY",
+            "type": "Color",
+            "value": "Color(0.827451, 0.827451, 0.827451, 1)"
+        },
+        {
+            "name": "LIGHT_GREEN",
+            "type": "Color",
+            "value": "Color(0.5647059, 0.93333334, 0.5647059, 1)"
+        },
+        {
+            "name": "LIGHT_PINK",
+            "type": "Color",
+            "value": "Color(1, 0.7137255, 0.75686276, 1)"
+        },
+        {
+            "name": "LIGHT_SALMON",
+            "type": "Color",
+            "value": "Color(1, 0.627451, 0.47843137, 1)"
+        },
+        {
+            "name": "LIGHT_SEA_GREEN",
+            "type": "Color",
+            "value": "Color(0.1254902, 0.69803923, 0.6666667, 1)"
+        },
+        {
+            "name": "LIGHT_SKY_BLUE",
+            "type": "Color",
+            "value": "Color(0.5294118, 0.80784315, 0.98039216, 1)"
+        },
+        {
+            "name": "LIGHT_SLATE_GRAY",
+            "type": "Color",
+            "value": "Color(0.46666667, 0.53333336, 0.6, 1)"
+        },
+        {
+            "name": "LIGHT_STEEL_BLUE",
+            "type": "Color",
+            "value": "Color(0.6901961, 0.76862746, 0.87058824, 1)"
+        },
+        {
+            "name": "LIGHT_YELLOW",
+            "type": "Color",
+            "value": "Color(1, 1, 0.8784314, 1)"
+        },
+        {
+            "name": "LIME",
+            "type": "Color",
+            "value": "Color(0, 1, 0, 1)"
+        },
+        {
+            "name": "LIME_GREEN",
+            "type": "Color",
+            "value": "Color(0.19607843, 0.8039216, 0.19607843, 1)"
+        },
+        {
+            "name": "LINEN",
+            "type": "Color",
+            "value": "Color(0.98039216, 0.9411765, 0.9019608, 1)"
+        },
+        {
+            "name": "MAGENTA",
+            "type": "Color",
+            "value": "Color(1, 0, 1, 1)"
+        },
+        {
+            "name": "MAROON",
+            "type": "Color",
+            "value": "Color(0.6901961, 0.1882353, 0.3764706, 1)"
+        },
+        {
+            "name": "MEDIUM_AQUAMARINE",
+            "type": "Color",
+            "value": "Color(0.4, 0.8039216, 0.6666667, 1)"
+        },
+        {
+            "name": "MEDIUM_BLUE",
+            "type": "Color",
+            "value": "Color(0, 0, 0.8039216, 1)"
+        },
+        {
+            "name": "MEDIUM_ORCHID",
+            "type": "Color",
+            "value": "Color(0.7294118, 0.33333334, 0.827451, 1)"
+        },
+        {
+            "name": "MEDIUM_PURPLE",
+            "type": "Color",
+            "value": "Color(0.5764706, 0.4392157, 0.85882354, 1)"
+        },
+        {
+            "name": "MEDIUM_SEA_GREEN",
+            "type": "Color",
+            "value": "Color(0.23529412, 0.7019608, 0.44313726, 1)"
+        },
+        {
+            "name": "MEDIUM_SLATE_BLUE",
+            "type": "Color",
+            "value": "Color(0.48235294, 0.40784314, 0.93333334, 1)"
+        },
+        {
+            "name": "MEDIUM_SPRING_GREEN",
+            "type": "Color",
+            "value": "Color(0, 0.98039216, 0.6039216, 1)"
+        },
+        {
+            "name": "MEDIUM_TURQUOISE",
+            "type": "Color",
+            "value": "Color(0.28235295, 0.81960785, 0.8, 1)"
+        },
+        {
+            "name": "MEDIUM_VIOLET_RED",
+            "type": "Color",
+            "value": "Color(0.78039217, 0.08235294, 0.52156866, 1)"
+        },
+        {
+            "name": "MIDNIGHT_BLUE",
+            "type": "Color",
+            "value": "Color(0.09803922, 0.09803922, 0.4392157, 1)"
+        },
+        {
+            "name": "MINT_CREAM",
+            "type": "Color",
+            "value": "Color(0.9607843, 1, 0.98039216, 1)"
+        },
+        {
+            "name": "MISTY_ROSE",
+            "type": "Color",
+            "value": "Color(1, 0.89411765, 0.88235295, 1)"
+        },
+        {
+            "name": "MOCCASIN",
+            "type": "Color",
+            "value": "Color(1, 0.89411765, 0.70980394, 1)"
+        },
+        {
+            "name": "NAVAJO_WHITE",
+            "type": "Color",
+            "value": "Color(1, 0.87058824, 0.6784314, 1)"
+        },
+        {
+            "name": "NAVY_BLUE",
+            "type": "Color",
+            "value": "Color(0, 0, 0.5019608, 1)"
+        },
+        {
+            "name": "OLD_LACE",
+            "type": "Color",
+            "value": "Color(0.99215686, 0.9607843, 0.9019608, 1)"
+        },
+        {
+            "name": "OLIVE",
+            "type": "Color",
+            "value": "Color(0.5019608, 0.5019608, 0, 1)"
+        },
+        {
+            "name": "OLIVE_DRAB",
+            "type": "Color",
+            "value": "Color(0.41960785, 0.5568628, 0.13725491, 1)"
+        },
+        {
+            "name": "ORANGE",
+            "type": "Color",
+            "value": "Color(1, 0.64705884, 0, 1)"
+        },
+        {
+            "name": "ORANGE_RED",
+            "type": "Color",
+            "value": "Color(1, 0.27058825, 0, 1)"
+        },
+        {
+            "name": "ORCHID",
+            "type": "Color",
+            "value": "Color(0.85490197, 0.4392157, 0.8392157, 1)"
+        },
+        {
+            "name": "PALE_GOLDENROD",
+            "type": "Color",
+            "value": "Color(0.93333334, 0.9098039, 0.6666667, 1)"
+        },
+        {
+            "name": "PALE_GREEN",
+            "type": "Color",
+            "value": "Color(0.59607846, 0.9843137, 0.59607846, 1)"
+        },
+        {
+            "name": "PALE_TURQUOISE",
+            "type": "Color",
+            "value": "Color(0.6862745, 0.93333334, 0.93333334, 1)"
+        },
+        {
+            "name": "PALE_VIOLET_RED",
+            "type": "Color",
+            "value": "Color(0.85882354, 0.4392157, 0.5764706, 1)"
+        },
+        {
+            "name": "PAPAYA_WHIP",
+            "type": "Color",
+            "value": "Color(1, 0.9372549, 0.8352941, 1)"
+        },
+        {
+            "name": "PEACH_PUFF",
+            "type": "Color",
+            "value": "Color(1, 0.85490197, 0.7254902, 1)"
+        },
+        {
+            "name": "PERU",
+            "type": "Color",
+            "value": "Color(0.8039216, 0.52156866, 0.24705882, 1)"
+        },
+        {
+            "name": "PINK",
+            "type": "Color",
+            "value": "Color(1, 0.7529412, 0.79607844, 1)"
+        },
+        {
+            "name": "PLUM",
+            "type": "Color",
+            "value": "Color(0.8666667, 0.627451, 0.8666667, 1)"
+        },
+        {
+            "name": "POWDER_BLUE",
+            "type": "Color",
+            "value": "Color(0.6901961, 0.8784314, 0.9019608, 1)"
+        },
+        {
+            "name": "PURPLE",
+            "type": "Color",
+            "value": "Color(0.627451, 0.1254902, 0.9411765, 1)"
+        },
+        {
+            "name": "REBECCA_PURPLE",
+            "type": "Color",
+            "value": "Color(0.4, 0.2, 0.6, 1)"
+        },
+        {
+            "name": "RED",
+            "type": "Color",
+            "value": "Color(1, 0, 0, 1)"
+        },
+        {
+            "name": "ROSY_BROWN",
+            "type": "Color",
+            "value": "Color(0.7372549, 0.56078434, 0.56078434, 1)"
+        },
+        {
+            "name": "ROYAL_BLUE",
+            "type": "Color",
+            "value": "Color(0.25490198, 0.4117647, 0.88235295, 1)"
+        },
+        {
+            "name": "SADDLE_BROWN",
+            "type": "Color",
+            "value": "Color(0.54509807, 0.27058825, 0.07450981, 1)"
+        },
+        {
+            "name": "SALMON",
+            "type": "Color",
+            "value": "Color(0.98039216, 0.5019608, 0.44705883, 1)"
+        },
+        {
+            "name": "SANDY_BROWN",
+            "type": "Color",
+            "value": "Color(0.95686275, 0.6431373, 0.3764706, 1)"
+        },
+        {
+            "name": "SEA_GREEN",
+            "type": "Color",
+            "value": "Color(0.18039216, 0.54509807, 0.34117648, 1)"
+        },
+        {
+            "name": "SEASHELL",
+            "type": "Color",
+            "value": "Color(1, 0.9607843, 0.93333334, 1)"
+        },
+        {
+            "name": "SIENNA",
+            "type": "Color",
+            "value": "Color(0.627451, 0.32156864, 0.1764706, 1)"
+        },
+        {
+            "name": "SILVER",
+            "type": "Color",
+            "value": "Color(0.7529412, 0.7529412, 0.7529412, 1)"
+        },
+        {
+            "name": "SKY_BLUE",
+            "type": "Color",
+            "value": "Color(0.5294118, 0.80784315, 0.92156863, 1)"
+        },
+        {
+            "name": "SLATE_BLUE",
+            "type": "Color",
+            "value": "Color(0.41568628, 0.3529412, 0.8039216, 1)"
+        },
+        {
+            "name": "SLATE_GRAY",
+            "type": "Color",
+            "value": "Color(0.4392157, 0.5019608, 0.5647059, 1)"
+        },
+        {
+            "name": "SNOW",
+            "type": "Color",
+            "value": "Color(1, 0.98039216, 0.98039216, 1)"
+        },
+        {
+            "name": "SPRING_GREEN",
+            "type": "Color",
+            "value": "Color(0, 1, 0.49803922, 1)"
+        },
+        {
+            "name": "STEEL_BLUE",
+            "type": "Color",
+            "value": "Color(0.27450982, 0.50980395, 0.7058824, 1)"
+        },
+        {
+            "name": "TAN",
+            "type": "Color",
+            "value": "Color(0.8235294, 0.7058824, 0.54901963, 1)"
+        },
+        {
+            "name": "TEAL",
+            "type": "Color",
+            "value": "Color(0, 0.5019608, 0.5019608, 1)"
+        },
+        {
+            "name": "THISTLE",
+            "type": "Color",
+            "value": "Color(0.84705883, 0.7490196, 0.84705883, 1)"
+        },
+        {
+            "name": "TOMATO",
+            "type": "Color",
+            "value": "Color(1, 0.3882353, 0.2784314, 1)"
+        },
+        {
+            "name": "TRANSPARENT",
+            "type": "Color",
+            "value": "Color(1, 1, 1, 0)"
+        },
+        {
+            "name": "TURQUOISE",
+            "type": "Color",
+            "value": "Color(0.2509804, 0.8784314, 0.8156863, 1)"
+        },
+        {
+            "name": "VIOLET",
+            "type": "Color",
+            "value": "Color(0.93333334, 0.50980395, 0.93333334, 1)"
+        },
+        {
+            "name": "WEB_GRAY",
+            "type": "Color",
+            "value": "Color(0.5019608, 0.5019608, 0.5019608, 1)"
+        },
+        {
+            "name": "WEB_GREEN",
+            "type": "Color",
+            "value": "Color(0, 0.5019608, 0, 1)"
+        },
+        {
+            "name": "WEB_MAROON",
+            "type": "Color",
+            "value": "Color(0.5019608, 0, 0, 1)"
+        },
+        {
+            "name": "WEB_PURPLE",
+            "type": "Color",
+            "value": "Color(0.5019608, 0, 0.5019608, 1)"
+        },
+        {
+            "name": "WHEAT",
+            "type": "Color",
+            "value": "Color(0.9607843, 0.87058824, 0.7019608, 1)"
+        },
+        {
+            "name": "WHITE",
+            "type": "Color",
+            "value": "Color(1, 1, 1, 1)"
+        },
+        {
+            "name": "WHITE_SMOKE",
+            "type": "Color",
+            "value": "Color(0.9607843, 0.9607843, 0.9607843, 1)"
+        },
+        {
+            "name": "YELLOW",
+            "type": "Color",
+            "value": "Color(1, 1, 0, 1)"
+        },
+        {
+            "name": "YELLOW_GREEN",
+            "type": "Color",
+            "value": "Color(0.6039216, 0.8039216, 0.19607843, 1)"
+        }
+    ],
+    enums: [],
+    methods: [
+        {
+            "name": "to_argb32",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_abgr32",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_rgba32",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_argb64",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_abgr64",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_rgba64",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_html",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "with_alpha",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3429816538
+        },
+        {
+            "name": "clamp",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "min",
+                    "type": "Color",
+                    "defaultValue": "Color(0, 0, 0, 0)"
+                },
+                {
+                    "name": "max",
+                    "type": "Color",
+                    "defaultValue": "Color(1, 1, 1, 1)"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 105651410
+        },
+        {
+            "name": "inverted",
+            "returnType": "Color",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3334027602
+        },
+        {
+            "name": "lerp",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Color",
+                    "defaultValue": null
+                },
+                {
+                    "name": "weight",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 402949615
+        },
+        {
+            "name": "lightened",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "amount",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1466039168
+        },
+        {
+            "name": "darkened",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "amount",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1466039168
+        },
+        {
+            "name": "blend",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "over",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3803690977
+        },
+        {
+            "name": "get_luminance",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "srgb_to_linear",
+            "returnType": "Color",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3334027602
+        },
+        {
+            "name": "linear_to_srgb",
+            "returnType": "Color",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3334027602
+        },
+        {
+            "name": "is_equal_approx",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3167426256
+        },
+        {
+            "name": "hex",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "hex",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 351421375
+        },
+        {
+            "name": "hex64",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "hex",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 351421375
+        },
+        {
+            "name": "html",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "rgba",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2500054655
+        },
+        {
+            "name": "html_is_valid",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "color",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 2942997125
+        },
+        {
+            "name": "from_string",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "str",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "default",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3755044230
+        },
+        {
+            "name": "from_hsv",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "h",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "s",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "v",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "alpha",
+                    "type": "float",
+                    "defaultValue": "1.0"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 1573799446
+        },
+        {
+            "name": "from_ok_hsl",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "h",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "s",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "l",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "alpha",
+                    "type": "float",
+                    "defaultValue": "1.0"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 1573799446
+        },
+        {
+            "name": "from_rgbe9995",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "rgbe",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 351421375
+        },
+        {
+            "name": "from_rgba8",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "r8",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "g8",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "b8",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "a8",
+                    "type": "int",
+                    "defaultValue": "255"
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 3072934735
+        }
+    ],
+  },
+  "StringName": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["StringName"],
+    name: "StringName",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "casecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "nocasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "naturalcasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "naturalnocasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "filecasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "filenocasecmp_to",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "to",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "length",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "substr",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "len",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "get_slice",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "slice",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3535100402
+        },
+        {
+            "name": "get_slicec",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "slice",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "get_slice_count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "findn",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "to",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2343087891
+        },
+        {
+            "name": "countn",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "to",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2343087891
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "rfindn",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "match",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "expr",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "matchn",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "expr",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "begins_with",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "ends_with",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "is_subsequence_of",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "is_subsequence_ofn",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "bigrams",
+            "returnType": "PackedStringArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 747180633
+        },
+        {
+            "name": "similarity",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "text",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2697460964
+        },
+        {
+            "name": "format",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "values",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "placeholder",
+                    "type": "String",
+                    "defaultValue": "\"{_}\""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3212199029
+        },
+        {
+            "name": "replace",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "forwhat",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1340436205
+        },
+        {
+            "name": "replacen",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "forwhat",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1340436205
+        },
+        {
+            "name": "replace_char",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "replace_chars",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "keys",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "with",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3535100402
+        },
+        {
+            "name": "remove_char",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "remove_chars",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "chars",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "repeat",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "count",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "reverse",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "insert",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 248737229
+        },
+        {
+            "name": "erase",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "chars",
+                    "type": "int",
+                    "defaultValue": "1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 787537301
+        },
+        {
+            "name": "capitalize",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_camel_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_pascal_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_snake_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_kebab_case",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "split",
+            "returnType": "PackedStringArray",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                },
+                {
+                    "name": "allow_empty",
+                    "type": "bool",
+                    "defaultValue": "true"
+                },
+                {
+                    "name": "maxsplit",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1252735785
+        },
+        {
+            "name": "rsplit",
+            "returnType": "PackedStringArray",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                },
+                {
+                    "name": "allow_empty",
+                    "type": "bool",
+                    "defaultValue": "true"
+                },
+                {
+                    "name": "maxsplit",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1252735785
+        },
+        {
+            "name": "split_floats",
+            "returnType": "PackedFloat64Array",
+            "arguments": [
+                {
+                    "name": "delimiter",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "allow_empty",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2092079095
+        },
+        {
+            "name": "join",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "parts",
+                    "type": "PackedStringArray",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3595973238
+        },
+        {
+            "name": "to_upper",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "to_lower",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "left",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "length",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "right",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "length",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "strip_edges",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "left",
+                    "type": "bool",
+                    "defaultValue": "true"
+                },
+                {
+                    "name": "right",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 907855311
+        },
+        {
+            "name": "strip_escapes",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "lstrip",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "chars",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "rstrip",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "chars",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "get_extension",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_basename",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "path_join",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "path",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "unicode_at",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "indent",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "prefix",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "dedent",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "md5_text",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "sha1_text",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "sha256_text",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "md5_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sha1_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sha256_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "contains",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "containsn",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "is_absolute_path",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_relative_path",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "simplify_path",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_base_dir",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_file",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "xml_escape",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "escape_quotes",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3429816538
+        },
+        {
+            "name": "xml_unescape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "uri_encode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "uri_decode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "uri_file_decode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "c_escape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "c_unescape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "json_escape",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "validate_node_name",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "validate_filename",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "is_valid_ascii_identifier",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_unicode_identifier",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_identifier",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_int",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_float",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_hex_number",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "with_prefix",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 593672999
+        },
+        {
+            "name": "is_valid_html_color",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_ip_address",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid_filename",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "to_int",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "to_float",
+            "returnType": "float",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 466405837
+        },
+        {
+            "name": "hex_to_int",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "bin_to_int",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "lpad",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "min_length",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "character",
+                    "type": "String",
+                    "defaultValue": "\" \""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 248737229
+        },
+        {
+            "name": "rpad",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "min_length",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "character",
+                    "type": "String",
+                    "defaultValue": "\" \""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 248737229
+        },
+        {
+            "name": "pad_decimals",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "digits",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "pad_zeros",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "digits",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "trim_prefix",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "prefix",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "trim_suffix",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "suffix",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "to_ascii_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_utf8_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_utf16_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_utf32_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_wchar_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "to_multibyte_char_buffer",
+            "returnType": "PackedByteArray",
+            "arguments": [
+                {
+                    "name": "encoding",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3055765187
+        },
+        {
+            "name": "hex_decode",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "hash",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        }
+    ],
+  },
+  "NodePath": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"],
+    name: "NodePath",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "is_absolute",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "get_name_count",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_name",
+            "returnType": "StringName",
+            "arguments": [
+                {
+                    "name": "idx",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2948586938
+        },
+        {
+            "name": "get_subname_count",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "hash",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_subname",
+            "returnType": "StringName",
+            "arguments": [
+                {
+                    "name": "idx",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2948586938
+        },
+        {
+            "name": "get_concatenated_names",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "get_concatenated_subnames",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "slice",
+            "returnType": "NodePath",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 421628484
+        },
+        {
+            "name": "get_as_property_path",
+            "returnType": "NodePath",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1598598043
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        }
+    ],
+  },
+  "RID": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["RID"],
+    name: "RID",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "is_valid",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "get_id",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        }
+    ],
+  },
+  "Callable": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Callable"],
+    name: "Callable",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "create",
+            "returnType": "Callable",
+            "arguments": [
+                {
+                    "name": "variant",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "method",
+                    "type": "StringName",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": true,
+            "isVararg": false,
+            "hash": 1709381114
+        },
+        {
+            "name": "callv",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "arguments",
+                    "type": "Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 413578926
+        },
+        {
+            "name": "is_null",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_custom",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_standard",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_valid",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "get_object",
+            "returnType": "Object",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4008621732
+        },
+        {
+            "name": "get_object_id",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_method",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "get_argument_count",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_bound_arguments_count",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_bound_arguments",
+            "returnType": "Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4144163970
+        },
+        {
+            "name": "get_unbound_arguments_count",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "hash",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "bindv",
+            "returnType": "Callable",
+            "arguments": [
+                {
+                    "name": "arguments",
+                    "type": "Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3564560322
+        },
+        {
+            "name": "unbind",
+            "returnType": "Callable",
+            "arguments": [
+                {
+                    "name": "argcount",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 755001590
+        },
+        {
+            "name": "call",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": true,
+            "hash": 3643564216
+        },
+        {
+            "name": "call_deferred",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": true,
+            "hash": 3286317445
+        },
+        {
+            "name": "rpc",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": true,
+            "hash": 3286317445
+        },
+        {
+            "name": "rpc_id",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "peer_id",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": true,
+            "hash": 2270047679
+        },
+        {
+            "name": "bind",
+            "returnType": "Callable",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": true,
+            "hash": 3224143119
+        }
+    ],
+  },
+  "Signal": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Signal"],
+    name: "Signal",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "is_null",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "get_object",
+            "returnType": "Object",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4008621732
+        },
+        {
+            "name": "get_object_id",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_name",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "connect",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "callable",
+                    "type": "Callable",
+                    "defaultValue": null
+                },
+                {
+                    "name": "flags",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 979702392
+        },
+        {
+            "name": "disconnect",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "callable",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3470848906
+        },
+        {
+            "name": "is_connected",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "callable",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4129521963
+        },
+        {
+            "name": "get_connections",
+            "returnType": "Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4144163970
+        },
+        {
+            "name": "has_connections",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "emit",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": true,
+            "hash": 3286317445
+        }
+    ],
+  },
+  "Dictionary": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"],
+    name: "Dictionary",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "assign",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3642266950
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "merge",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                },
+                {
+                    "name": "overwrite",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2079548978
+        },
+        {
+            "name": "merged",
+            "returnType": "Dictionary",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                },
+                {
+                    "name": "overwrite",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2271165639
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3680194679
+        },
+        {
+            "name": "has_all",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "keys",
+                    "type": "Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2988181878
+        },
+        {
+            "name": "find_key",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1988825835
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1776646889
+        },
+        {
+            "name": "hash",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "keys",
+            "returnType": "Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4144163970
+        },
+        {
+            "name": "values",
+            "returnType": "Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4144163970
+        },
+        {
+            "name": "duplicate",
+            "returnType": "Dictionary",
+            "arguments": [
+                {
+                    "name": "deep",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 830099069
+        },
+        {
+            "name": "duplicate_deep",
+            "returnType": "Dictionary",
+            "arguments": [
+                {
+                    "name": "deep_subresources_mode",
+                    "type": "int",
+                    "defaultValue": "1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2160600714
+        },
+        {
+            "name": "get",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "default",
+                    "type": "Variant",
+                    "defaultValue": "null"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2205440559
+        },
+        {
+            "name": "get_or_add",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "default",
+                    "type": "Variant",
+                    "defaultValue": "null"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1052551076
+        },
+        {
+            "name": "set",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "key",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2175348267
+        },
+        {
+            "name": "is_typed",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_typed_key",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_typed_value",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_same_typed",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3471775634
+        },
+        {
+            "name": "is_same_typed_key",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3471775634
+        },
+        {
+            "name": "is_same_typed_value",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3471775634
+        },
+        {
+            "name": "get_typed_key_builtin",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_typed_value_builtin",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_typed_key_class_name",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "get_typed_value_class_name",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "get_typed_key_script",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "get_typed_value_script",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "make_read_only",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "is_read_only",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "recursive_equal",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "dictionary",
+                    "type": "Dictionary",
+                    "defaultValue": null
+                },
+                {
+                    "name": "recursion_count",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1404404751
+        }
+    ],
+  },
+  "Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["Array"],
+    name: "Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "hash",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "assign",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2307260970
+        },
+        {
+            "name": "get",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 708700221
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3798478031
+        },
+        {
+            "name": "push_back",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3316032543
+        },
+        {
+            "name": "push_front",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3316032543
+        },
+        {
+            "name": "append",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3316032543
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2307260970
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3176316662
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3316032543
+        },
+        {
+            "name": "erase",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3316032543
+        },
+        {
+            "name": "front",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "back",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "pick_random",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2336346817
+        },
+        {
+            "name": "find_custom",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2145562546
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "what",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2336346817
+        },
+        {
+            "name": "rfind_custom",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2145562546
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1481661226
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3680194679
+        },
+        {
+            "name": "pop_back",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1321915136
+        },
+        {
+            "name": "pop_front",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1321915136
+        },
+        {
+            "name": "pop_at",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "position",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3518259424
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "sort_custom",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "func",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3470848906
+        },
+        {
+            "name": "shuffle",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3372222236
+        },
+        {
+            "name": "bsearch_custom",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "func",
+                    "type": "Callable",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 161317131
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "duplicate",
+            "returnType": "Array",
+            "arguments": [
+                {
+                    "name": "deep",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 636440122
+        },
+        {
+            "name": "duplicate_deep",
+            "returnType": "Array",
+            "arguments": [
+                {
+                    "name": "deep_subresources_mode",
+                    "type": "int",
+                    "defaultValue": "1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1949240801
+        },
+        {
+            "name": "slice",
+            "returnType": "Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                },
+                {
+                    "name": "step",
+                    "type": "int",
+                    "defaultValue": "1"
+                },
+                {
+                    "name": "deep",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1393718243
+        },
+        {
+            "name": "filter",
+            "returnType": "Array",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4075186556
+        },
+        {
+            "name": "map",
+            "returnType": "Array",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4075186556
+        },
+        {
+            "name": "reduce",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                },
+                {
+                    "name": "accum",
+                    "type": "Variant",
+                    "defaultValue": "null"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4272450342
+        },
+        {
+            "name": "any",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4129521963
+        },
+        {
+            "name": "all",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "method",
+                    "type": "Callable",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4129521963
+        },
+        {
+            "name": "max",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "min",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "is_typed",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "is_same_typed",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2988181878
+        },
+        {
+            "name": "get_typed_builtin",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "get_typed_class_name",
+            "returnType": "StringName",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1825232092
+        },
+        {
+            "name": "get_typed_script",
+            "returnType": "Variant",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1460142086
+        },
+        {
+            "name": "make_read_only",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "is_read_only",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        }
+    ],
+  },
+  "PackedByteArray": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"],
+    name: "PackedByteArray",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedByteArray",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 791097111
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1487112728
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 931488181
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedByteArray",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2278869132
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 954237325
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2984303840
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2984303840
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "get_string_from_ascii",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_string_from_utf8",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_string_from_utf16",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_string_from_utf32",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_string_from_wchar",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "get_string_from_multibyte_char",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "encoding",
+                    "type": "String",
+                    "defaultValue": "\"\""
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3134094431
+        },
+        {
+            "name": "hex_encode",
+            "returnType": "String",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3942272618
+        },
+        {
+            "name": "compress",
+            "returnType": "PackedByteArray",
+            "arguments": [
+                {
+                    "name": "compression_mode",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1845905913
+        },
+        {
+            "name": "decompress",
+            "returnType": "PackedByteArray",
+            "arguments": [
+                {
+                    "name": "buffer_size",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "compression_mode",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2278869132
+        },
+        {
+            "name": "decompress_dynamic",
+            "returnType": "PackedByteArray",
+            "arguments": [
+                {
+                    "name": "max_output_size",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "compression_mode",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2278869132
+        },
+        {
+            "name": "decode_u8",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_s8",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_u16",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_s16",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_u32",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_s32",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_u64",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_s64",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "decode_half",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1401583798
+        },
+        {
+            "name": "decode_float",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1401583798
+        },
+        {
+            "name": "decode_double",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1401583798
+        },
+        {
+            "name": "has_encoded_var",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "allow_objects",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2914632957
+        },
+        {
+            "name": "decode_var",
+            "returnType": "Variant",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "allow_objects",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1740420038
+        },
+        {
+            "name": "decode_var_size",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "allow_objects",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 954237325
+        },
+        {
+            "name": "to_int32_array",
+            "returnType": "PackedInt32Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3158844420
+        },
+        {
+            "name": "to_int64_array",
+            "returnType": "PackedInt64Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1961294120
+        },
+        {
+            "name": "to_float32_array",
+            "returnType": "PackedFloat32Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3575107827
+        },
+        {
+            "name": "to_float64_array",
+            "returnType": "PackedFloat64Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1627308337
+        },
+        {
+            "name": "to_vector2_array",
+            "returnType": "PackedVector2Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1660374357
+        },
+        {
+            "name": "to_vector3_array",
+            "returnType": "PackedVector3Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4171207452
+        },
+        {
+            "name": "to_vector4_array",
+            "returnType": "PackedVector4Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 146203628
+        },
+        {
+            "name": "to_color_array",
+            "returnType": "PackedColorArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3072026941
+        },
+        {
+            "name": "bswap16",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "bswap32",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "bswap64",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "offset",
+                    "type": "int",
+                    "defaultValue": "0"
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_u8",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_s8",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_u16",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_s16",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_u32",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_s32",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_u64",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_s64",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "encode_half",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1113000516
+        },
+        {
+            "name": "encode_float",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1113000516
+        },
+        {
+            "name": "encode_double",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1113000516
+        },
+        {
+            "name": "encode_var",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "byte_offset",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Variant",
+                    "defaultValue": null
+                },
+                {
+                    "name": "allow_objects",
+                    "type": "bool",
+                    "defaultValue": "false"
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2604460497
+        }
+    ],
+  },
+  "PackedInt32Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"],
+    name: "PackedInt32Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedInt32Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1087733270
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1487112728
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 931488181
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedInt32Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1216021098
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 954237325
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedInt32Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3158844420
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2984303840
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2984303840
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        }
+    ],
+  },
+  "PackedInt64Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"],
+    name: "PackedInt64Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3638975848
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedInt64Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2090311302
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1487112728
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 931488181
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedInt64Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1726550804
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 954237325
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedInt64Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1961294120
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2984303840
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2984303840
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4103005248
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 694024632
+        }
+    ],
+  },
+  "PackedFloat32Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"],
+    name: "PackedFloat32Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1401583798
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1113000516
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4094791666
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4094791666
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedFloat32Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2981316639
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1379903876
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 833936903
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1296369134
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedFloat32Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1418229160
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1175118842
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedFloat32Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3575107827
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1343150241
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1343150241
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2859915090
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4094791666
+        }
+    ],
+  },
+  "PackedFloat64Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"],
+    name: "PackedFloat64Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "float",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1401583798
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1113000516
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4094791666
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4094791666
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedFloat64Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 792078629
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1379903876
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 833936903
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1296369134
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedFloat64Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2192974324
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1175118842
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedFloat64Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1627308337
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1343150241
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1343150241
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2859915090
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "float",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4094791666
+        }
+    ],
+  },
+  "PackedStringArray": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"],
+    name: "PackedStringArray",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "String",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2162347432
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 725585539
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 816187996
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 816187996
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedStringArray",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1120103966
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2432393153
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3174917410
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2566493496
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedStringArray",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2094601407
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1171495151
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedStringArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 747180633
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1760645412
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2920860731
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "String",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 816187996
+        }
+    ],
+  },
+  "PackedVector2Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"],
+    name: "PackedVector2Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "Vector2",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2609058838
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 635767250
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4188891560
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4188891560
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedVector2Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3887534835
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2225629369
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3790411178
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3190634762
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedVector2Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3864005350
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3341588170
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedVector2Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1660374357
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1469606149
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1469606149
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2798848307
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector2",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4188891560
+        }
+    ],
+  },
+  "PackedVector3Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"],
+    name: "PackedVector3Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "Vector3",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1394941017
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3975343409
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3295363524
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3295363524
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedVector3Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 203538016
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3892262309
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3726392409
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1749054343
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedVector3Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2086131305
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1259277637
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedVector3Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 4171207452
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3718155780
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3718155780
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 194580386
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector3",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3295363524
+        }
+    ],
+  },
+  "PackedColorArray": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"],
+    name: "PackedColorArray",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "Color",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2972831132
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1444096570
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1007858200
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1007858200
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedColorArray",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 798822497
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 785289703
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3730314301
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3167426256
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedColorArray",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2451797139
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2639732838
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedColorArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3072026941
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3156095363
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3156095363
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1682108616
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Color",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1007858200
+        }
+    ],
+  },
+  "PackedVector4Array": {
+    id: GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"],
+    name: "PackedVector4Array",
+    members: [],
+    constants: [],
+    enums: [],
+    methods: [
+        {
+            "name": "get",
+            "returnType": "Vector4",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1227817084
+        },
+        {
+            "name": "set",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1350366223
+        },
+        {
+            "name": "size",
+            "returnType": "int",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3173160232
+        },
+        {
+            "name": "is_empty",
+            "returnType": "bool",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3918633141
+        },
+        {
+            "name": "push_back",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3289167688
+        },
+        {
+            "name": "append",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3289167688
+        },
+        {
+            "name": "append_array",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "array",
+                    "type": "PackedVector4Array",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 537428395
+        },
+        {
+            "name": "remove_at",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "index",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2823966027
+        },
+        {
+            "name": "insert",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "at_index",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 11085009
+        },
+        {
+            "name": "fill",
+            "returnType": "void",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3761353134
+        },
+        {
+            "name": "resize",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "new_size",
+                    "type": "int",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 848867239
+        },
+        {
+            "name": "clear",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "has",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 88913544
+        },
+        {
+            "name": "reverse",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "slice",
+            "returnType": "PackedVector4Array",
+            "arguments": [
+                {
+                    "name": "begin",
+                    "type": "int",
+                    "defaultValue": null
+                },
+                {
+                    "name": "end",
+                    "type": "int",
+                    "defaultValue": "2147483647"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 2942803855
+        },
+        {
+            "name": "to_byte_array",
+            "returnType": "PackedByteArray",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 247621236
+        },
+        {
+            "name": "sort",
+            "returnType": "void",
+            "arguments": [],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3218959716
+        },
+        {
+            "name": "bsearch",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "before",
+                    "type": "bool",
+                    "defaultValue": "true"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 1822067054
+        },
+        {
+            "name": "duplicate",
+            "returnType": "PackedVector4Array",
+            "arguments": [],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 146203628
+        },
+        {
+            "name": "find",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "0"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3091171314
+        },
+        {
+            "name": "rfind",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "defaultValue": "-1"
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3091171314
+        },
+        {
+            "name": "count",
+            "returnType": "int",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": true,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3956594488
+        },
+        {
+            "name": "erase",
+            "returnType": "bool",
+            "arguments": [
+                {
+                    "name": "value",
+                    "type": "Vector4",
+                    "defaultValue": null
+                }
+            ],
+            "isConst": false,
+            "isStatic": false,
+            "isVararg": false,
+            "hash": 3289167688
+        }
+    ],
+  },
+} as const;
+
 export type AnimationTreeAnimationPlayerChangedHandler = () => void;
 export type AnimationMixerAnimationListChangedHandler = () => void;
 export type AnimationMixerAnimationLibrariesUpdatedHandler = () => void;
@@ -8675,8 +25524,8 @@ export class AnimationMixer extends TypedGodotObject {
   postProcessKeyValue(animation: Animation, track: number, value: GodotVariant, objectId: number, objectSubIdx: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer._post_process_key_value"], [animation, track, value, objectId, objectSubIdx]) as GodotVariant;
   }
-  addAnimationLibrary(name: string, library: AnimationLibrary): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.add_animation_library"], [name, library]) as GodotVariant;
+  addAnimationLibrary(name: string, library: AnimationLibrary): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.add_animation_library"], [name, library]) as GodotGlobalError;
   }
   removeAnimationLibrary(name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.remove_animation_library"], [name]) as void;
@@ -9072,11 +25921,11 @@ export class FoldableContainer extends TypedGodotObject {
   getTitle(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FoldableContainer.get_title"], []) as string;
   }
-  setTitleAlignment(alignment: GodotVariant): void {
+  setTitleAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FoldableContainer.set_title_alignment"], [alignment]) as void;
   }
-  getTitleAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FoldableContainer.get_title_alignment"], []) as GodotVariant;
+  getTitleAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FoldableContainer.get_title_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
   setLanguage(language: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FoldableContainer.set_language"], [language]) as void;
@@ -9368,8 +26217,8 @@ export class GraphEdit extends TypedGodotObject {
   isNodeHoverValid(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit._is_node_hover_valid"], [fromNode, fromPort, toNode, toPort]) as boolean;
   }
-  connectNode(fromNode: string, fromPort: number, toNode: string, toPort: number, keepAlive: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.connect_node"], [fromNode, fromPort, toNode, toPort, keepAlive]) as GodotVariant;
+  connectNode(fromNode: string, fromPort: number, toNode: string, toPort: number, keepAlive: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.connect_node"], [fromNode, fromPort, toNode, toPort, keepAlive]) as GodotGlobalError;
   }
   isNodeConnected(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.is_node_connected"], [fromNode, fromPort, toNode, toPort]) as boolean;
@@ -10487,11 +27336,11 @@ export class SpinBox extends TypedGodotObject {
   set selectAllOnFocus(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SpinBox.select_all_on_focus"], value);
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpinBox.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpinBox.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpinBox.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
   setSuffix(suffix: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpinBox.set_suffix"], [suffix]) as void;
@@ -11339,11 +28188,11 @@ export class LineEdit extends TypedGodotObject {
   applyIme(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LineEdit.apply_ime"], []) as void;
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LineEdit.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LineEdit.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LineEdit.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
   edit(hideFocus: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LineEdit.edit"], [hideFocus]) as void;
@@ -11793,10 +28642,10 @@ export class TextureProgressBar extends TypedGodotObject {
   getFillDegrees(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextureProgressBar.get_fill_degrees"], []) as number;
   }
-  setStretchMargin(margin: GodotVariant, value: number): void {
+  setStretchMargin(margin: GodotGlobalSide, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextureProgressBar.set_stretch_margin"], [margin, value]) as void;
   }
-  getStretchMargin(margin: GodotVariant): number {
+  getStretchMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextureProgressBar.get_stretch_margin"], [margin]) as number;
   }
   setNinePatchStretch(stretch: boolean): void {
@@ -13046,10 +29895,10 @@ export class NinePatchRect extends TypedGodotObject {
   getTexture(): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.get_texture"], []) as Texture2D;
   }
-  setPatchMargin(margin: GodotVariant, value: number): void {
+  setPatchMargin(margin: GodotGlobalSide, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.set_patch_margin"], [margin, value]) as void;
   }
-  getPatchMargin(margin: GodotVariant): number {
+  getPatchMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.get_patch_margin"], [margin]) as number;
   }
   setRegionRect(rect: GodotVariant): void {
@@ -14044,17 +30893,17 @@ export class Label extends TypedGodotObject {
   set structuredTextBidiOverrideOptions(value: GodotArray) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Label.structured_text_bidi_override_options"], value);
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
-  setVerticalAlignment(alignment: GodotVariant): void {
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.set_vertical_alignment"], [alignment]) as void;
   }
-  getVerticalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_vertical_alignment"], []) as GodotVariant;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_vertical_alignment"], []) as GodotGlobalVerticalAlignment;
   }
   setText(text: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.set_text"], [text]) as void;
@@ -14332,23 +31181,23 @@ export class Button extends TypedGodotObject {
   getClipText(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_clip_text"], []) as boolean;
   }
-  setTextAlignment(alignment: GodotVariant): void {
+  setTextAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.set_text_alignment"], [alignment]) as void;
   }
-  getTextAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_text_alignment"], []) as GodotVariant;
+  getTextAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_text_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
-  setIconAlignment(iconAlignment: GodotVariant): void {
+  setIconAlignment(iconAlignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.set_icon_alignment"], [iconAlignment]) as void;
   }
-  getIconAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_icon_alignment"], []) as GodotVariant;
+  getIconAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_icon_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
-  setVerticalIconAlignment(verticalIconAlignment: GodotVariant): void {
+  setVerticalIconAlignment(verticalIconAlignment: GodotGlobalVerticalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.set_vertical_icon_alignment"], [verticalIconAlignment]) as void;
   }
-  getVerticalIconAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_vertical_icon_alignment"], []) as GodotVariant;
+  getVerticalIconAlignment(): GodotGlobalVerticalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.get_vertical_icon_alignment"], []) as GodotGlobalVerticalAlignment;
   }
   setExpandIcon(enabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Button.set_expand_icon"], [enabled]) as void;
@@ -14511,11 +31360,11 @@ export class BaseButton extends TypedGodotObject {
   getActionMode(): BaseButtonActionMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BaseButton.get_action_mode"], []) as BaseButtonActionMode;
   }
-  setButtonMask(mask: GodotVariant): void {
+  setButtonMask(mask: GodotGlobalMouseButtonMask): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BaseButton.set_button_mask"], [mask]) as void;
   }
-  getButtonMask(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BaseButton.get_button_mask"], []) as GodotVariant;
+  getButtonMask(): GodotGlobalMouseButtonMask {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BaseButton.get_button_mask"], []) as GodotGlobalMouseButtonMask;
   }
   getDrawMode(): BaseButtonDrawMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BaseButton.get_draw_mode"], []) as BaseButtonDrawMode;
@@ -15119,8 +31968,8 @@ export class MultiplayerAPIExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "MultiplayerAPIExtension"));
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._poll"], []) as GodotGlobalError;
   }
   setMultiplayerPeer(multiplayerPeer: MultiplayerPeer): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._set_multiplayer_peer"], [multiplayerPeer]) as void;
@@ -15134,17 +31983,17 @@ export class MultiplayerAPIExtension extends TypedGodotObject {
   getPeerIds(): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._get_peer_ids"], []) as PackedInt32Array;
   }
-  rpc(peer: number, object: Object, method: string, args: GodotArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._rpc"], [peer, object, method, args]) as GodotVariant;
+  rpc(peer: number, object: Object, method: string, args: GodotArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._rpc"], [peer, object, method, args]) as GodotGlobalError;
   }
   getRemoteSenderId(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._get_remote_sender_id"], []) as number;
   }
-  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._object_configuration_add"], [object, configuration]) as GodotVariant;
+  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._object_configuration_add"], [object, configuration]) as GodotGlobalError;
   }
-  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._object_configuration_remove"], [object, configuration]) as GodotVariant;
+  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPIExtension._object_configuration_remove"], [object, configuration]) as GodotGlobalError;
   }
 }
 
@@ -15155,11 +32004,11 @@ export class MultiplayerPeerExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "MultiplayerPeerExtension"));
   }
-  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._get_packet"], [rBuffer, rBufferSize]) as GodotVariant;
+  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._get_packet"], [rBuffer, rBufferSize]) as GodotGlobalError;
   }
-  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._put_packet"], [pBuffer, pBufferSize]) as GodotVariant;
+  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._put_packet"], [pBuffer, pBufferSize]) as GodotGlobalError;
   }
   getAvailablePacketCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._get_available_packet_count"], []) as number;
@@ -15170,8 +32019,8 @@ export class MultiplayerPeerExtension extends TypedGodotObject {
   getPacketScript(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._get_packet_script"], []) as PackedByteArray;
   }
-  putPacketScript(pBuffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._put_packet_script"], [pBuffer]) as GodotVariant;
+  putPacketScript(pBuffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._put_packet_script"], [pBuffer]) as GodotGlobalError;
   }
   getPacketChannel(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerPeerExtension._get_packet_channel"], []) as number;
@@ -17079,10 +33928,10 @@ export class Camera2D extends TypedGodotObject {
   isLimitEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera2D.is_limit_enabled"], []) as boolean;
   }
-  setLimit(margin: GodotVariant, limit: number): void {
+  setLimit(margin: GodotGlobalSide, limit: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera2D.set_limit"], [margin, limit]) as void;
   }
-  getLimit(margin: GodotVariant): number {
+  getLimit(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera2D.get_limit"], [margin]) as number;
   }
   setLimitSmoothingEnabled(limitSmoothingEnabled: boolean): void {
@@ -17115,10 +33964,10 @@ export class Camera2D extends TypedGodotObject {
   getDragHorizontalOffset(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera2D.get_drag_horizontal_offset"], []) as number;
   }
-  setDragMargin(margin: GodotVariant, dragMargin: number): void {
+  setDragMargin(margin: GodotGlobalSide, dragMargin: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera2D.set_drag_margin"], [margin, dragMargin]) as void;
   }
-  getDragMargin(margin: GodotVariant): number {
+  getDragMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera2D.get_drag_margin"], [margin]) as number;
   }
   getTargetPosition(): Vector2 {
@@ -23602,8 +40451,8 @@ export class VisualShader extends TypedGodotObject {
   canConnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.can_connect_nodes"], [type, fromNode, fromPort, toNode, toPort]) as boolean;
   }
-  connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.connect_nodes"], [type, fromNode, fromPort, toNode, toPort]) as GodotVariant;
+  connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.connect_nodes"], [type, fromNode, fromPort, toNode, toPort]) as GodotGlobalError;
   }
   disconnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.disconnect_nodes"], [type, fromNode, fromPort, toNode, toPort]) as void;
@@ -33503,17 +50352,17 @@ export class Label3D extends TypedGodotObject {
   set structuredTextBidiOverrideOptions(value: GodotArray) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Label3D.structured_text_bidi_override_options"], value);
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
-  setVerticalAlignment(alignment: GodotVariant): void {
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.set_vertical_alignment"], [alignment]) as void;
   }
-  getVerticalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.get_vertical_alignment"], []) as GodotVariant;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.get_vertical_alignment"], []) as GodotGlobalVerticalAlignment;
   }
   setModulate(modulate: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label3D.set_modulate"], [modulate]) as void;
@@ -37753,13 +54602,13 @@ export class GLTFObjectModelProperty extends TypedGodotObject {
   setJsonPointers(jsonPointers: GodotArray<PackedStringArray>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFObjectModelProperty.set_json_pointers"], [jsonPointers]) as void;
   }
-  getVariantType(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFObjectModelProperty.get_variant_type"], []) as GodotVariant;
+  getVariantType(): GodotGlobalVariantType {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFObjectModelProperty.get_variant_type"], []) as GodotGlobalVariantType;
   }
-  setVariantType(variantType: GodotVariant): void {
+  setVariantType(variantType: GodotGlobalVariantType): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFObjectModelProperty.set_variant_type"], [variantType]) as void;
   }
-  setTypes(variantType: GodotVariant, objModelType: GLTFObjectModelPropertyGLTFObjectModelType): void {
+  setTypes(variantType: GodotGlobalVariantType, objModelType: GLTFObjectModelPropertyGLTFObjectModelType): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFObjectModelProperty.set_types"], [variantType, objModelType]) as void;
   }
 }
@@ -38002,53 +54851,53 @@ export class GLTFDocumentExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "GLTFDocumentExtension"));
   }
-  importPreflight(state: GLTFState, extensions: PackedStringArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_preflight"], [state, extensions]) as GodotVariant;
+  importPreflight(state: GLTFState, extensions: PackedStringArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_preflight"], [state, extensions]) as GodotGlobalError;
   }
   getSupportedExtensions(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._get_supported_extensions"], []) as PackedStringArray;
   }
-  parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._parse_node_extensions"], [state, gltfNode, extensions]) as GodotVariant;
+  parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._parse_node_extensions"], [state, gltfNode, extensions]) as GodotGlobalError;
   }
-  parseImageData(state: GLTFState, imageData: PackedByteArray, mimeType: string, retImage: Image): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._parse_image_data"], [state, imageData, mimeType, retImage]) as GodotVariant;
+  parseImageData(state: GLTFState, imageData: PackedByteArray, mimeType: string, retImage: Image): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._parse_image_data"], [state, imageData, mimeType, retImage]) as GodotGlobalError;
   }
   getImageFileExtension(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._get_image_file_extension"], []) as string;
   }
-  parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._parse_texture_json"], [state, textureJson, retGltfTexture]) as GodotVariant;
+  parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._parse_texture_json"], [state, textureJson, retGltfTexture]) as GodotGlobalError;
   }
   importObjectModelProperty(state: GLTFState, splitJsonPointer: PackedStringArray, partialPaths: GodotArray<string>): GLTFObjectModelProperty {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_object_model_property"], [state, splitJsonPointer, partialPaths]) as GLTFObjectModelProperty;
   }
-  importPostParse(state: GLTFState): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_post_parse"], [state]) as GodotVariant;
+  importPostParse(state: GLTFState): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_post_parse"], [state]) as GodotGlobalError;
   }
-  importPreGenerate(state: GLTFState): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_pre_generate"], [state]) as GodotVariant;
+  importPreGenerate(state: GLTFState): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_pre_generate"], [state]) as GodotGlobalError;
   }
   generateSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneParent: Node): Node3D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._generate_scene_node"], [state, gltfNode, sceneParent]) as Node3D;
   }
-  importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_node"], [state, gltfNode, json, node]) as GodotVariant;
+  importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_node"], [state, gltfNode, json, node]) as GodotGlobalError;
   }
-  importPost(state: GLTFState, root: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_post"], [state, root]) as GodotVariant;
+  importPost(state: GLTFState, root: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._import_post"], [state, root]) as GodotGlobalError;
   }
-  exportPreflight(state: GLTFState, root: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_preflight"], [state, root]) as GodotVariant;
+  exportPreflight(state: GLTFState, root: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_preflight"], [state, root]) as GodotGlobalError;
   }
   convertSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._convert_scene_node"], [state, gltfNode, sceneNode]) as void;
   }
-  exportPostConvert(state: GLTFState, root: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_post_convert"], [state, root]) as GodotVariant;
+  exportPostConvert(state: GLTFState, root: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_post_convert"], [state, root]) as GodotGlobalError;
   }
-  exportPreserialize(state: GLTFState): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_preserialize"], [state]) as GodotVariant;
+  exportPreserialize(state: GLTFState): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_preserialize"], [state]) as GodotGlobalError;
   }
   exportObjectModelProperty(state: GLTFState, nodePath: string, godotNode: Node, gltfNodeIndex: number, targetObject: Object, targetDepth: number): GLTFObjectModelProperty {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_object_model_property"], [state, nodePath, godotNode, gltfNodeIndex, targetObject, targetDepth]) as GLTFObjectModelProperty;
@@ -38059,17 +54908,17 @@ export class GLTFDocumentExtension extends TypedGodotObject {
   serializeImageToBytes(state: GLTFState, image: Image, imageDict: GodotDictionary, imageFormat: string, lossyQuality: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._serialize_image_to_bytes"], [state, image, imageDict, imageFormat, lossyQuality]) as PackedByteArray;
   }
-  saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._save_image_at_path"], [state, image, filePath, imageFormat, lossyQuality]) as GodotVariant;
+  saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._save_image_at_path"], [state, image, filePath, imageFormat, lossyQuality]) as GodotGlobalError;
   }
-  serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._serialize_texture_json"], [state, textureJson, gltfTexture, imageFormat]) as GodotVariant;
+  serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._serialize_texture_json"], [state, textureJson, gltfTexture, imageFormat]) as GodotGlobalError;
   }
-  exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_node"], [state, gltfNode, json, node]) as GodotVariant;
+  exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_node"], [state, gltfNode, json, node]) as GodotGlobalError;
   }
-  exportPost(state: GLTFState): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_post"], [state]) as GodotVariant;
+  exportPost(state: GLTFState): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocumentExtension._export_post"], [state]) as GodotGlobalError;
   }
 }
 
@@ -38547,8 +55396,8 @@ export class ENetPacketPeer extends TypedGodotObject {
   reset(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetPacketPeer.reset"], []) as void;
   }
-  send(channel: number, packet: PackedByteArray, flags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetPacketPeer.send"], [channel, packet, flags]) as GodotVariant;
+  send(channel: number, packet: PackedByteArray, flags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetPacketPeer.send"], [channel, packet, flags]) as GodotGlobalError;
   }
   throttleConfigure(interval: number, acceleration: number, deceleration: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetPacketPeer.throttle_configure"], [interval, acceleration, deceleration]) as void;
@@ -39683,8 +56532,8 @@ export class PackedScene extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PackedScene"));
   }
   static readonly PackedSceneGenEditState = PackedSceneGenEditState;
-  pack(path: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedScene.pack"], [path]) as GodotVariant;
+  pack(path: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedScene.pack"], [path]) as GodotGlobalError;
   }
   instantiate(editState: PackedSceneGenEditState): Node {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedScene.instantiate"], [editState]) as Node;
@@ -41557,8 +58406,8 @@ export class AudioStreamWAV extends TypedGodotObject {
   getTags(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.get_tags"], []) as GodotDictionary;
   }
-  saveToWav(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.save_to_wav"], [path]) as GodotVariant;
+  saveToWav(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.save_to_wav"], [path]) as GodotGlobalError;
   }
 }
 
@@ -42002,10 +58851,10 @@ export class StyleBoxFlat extends TypedGodotObject {
   getBorderWidthMin(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.get_border_width_min"], []) as number;
   }
-  setBorderWidth(margin: GodotVariant, width: number): void {
+  setBorderWidth(margin: GodotGlobalSide, width: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.set_border_width"], [margin, width]) as void;
   }
-  getBorderWidth(margin: GodotVariant): number {
+  getBorderWidth(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.get_border_width"], [margin]) as number;
   }
   setBorderBlend(blend: boolean): void {
@@ -42017,19 +58866,19 @@ export class StyleBoxFlat extends TypedGodotObject {
   setCornerRadiusAll(radius: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.set_corner_radius_all"], [radius]) as void;
   }
-  setCornerRadius(corner: GodotVariant, radius: number): void {
+  setCornerRadius(corner: GodotGlobalCorner, radius: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.set_corner_radius"], [corner, radius]) as void;
   }
-  getCornerRadius(corner: GodotVariant): number {
+  getCornerRadius(corner: GodotGlobalCorner): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.get_corner_radius"], [corner]) as number;
   }
-  setExpandMargin(margin: GodotVariant, size: number): void {
+  setExpandMargin(margin: GodotGlobalSide, size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.set_expand_margin"], [margin, size]) as void;
   }
   setExpandMarginAll(size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.set_expand_margin_all"], [size]) as void;
   }
-  getExpandMargin(margin: GodotVariant): number {
+  getExpandMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxFlat.get_expand_margin"], [margin]) as number;
   }
   setDrawCenter(drawCenter: boolean): void {
@@ -42180,22 +59029,22 @@ export class StyleBoxTexture extends TypedGodotObject {
   getTexture(): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.get_texture"], []) as Texture2D;
   }
-  setTextureMargin(margin: GodotVariant, size: number): void {
+  setTextureMargin(margin: GodotGlobalSide, size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.set_texture_margin"], [margin, size]) as void;
   }
   setTextureMarginAll(size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.set_texture_margin_all"], [size]) as void;
   }
-  getTextureMargin(margin: GodotVariant): number {
+  getTextureMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.get_texture_margin"], [margin]) as number;
   }
-  setExpandMargin(margin: GodotVariant, size: number): void {
+  setExpandMargin(margin: GodotGlobalSide, size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.set_expand_margin"], [margin, size]) as void;
   }
   setExpandMarginAll(size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.set_expand_margin_all"], [size]) as void;
   }
-  getExpandMargin(margin: GodotVariant): number {
+  getExpandMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.get_expand_margin"], [margin]) as number;
   }
   setRegionRect(region: GodotVariant): void {
@@ -42723,11 +59572,11 @@ export class FontFile extends TypedGodotObject {
   set oversampling(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["FontFile.oversampling"], value);
   }
-  loadBitmapFont(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.load_bitmap_font"], [path]) as GodotVariant;
+  loadBitmapFont(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.load_bitmap_font"], [path]) as GodotGlobalError;
   }
-  loadDynamicFont(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.load_dynamic_font"], [path]) as GodotVariant;
+  loadDynamicFont(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.load_dynamic_font"], [path]) as GodotGlobalError;
   }
   setData(data: PackedByteArray): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_data"], [data]) as void;
@@ -43062,8 +59911,8 @@ export class AnimationLibrary extends TypedGodotObject {
   connectAnimationChanged(callback: AnimationLibraryAnimationChangedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["AnimationLibrary.animation_changed"], callback);
   }
-  addAnimation(name: string, animation: Animation): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationLibrary.add_animation"], [name, animation]) as GodotVariant;
+  addAnimation(name: string, animation: Animation): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationLibrary.add_animation"], [name, animation]) as GodotGlobalError;
   }
   removeAnimation(name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationLibrary.remove_animation"], [name]) as void;
@@ -43450,8 +60299,8 @@ export class CompressedTextureLayered extends TypedGodotObject {
   set loadPath(value: string) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CompressedTextureLayered.load_path"], value);
   }
-  load(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTextureLayered.load"], [path]) as GodotVariant;
+  load(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTextureLayered.load"], [path]) as GodotGlobalError;
   }
   getLoadPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTextureLayered.get_load_path"], []) as string;
@@ -43507,8 +60356,8 @@ export class CompressedTexture3D extends TypedGodotObject {
   set loadPath(value: string) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CompressedTexture3D.load_path"], value);
   }
-  load(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTexture3D.load"], [path]) as GodotVariant;
+  load(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTexture3D.load"], [path]) as GodotGlobalError;
   }
   getLoadPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTexture3D.get_load_path"], []) as string;
@@ -43522,8 +60371,8 @@ export class ImageTexture3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ImageTexture3D"));
   }
-  create(format: ImageFormat, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTexture3D.create"], [format, width, height, depth, useMipmaps, data]) as GodotVariant;
+  create(format: ImageFormat, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTexture3D.create"], [format, width, height, depth, useMipmaps, data]) as GodotGlobalError;
   }
   update(data: GodotArray<Image>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTexture3D.update"], [data]) as void;
@@ -43536,8 +60385,8 @@ export class ImageTextureLayered extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.ImageTextureLayered) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  createFromImages(images: GodotArray<Image>): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTextureLayered.create_from_images"], [images]) as GodotVariant;
+  createFromImages(images: GodotArray<Image>): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTextureLayered.create_from_images"], [images]) as GodotGlobalError;
   }
   updateLayer(image: Image, layer: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTextureLayered.update_layer"], [image, layer]) as void;
@@ -43859,8 +60708,8 @@ export class CompressedTexture2D extends TypedGodotObject {
   set loadPath(value: string) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CompressedTexture2D.load_path"], value);
   }
-  load(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTexture2D.load"], [path]) as GodotVariant;
+  load(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTexture2D.load"], [path]) as GodotGlobalError;
   }
   getLoadPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CompressedTexture2D.get_load_path"], []) as string;
@@ -46550,17 +63399,17 @@ export class TextMesh extends TypedGodotObject {
   set structuredTextBidiOverrideOptions(value: GodotArray) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TextMesh.structured_text_bidi_override_options"], value);
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
-  setVerticalAlignment(alignment: GodotVariant): void {
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.set_vertical_alignment"], [alignment]) as void;
   }
-  getVerticalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.get_vertical_alignment"], []) as GodotVariant;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.get_vertical_alignment"], []) as GodotGlobalVerticalAlignment;
   }
   setText(text: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextMesh.set_text"], [text]) as void;
@@ -47468,11 +64317,11 @@ export class MeshDataTool extends TypedGodotObject {
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.clear"], []) as void;
   }
-  createFromSurface(mesh: ArrayMesh, surface: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.create_from_surface"], [mesh, surface]) as GodotVariant;
+  createFromSurface(mesh: ArrayMesh, surface: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.create_from_surface"], [mesh, surface]) as GodotGlobalError;
   }
-  commitToSurface(mesh: ArrayMesh, compressionFlags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.commit_to_surface"], [mesh, compressionFlags]) as GodotVariant;
+  commitToSurface(mesh: ArrayMesh, compressionFlags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.commit_to_surface"], [mesh, compressionFlags]) as GodotGlobalError;
   }
   getFormat(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.get_format"], []) as number;
@@ -49371,11 +66220,11 @@ export class WebRTCDataChannelExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "WebRTCDataChannelExtension"));
   }
-  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._get_packet"], [rBuffer, rBufferSize]) as GodotVariant;
+  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._get_packet"], [rBuffer, rBufferSize]) as GodotGlobalError;
   }
-  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._put_packet"], [pBuffer, pBufferSize]) as GodotVariant;
+  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._put_packet"], [pBuffer, pBufferSize]) as GodotGlobalError;
   }
   getAvailablePacketCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._get_available_packet_count"], []) as number;
@@ -49383,8 +66232,8 @@ export class WebRTCDataChannelExtension extends TypedGodotObject {
   getMaxPacketSize(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._get_max_packet_size"], []) as number;
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._poll"], []) as GodotGlobalError;
   }
   close(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannelExtension._close"], []) as void;
@@ -49443,26 +66292,26 @@ export class WebRTCPeerConnectionExtension extends TypedGodotObject {
   getSignalingState(): WebRTCPeerConnectionSignalingState {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._get_signaling_state"], []) as WebRTCPeerConnectionSignalingState;
   }
-  initialize(pConfig: GodotDictionary): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._initialize"], [pConfig]) as GodotVariant;
+  initialize(pConfig: GodotDictionary): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._initialize"], [pConfig]) as GodotGlobalError;
   }
   createDataChannel(pLabel: string, pConfig: GodotDictionary): WebRTCDataChannel {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._create_data_channel"], [pLabel, pConfig]) as WebRTCDataChannel;
   }
-  createOffer(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._create_offer"], []) as GodotVariant;
+  createOffer(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._create_offer"], []) as GodotGlobalError;
   }
-  setRemoteDescription(pType: string, pSdp: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._set_remote_description"], [pType, pSdp]) as GodotVariant;
+  setRemoteDescription(pType: string, pSdp: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._set_remote_description"], [pType, pSdp]) as GodotGlobalError;
   }
-  setLocalDescription(pType: string, pSdp: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._set_local_description"], [pType, pSdp]) as GodotVariant;
+  setLocalDescription(pType: string, pSdp: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._set_local_description"], [pType, pSdp]) as GodotGlobalError;
   }
-  addIceCandidate(pSdpMidName: string, pSdpMlineIndex: number, pSdpName: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._add_ice_candidate"], [pSdpMidName, pSdpMlineIndex, pSdpName]) as GodotVariant;
+  addIceCandidate(pSdpMidName: string, pSdpMlineIndex: number, pSdpName: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._add_ice_candidate"], [pSdpMidName, pSdpMlineIndex, pSdpName]) as GodotGlobalError;
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._poll"], []) as GodotGlobalError;
   }
   close(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnectionExtension._close"], []) as void;
@@ -49483,8 +66332,8 @@ export class WebRTCDataChannel extends TypedGodotObject {
   set writeMode(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["WebRTCDataChannel.write_mode"], value);
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannel.poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannel.poll"], []) as GodotGlobalError;
   }
   close(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCDataChannel.close"], []) as void;
@@ -54142,16 +70991,16 @@ export class StyleBox extends TypedGodotObject {
   getMinimumSize2(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.get_minimum_size"], []) as Vector2;
   }
-  setContentMargin(margin: GodotVariant, offset: number): void {
+  setContentMargin(margin: GodotGlobalSide, offset: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.set_content_margin"], [margin, offset]) as void;
   }
   setContentMarginAll(offset: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.set_content_margin_all"], [offset]) as void;
   }
-  getContentMargin(margin: GodotVariant): number {
+  getContentMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.get_content_margin"], [margin]) as number;
   }
-  getMargin(margin: GodotVariant): number {
+  getMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.get_margin"], [margin]) as number;
   }
   getOffset(): Vector2 {
@@ -57682,11 +74531,11 @@ export class MovieWriter extends TypedGodotObject {
   handlesFile(path: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._handles_file"], [path]) as boolean;
   }
-  writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._write_begin"], [movieSize, fps, basePath]) as GodotVariant;
+  writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._write_begin"], [movieSize, fps, basePath]) as GodotGlobalError;
   }
-  writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._write_frame"], [frameImage, audioFrameBlock]) as GodotVariant;
+  writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._write_frame"], [frameImage, audioFrameBlock]) as GodotGlobalError;
   }
   writeEnd(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._write_end"], []) as void;
@@ -61681,10 +78530,10 @@ export class TextServerExtension extends TypedGodotObject {
   shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_add_string"], [shaped, text, fonts, size, opentypeFeatures, language, meta]) as boolean;
   }
-  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean {
+  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_add_object"], [shaped, key, size, inlineAlign, length, baseline]) as boolean;
   }
-  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean {
+  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_resize_object"], [shaped, key, size, inlineAlign, baseline]) as boolean;
   }
   shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean {
@@ -62421,8 +79270,8 @@ export class ClassDB extends TypedGodotObject {
   static classGetProperty(object: Object, property: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property"], [object, property]) as GodotVariant;
   }
-  static classSetProperty(object: Object, property: string, value: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_set_property"], [object, property, value]) as GodotVariant;
+  static classSetProperty(object: Object, property: string, value: GodotVariant): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_set_property"], [object, property, value]) as GodotGlobalError;
   }
   static classGetPropertyDefaultValue(class_: string, property: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_default_value"], [class_, property]) as GodotVariant;
@@ -62561,11 +79410,11 @@ export class Engine extends TypedGodotObject {
   static getSingletonList(): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.get_singleton_list"], []) as PackedStringArray;
   }
-  static registerScriptLanguage(language: ScriptLanguage): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.register_script_language"], [language]) as GodotVariant;
+  static registerScriptLanguage(language: ScriptLanguage): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.register_script_language"], [language]) as GodotGlobalError;
   }
-  static unregisterScriptLanguage(language: ScriptLanguage): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.unregister_script_language"], [language]) as GodotVariant;
+  static unregisterScriptLanguage(language: ScriptLanguage): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.unregister_script_language"], [language]) as GodotGlobalError;
   }
   static getScriptLanguageCount(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.get_script_language_count"], []) as number;
@@ -62606,11 +79455,11 @@ export class ZIPReader extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ZIPReader"));
   }
-  open(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPReader.open"], [path]) as GodotVariant;
+  open(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPReader.open"], [path]) as GodotGlobalError;
   }
-  close(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPReader.close"], []) as GodotVariant;
+  close(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPReader.close"], []) as GodotGlobalError;
   }
   getFiles(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPReader.get_files"], []) as PackedStringArray;
@@ -62641,8 +79490,8 @@ export class ZIPPacker extends TypedGodotObject {
   set compressionLevel(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ZIPPacker.compression_level"], value);
   }
-  open(path: string, append: ZIPPackerZipAppend): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.open"], [path, append]) as GodotVariant;
+  open(path: string, append: ZIPPackerZipAppend): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.open"], [path, append]) as GodotGlobalError;
   }
   setCompressionLevel(compressionLevel: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.set_compression_level"], [compressionLevel]) as void;
@@ -62650,17 +79499,17 @@ export class ZIPPacker extends TypedGodotObject {
   getCompressionLevel(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.get_compression_level"], []) as number;
   }
-  startFile(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.start_file"], [path]) as GodotVariant;
+  startFile(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.start_file"], [path]) as GodotGlobalError;
   }
-  writeFile(data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.write_file"], [data]) as GodotVariant;
+  writeFile(data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.write_file"], [data]) as GodotGlobalError;
   }
-  closeFile(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.close_file"], []) as GodotVariant;
+  closeFile(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.close_file"], []) as GodotGlobalError;
   }
-  close(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.close"], []) as GodotVariant;
+  close(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ZIPPacker.close"], []) as GodotGlobalError;
   }
 }
 
@@ -63399,17 +80248,17 @@ export class WebSocketPeer extends TypedGodotObject {
   set heartbeatInterval(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["WebSocketPeer.heartbeat_interval"], value);
   }
-  connectToUrl(url: string, tlsClientOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.connect_to_url"], [url, tlsClientOptions]) as GodotVariant;
+  connectToUrl(url: string, tlsClientOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.connect_to_url"], [url, tlsClientOptions]) as GodotGlobalError;
   }
-  acceptStream(stream: StreamPeer): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.accept_stream"], [stream]) as GodotVariant;
+  acceptStream(stream: StreamPeer): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.accept_stream"], [stream]) as GodotGlobalError;
   }
-  send(message: PackedByteArray, writeMode: WebSocketPeerWriteMode): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.send"], [message, writeMode]) as GodotVariant;
+  send(message: PackedByteArray, writeMode: WebSocketPeerWriteMode): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.send"], [message, writeMode]) as GodotGlobalError;
   }
-  sendText(message: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.send_text"], [message]) as GodotVariant;
+  sendText(message: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.send_text"], [message]) as GodotGlobalError;
   }
   wasStringPacket(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketPeer.was_string_packet"], []) as boolean;
@@ -63528,11 +80377,11 @@ export class WebSocketMultiplayerPeer extends TypedGodotObject {
   set maxQueuedPackets(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["WebSocketMultiplayerPeer.max_queued_packets"], value);
   }
-  createClient(url: string, tlsClientOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketMultiplayerPeer.create_client"], [url, tlsClientOptions]) as GodotVariant;
+  createClient(url: string, tlsClientOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketMultiplayerPeer.create_client"], [url, tlsClientOptions]) as GodotGlobalError;
   }
-  createServer(port: number, bindAddress: string, tlsServerOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketMultiplayerPeer.create_server"], [port, bindAddress, tlsServerOptions]) as GodotVariant;
+  createServer(port: number, bindAddress: string, tlsServerOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketMultiplayerPeer.create_server"], [port, bindAddress, tlsServerOptions]) as GodotGlobalError;
   }
   getPeer(peerId: number): WebSocketPeer {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebSocketMultiplayerPeer.get_peer"], [peerId]) as WebSocketPeer;
@@ -63603,26 +80452,26 @@ export class WebRTCPeerConnection extends TypedGodotObject {
   setDefaultExtension(extensionClass: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.set_default_extension"], [extensionClass]) as void;
   }
-  initialize(configuration: GodotDictionary): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.initialize"], [configuration]) as GodotVariant;
+  initialize(configuration: GodotDictionary): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.initialize"], [configuration]) as GodotGlobalError;
   }
   createDataChannel(label: string, options: GodotDictionary): WebRTCDataChannel {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.create_data_channel"], [label, options]) as WebRTCDataChannel;
   }
-  createOffer(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.create_offer"], []) as GodotVariant;
+  createOffer(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.create_offer"], []) as GodotGlobalError;
   }
-  setLocalDescription(type: string, sdp: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.set_local_description"], [type, sdp]) as GodotVariant;
+  setLocalDescription(type: string, sdp: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.set_local_description"], [type, sdp]) as GodotGlobalError;
   }
-  setRemoteDescription(type: string, sdp: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.set_remote_description"], [type, sdp]) as GodotVariant;
+  setRemoteDescription(type: string, sdp: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.set_remote_description"], [type, sdp]) as GodotGlobalError;
   }
-  addIceCandidate(media: string, index: number, name: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.add_ice_candidate"], [media, index, name]) as GodotVariant;
+  addIceCandidate(media: string, index: number, name: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.add_ice_candidate"], [media, index, name]) as GodotGlobalError;
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.poll"], []) as GodotGlobalError;
   }
   close(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.close"], []) as void;
@@ -63645,17 +80494,17 @@ export class WebRTCMultiplayerPeer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "WebRTCMultiplayerPeer"));
   }
-  createServer(channelsConfig: GodotArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.create_server"], [channelsConfig]) as GodotVariant;
+  createServer(channelsConfig: GodotArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.create_server"], [channelsConfig]) as GodotGlobalError;
   }
-  createClient(peerId: number, channelsConfig: GodotArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.create_client"], [peerId, channelsConfig]) as GodotVariant;
+  createClient(peerId: number, channelsConfig: GodotArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.create_client"], [peerId, channelsConfig]) as GodotGlobalError;
   }
-  createMesh(peerId: number, channelsConfig: GodotArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.create_mesh"], [peerId, channelsConfig]) as GodotVariant;
+  createMesh(peerId: number, channelsConfig: GodotArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.create_mesh"], [peerId, channelsConfig]) as GodotGlobalError;
   }
-  addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.add_peer"], [peer, peerId, unreliableLifetime]) as GodotVariant;
+  addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.add_peer"], [peer, peerId, unreliableLifetime]) as GodotGlobalError;
   }
   removePeer(peerId: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCMultiplayerPeer.remove_peer"], [peerId]) as void;
@@ -64214,11 +81063,11 @@ export class TreeItem extends TypedGodotObject {
   getTooltipText(column: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.get_tooltip_text"], [column]) as string;
   }
-  setTextAlignment(column: number, textAlignment: GodotVariant): void {
+  setTextAlignment(column: number, textAlignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.set_text_alignment"], [column, textAlignment]) as void;
   }
-  getTextAlignment(column: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.get_text_alignment"], [column]) as GodotVariant;
+  getTextAlignment(column: number): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.get_text_alignment"], [column]) as GodotGlobalHorizontalAlignment;
   }
   setExpandRight(column: number, enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.set_expand_right"], [column, enable]) as void;
@@ -64559,11 +81408,11 @@ export class Tree extends TypedGodotObject {
   getColumnTitleTooltipText(column: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_column_title_tooltip_text"], [column]) as string;
   }
-  setColumnTitleAlignment(column: number, titleAlignment: GodotVariant): void {
+  setColumnTitleAlignment(column: number, titleAlignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.set_column_title_alignment"], [column, titleAlignment]) as void;
   }
-  getColumnTitleAlignment(column: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_column_title_alignment"], [column]) as GodotVariant;
+  getColumnTitleAlignment(column: number): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_column_title_alignment"], [column]) as GodotGlobalHorizontalAlignment;
   }
   setColumnTitleDirection(column: number, direction: ControlTextDirection): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.set_column_title_direction"], [column, direction]) as void;
@@ -65221,11 +82070,11 @@ export class TileSet extends TypedGodotObject {
   getCustomDataLayerName(layerIndex: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_custom_data_layer_name"], [layerIndex]) as string;
   }
-  setCustomDataLayerType(layerIndex: number, layerType: GodotVariant): void {
+  setCustomDataLayerType(layerIndex: number, layerType: GodotGlobalVariantType): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.set_custom_data_layer_type"], [layerIndex, layerType]) as void;
   }
-  getCustomDataLayerType(layerIndex: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_custom_data_layer_type"], [layerIndex]) as GodotVariant;
+  getCustomDataLayerType(layerIndex: number): GodotGlobalVariantType {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_custom_data_layer_type"], [layerIndex]) as GodotGlobalVariantType;
   }
   setSourceLevelTileProxy(sourceFrom: number, sourceTo: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.set_source_level_tile_proxy"], [sourceFrom, sourceTo]) as void;
@@ -66387,10 +83236,10 @@ export class TextServer extends TypedGodotObject {
   shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_add_string"], [shaped, text, fonts, size, opentypeFeatures, language, meta]) as boolean;
   }
-  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean {
+  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_add_object"], [shaped, key, size, inlineAlign, length, baseline]) as boolean;
   }
-  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean {
+  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_resize_object"], [shaped, key, size, inlineAlign, baseline]) as boolean;
   }
   shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean {
@@ -66750,20 +83599,20 @@ export class TextParagraph extends TypedGodotObject {
   addString(text: string, font: Font, fontSize: number, language: string, meta: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.add_string"], [text, font, fontSize, language, meta]) as boolean;
   }
-  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean {
+  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.add_object"], [key, size, inlineAlign, length, baseline]) as boolean;
   }
-  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean {
+  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.resize_object"], [key, size, inlineAlign, baseline]) as boolean;
   }
   hasObject(key: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.has_object"], [key]) as boolean;
   }
-  setAlignment(alignment: GodotVariant): void {
+  setAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.set_alignment"], [alignment]) as void;
   }
-  getAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_alignment"], []) as GodotVariant;
+  getAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
   tabAlign(tabStops: PackedFloat32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.tab_align"], [tabStops]) as void;
@@ -66987,10 +83836,10 @@ export class TextLine extends TypedGodotObject {
   addString(text: string, font: Font, fontSize: number, language: string, meta: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.add_string"], [text, font, fontSize, language, meta]) as boolean;
   }
-  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean {
+  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.add_object"], [key, size, inlineAlign, length, baseline]) as boolean;
   }
-  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean {
+  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.resize_object"], [key, size, inlineAlign, baseline]) as boolean;
   }
   hasObject(key: GodotVariant): boolean {
@@ -67002,11 +83851,11 @@ export class TextLine extends TypedGodotObject {
   getWidth(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_width"], []) as number;
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
   tabAlign(tabStops: PackedFloat32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.tab_align"], [tabStops]) as void;
@@ -68800,17 +85649,17 @@ export class SceneTree extends TypedGodotObject {
   getCurrentScene(): Node {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.get_current_scene"], []) as Node;
   }
-  changeSceneToFile(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.change_scene_to_file"], [path]) as GodotVariant;
+  changeSceneToFile(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.change_scene_to_file"], [path]) as GodotGlobalError;
   }
-  changeSceneToPacked(packedScene: PackedScene): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.change_scene_to_packed"], [packedScene]) as GodotVariant;
+  changeSceneToPacked(packedScene: PackedScene): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.change_scene_to_packed"], [packedScene]) as GodotGlobalError;
   }
-  changeSceneToNode(node: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.change_scene_to_node"], [node]) as GodotVariant;
+  changeSceneToNode(node: Node): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.change_scene_to_node"], [node]) as GodotGlobalError;
   }
-  reloadCurrentScene(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.reload_current_scene"], []) as GodotVariant;
+  reloadCurrentScene(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.reload_current_scene"], []) as GodotGlobalError;
   }
   unloadCurrentScene(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneTree.unload_current_scene"], []) as void;
@@ -68957,11 +85806,11 @@ export class SceneMultiplayer extends TypedGodotObject {
   getAuthenticatingPeers(): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.get_authenticating_peers"], []) as PackedInt32Array;
   }
-  sendAuth(id: number, data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.send_auth"], [id, data]) as GodotVariant;
+  sendAuth(id: number, data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.send_auth"], [id, data]) as GodotGlobalError;
   }
-  completeAuth(id: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.complete_auth"], [id]) as GodotVariant;
+  completeAuth(id: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.complete_auth"], [id]) as GodotGlobalError;
   }
   setAuthCallback(callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.set_auth_callback"], [callback]) as void;
@@ -68993,8 +85842,8 @@ export class SceneMultiplayer extends TypedGodotObject {
   isServerRelayEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.is_server_relay_enabled"], []) as boolean;
   }
-  sendBytes(bytes: PackedByteArray, id: number, mode: MultiplayerPeerTransferMode, channel: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.send_bytes"], [bytes, id, mode, channel]) as GodotVariant;
+  sendBytes(bytes: PackedByteArray, id: number, mode: MultiplayerPeerTransferMode, channel: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.send_bytes"], [bytes, id, mode, channel]) as GodotGlobalError;
   }
   getMaxSyncPacketSize(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.get_max_sync_packet_size"], []) as number;
@@ -69910,13 +86759,13 @@ export class RichTextLabel extends TypedGodotObject {
   setText(text: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.set_text"], [text]) as void;
   }
-  addHr(width: number, height: number, color: Color, alignment: GodotVariant, widthInPercent: boolean, heightInPercent: boolean): void {
+  addHr(width: number, height: number, color: Color, alignment: GodotGlobalHorizontalAlignment, widthInPercent: boolean, heightInPercent: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.add_hr"], [width, height, color, alignment, widthInPercent, heightInPercent]) as void;
   }
-  addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotVariant, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void {
+  addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.add_image"], [image, width, height, color, inlineAlign, region, key, pad, tooltip, widthInPercent, heightInPercent, altText]) as void;
   }
-  updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotVariant, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void {
+  updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.update_image"], [key, mask, image, width, height, color, inlineAlign, region, pad, tooltip, widthInPercent, heightInPercent]) as void;
   }
   newline(): void {
@@ -69958,7 +86807,7 @@ export class RichTextLabel extends TypedGodotObject {
   pushOutlineColor(color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.push_outline_color"], [color]) as void;
   }
-  pushParagraph(alignment: GodotVariant, baseDirection: ControlTextDirection, language: string, stParser: TextServerStructuredTextParser, justificationFlags: TextServerJustificationFlag, tabStops: PackedFloat32Array): void {
+  pushParagraph(alignment: GodotGlobalHorizontalAlignment, baseDirection: ControlTextDirection, language: string, stParser: TextServerStructuredTextParser, justificationFlags: TextServerJustificationFlag, tabStops: PackedFloat32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.push_paragraph"], [alignment, baseDirection, language, stParser, justificationFlags, tabStops]) as void;
   }
   pushIndent(level: number): void {
@@ -69982,7 +86831,7 @@ export class RichTextLabel extends TypedGodotObject {
   pushStrikethrough(color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.push_strikethrough"], [color]) as void;
   }
-  pushTable(columns: number, inlineAlign: GodotVariant, alignToRow: number, name: string): void {
+  pushTable(columns: number, inlineAlign: GodotGlobalInlineAlignment, alignToRow: number, name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.push_table"], [columns, inlineAlign, alignToRow, name]) as void;
   }
   pushDropcap(string: string, font: Font, size: number, dropcapMargins: GodotVariant, color: Color, outlineSize: number, outlineColor: Color): void {
@@ -70057,17 +86906,17 @@ export class RichTextLabel extends TypedGodotObject {
   getLanguage(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_language"], []) as string;
   }
-  setHorizontalAlignment(alignment: GodotVariant): void {
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.set_horizontal_alignment"], [alignment]) as void;
   }
-  getHorizontalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_horizontal_alignment"], []) as GodotVariant;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_horizontal_alignment"], []) as GodotGlobalHorizontalAlignment;
   }
-  setVerticalAlignment(alignment: GodotVariant): void {
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.set_vertical_alignment"], [alignment]) as void;
   }
-  getVerticalAlignment(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_vertical_alignment"], []) as GodotVariant;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_vertical_alignment"], []) as GodotGlobalVerticalAlignment;
   }
   setJustificationFlags(justificationFlags: TextServerJustificationFlag): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.set_justification_flags"], [justificationFlags]) as void;
@@ -70324,11 +87173,11 @@ export class ResourceSaver extends TypedGodotObject {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
   static readonly ResourceSaverSaverFlags = ResourceSaverSaverFlags;
-  static save(resource: Resource, path: string, flags: ResourceSaverSaverFlags): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceSaver, GODOT_FULL_METHOD_IDS["ResourceSaver.save"], [resource, path, flags]) as GodotVariant;
+  static save(resource: Resource, path: string, flags: ResourceSaverSaverFlags): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceSaver, GODOT_FULL_METHOD_IDS["ResourceSaver.save"], [resource, path, flags]) as GodotGlobalError;
   }
-  static setUid(resource: string, uid: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceSaver, GODOT_FULL_METHOD_IDS["ResourceSaver.set_uid"], [resource, uid]) as GodotVariant;
+  static setUid(resource: string, uid: number): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceSaver, GODOT_FULL_METHOD_IDS["ResourceSaver.set_uid"], [resource, uid]) as GodotGlobalError;
   }
   static getRecognizedExtensions(type: Resource): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceSaver, GODOT_FULL_METHOD_IDS["ResourceSaver.get_recognized_extensions"], [type]) as PackedStringArray;
@@ -70352,8 +87201,8 @@ export class ResourceLoader extends TypedGodotObject {
   }
   static readonly ResourceLoaderThreadLoadStatus = ResourceLoaderThreadLoadStatus;
   static readonly ResourceLoaderCacheMode = ResourceLoaderCacheMode;
-  static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: ResourceLoaderCacheMode): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceLoader, GODOT_FULL_METHOD_IDS["ResourceLoader.load_threaded_request"], [path, typeHint, useSubThreads, cacheMode]) as GodotVariant;
+  static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: ResourceLoaderCacheMode): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceLoader, GODOT_FULL_METHOD_IDS["ResourceLoader.load_threaded_request"], [path, typeHint, useSubThreads, cacheMode]) as GodotGlobalError;
   }
   static loadThreadedGetStatus(path: string, progress: GodotArray): ResourceLoaderThreadLoadStatus {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ResourceLoader, GODOT_FULL_METHOD_IDS["ResourceLoader.load_threaded_get_status"], [path, progress]) as ResourceLoaderThreadLoadStatus;
@@ -72139,14 +88988,14 @@ export class RenderingDevice extends TypedGodotObject {
   textureCreateFromExtension(type: RenderingDeviceTextureType, format: RenderingDeviceDataFormat, samples: RenderingDeviceTextureSamples, usageFlags: RenderingDeviceTextureUsageBits, image: number, width: number, height: number, depth: number, layers: number, mipmaps: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_create_from_extension"], [type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps]) as RidVariant;
   }
-  textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_update"], [texture, layer, data]) as GodotVariant;
+  textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_update"], [texture, layer, data]) as GodotGlobalError;
   }
   textureGetData(texture: RidVariant, layer: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_get_data"], [texture, layer]) as PackedByteArray;
   }
-  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_get_data_async"], [texture, layer, callback]) as GodotVariant;
+  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_get_data_async"], [texture, layer, callback]) as GodotGlobalError;
   }
   textureIsFormatSupportedForUsage(format: RenderingDeviceDataFormat, usageFlags: RenderingDeviceTextureUsageBits): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_is_format_supported_for_usage"], [format, usageFlags]) as boolean;
@@ -72163,14 +89012,14 @@ export class RenderingDevice extends TypedGodotObject {
   textureIsDiscardable(texture: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_is_discardable"], [texture]) as boolean;
   }
-  textureCopy(fromTexture: RidVariant, toTexture: RidVariant, fromPos: Vector3, toPos: Vector3, size: Vector3, srcMipmap: number, dstMipmap: number, srcLayer: number, dstLayer: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_copy"], [fromTexture, toTexture, fromPos, toPos, size, srcMipmap, dstMipmap, srcLayer, dstLayer]) as GodotVariant;
+  textureCopy(fromTexture: RidVariant, toTexture: RidVariant, fromPos: Vector3, toPos: Vector3, size: Vector3, srcMipmap: number, dstMipmap: number, srcLayer: number, dstLayer: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_copy"], [fromTexture, toTexture, fromPos, toPos, size, srcMipmap, dstMipmap, srcLayer, dstLayer]) as GodotGlobalError;
   }
-  textureClear(texture: RidVariant, color: Color, baseMipmap: number, mipmapCount: number, baseLayer: number, layerCount: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_clear"], [texture, color, baseMipmap, mipmapCount, baseLayer, layerCount]) as GodotVariant;
+  textureClear(texture: RidVariant, color: Color, baseMipmap: number, mipmapCount: number, baseLayer: number, layerCount: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_clear"], [texture, color, baseMipmap, mipmapCount, baseLayer, layerCount]) as GodotGlobalError;
   }
-  textureResolveMultisample(fromTexture: RidVariant, toTexture: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_resolve_multisample"], [fromTexture, toTexture]) as GodotVariant;
+  textureResolveMultisample(fromTexture: RidVariant, toTexture: RidVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_resolve_multisample"], [fromTexture, toTexture]) as GodotGlobalError;
   }
   textureGetFormat(texture: RidVariant): RDTextureFormat {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_get_format"], [texture]) as RDTextureFormat;
@@ -72259,20 +89108,20 @@ export class RenderingDevice extends TypedGodotObject {
   uniformSetIsValid(uniformSet: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.uniform_set_is_valid"], [uniformSet]) as boolean;
   }
-  bufferCopy(srcBuffer: RidVariant, dstBuffer: RidVariant, srcOffset: number, dstOffset: number, size: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_copy"], [srcBuffer, dstBuffer, srcOffset, dstOffset, size]) as GodotVariant;
+  bufferCopy(srcBuffer: RidVariant, dstBuffer: RidVariant, srcOffset: number, dstOffset: number, size: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_copy"], [srcBuffer, dstBuffer, srcOffset, dstOffset, size]) as GodotGlobalError;
   }
-  bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_update"], [buffer, offset, sizeBytes, data]) as GodotVariant;
+  bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_update"], [buffer, offset, sizeBytes, data]) as GodotGlobalError;
   }
-  bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_clear"], [buffer, offset, sizeBytes]) as GodotVariant;
+  bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_clear"], [buffer, offset, sizeBytes]) as GodotGlobalError;
   }
   bufferGetData(buffer: RidVariant, offsetBytes: number, sizeBytes: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_get_data"], [buffer, offsetBytes, sizeBytes]) as PackedByteArray;
   }
-  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_get_data_async"], [buffer, callback, offsetBytes, sizeBytes]) as GodotVariant;
+  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_get_data_async"], [buffer, callback, offsetBytes, sizeBytes]) as GodotGlobalError;
   }
   bufferGetDeviceAddress(buffer: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_get_device_address"], [buffer]) as number;
@@ -72496,8 +89345,8 @@ export class RegEx extends TypedGodotObject {
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegEx.clear"], []) as void;
   }
-  compile(pattern: string, showError: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegEx.compile"], [pattern, showError]) as GodotVariant;
+  compile(pattern: string, showError: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegEx.compile"], [pattern, showError]) as GodotGlobalError;
   }
   search(subject: string, offset: number, end: number): RegExMatch {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegEx.search"], [subject, offset, end]) as RegExMatch;
@@ -72606,14 +89455,14 @@ export class ProjectSettings extends TypedGodotObject {
   static globalizePath(path: string): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.globalize_path"], [path]) as string;
   }
-  static save(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.save"], []) as GodotVariant;
+  static save(): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.save"], []) as GodotGlobalError;
   }
   static loadResourcePack(pack: string, replaceFiles: boolean, offset: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.load_resource_pack"], [pack, replaceFiles, offset]) as boolean;
   }
-  static saveCustom(file: string): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.save_custom"], [file]) as GodotVariant;
+  static saveCustom(file: string): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.save_custom"], [file]) as GodotGlobalError;
   }
   static getChangedSettings(): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.get_changed_settings"], []) as PackedStringArray;
@@ -72766,25 +89615,25 @@ export class PopupMenu extends TypedGodotObject {
   isNativeMenu(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.is_native_menu"], []) as boolean;
   }
-  addItem(label: string, id: number, accel: GodotVariant): void {
+  addItem(label: string, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_item"], [label, id, accel]) as void;
   }
-  addIconItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void {
+  addIconItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_icon_item"], [texture, label, id, accel]) as void;
   }
-  addCheckItem(label: string, id: number, accel: GodotVariant): void {
+  addCheckItem(label: string, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_check_item"], [label, id, accel]) as void;
   }
-  addIconCheckItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void {
+  addIconCheckItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_icon_check_item"], [texture, label, id, accel]) as void;
   }
-  addRadioCheckItem(label: string, id: number, accel: GodotVariant): void {
+  addRadioCheckItem(label: string, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_radio_check_item"], [label, id, accel]) as void;
   }
-  addIconRadioCheckItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void {
+  addIconRadioCheckItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_icon_radio_check_item"], [texture, label, id, accel]) as void;
   }
-  addMultistateItem(label: string, maxStates: number, defaultState: number, id: number, accel: GodotVariant): void {
+  addMultistateItem(label: string, maxStates: number, defaultState: number, id: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.add_multistate_item"], [label, maxStates, defaultState, id, accel]) as void;
   }
   addShortcut(shortcut: Shortcut, id: number, global: boolean, allowEcho: boolean): void {
@@ -72838,7 +89687,7 @@ export class PopupMenu extends TypedGodotObject {
   setItemId(index: number, id: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.set_item_id"], [index, id]) as void;
   }
-  setItemAccelerator(index: number, accel: GodotVariant): void {
+  setItemAccelerator(index: number, accel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.set_item_accelerator"], [index, accel]) as void;
   }
   setItemMetadata(index: number, metadata: GodotVariant): void {
@@ -72916,8 +89765,8 @@ export class PopupMenu extends TypedGodotObject {
   getItemIndex(id: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.get_item_index"], [id]) as number;
   }
-  getItemAccelerator(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.get_item_accelerator"], [index]) as GodotVariant;
+  getItemAccelerator(index: number): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.get_item_accelerator"], [index]) as GodotGlobalKey;
   }
   getItemMetadata(index: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PopupMenu.get_item_metadata"], [index]) as GodotVariant;
@@ -75454,17 +92303,17 @@ export class OS extends TypedGodotObject {
   static createInstance(arguments_: PackedStringArray): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.create_instance"], [arguments_]) as number;
   }
-  static openWithProgram(programPath: string, paths: PackedStringArray): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.open_with_program"], [programPath, paths]) as GodotVariant;
+  static openWithProgram(programPath: string, paths: PackedStringArray): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.open_with_program"], [programPath, paths]) as GodotGlobalError;
   }
-  static kill(pid: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.kill"], [pid]) as GodotVariant;
+  static kill(pid: number): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.kill"], [pid]) as GodotGlobalError;
   }
-  static shellOpen(uri: string): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.shell_open"], [uri]) as GodotVariant;
+  static shellOpen(uri: string): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.shell_open"], [uri]) as GodotGlobalError;
   }
-  static shellShowInFileManager(fileOrDirPath: string, openFolder: boolean): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.shell_show_in_file_manager"], [fileOrDirPath, openFolder]) as GodotVariant;
+  static shellShowInFileManager(fileOrDirPath: string, openFolder: boolean): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.shell_show_in_file_manager"], [fileOrDirPath, openFolder]) as GodotGlobalError;
   }
   static isProcessRunning(pid: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.is_process_running"], [pid]) as boolean;
@@ -75550,8 +92399,8 @@ export class OS extends TypedGodotObject {
   static getMemoryInfo(): GodotDictionary {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.get_memory_info"], []) as GodotDictionary;
   }
-  static moveToTrash(path: string): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.move_to_trash"], [path]) as GodotVariant;
+  static moveToTrash(path: string): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.move_to_trash"], [path]) as GodotGlobalError;
   }
   static getUserDataDir(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.get_user_data_dir"], []) as string;
@@ -75574,20 +92423,20 @@ export class OS extends TypedGodotObject {
   static getUniqueId(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.get_unique_id"], []) as string;
   }
-  static getKeycodeString(code: GodotVariant): string {
+  static getKeycodeString(code: GodotGlobalKey): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.get_keycode_string"], [code]) as string;
   }
   static isKeycodeUnicode(code: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.is_keycode_unicode"], [code]) as boolean;
   }
-  static findKeycodeFromString(string: string): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.find_keycode_from_string"], [string]) as GodotVariant;
+  static findKeycodeFromString(string: string): GodotGlobalKey {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.find_keycode_from_string"], [string]) as GodotGlobalKey;
   }
   static setUseFileAccessSaveAndSwap(enabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.set_use_file_access_save_and_swap"], [enabled]) as void;
   }
-  static setThreadName(name: string): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.set_thread_name"], [name]) as GodotVariant;
+  static setThreadName(name: string): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.set_thread_name"], [name]) as GodotGlobalError;
   }
   static getThreadCallerId(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.OS, GODOT_FULL_METHOD_IDS["OS.get_thread_caller_id"], []) as number;
@@ -75798,11 +92647,11 @@ export class Node3D extends TypedGodotObject {
   getRotationDegrees(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_rotation_degrees"], []) as Vector3;
   }
-  setRotationOrder(order: GodotVariant): void {
+  setRotationOrder(order: GodotGlobalEulerOrder): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_rotation_order"], [order]) as void;
   }
-  getRotationOrder(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_rotation_order"], []) as GodotVariant;
+  getRotationOrder(): GodotGlobalEulerOrder {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_rotation_order"], []) as GodotGlobalEulerOrder;
   }
   setRotationEditMode(editMode: Node3DRotationEditMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_rotation_edit_mode"], [editMode]) as void;
@@ -76538,11 +93387,11 @@ export class Node extends TypedGodotObject {
   atrN(message: string, pluralMessage: string, n: number, context: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node.atr_n"], [message, pluralMessage, n, context]) as string;
   }
-  rpc(method: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node.rpc"], [method]) as GodotVariant;
+  rpc(method: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node.rpc"], [method]) as GodotGlobalError;
   }
-  rpcId(peerId: number, method: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node.rpc_id"], [peerId, method]) as GodotVariant;
+  rpcId(peerId: number, method: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node.rpc_id"], [peerId, method]) as GodotGlobalError;
   }
   updateConfigurationWarnings(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node.update_configuration_warnings"], []) as void;
@@ -77546,25 +94395,25 @@ export class NativeMenu extends TypedGodotObject {
   static addSubmenuItem(rid: RidVariant, label: string, submenuRid: RidVariant, tag: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_submenu_item"], [rid, label, submenuRid, tag, index]) as number;
   }
-  static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_item"], [rid, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_check_item"], [rid, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_icon_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_icon_check_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_radio_check_item"], [rid, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_icon_radio_check_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_multistate_item"], [rid, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index]) as number;
   }
   static addSeparator(rid: RidVariant, index: number): number {
@@ -77603,8 +94452,8 @@ export class NativeMenu extends TypedGodotObject {
   static getItemSubmenu(rid: RidVariant, idx: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.get_item_submenu"], [rid, idx]) as RidVariant;
   }
-  static getItemAccelerator(rid: RidVariant, idx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.get_item_accelerator"], [rid, idx]) as GodotVariant;
+  static getItemAccelerator(rid: RidVariant, idx: number): GodotGlobalKey {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.get_item_accelerator"], [rid, idx]) as GodotGlobalKey;
   }
   static isItemDisabled(rid: RidVariant, idx: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.is_item_disabled"], [rid, idx]) as boolean;
@@ -77654,7 +94503,7 @@ export class NativeMenu extends TypedGodotObject {
   static setItemSubmenu(rid: RidVariant, idx: number, submenuRid: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_item_submenu"], [rid, idx, submenuRid]) as void;
   }
-  static setItemAccelerator(rid: RidVariant, idx: number, keycode: GodotVariant): void {
+  static setItemAccelerator(rid: RidVariant, idx: number, keycode: GodotGlobalKey): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_item_accelerator"], [rid, idx, keycode]) as void;
   }
   static setItemDisabled(rid: RidVariant, idx: number, disabled: boolean): void {
@@ -77738,17 +94587,17 @@ export class MultiplayerAPI extends TypedGodotObject {
   getRemoteSenderId(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.get_remote_sender_id"], []) as number;
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.poll"], []) as GodotGlobalError;
   }
-  rpc(peer: number, object: Object, method: string, arguments_: GodotArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.rpc"], [peer, object, method, arguments_]) as GodotVariant;
+  rpc(peer: number, object: Object, method: string, arguments_: GodotArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.rpc"], [peer, object, method, arguments_]) as GodotGlobalError;
   }
-  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.object_configuration_add"], [object, configuration]) as GodotVariant;
+  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.object_configuration_add"], [object, configuration]) as GodotGlobalError;
   }
-  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.object_configuration_remove"], [object, configuration]) as GodotVariant;
+  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.object_configuration_remove"], [object, configuration]) as GodotGlobalError;
   }
   getPeers(): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerAPI.get_peers"], []) as PackedInt32Array;
@@ -77992,8 +94841,8 @@ export class JavaScriptBridge extends TypedGodotObject {
   static pwaNeedsUpdate(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.JavaScriptBridge, GODOT_FULL_METHOD_IDS["JavaScriptBridge.pwa_needs_update"], []) as boolean;
   }
-  static pwaUpdate(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.JavaScriptBridge, GODOT_FULL_METHOD_IDS["JavaScriptBridge.pwa_update"], []) as GodotVariant;
+  static pwaUpdate(): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.JavaScriptBridge, GODOT_FULL_METHOD_IDS["JavaScriptBridge.pwa_update"], []) as GodotGlobalError;
   }
   static forceFsSync(): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.JavaScriptBridge, GODOT_FULL_METHOD_IDS["JavaScriptBridge.force_fs_sync"], []) as void;
@@ -78448,19 +95297,19 @@ export class Input extends TypedGodotObject {
   static isAnythingPressed(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_anything_pressed"], []) as boolean;
   }
-  static isKeyPressed(keycode: GodotVariant): boolean {
+  static isKeyPressed(keycode: GodotGlobalKey): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_key_pressed"], [keycode]) as boolean;
   }
-  static isPhysicalKeyPressed(keycode: GodotVariant): boolean {
+  static isPhysicalKeyPressed(keycode: GodotGlobalKey): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_physical_key_pressed"], [keycode]) as boolean;
   }
-  static isKeyLabelPressed(keycode: GodotVariant): boolean {
+  static isKeyLabelPressed(keycode: GodotGlobalKey): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_key_label_pressed"], [keycode]) as boolean;
   }
-  static isMouseButtonPressed(button: GodotVariant): boolean {
+  static isMouseButtonPressed(button: GodotGlobalMouseButton): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_mouse_button_pressed"], [button]) as boolean;
   }
-  static isJoyButtonPressed(device: number, button: GodotVariant): boolean {
+  static isJoyButtonPressed(device: number, button: GodotGlobalJoyButton): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_joy_button_pressed"], [device, button]) as boolean;
   }
   static isActionPressed(action: string, exactMatch: boolean): boolean {
@@ -78499,7 +95348,7 @@ export class Input extends TypedGodotObject {
   static isJoyKnown(device: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.is_joy_known"], [device]) as boolean;
   }
-  static getJoyAxis(device: number, axis: GodotVariant): number {
+  static getJoyAxis(device: number, axis: GodotGlobalJoyAxis): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.get_joy_axis"], [device, axis]) as number;
   }
   static getJoyName(device: number): string {
@@ -78568,8 +95417,8 @@ export class Input extends TypedGodotObject {
   static getLastMouseScreenVelocity(): Vector2 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.get_last_mouse_screen_velocity"], []) as Vector2;
   }
-  static getMouseButtonMask(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.get_mouse_button_mask"], []) as GodotVariant;
+  static getMouseButtonMask(): GodotGlobalMouseButtonMask {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.get_mouse_button_mask"], []) as GodotGlobalMouseButtonMask;
   }
   static setMouseMode(mode: InputMouseMode): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Input, GODOT_FULL_METHOD_IDS["Input.set_mouse_mode"], [mode]) as void;
@@ -78836,11 +95685,11 @@ export class HTTPRequest extends TypedGodotObject {
   connectRequestCompleted(callback: HTTPRequestRequestCompletedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["HTTPRequest.request_completed"], callback);
   }
-  request(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestData: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPRequest.request"], [url, customHeaders, method, requestData]) as GodotVariant;
+  request(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestData: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPRequest.request"], [url, customHeaders, method, requestData]) as GodotGlobalError;
   }
-  requestRaw(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestDataRaw: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPRequest.request_raw"], [url, customHeaders, method, requestDataRaw]) as GodotVariant;
+  requestRaw(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestDataRaw: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPRequest.request_raw"], [url, customHeaders, method, requestDataRaw]) as GodotGlobalError;
   }
   cancelRequest(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPRequest.cancel_request"], []) as void;
@@ -79515,14 +96364,14 @@ export class GLTFDocument extends TypedGodotObject {
   getVisibilityMode(): GLTFDocumentVisibilityMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.get_visibility_mode"], []) as GLTFDocumentVisibilityMode;
   }
-  appendFromFile(path: string, state: GLTFState, flags: number, basePath: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.append_from_file"], [path, state, flags, basePath]) as GodotVariant;
+  appendFromFile(path: string, state: GLTFState, flags: number, basePath: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.append_from_file"], [path, state, flags, basePath]) as GodotGlobalError;
   }
-  appendFromBuffer(bytes: PackedByteArray, basePath: string, state: GLTFState, flags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.append_from_buffer"], [bytes, basePath, state, flags]) as GodotVariant;
+  appendFromBuffer(bytes: PackedByteArray, basePath: string, state: GLTFState, flags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.append_from_buffer"], [bytes, basePath, state, flags]) as GodotGlobalError;
   }
-  appendFromScene(node: Node, state: GLTFState, flags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.append_from_scene"], [node, state, flags]) as GodotVariant;
+  appendFromScene(node: Node, state: GLTFState, flags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.append_from_scene"], [node, state, flags]) as GodotGlobalError;
   }
   generateScene(state: GLTFState, bakeFps: number, trimming: boolean, removeImmutableTracks: boolean): Node {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.generate_scene"], [state, bakeFps, trimming, removeImmutableTracks]) as Node;
@@ -79530,8 +96379,8 @@ export class GLTFDocument extends TypedGodotObject {
   generateBuffer(state: GLTFState): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.generate_buffer"], [state]) as PackedByteArray;
   }
-  writeToFilesystem(state: GLTFState, path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.write_to_filesystem"], [state, path]) as GodotVariant;
+  writeToFilesystem(state: GLTFState, path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.write_to_filesystem"], [state, path]) as GodotGlobalError;
   }
   importObjectModelProperty(state: GLTFState, jsonPointer: string): GLTFObjectModelProperty {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFDocument.import_object_model_property"], [state, jsonPointer]) as GLTFObjectModelProperty;
@@ -79616,22 +96465,22 @@ export class Font extends TypedGodotObject {
   setCacheCapacity(singleLine: number, multiLine: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.set_cache_capacity"], [singleLine, multiLine]) as void;
   }
-  getStringSize(text: string, alignment: GodotVariant, width: number, fontSize: number, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2 {
+  getStringSize(text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.get_string_size"], [text, alignment, width, fontSize, justificationFlags, direction, orientation]) as Vector2;
   }
-  getMultilineStringSize(text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2 {
+  getMultilineStringSize(text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.get_multiline_string_size"], [text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation]) as Vector2;
   }
-  drawString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.draw_string"], [canvasItem, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling]) as void;
   }
-  drawMultilineString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawMultilineString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.draw_multiline_string"], [canvasItem, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]) as void;
   }
-  drawStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.draw_string_outline"], [canvasItem, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling]) as void;
   }
-  drawMultilineStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawMultilineStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.draw_multiline_string_outline"], [canvasItem, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]) as void;
   }
   getCharSize(char: number, fontSize: number): Vector2 {
@@ -79980,8 +96829,8 @@ export class Expression extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Expression"));
   }
-  parse(expression: string, inputNames: PackedStringArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Expression.parse"], [expression, inputNames]) as GodotVariant;
+  parse(expression: string, inputNames: PackedStringArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Expression.parse"], [expression, inputNames]) as GodotGlobalError;
   }
   execute(inputs: GodotArray, baseInstance: Object, showError: boolean, constCallsOnly: boolean): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Expression.execute"], [inputs, baseInstance, showError, constCallsOnly]) as GodotVariant;
@@ -80084,17 +96933,17 @@ export class ENetMultiplayerPeer extends TypedGodotObject {
   set host(value: ENetConnection) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ENetMultiplayerPeer.host"], value);
   }
-  createServer(port: number, maxClients: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.create_server"], [port, maxClients, maxChannels, inBandwidth, outBandwidth]) as GodotVariant;
+  createServer(port: number, maxClients: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.create_server"], [port, maxClients, maxChannels, inBandwidth, outBandwidth]) as GodotGlobalError;
   }
-  createClient(address: string, port: number, channelCount: number, inBandwidth: number, outBandwidth: number, localPort: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.create_client"], [address, port, channelCount, inBandwidth, outBandwidth, localPort]) as GodotVariant;
+  createClient(address: string, port: number, channelCount: number, inBandwidth: number, outBandwidth: number, localPort: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.create_client"], [address, port, channelCount, inBandwidth, outBandwidth, localPort]) as GodotGlobalError;
   }
-  createMesh(uniqueId: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.create_mesh"], [uniqueId]) as GodotVariant;
+  createMesh(uniqueId: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.create_mesh"], [uniqueId]) as GodotGlobalError;
   }
-  addMeshPeer(peerId: number, host: ENetConnection): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.add_mesh_peer"], [peerId, host]) as GodotVariant;
+  addMeshPeer(peerId: number, host: ENetConnection): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.add_mesh_peer"], [peerId, host]) as GodotGlobalError;
   }
   setBindIp(ip: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetMultiplayerPeer.set_bind_ip"], [ip]) as void;
@@ -80117,11 +96966,11 @@ export class ENetConnection extends TypedGodotObject {
   static readonly ENetConnectionCompressionMode = ENetConnectionCompressionMode;
   static readonly ENetConnectionEventType = ENetConnectionEventType;
   static readonly ENetConnectionHostStatistic = ENetConnectionHostStatistic;
-  createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.create_host_bound"], [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth]) as GodotVariant;
+  createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.create_host_bound"], [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth]) as GodotGlobalError;
   }
-  createHost(maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.create_host"], [maxPeers, maxChannels, inBandwidth, outBandwidth]) as GodotVariant;
+  createHost(maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.create_host"], [maxPeers, maxChannels, inBandwidth, outBandwidth]) as GodotGlobalError;
   }
   destroy(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.destroy"], []) as void;
@@ -80147,11 +96996,11 @@ export class ENetConnection extends TypedGodotObject {
   compress(mode: ENetConnectionCompressionMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.compress"], [mode]) as void;
   }
-  dtlsServerSetup(serverOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.dtls_server_setup"], [serverOptions]) as GodotVariant;
+  dtlsServerSetup(serverOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.dtls_server_setup"], [serverOptions]) as GodotGlobalError;
   }
-  dtlsClientSetup(hostname: string, clientOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.dtls_client_setup"], [hostname, clientOptions]) as GodotVariant;
+  dtlsClientSetup(hostname: string, clientOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.dtls_client_setup"], [hostname, clientOptions]) as GodotGlobalError;
   }
   refuseNewConnections(refuse: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ENetConnection.refuse_new_connections"], [refuse]) as void;
@@ -80222,25 +97071,25 @@ export class DisplayServer extends TypedGodotObject {
   static globalMenuAddSubmenuItem(menuRoot: string, label: string, submenu: string, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_submenu_item"], [menuRoot, label, submenu, index]) as number;
   }
-  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_check_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_icon_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_icon_check_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_radio_check_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_icon_radio_check_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_multistate_item"], [menuRoot, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index]) as number;
   }
   static globalMenuAddSeparator(menuRoot: string, index: number): number {
@@ -80276,8 +97125,8 @@ export class DisplayServer extends TypedGodotObject {
   static globalMenuGetItemSubmenu(menuRoot: string, idx: number): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_get_item_submenu"], [menuRoot, idx]) as string;
   }
-  static globalMenuGetItemAccelerator(menuRoot: string, idx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_get_item_accelerator"], [menuRoot, idx]) as GodotVariant;
+  static globalMenuGetItemAccelerator(menuRoot: string, idx: number): GodotGlobalKey {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_get_item_accelerator"], [menuRoot, idx]) as GodotGlobalKey;
   }
   static globalMenuIsItemDisabled(menuRoot: string, idx: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_is_item_disabled"], [menuRoot, idx]) as boolean;
@@ -80327,7 +97176,7 @@ export class DisplayServer extends TypedGodotObject {
   static globalMenuSetItemSubmenu(menuRoot: string, idx: number, submenu: string): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_item_submenu"], [menuRoot, idx, submenu]) as void;
   }
-  static globalMenuSetItemAccelerator(menuRoot: string, idx: number, keycode: GodotVariant): void {
+  static globalMenuSetItemAccelerator(menuRoot: string, idx: number, keycode: GodotGlobalKey): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_item_accelerator"], [menuRoot, idx, keycode]) as void;
   }
   static globalMenuSetItemDisabled(menuRoot: string, idx: number, disabled: boolean): void {
@@ -80417,8 +97266,8 @@ export class DisplayServer extends TypedGodotObject {
   static mouseGetPosition(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_position"], []) as GodotVariant;
   }
-  static mouseGetButtonState(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_button_state"], []) as GodotVariant;
+  static mouseGetButtonState(): GodotGlobalMouseButtonMask {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_button_state"], []) as GodotGlobalMouseButtonMask;
   }
   static clipboardSet(clipboard: string): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.clipboard_set"], [clipboard]) as void;
@@ -80834,7 +97683,7 @@ export class DisplayServer extends TypedGodotObject {
   static accessibilityUpdateSetTextDecorations(id: RidVariant, underline: boolean, strikethrough: boolean, overline: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_text_decorations"], [id, underline, strikethrough, overline]) as void;
   }
-  static accessibilityUpdateSetTextAlign(id: RidVariant, align: GodotVariant): void {
+  static accessibilityUpdateSetTextAlign(id: RidVariant, align: GodotGlobalHorizontalAlignment): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_text_align"], [id, align]) as void;
   }
   static accessibilityUpdateSetTextSelection(id: RidVariant, textStartId: RidVariant, startChar: number, textEndId: RidVariant, endChar: number): void {
@@ -80915,17 +97764,17 @@ export class DisplayServer extends TypedGodotObject {
   static enableForStealingFocus(processId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.enable_for_stealing_focus"], [processId]) as void;
   }
-  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.dialog_show"], [title, description, buttons, callback]) as GodotVariant;
+  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.dialog_show"], [title, description, buttons, callback]) as GodotGlobalError;
   }
-  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.dialog_input_text"], [title, description, existingText, callback]) as GodotVariant;
+  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.dialog_input_text"], [title, description, existingText, callback]) as GodotGlobalError;
   }
-  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_show"], [title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId]) as GodotVariant;
+  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_show"], [title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId]) as GodotGlobalError;
   }
-  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_with_options_show"], [title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId]) as GodotVariant;
+  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_with_options_show"], [title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId]) as GodotGlobalError;
   }
   static beep(): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.beep"], []) as void;
@@ -80945,11 +97794,11 @@ export class DisplayServer extends TypedGodotObject {
   static keyboardGetLayoutName(index: number): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.keyboard_get_layout_name"], [index]) as string;
   }
-  static keyboardGetKeycodeFromPhysical(keycode: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.keyboard_get_keycode_from_physical"], [keycode]) as GodotVariant;
+  static keyboardGetKeycodeFromPhysical(keycode: GodotGlobalKey): GodotGlobalKey {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.keyboard_get_keycode_from_physical"], [keycode]) as GodotGlobalKey;
   }
-  static keyboardGetLabelFromPhysical(keycode: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.keyboard_get_label_from_physical"], [keycode]) as GodotVariant;
+  static keyboardGetLabelFromPhysical(keycode: GodotGlobalKey): GodotGlobalKey {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.keyboard_get_label_from_physical"], [keycode]) as GodotGlobalKey;
   }
   static showEmojiAndSymbolPicker(): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.show_emoji_and_symbol_picker"], []) as void;
@@ -81803,19 +98652,19 @@ export class Control extends TypedGodotObject {
   setAnchorsAndOffsetsPreset(preset: ControlLayoutPreset, resizeMode: ControlLayoutPresetMode, margin: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_anchors_and_offsets_preset"], [preset, resizeMode, margin]) as void;
   }
-  setAnchor(side: GodotVariant, anchor: number, keepOffset: boolean, pushOppositeAnchor: boolean): void {
+  setAnchor(side: GodotGlobalSide, anchor: number, keepOffset: boolean, pushOppositeAnchor: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_anchor"], [side, anchor, keepOffset, pushOppositeAnchor]) as void;
   }
-  getAnchor(side: GodotVariant): number {
+  getAnchor(side: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_anchor"], [side]) as number;
   }
-  setOffset(side: GodotVariant, offset: number): void {
+  setOffset(side: GodotGlobalSide, offset: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_offset"], [side, offset]) as void;
   }
-  getOffset(offset: GodotVariant): number {
+  getOffset(offset: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_offset"], [offset]) as number;
   }
-  setAnchorAndOffset(side: GodotVariant, anchor: number, offset: number, pushOppositeAnchor: boolean): void {
+  setAnchorAndOffset(side: GodotGlobalSide, anchor: number, offset: number, pushOppositeAnchor: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_anchor_and_offset"], [side, anchor, offset, pushOppositeAnchor]) as void;
   }
   setBegin(position: Vector2): void {
@@ -81932,7 +98781,7 @@ export class Control extends TypedGodotObject {
   findNextValidFocus(): Control {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.find_next_valid_focus"], []) as Control;
   }
-  findValidFocusNeighbor(side: GodotVariant): Control {
+  findValidFocusNeighbor(side: GodotGlobalSide): Control {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.find_valid_focus_neighbor"], [side]) as Control;
   }
   setHSizeFlags(flags: ControlSizeFlags): void {
@@ -82109,10 +98958,10 @@ export class Control extends TypedGodotObject {
   getCursorShape(position: Vector2): ControlCursorShape {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_cursor_shape"], [position]) as ControlCursorShape;
   }
-  setFocusNeighbor(side: GodotVariant, neighbor: string): void {
+  setFocusNeighbor(side: GodotGlobalSide, neighbor: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_focus_neighbor"], [side, neighbor]) as void;
   }
-  getFocusNeighbor(side: GodotVariant): string {
+  getFocusNeighbor(side: GodotGlobalSide): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_focus_neighbor"], [side]) as string;
   }
   setFocusNext(next: string): void {
@@ -83011,16 +99860,16 @@ export class CanvasItem extends TypedGodotObject {
   drawColoredPolygon(points: PackedVector2Array, color: Color, uvs: PackedVector2Array, texture: Texture2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_colored_polygon"], [points, color, uvs, texture]) as void;
   }
-  drawString(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawString(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_string"], [font, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling]) as void;
   }
-  drawMultilineString(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawMultilineString(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_multiline_string"], [font, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]) as void;
   }
-  drawStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_string_outline"], [font, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling]) as void;
   }
-  drawMultilineStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
+  drawMultilineStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_multiline_string_outline"], [font, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]) as void;
   }
   drawChar(font: Font, pos: Vector2, char: string, fontSize: number, modulate: Color, oversampling: number): void {
@@ -83475,8 +100324,8 @@ export class AudioServer extends TypedGodotObject {
   static setInputDevice(name: string): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.AudioServer, GODOT_FULL_METHOD_IDS["AudioServer.set_input_device"], [name]) as void;
   }
-  static setInputDeviceActive(active: boolean): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.AudioServer, GODOT_FULL_METHOD_IDS["AudioServer.set_input_device_active"], [active]) as GodotVariant;
+  static setInputDeviceActive(active: boolean): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.AudioServer, GODOT_FULL_METHOD_IDS["AudioServer.set_input_device_active"], [active]) as GodotGlobalError;
   }
   static getInputFramesAvailable(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.AudioServer, GODOT_FULL_METHOD_IDS["AudioServer.get_input_frames_available"], []) as number;
@@ -83604,8 +100453,8 @@ export class ArrayMesh extends TypedGodotObject {
   regenNormalMaps(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.regen_normal_maps"], []) as void;
   }
-  lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.lightmap_unwrap"], [transform, texelSize]) as GodotVariant;
+  lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.lightmap_unwrap"], [transform, texelSize]) as GodotGlobalError;
   }
   setCustomAabb(aabb: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.set_custom_aabb"], [aabb]) as void;
@@ -85284,8 +102133,8 @@ export class ImageFormatLoaderExtension extends TypedGodotObject {
   getRecognizedExtensions(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageFormatLoaderExtension._get_recognized_extensions"], []) as PackedStringArray;
   }
-  loadImage(image: Image, fileaccess: FileAccess, flags: ImageFormatLoaderLoaderFlags, scale: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageFormatLoaderExtension._load_image"], [image, fileaccess, flags, scale]) as GodotVariant;
+  loadImage(image: Image, fileaccess: FileAccess, flags: ImageFormatLoaderLoaderFlags, scale: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageFormatLoaderExtension._load_image"], [image, fileaccess, flags, scale]) as GodotGlobalError;
   }
   addFormatLoader(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageFormatLoaderExtension.add_format_loader"], []) as void;
@@ -85322,8 +102171,8 @@ export class PackedDataContainer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PackedDataContainer"));
   }
-  pack(value: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedDataContainer.pack"], [value]) as GodotVariant;
+  pack(value: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedDataContainer.pack"], [value]) as GodotGlobalError;
   }
   size(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PackedDataContainer.size"], []) as number;
@@ -85781,17 +102630,17 @@ export class PCKPacker extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PCKPacker"));
   }
-  pckStart(pckPath: string, alignment: number, key: string, encryptDirectory: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.pck_start"], [pckPath, alignment, key, encryptDirectory]) as GodotVariant;
+  pckStart(pckPath: string, alignment: number, key: string, encryptDirectory: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.pck_start"], [pckPath, alignment, key, encryptDirectory]) as GodotGlobalError;
   }
-  addFile(targetPath: string, sourcePath: string, encrypt: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.add_file"], [targetPath, sourcePath, encrypt]) as GodotVariant;
+  addFile(targetPath: string, sourcePath: string, encrypt: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.add_file"], [targetPath, sourcePath, encrypt]) as GodotGlobalError;
   }
-  addFileRemoval(targetPath: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.add_file_removal"], [targetPath]) as GodotVariant;
+  addFileRemoval(targetPath: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.add_file_removal"], [targetPath]) as GodotGlobalError;
   }
-  flush(verbose: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.flush"], [verbose]) as GodotVariant;
+  flush(verbose: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PCKPacker.flush"], [verbose]) as GodotGlobalError;
   }
 }
 
@@ -85826,29 +102675,29 @@ export class ConfigFile extends TypedGodotObject {
   eraseSectionKey(section: string, key: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.erase_section_key"], [section, key]) as void;
   }
-  load(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.load"], [path]) as GodotVariant;
+  load(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.load"], [path]) as GodotGlobalError;
   }
-  parse(data: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.parse"], [data]) as GodotVariant;
+  parse(data: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.parse"], [data]) as GodotGlobalError;
   }
-  save(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.save"], [path]) as GodotVariant;
+  save(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.save"], [path]) as GodotGlobalError;
   }
   encodeToText(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.encode_to_text"], []) as string;
   }
-  loadEncrypted(path: string, key: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.load_encrypted"], [path, key]) as GodotVariant;
+  loadEncrypted(path: string, key: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.load_encrypted"], [path, key]) as GodotGlobalError;
   }
-  loadEncryptedPass(path: string, password: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.load_encrypted_pass"], [path, password]) as GodotVariant;
+  loadEncryptedPass(path: string, password: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.load_encrypted_pass"], [path, password]) as GodotGlobalError;
   }
-  saveEncrypted(path: string, key: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.save_encrypted"], [path, key]) as GodotVariant;
+  saveEncrypted(path: string, key: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.save_encrypted"], [path, key]) as GodotGlobalError;
   }
-  saveEncryptedPass(path: string, password: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.save_encrypted_pass"], [path, password]) as GodotVariant;
+  saveEncryptedPass(path: string, password: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.save_encrypted_pass"], [path, password]) as GodotGlobalError;
   }
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ConfigFile.clear"], []) as void;
@@ -85874,8 +102723,8 @@ export class JSON extends TypedGodotObject {
   parseString(jsonString: string): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSON.parse_string"], [jsonString]) as GodotVariant;
   }
-  parse(jsonText: string, keepText: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSON.parse"], [jsonText, keepText]) as GodotVariant;
+  parse(jsonText: string, keepText: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSON.parse"], [jsonText, keepText]) as GodotGlobalError;
   }
   getData(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSON.get_data"], []) as GodotVariant;
@@ -85908,8 +102757,8 @@ export class XMLParser extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "XMLParser"));
   }
   static readonly XMLParserNodeType = XMLParserNodeType;
-  read(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.read"], []) as GodotVariant;
+  read(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.read"], []) as GodotGlobalError;
   }
   getNodeType(): XMLParserNodeType {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.get_node_type"], []) as XMLParserNodeType;
@@ -85950,14 +102799,14 @@ export class XMLParser extends TypedGodotObject {
   skipSection(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.skip_section"], []) as void;
   }
-  seek(position: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.seek"], [position]) as GodotVariant;
+  seek(position: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.seek"], [position]) as GodotGlobalError;
   }
-  open(file: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.open"], [file]) as GodotVariant;
+  open(file: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.open"], [file]) as GodotGlobalError;
   }
-  openBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.open_buffer"], [buffer]) as GodotVariant;
+  openBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XMLParser.open_buffer"], [buffer]) as GodotGlobalError;
   }
 }
 
@@ -86021,8 +102870,8 @@ export class Thread extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Thread"));
   }
   static readonly ThreadPriority = ThreadPriority;
-  start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Thread.start"], [callable, priority]) as GodotVariant;
+  start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Thread.start"], [callable, priority]) as GodotGlobalError;
   }
   getId(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Thread.get_id"], []) as string;
@@ -86065,14 +102914,14 @@ export class DirAccess extends TypedGodotObject {
   open(path: string): DirAccess {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.open"], [path]) as DirAccess;
   }
-  getOpenError(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.get_open_error"], []) as GodotVariant;
+  getOpenError(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.get_open_error"], []) as GodotGlobalError;
   }
   createTemp(prefix: string, keep: boolean): DirAccess {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.create_temp"], [prefix, keep]) as DirAccess;
   }
-  listDirBegin(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.list_dir_begin"], []) as GodotVariant;
+  listDirBegin(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.list_dir_begin"], []) as GodotGlobalError;
   }
   getNext(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.get_next"], []) as string;
@@ -86104,23 +102953,23 @@ export class DirAccess extends TypedGodotObject {
   getCurrentDrive(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.get_current_drive"], []) as number;
   }
-  changeDir(toDir: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.change_dir"], [toDir]) as GodotVariant;
+  changeDir(toDir: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.change_dir"], [toDir]) as GodotGlobalError;
   }
   getCurrentDir(includeDrive: boolean): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.get_current_dir"], [includeDrive]) as string;
   }
-  makeDir(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir"], [path]) as GodotVariant;
+  makeDir(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir"], [path]) as GodotGlobalError;
   }
-  makeDirAbsolute(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir_absolute"], [path]) as GodotVariant;
+  makeDirAbsolute(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir_absolute"], [path]) as GodotGlobalError;
   }
-  makeDirRecursive(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir_recursive"], [path]) as GodotVariant;
+  makeDirRecursive(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir_recursive"], [path]) as GodotGlobalError;
   }
-  makeDirRecursiveAbsolute(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir_recursive_absolute"], [path]) as GodotVariant;
+  makeDirRecursiveAbsolute(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.make_dir_recursive_absolute"], [path]) as GodotGlobalError;
   }
   fileExists(path: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.file_exists"], [path]) as boolean;
@@ -86134,23 +102983,23 @@ export class DirAccess extends TypedGodotObject {
   getSpaceLeft(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.get_space_left"], []) as number;
   }
-  copy(from: string, to: string, chmodFlags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.copy"], [from, to, chmodFlags]) as GodotVariant;
+  copy(from: string, to: string, chmodFlags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.copy"], [from, to, chmodFlags]) as GodotGlobalError;
   }
-  copyAbsolute(from: string, to: string, chmodFlags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.copy_absolute"], [from, to, chmodFlags]) as GodotVariant;
+  copyAbsolute(from: string, to: string, chmodFlags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.copy_absolute"], [from, to, chmodFlags]) as GodotGlobalError;
   }
-  rename(from: string, to: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.rename"], [from, to]) as GodotVariant;
+  rename(from: string, to: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.rename"], [from, to]) as GodotGlobalError;
   }
-  renameAbsolute(from: string, to: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.rename_absolute"], [from, to]) as GodotVariant;
+  renameAbsolute(from: string, to: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.rename_absolute"], [from, to]) as GodotGlobalError;
   }
-  remove(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.remove"], [path]) as GodotVariant;
+  remove(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.remove"], [path]) as GodotGlobalError;
   }
-  removeAbsolute(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.remove_absolute"], [path]) as GodotVariant;
+  removeAbsolute(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.remove_absolute"], [path]) as GodotGlobalError;
   }
   isLink(path: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.is_link"], [path]) as boolean;
@@ -86158,8 +103007,8 @@ export class DirAccess extends TypedGodotObject {
   readLink(path: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.read_link"], [path]) as string;
   }
-  createLink(source: string, target: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.create_link"], [source, target]) as GodotVariant;
+  createLink(source: string, target: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.create_link"], [source, target]) as GodotGlobalError;
   }
   isBundle(path: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DirAccess.is_bundle"], [path]) as boolean;
@@ -86214,8 +103063,8 @@ export class FileAccess extends TypedGodotObject {
   openCompressed(path: string, modeFlags: FileAccessModeFlags, compressionMode: FileAccessCompressionMode): FileAccess {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.open_compressed"], [path, modeFlags, compressionMode]) as FileAccess;
   }
-  getOpenError(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_open_error"], []) as GodotVariant;
+  getOpenError(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_open_error"], []) as GodotGlobalError;
   }
   createTemp(modeFlags: FileAccessModeFlags, prefix: string, extension: string, keep: boolean): FileAccess {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.create_temp"], [modeFlags, prefix, extension, keep]) as FileAccess;
@@ -86226,8 +103075,8 @@ export class FileAccess extends TypedGodotObject {
   getFileAsString(path: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_file_as_string"], [path]) as string;
   }
-  resize(length: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.resize"], [length]) as GodotVariant;
+  resize(length: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.resize"], [length]) as GodotGlobalError;
   }
   flush(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.flush"], []) as void;
@@ -86304,8 +103153,8 @@ export class FileAccess extends TypedGodotObject {
   setBigEndian(bigEndian: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_big_endian"], [bigEndian]) as void;
   }
-  getError(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_error"], []) as GodotVariant;
+  getError(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_error"], []) as GodotGlobalError;
   }
   getVar(allowObjects: boolean): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_var"], [allowObjects]) as GodotVariant;
@@ -86373,17 +103222,17 @@ export class FileAccess extends TypedGodotObject {
   getUnixPermissions(file: string): FileAccessUnixPermissionFlags {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_unix_permissions"], [file]) as FileAccessUnixPermissionFlags;
   }
-  setUnixPermissions(file: string, permissions: FileAccessUnixPermissionFlags): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_unix_permissions"], [file, permissions]) as GodotVariant;
+  setUnixPermissions(file: string, permissions: FileAccessUnixPermissionFlags): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_unix_permissions"], [file, permissions]) as GodotGlobalError;
   }
   getHiddenAttribute(file: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_hidden_attribute"], [file]) as boolean;
   }
-  setHiddenAttribute(file: string, hidden: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_hidden_attribute"], [file, hidden]) as GodotVariant;
+  setHiddenAttribute(file: string, hidden: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_hidden_attribute"], [file, hidden]) as GodotGlobalError;
   }
-  setReadOnlyAttribute(file: string, ro: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_read_only_attribute"], [file, ro]) as GodotVariant;
+  setReadOnlyAttribute(file: string, ro: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_read_only_attribute"], [file, ro]) as GodotGlobalError;
   }
   getReadOnlyAttribute(file: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_read_only_attribute"], [file]) as boolean;
@@ -86394,14 +103243,14 @@ export class FileAccess extends TypedGodotObject {
   getExtendedAttributeString(file: string, attributeName: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_extended_attribute_string"], [file, attributeName]) as string;
   }
-  setExtendedAttribute(file: string, attributeName: string, data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_extended_attribute"], [file, attributeName, data]) as GodotVariant;
+  setExtendedAttribute(file: string, attributeName: string, data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_extended_attribute"], [file, attributeName, data]) as GodotGlobalError;
   }
-  setExtendedAttributeString(file: string, attributeName: string, data: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_extended_attribute_string"], [file, attributeName, data]) as GodotVariant;
+  setExtendedAttributeString(file: string, attributeName: string, data: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.set_extended_attribute_string"], [file, attributeName, data]) as GodotGlobalError;
   }
-  removeExtendedAttribute(file: string, attributeName: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.remove_extended_attribute"], [file, attributeName]) as GodotVariant;
+  removeExtendedAttribute(file: string, attributeName: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.remove_extended_attribute"], [file, attributeName]) as GodotGlobalError;
   }
   getExtendedAttributesList(file: string): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileAccess.get_extended_attributes_list"], [file]) as PackedStringArray;
@@ -86807,8 +103656,8 @@ export class DTLSServer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "DTLSServer"));
   }
-  setup(serverOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DTLSServer.setup"], [serverOptions]) as GodotVariant;
+  setup(serverOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DTLSServer.setup"], [serverOptions]) as GodotGlobalError;
   }
   takeConnection(udpPeer: PacketPeerUDP): PacketPeerDTLS {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DTLSServer.take_connection"], [udpPeer]) as PacketPeerDTLS;
@@ -86826,8 +103675,8 @@ export class PacketPeerDTLS extends TypedGodotObject {
   poll(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerDTLS.poll"], []) as void;
   }
-  connectToPeer(packetPeer: PacketPeerUDP, hostname: string, clientOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerDTLS.connect_to_peer"], [packetPeer, hostname, clientOptions]) as GodotVariant;
+  connectToPeer(packetPeer: PacketPeerUDP, hostname: string, clientOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerDTLS.connect_to_peer"], [packetPeer, hostname, clientOptions]) as GodotGlobalError;
   }
   getStatus(): PacketPeerDTLSStatus {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerDTLS.get_status"], []) as PacketPeerDTLSStatus;
@@ -86848,11 +103697,11 @@ export class StreamPeerTLS extends TypedGodotObject {
   poll(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.poll"], []) as void;
   }
-  acceptStream(stream: StreamPeer, serverOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.accept_stream"], [stream, serverOptions]) as GodotVariant;
+  acceptStream(stream: StreamPeer, serverOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.accept_stream"], [stream, serverOptions]) as GodotGlobalError;
   }
-  connectToStream(stream: StreamPeer, commonName: string, clientOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.connect_to_stream"], [stream, commonName, clientOptions]) as GodotVariant;
+  connectToStream(stream: StreamPeer, commonName: string, clientOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.connect_to_stream"], [stream, commonName, clientOptions]) as GodotGlobalError;
   }
   getStatus(): StreamPeerTLSStatus {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTLS.get_status"], []) as StreamPeerTLSStatus;
@@ -86908,11 +103757,11 @@ export class HMACContext extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "HMACContext"));
   }
-  start(hashType: HashingContextHashType, key: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HMACContext.start"], [hashType, key]) as GodotVariant;
+  start(hashType: HashingContextHashType, key: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HMACContext.start"], [hashType, key]) as GodotGlobalError;
   }
-  update(data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HMACContext.update"], [data]) as GodotVariant;
+  update(data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HMACContext.update"], [data]) as GodotGlobalError;
   }
   finish(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HMACContext.finish"], []) as PackedByteArray;
@@ -86961,11 +103810,11 @@ export class CryptoKey extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CryptoKey"));
   }
-  save(path: string, publicOnly: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.save"], [path, publicOnly]) as GodotVariant;
+  save(path: string, publicOnly: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.save"], [path, publicOnly]) as GodotGlobalError;
   }
-  load(path: string, publicOnly: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.load"], [path, publicOnly]) as GodotVariant;
+  load(path: string, publicOnly: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.load"], [path, publicOnly]) as GodotGlobalError;
   }
   isPublicOnly(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.is_public_only"], []) as boolean;
@@ -86973,8 +103822,8 @@ export class CryptoKey extends TypedGodotObject {
   saveToString(publicOnly: boolean): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.save_to_string"], [publicOnly]) as string;
   }
-  loadFromString(stringKey: string, publicOnly: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.load_from_string"], [stringKey, publicOnly]) as GodotVariant;
+  loadFromString(stringKey: string, publicOnly: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CryptoKey.load_from_string"], [stringKey, publicOnly]) as GodotGlobalError;
   }
 }
 
@@ -86985,17 +103834,17 @@ export class X509Certificate extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "X509Certificate"));
   }
-  save(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.save"], [path]) as GodotVariant;
+  save(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.save"], [path]) as GodotGlobalError;
   }
-  load(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.load"], [path]) as GodotVariant;
+  load(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.load"], [path]) as GodotGlobalError;
   }
   saveToString(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.save_to_string"], []) as string;
   }
-  loadFromString(string: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.load_from_string"], [string]) as GodotVariant;
+  loadFromString(string: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["X509Certificate.load_from_string"], [string]) as GodotGlobalError;
   }
 }
 
@@ -87007,8 +103856,8 @@ export class AESContext extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "AESContext"));
   }
   static readonly AESContextMode = AESContextMode;
-  start(mode: AESContextMode, key: PackedByteArray, iv: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AESContext.start"], [mode, key, iv]) as GodotVariant;
+  start(mode: AESContextMode, key: PackedByteArray, iv: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AESContext.start"], [mode, key, iv]) as GodotGlobalError;
   }
   update(src: PackedByteArray): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AESContext.update"], [src]) as PackedByteArray;
@@ -87029,11 +103878,11 @@ export class HashingContext extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "HashingContext"));
   }
   static readonly HashingContextHashType = HashingContextHashType;
-  start(type: HashingContextHashType): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HashingContext.start"], [type]) as GodotVariant;
+  start(type: HashingContextHashType): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HashingContext.start"], [type]) as GodotGlobalError;
   }
-  update(chunk: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HashingContext.update"], [chunk]) as GodotVariant;
+  update(chunk: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HashingContext.update"], [chunk]) as GodotGlobalError;
   }
   finish(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HashingContext.finish"], []) as PackedByteArray;
@@ -87068,8 +103917,8 @@ export class HTTPClient extends TypedGodotObject {
   set readChunkSize(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["HTTPClient.read_chunk_size"], value);
   }
-  connectToHost(host: string, port: number, tlsOptions: TLSOptions): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.connect_to_host"], [host, port, tlsOptions]) as GodotVariant;
+  connectToHost(host: string, port: number, tlsOptions: TLSOptions): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.connect_to_host"], [host, port, tlsOptions]) as GodotGlobalError;
   }
   setConnection(connection: StreamPeer): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.set_connection"], [connection]) as void;
@@ -87077,11 +103926,11 @@ export class HTTPClient extends TypedGodotObject {
   getConnection(): StreamPeer {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.get_connection"], []) as StreamPeer;
   }
-  requestRaw(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.request_raw"], [method, url, headers, body]) as GodotVariant;
+  requestRaw(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.request_raw"], [method, url, headers, body]) as GodotGlobalError;
   }
-  request(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.request"], [method, url, headers, body]) as GodotVariant;
+  request(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.request"], [method, url, headers, body]) as GodotGlobalError;
   }
   close(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.close"], []) as void;
@@ -87122,8 +103971,8 @@ export class HTTPClient extends TypedGodotObject {
   getStatus(): HTTPClientStatus {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.get_status"], []) as HTTPClientStatus;
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.poll"], []) as GodotGlobalError;
   }
   setHttpProxy(host: string, port: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.set_http_proxy"], [host, port]) as void;
@@ -87148,8 +103997,8 @@ export class WorkerThreadPool extends TypedGodotObject {
   static isTaskCompleted(taskId: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.is_task_completed"], [taskId]) as boolean;
   }
-  static waitForTaskCompletion(taskId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.wait_for_task_completion"], [taskId]) as GodotVariant;
+  static waitForTaskCompletion(taskId: number): GodotGlobalError {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.wait_for_task_completion"], [taskId]) as GodotGlobalError;
   }
   static getCallerTaskId(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.get_caller_task_id"], []) as number;
@@ -87184,11 +104033,11 @@ export class UDPServer extends TypedGodotObject {
   set maxPendingConnections(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["UDPServer.max_pending_connections"], value);
   }
-  listen(port: number, bindAddress: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDPServer.listen"], [port, bindAddress]) as GodotVariant;
+  listen(port: number, bindAddress: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDPServer.listen"], [port, bindAddress]) as GodotGlobalError;
   }
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDPServer.poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDPServer.poll"], []) as GodotGlobalError;
   }
   isConnectionAvailable(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDPServer.is_connection_available"], []) as boolean;
@@ -87220,20 +104069,20 @@ export class PacketPeerUDP extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PacketPeerUDP"));
   }
-  bind(port: number, bindAddress: string, recvBufSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.bind"], [port, bindAddress, recvBufSize]) as GodotVariant;
+  bind(port: number, bindAddress: string, recvBufSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.bind"], [port, bindAddress, recvBufSize]) as GodotGlobalError;
   }
   close(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.close"], []) as void;
   }
-  wait(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.wait"], []) as GodotVariant;
+  wait(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.wait"], []) as GodotGlobalError;
   }
   isBound(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.is_bound"], []) as boolean;
   }
-  connectToHost(host: string, port: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.connect_to_host"], [host, port]) as GodotVariant;
+  connectToHost(host: string, port: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.connect_to_host"], [host, port]) as GodotGlobalError;
   }
   isSocketConnected(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.is_socket_connected"], []) as boolean;
@@ -87247,17 +104096,17 @@ export class PacketPeerUDP extends TypedGodotObject {
   getLocalPort(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.get_local_port"], []) as number;
   }
-  setDestAddress(host: string, port: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.set_dest_address"], [host, port]) as GodotVariant;
+  setDestAddress(host: string, port: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.set_dest_address"], [host, port]) as GodotGlobalError;
   }
   setBroadcastEnabled(enabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.set_broadcast_enabled"], [enabled]) as void;
   }
-  joinMulticastGroup(multicastAddress: string, interfaceName: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.join_multicast_group"], [multicastAddress, interfaceName]) as GodotVariant;
+  joinMulticastGroup(multicastAddress: string, interfaceName: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.join_multicast_group"], [multicastAddress, interfaceName]) as GodotGlobalError;
   }
-  leaveMulticastGroup(multicastAddress: string, interfaceName: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.leave_multicast_group"], [multicastAddress, interfaceName]) as GodotVariant;
+  leaveMulticastGroup(multicastAddress: string, interfaceName: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerUDP.leave_multicast_group"], [multicastAddress, interfaceName]) as GodotGlobalError;
   }
 }
 
@@ -87313,11 +104162,11 @@ export class PacketPeerExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PacketPeerExtension"));
   }
-  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerExtension._get_packet"], [rBuffer, rBufferSize]) as GodotVariant;
+  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerExtension._get_packet"], [rBuffer, rBufferSize]) as GodotGlobalError;
   }
-  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerExtension._put_packet"], [pBuffer, pBufferSize]) as GodotVariant;
+  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerExtension._put_packet"], [pBuffer, pBufferSize]) as GodotGlobalError;
   }
   getAvailablePacketCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeerExtension._get_available_packet_count"], []) as number;
@@ -87342,17 +104191,17 @@ export class PacketPeer extends TypedGodotObject {
   getVar(allowObjects: boolean): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.get_var"], [allowObjects]) as GodotVariant;
   }
-  putVar(var_: GodotVariant, fullObjects: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.put_var"], [var_, fullObjects]) as GodotVariant;
+  putVar(var_: GodotVariant, fullObjects: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.put_var"], [var_, fullObjects]) as GodotGlobalError;
   }
   getPacket(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.get_packet"], []) as PackedByteArray;
   }
-  putPacket(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.put_packet"], [buffer]) as GodotVariant;
+  putPacket(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.put_packet"], [buffer]) as GodotGlobalError;
   }
-  getPacketError(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.get_packet_error"], []) as GodotVariant;
+  getPacketError(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.get_packet_error"], []) as GodotGlobalError;
   }
   getAvailablePacketCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PacketPeer.get_available_packet_count"], []) as number;
@@ -87372,8 +104221,8 @@ export class UDSServer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "UDSServer"));
   }
-  listen(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDSServer.listen"], [path]) as GodotVariant;
+  listen(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDSServer.listen"], [path]) as GodotGlobalError;
   }
   takeConnection(): StreamPeerUDS {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UDSServer.take_connection"], []) as StreamPeerUDS;
@@ -87387,11 +104236,11 @@ export class StreamPeerUDS extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "StreamPeerUDS"));
   }
-  bind(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerUDS.bind"], [path]) as GodotVariant;
+  bind(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerUDS.bind"], [path]) as GodotGlobalError;
   }
-  connectToHost(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerUDS.connect_to_host"], [path]) as GodotVariant;
+  connectToHost(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerUDS.connect_to_host"], [path]) as GodotGlobalError;
   }
   getConnectedPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerUDS.get_connected_path"], []) as string;
@@ -87405,8 +104254,8 @@ export class TCPServer extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TCPServer"));
   }
-  listen(port: number, bindAddress: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TCPServer.listen"], [port, bindAddress]) as GodotVariant;
+  listen(port: number, bindAddress: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TCPServer.listen"], [port, bindAddress]) as GodotGlobalError;
   }
   getLocalPort(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TCPServer.get_local_port"], []) as number;
@@ -87423,11 +104272,11 @@ export class StreamPeerTCP extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "StreamPeerTCP"));
   }
-  bind(port: number, host: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTCP.bind"], [port, host]) as GodotVariant;
+  bind(port: number, host: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTCP.bind"], [port, host]) as GodotGlobalError;
   }
-  connectToHost(host: string, port: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTCP.connect_to_host"], [host, port]) as GodotVariant;
+  connectToHost(host: string, port: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTCP.connect_to_host"], [host, port]) as GodotGlobalError;
   }
   getConnectedHost(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerTCP.get_connected_host"], []) as string;
@@ -87450,14 +104299,14 @@ export class StreamPeerGZIP extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "StreamPeerGZIP"));
   }
-  startCompression(useDeflate: boolean, bufferSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.start_compression"], [useDeflate, bufferSize]) as GodotVariant;
+  startCompression(useDeflate: boolean, bufferSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.start_compression"], [useDeflate, bufferSize]) as GodotGlobalError;
   }
-  startDecompression(useDeflate: boolean, bufferSize: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.start_decompression"], [useDeflate, bufferSize]) as GodotVariant;
+  startDecompression(useDeflate: boolean, bufferSize: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.start_decompression"], [useDeflate, bufferSize]) as GodotGlobalError;
   }
-  finish(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.finish"], []) as GodotVariant;
+  finish(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.finish"], []) as GodotGlobalError;
   }
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerGZIP.clear"], []) as void;
@@ -87510,17 +104359,17 @@ export class StreamPeerExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "StreamPeerExtension"));
   }
-  getData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._get_data"], [rBuffer, rBytes, rReceived]) as GodotVariant;
+  getData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._get_data"], [rBuffer, rBytes, rReceived]) as GodotGlobalError;
   }
-  getPartialData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._get_partial_data"], [rBuffer, rBytes, rReceived]) as GodotVariant;
+  getPartialData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._get_partial_data"], [rBuffer, rBytes, rReceived]) as GodotGlobalError;
   }
-  putData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._put_data"], [pData, pBytes, rSent]) as GodotVariant;
+  putData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._put_data"], [pData, pBytes, rSent]) as GodotGlobalError;
   }
-  putPartialData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._put_partial_data"], [pData, pBytes, rSent]) as GodotVariant;
+  putPartialData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._put_partial_data"], [pData, pBytes, rSent]) as GodotGlobalError;
   }
   getAvailableBytes(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerExtension._get_available_bytes"], []) as number;
@@ -87554,8 +104403,8 @@ export class StreamPeerSocket extends TypedGodotObject {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
   static readonly StreamPeerSocketStatus = StreamPeerSocketStatus;
-  poll(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerSocket.poll"], []) as GodotVariant;
+  poll(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerSocket.poll"], []) as GodotGlobalError;
   }
   getStatus(): StreamPeerSocketStatus {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeerSocket.get_status"], []) as StreamPeerSocketStatus;
@@ -87577,8 +104426,8 @@ export class StreamPeer extends TypedGodotObject {
   set bigEndian(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["StreamPeer.big_endian"], value);
   }
-  putData(data: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeer.put_data"], [data]) as GodotVariant;
+  putData(data: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeer.put_data"], [data]) as GodotGlobalError;
   }
   putPartialData(data: PackedByteArray): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StreamPeer.put_partial_data"], [data]) as GodotArray;
@@ -87745,11 +104594,11 @@ export class InputEventMIDI extends TypedGodotObject {
   getChannel(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMIDI.get_channel"], []) as number;
   }
-  setMessage(message: GodotVariant): void {
+  setMessage(message: GodotGlobalMIDIMessage): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMIDI.set_message"], [message]) as void;
   }
-  getMessage(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMIDI.get_message"], []) as GodotVariant;
+  getMessage(): GodotGlobalMIDIMessage {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMIDI.get_message"], []) as GodotGlobalMIDIMessage;
   }
   setPitch(pitch: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMIDI.set_pitch"], [pitch]) as void;
@@ -88104,11 +104953,11 @@ export class InputEventJoypadMotion extends TypedGodotObject {
   set axisValue(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["InputEventJoypadMotion.axis_value"], value);
   }
-  setAxis(axis: GodotVariant): void {
+  setAxis(axis: GodotGlobalJoyAxis): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadMotion.set_axis"], [axis]) as void;
   }
-  getAxis(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadMotion.get_axis"], []) as GodotVariant;
+  getAxis(): GodotGlobalJoyAxis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadMotion.get_axis"], []) as GodotGlobalJoyAxis;
   }
   setAxisValue(axisValue: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadMotion.set_axis_value"], [axisValue]) as void;
@@ -88143,11 +104992,11 @@ export class InputEventJoypadButton extends TypedGodotObject {
   set pressed(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["InputEventJoypadButton.pressed"], value);
   }
-  setButtonIndex(buttonIndex: GodotVariant): void {
+  setButtonIndex(buttonIndex: GodotGlobalJoyButton): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadButton.set_button_index"], [buttonIndex]) as void;
   }
-  getButtonIndex(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadButton.get_button_index"], []) as GodotVariant;
+  getButtonIndex(): GodotGlobalJoyButton {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadButton.get_button_index"], []) as GodotGlobalJoyButton;
   }
   setPressure(pressure: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventJoypadButton.set_pressure"], [pressure]) as void;
@@ -88296,11 +105145,11 @@ export class InputEventMouseButton extends TypedGodotObject {
   getFactor(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouseButton.get_factor"], []) as number;
   }
-  setButtonIndex(buttonIndex: GodotVariant): void {
+  setButtonIndex(buttonIndex: GodotGlobalMouseButton): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouseButton.set_button_index"], [buttonIndex]) as void;
   }
-  getButtonIndex(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouseButton.get_button_index"], []) as GodotVariant;
+  getButtonIndex(): GodotGlobalMouseButton {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouseButton.get_button_index"], []) as GodotGlobalMouseButton;
   }
   setPressed(pressed: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouseButton.set_pressed"], [pressed]) as void;
@@ -88340,11 +105189,11 @@ export class InputEventMouse extends TypedGodotObject {
   set globalPosition(value: Vector2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["InputEventMouse.global_position"], value);
   }
-  setButtonMask(buttonMask: GodotVariant): void {
+  setButtonMask(buttonMask: GodotGlobalMouseButtonMask): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouse.set_button_mask"], [buttonMask]) as void;
   }
-  getButtonMask(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouse.get_button_mask"], []) as GodotVariant;
+  getButtonMask(): GodotGlobalMouseButtonMask {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouse.get_button_mask"], []) as GodotGlobalMouseButtonMask;
   }
   setPosition(position: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventMouse.set_position"], [position]) as void;
@@ -88433,23 +105282,23 @@ export class InputEventKey extends TypedGodotObject {
   setPressed(pressed: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_pressed"], [pressed]) as void;
   }
-  setKeycode(keycode: GodotVariant): void {
+  setKeycode(keycode: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_keycode"], [keycode]) as void;
   }
-  getKeycode(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_keycode"], []) as GodotVariant;
+  getKeycode(): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_keycode"], []) as GodotGlobalKey;
   }
-  setPhysicalKeycode(physicalKeycode: GodotVariant): void {
+  setPhysicalKeycode(physicalKeycode: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_physical_keycode"], [physicalKeycode]) as void;
   }
-  getPhysicalKeycode(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_physical_keycode"], []) as GodotVariant;
+  getPhysicalKeycode(): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_physical_keycode"], []) as GodotGlobalKey;
   }
-  setKeyLabel(keyLabel: GodotVariant): void {
+  setKeyLabel(keyLabel: GodotGlobalKey): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_key_label"], [keyLabel]) as void;
   }
-  getKeyLabel(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_key_label"], []) as GodotVariant;
+  getKeyLabel(): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_key_label"], []) as GodotGlobalKey;
   }
   setUnicode(unicode: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_unicode"], [unicode]) as void;
@@ -88457,23 +105306,23 @@ export class InputEventKey extends TypedGodotObject {
   getUnicode(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_unicode"], []) as number;
   }
-  setLocation(location: GodotVariant): void {
+  setLocation(location: GodotGlobalKeyLocation): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_location"], [location]) as void;
   }
-  getLocation(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_location"], []) as GodotVariant;
+  getLocation(): GodotGlobalKeyLocation {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_location"], []) as GodotGlobalKeyLocation;
   }
   setEcho(echo: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.set_echo"], [echo]) as void;
   }
-  getKeycodeWithModifiers(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_keycode_with_modifiers"], []) as GodotVariant;
+  getKeycodeWithModifiers(): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_keycode_with_modifiers"], []) as GodotGlobalKey;
   }
-  getPhysicalKeycodeWithModifiers(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_physical_keycode_with_modifiers"], []) as GodotVariant;
+  getPhysicalKeycodeWithModifiers(): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_physical_keycode_with_modifiers"], []) as GodotGlobalKey;
   }
-  getKeyLabelWithModifiers(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_key_label_with_modifiers"], []) as GodotVariant;
+  getKeyLabelWithModifiers(): GodotGlobalKey {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.get_key_label_with_modifiers"], []) as GodotGlobalKey;
   }
   asTextKeycode(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventKey.as_text_keycode"], []) as string;
@@ -88558,8 +105407,8 @@ export class InputEventWithModifiers extends TypedGodotObject {
   isMetaPressed(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventWithModifiers.is_meta_pressed"], []) as boolean;
   }
-  getModifiersMask(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventWithModifiers.get_modifiers_mask"], []) as GodotVariant;
+  getModifiersMask(): GodotGlobalKeyModifierMask {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEventWithModifiers.get_modifiers_mask"], []) as GodotGlobalKeyModifierMask;
   }
 }
 
@@ -88743,8 +105592,8 @@ export class Image extends TypedGodotObject {
   flipY(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.flip_y"], []) as void;
   }
-  generateMipmaps(renormalize: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.generate_mipmaps"], [renormalize]) as GodotVariant;
+  generateMipmaps(renormalize: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.generate_mipmaps"], [renormalize]) as GodotGlobalError;
   }
   clearMipmaps(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.clear_mipmaps"], []) as void;
@@ -88764,38 +105613,38 @@ export class Image extends TypedGodotObject {
   isEmpty(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.is_empty"], []) as boolean;
   }
-  load(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load"], [path]) as GodotVariant;
+  load(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load"], [path]) as GodotGlobalError;
   }
   loadFromFile(path: string): Image {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_from_file"], [path]) as Image;
   }
-  savePng(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_png"], [path]) as GodotVariant;
+  savePng(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_png"], [path]) as GodotGlobalError;
   }
   savePngToBuffer(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_png_to_buffer"], []) as PackedByteArray;
   }
-  saveJpg(path: string, quality: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_jpg"], [path, quality]) as GodotVariant;
+  saveJpg(path: string, quality: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_jpg"], [path, quality]) as GodotGlobalError;
   }
   saveJpgToBuffer(quality: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_jpg_to_buffer"], [quality]) as PackedByteArray;
   }
-  saveExr(path: string, grayscale: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_exr"], [path, grayscale]) as GodotVariant;
+  saveExr(path: string, grayscale: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_exr"], [path, grayscale]) as GodotGlobalError;
   }
   saveExrToBuffer(grayscale: boolean): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_exr_to_buffer"], [grayscale]) as PackedByteArray;
   }
-  saveDds(path: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_dds"], [path]) as GodotVariant;
+  saveDds(path: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_dds"], [path]) as GodotGlobalError;
   }
   saveDdsToBuffer(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_dds_to_buffer"], []) as PackedByteArray;
   }
-  saveWebp(path: string, lossy: boolean, quality: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_webp"], [path, lossy, quality]) as GodotVariant;
+  saveWebp(path: string, lossy: boolean, quality: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_webp"], [path, lossy, quality]) as GodotGlobalError;
   }
   saveWebpToBuffer(lossy: boolean, quality: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.save_webp_to_buffer"], [lossy, quality]) as PackedByteArray;
@@ -88809,19 +105658,19 @@ export class Image extends TypedGodotObject {
   detectUsedChannels(source: ImageCompressSource): ImageUsedChannels {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.detect_used_channels"], [source]) as ImageUsedChannels;
   }
-  compress(mode: ImageCompressMode, source: ImageCompressSource, astcFormat: ImageASTCFormat): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.compress"], [mode, source, astcFormat]) as GodotVariant;
+  compress(mode: ImageCompressMode, source: ImageCompressSource, astcFormat: ImageASTCFormat): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.compress"], [mode, source, astcFormat]) as GodotGlobalError;
   }
-  compressFromChannels(mode: ImageCompressMode, channels: ImageUsedChannels, astcFormat: ImageASTCFormat): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.compress_from_channels"], [mode, channels, astcFormat]) as GodotVariant;
+  compressFromChannels(mode: ImageCompressMode, channels: ImageUsedChannels, astcFormat: ImageASTCFormat): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.compress_from_channels"], [mode, channels, astcFormat]) as GodotGlobalError;
   }
-  decompress(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.decompress"], []) as GodotVariant;
+  decompress(): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.decompress"], []) as GodotGlobalError;
   }
   isCompressed(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.is_compressed"], []) as boolean;
   }
-  rotate90(direction: GodotVariant): void {
+  rotate90(direction: GodotGlobalClockDirection): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.rotate_90"], [direction]) as void;
   }
   rotate180(): void {
@@ -88893,35 +105742,35 @@ export class Image extends TypedGodotObject {
   adjustBcs(brightness: number, contrast: number, saturation: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.adjust_bcs"], [brightness, contrast, saturation]) as void;
   }
-  loadPngFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_png_from_buffer"], [buffer]) as GodotVariant;
+  loadPngFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_png_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadJpgFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_jpg_from_buffer"], [buffer]) as GodotVariant;
+  loadJpgFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_jpg_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadWebpFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_webp_from_buffer"], [buffer]) as GodotVariant;
+  loadWebpFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_webp_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadTgaFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_tga_from_buffer"], [buffer]) as GodotVariant;
+  loadTgaFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_tga_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadBmpFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_bmp_from_buffer"], [buffer]) as GodotVariant;
+  loadBmpFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_bmp_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadKtxFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_ktx_from_buffer"], [buffer]) as GodotVariant;
+  loadKtxFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_ktx_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadDdsFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_dds_from_buffer"], [buffer]) as GodotVariant;
+  loadDdsFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_dds_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadExrFromBuffer(buffer: PackedByteArray): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_exr_from_buffer"], [buffer]) as GodotVariant;
+  loadExrFromBuffer(buffer: PackedByteArray): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_exr_from_buffer"], [buffer]) as GodotGlobalError;
   }
-  loadSvgFromBuffer(buffer: PackedByteArray, scale: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_svg_from_buffer"], [buffer, scale]) as GodotVariant;
+  loadSvgFromBuffer(buffer: PackedByteArray, scale: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_svg_from_buffer"], [buffer, scale]) as GodotGlobalError;
   }
-  loadSvgFromString(svgStr: string, scale: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_svg_from_string"], [svgStr, scale]) as GodotVariant;
+  loadSvgFromString(svgStr: string, scale: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.load_svg_from_string"], [svgStr, scale]) as GodotGlobalError;
   }
 }
 
@@ -89037,8 +105886,8 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   canMakeFunction(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._can_make_function"], []) as boolean;
   }
-  openInExternalEditor(script: Script, line: number, column: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._open_in_external_editor"], [script, line, column]) as GodotVariant;
+  openInExternalEditor(script: Script, line: number, column: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._open_in_external_editor"], [script, line, column]) as GodotGlobalError;
   }
   overridesExternalEditor(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._overrides_external_editor"], []) as boolean;
@@ -89196,8 +106045,8 @@ export class ScriptExtension extends TypedGodotObject {
   setSourceCode(code: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._set_source_code"], [code]) as void;
   }
-  reload(keepState: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._reload"], [keepState]) as GodotVariant;
+  reload(keepState: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._reload"], [keepState]) as GodotGlobalError;
   }
   getDocClassName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_doc_class_name"], []) as string;
@@ -89363,8 +106212,8 @@ export class Script extends TypedGodotObject {
   setSourceCode(source: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.set_source_code"], [source]) as void;
   }
-  reload(keepState: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.reload"], [keepState]) as GodotVariant;
+  reload(keepState: boolean): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.reload"], [keepState]) as GodotGlobalError;
   }
   getBaseScript(): Script {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_base_script"], []) as Script;
@@ -89411,11 +106260,11 @@ export class ResourceFormatSaver extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "ResourceFormatSaver"));
   }
-  save(resource: Resource, path: string, flags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatSaver._save"], [resource, path, flags]) as GodotVariant;
+  save(resource: Resource, path: string, flags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatSaver._save"], [resource, path, flags]) as GodotGlobalError;
   }
-  setUid(path: string, uid: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatSaver._set_uid"], [path, uid]) as GodotVariant;
+  setUid(path: string, uid: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatSaver._set_uid"], [path, uid]) as GodotGlobalError;
   }
   recognize(resource: Resource): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatSaver._recognize"], [resource]) as boolean;
@@ -89457,8 +106306,8 @@ export class ResourceFormatLoader extends TypedGodotObject {
   getDependencies(path: string, addTypes: boolean): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatLoader._get_dependencies"], [path, addTypes]) as PackedStringArray;
   }
-  renameDependencies(path: string, renames: GodotDictionary): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatLoader._rename_dependencies"], [path, renames]) as GodotVariant;
+  renameDependencies(path: string, renames: GodotDictionary): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatLoader._rename_dependencies"], [path, renames]) as GodotGlobalError;
   }
   exists(path: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ResourceFormatLoader._exists"], [path]) as boolean;
@@ -89778,8 +106627,8 @@ export class Object extends TypedGodotObject {
   removeUserSignal(signal: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.remove_user_signal"], [signal]) as void;
   }
-  emitSignal(signal: string): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.emit_signal"], [signal]) as GodotVariant;
+  emitSignal(signal: string): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.emit_signal"], [signal]) as GodotGlobalError;
   }
   call(method: string): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.call"], [method]) as GodotVariant;
@@ -89811,8 +106660,8 @@ export class Object extends TypedGodotObject {
   getIncomingConnections(): GodotArray<GodotDictionary> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotDictionary>;
   }
-  connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.connect"], [signal, callable, flags]) as GodotVariant;
+  connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotGlobalError {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.connect"], [signal, callable, flags]) as GodotGlobalError;
   }
   disconnect(signal: string, callable: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.disconnect"], [signal, callable]) as void;

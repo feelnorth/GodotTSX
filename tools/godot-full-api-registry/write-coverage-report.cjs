@@ -26,6 +26,12 @@ function writeCoverageReport(registry, coveragePath) {
     totalMethods: registry.classes.reduce((sum, cls) => sum + cls.methods.length, 0),
     totalProperties: registry.classes.reduce((sum, cls) => sum + cls.properties.length, 0),
     totalSignals: registry.classes.reduce((sum, cls) => sum + cls.signals.length, 0),
+    totalGlobalEnums: (registry.globalEnums || []).length,
+    totalGlobalConstants: (registry.globalConstants || []).length,
+    totalUtilityFunctions: (registry.utilityFunctions || []).length,
+    totalBuiltinClasses: (registry.builtinClasses || []).length,
+    totalBuiltinMethods: (registry.builtinClasses || []).reduce((sum, cls) => sum + (cls.methods || []).length, 0),
+    totalBuiltinMembers: (registry.builtinClasses || []).reduce((sum, cls) => sum + (cls.members || []).length, 0),
     emptyMemberClasses,
   };
 

@@ -18,6 +18,57 @@ function normalizeArguments(args) {
   }));
 }
 
+function normalizeEnum(enumDef) {
+  return {
+    name: enumDef.name,
+    isBitfield: Boolean(enumDef.is_bitfield || enumDef.isBitfield),
+    values: (enumDef.values || []).map((value) => ({
+      name: value.name,
+      value: value.value,
+    })),
+  };
+}
+
+function normalizeConstant(constant) {
+  return {
+    name: constant.name,
+    type: normalizeType(constant.type),
+    value: Object.hasOwn(constant, "value") ? constant.value : null,
+  };
+}
+
+function normalizeUtilityFunction(fn) {
+  return {
+    name: fn.name,
+    returnType: normalizeType(fn.return_value || fn.return_type || fn.returnType),
+    category: fn.category || "general",
+    arguments: normalizeArguments(fn.arguments),
+    isVararg: Boolean(fn.is_vararg || fn.isVararg),
+    hash: fn.hash || null,
+  };
+}
+
+function normalizeBuiltinClass(cls) {
+  return {
+    name: cls.name,
+    members: (cls.members || []).map((member) => ({
+      name: member.name,
+      type: normalizeType(member.type),
+    })),
+    constants: (cls.constants || []).map(normalizeConstant),
+    enums: (cls.enums || []).map(normalizeEnum),
+    methods: (cls.methods || []).map((method) => ({
+      name: method.name,
+      returnType: normalizeType(method.return_value || method.return_type || method.returnValue),
+      arguments: normalizeArguments(method.arguments),
+      isConst: Boolean(method.is_const || method.isConst),
+      isStatic: Boolean(method.is_static || method.isStatic),
+      isVararg: Boolean(method.is_vararg || method.isVararg),
+      hash: method.hash || null,
+    })),
+  };
+}
+
 function normalizeClass(cls) {
   return {
     name: cls.name,
@@ -47,9 +98,16 @@ function normalizeClass(cls) {
       name: signal.name,
       arguments: normalizeArguments(signal.arguments),
     })),
-    enums: cls.enums || [],
-    constants: cls.constants || [],
+    enums: (cls.enums || []).map(normalizeEnum),
+    constants: (cls.constants || []).map(normalizeConstant),
   };
 }
 
-module.exports = { normalizeClass, normalizeType };
+module.exports = {
+  normalizeBuiltinClass,
+  normalizeClass,
+  normalizeConstant,
+  normalizeEnum,
+  normalizeType,
+  normalizeUtilityFunction,
+};

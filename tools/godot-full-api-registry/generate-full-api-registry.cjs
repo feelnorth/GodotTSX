@@ -3,7 +3,13 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { normalizeClass } = require("./normalize-extension-api.cjs");
+const {
+  normalizeBuiltinClass,
+  normalizeClass,
+  normalizeConstant,
+  normalizeEnum,
+  normalizeUtilityFunction,
+} = require("./normalize-extension-api.cjs");
 const { writeCoverageReport } = require("./write-coverage-report.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -38,6 +44,16 @@ const classes = (api.classes || [])
   .map(normalizeClass)
   .filter((cls) => cls.name && cls.apiType !== "editor");
 const singletons = api.singletons || [];
+const globalEnums = (api.global_enums || api.globalEnums || []).map(normalizeEnum).filter((item) => item.name);
+const globalConstants = (api.global_constants || api.globalConstants || [])
+  .map(normalizeConstant)
+  .filter((item) => item.name);
+const utilityFunctions = (api.utility_functions || api.utilityFunctions || [])
+  .map(normalizeUtilityFunction)
+  .filter((item) => item.name);
+const builtinClasses = (api.builtin_classes || api.builtinClasses || [])
+  .map(normalizeBuiltinClass)
+  .filter((item) => item.name);
 
 const registry = {
   schemaVersion: 1,
@@ -46,9 +62,17 @@ const registry = {
     kind: "real-godot-extension-api",
     path: path.relative(root, apiPath).replace(/\\/g, "/"),
     classCount: classes.length,
+    globalEnumCount: globalEnums.length,
+    globalConstantCount: globalConstants.length,
+    utilityFunctionCount: utilityFunctions.length,
+    builtinClassCount: builtinClasses.length,
   },
   classes,
   singletons,
+  globalEnums,
+  globalConstants,
+  utilityFunctions,
+  builtinClasses,
 };
 
 fs.mkdirSync(outputDir, { recursive: true });

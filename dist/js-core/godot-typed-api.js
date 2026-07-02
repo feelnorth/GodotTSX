@@ -464,6 +464,12 @@ export function createGodotBridgeTypedBindingBridge(bridge, options = {}) {
                 args: args.map(normalizeBridgeArgument),
             });
         },
+        callUtilityFunction(functionId, args) {
+            return callBridge("typed.utility.call", {
+                functionId,
+                args: args.map(normalizeBridgeArgument),
+            });
+        },
     };
 }
 export function createGlobalTypedBindingBridge(globalScope = globalThis) {
@@ -540,6 +546,12 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             }
             return namespace.callSingletonTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
         },
+        callUtilityFunction(functionId, args) {
+            if (typeof namespace.callUtilityFunction !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed utility function bridge is not installed.");
+            }
+            return namespace.callUtilityFunction(functionId, args.map(normalizeTypedArgument));
+        },
     };
 }
 export class MemoryTypedBindingBridge {
@@ -551,6 +563,7 @@ export class MemoryTypedBindingBridge {
         this.propertySets = [];
         this.signalConnections = [];
         this.singletonCalls = [];
+        this.utilityCalls = [];
         this.constructedObjects = [];
         this.freedObjects = [];
         this.queuedFreeObjects = [];
@@ -593,6 +606,10 @@ export class MemoryTypedBindingBridge {
     }
     callSingletonTypedMethod(classId, methodId, args) {
         this.singletonCalls.push({ classId, methodId, args: args.map(normalizeTypedArgument) });
+        return undefined;
+    }
+    callUtilityFunction(functionId, args) {
+        this.utilityCalls.push({ functionId, args: args.map(normalizeTypedArgument) });
         return undefined;
     }
 }

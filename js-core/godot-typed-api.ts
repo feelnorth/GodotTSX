@@ -90,6 +90,7 @@ export interface NativeTypedBindingBridge {
     callbackId: string,
   ): GodotVariant;
   callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
+  callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 
 export interface GodotBridgeLike {
@@ -588,6 +589,7 @@ export interface GlobalTypedGodotNamespace {
     methodId: number,
     args: readonly GodotTypedValue[],
   ): GodotVariant;
+  callUtilityFunction?(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
 }
 
 export function createGodotBridgeTypedBindingBridge(
@@ -697,6 +699,12 @@ export function createGodotBridgeTypedBindingBridge(
         args: args.map(normalizeBridgeArgument),
       });
     },
+    callUtilityFunction(functionId, args) {
+      return callBridge("typed.utility.call", {
+        functionId,
+        args: args.map(normalizeBridgeArgument),
+      });
+    },
   };
 }
 
@@ -778,6 +786,12 @@ export function createGlobalTypedBindingBridge(
       }
       return namespace.callSingletonTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
     },
+    callUtilityFunction(functionId, args) {
+      if (typeof namespace.callUtilityFunction !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed utility function bridge is not installed.");
+      }
+      return namespace.callUtilityFunction(functionId, args.map(normalizeTypedArgument));
+    },
   };
 }
 
@@ -810,6 +824,10 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
   readonly singletonCalls: Array<{
     classId: number;
     methodId: number;
+    args: readonly GodotTypedValue[];
+  }> = [];
+  readonly utilityCalls: Array<{
+    functionId: number;
     args: readonly GodotTypedValue[];
   }> = [];
   readonly constructedObjects: Array<{
@@ -888,6 +906,11 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
     args: readonly GodotTypedValue[],
   ): GodotVariant {
     this.singletonCalls.push({ classId, methodId, args: args.map(normalizeTypedArgument) });
+    return undefined;
+  }
+
+  callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant {
+    this.utilityCalls.push({ functionId, args: args.map(normalizeTypedArgument) });
     return undefined;
   }
 }

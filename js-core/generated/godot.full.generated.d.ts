@@ -1,6 +1,606 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+export declare const GodotGlobalSide: {
+  readonly SIDE_LEFT: 0;
+  readonly SIDE_TOP: 1;
+  readonly SIDE_RIGHT: 2;
+  readonly SIDE_BOTTOM: 3;
+};
+export type GodotGlobalSide = (typeof GodotGlobalSide)[keyof typeof GodotGlobalSide];
+
+export declare const GodotGlobalCorner: {
+  readonly CORNER_TOP_LEFT: 0;
+  readonly CORNER_TOP_RIGHT: 1;
+  readonly CORNER_BOTTOM_RIGHT: 2;
+  readonly CORNER_BOTTOM_LEFT: 3;
+};
+export type GodotGlobalCorner = (typeof GodotGlobalCorner)[keyof typeof GodotGlobalCorner];
+
+export declare const GodotGlobalOrientation: {
+  readonly VERTICAL: 1;
+  readonly HORIZONTAL: 0;
+};
+export type GodotGlobalOrientation = (typeof GodotGlobalOrientation)[keyof typeof GodotGlobalOrientation];
+
+export declare const GodotGlobalClockDirection: {
+  readonly CLOCKWISE: 0;
+  readonly COUNTERCLOCKWISE: 1;
+};
+export type GodotGlobalClockDirection = (typeof GodotGlobalClockDirection)[keyof typeof GodotGlobalClockDirection];
+
+export declare const GodotGlobalHorizontalAlignment: {
+  readonly HORIZONTAL_ALIGNMENT_LEFT: 0;
+  readonly HORIZONTAL_ALIGNMENT_CENTER: 1;
+  readonly HORIZONTAL_ALIGNMENT_RIGHT: 2;
+  readonly HORIZONTAL_ALIGNMENT_FILL: 3;
+};
+export type GodotGlobalHorizontalAlignment = (typeof GodotGlobalHorizontalAlignment)[keyof typeof GodotGlobalHorizontalAlignment];
+
+export declare const GodotGlobalVerticalAlignment: {
+  readonly VERTICAL_ALIGNMENT_TOP: 0;
+  readonly VERTICAL_ALIGNMENT_CENTER: 1;
+  readonly VERTICAL_ALIGNMENT_BOTTOM: 2;
+  readonly VERTICAL_ALIGNMENT_FILL: 3;
+};
+export type GodotGlobalVerticalAlignment = (typeof GodotGlobalVerticalAlignment)[keyof typeof GodotGlobalVerticalAlignment];
+
+export declare const GodotGlobalInlineAlignment: {
+  readonly INLINE_ALIGNMENT_TOP_TO: 0;
+  readonly INLINE_ALIGNMENT_CENTER_TO: 1;
+  readonly INLINE_ALIGNMENT_BASELINE_TO: 3;
+  readonly INLINE_ALIGNMENT_BOTTOM_TO: 2;
+  readonly INLINE_ALIGNMENT_TO_TOP: 0;
+  readonly INLINE_ALIGNMENT_TO_CENTER: 4;
+  readonly INLINE_ALIGNMENT_TO_BASELINE: 8;
+  readonly INLINE_ALIGNMENT_TO_BOTTOM: 12;
+  readonly INLINE_ALIGNMENT_TOP: 0;
+  readonly INLINE_ALIGNMENT_CENTER: 5;
+  readonly INLINE_ALIGNMENT_BOTTOM: 14;
+  readonly INLINE_ALIGNMENT_IMAGE_MASK: 3;
+  readonly INLINE_ALIGNMENT_TEXT_MASK: 12;
+};
+export type GodotGlobalInlineAlignment = (typeof GodotGlobalInlineAlignment)[keyof typeof GodotGlobalInlineAlignment];
+
+export declare const GodotGlobalEulerOrder: {
+  readonly EULER_ORDER_XYZ: 0;
+  readonly EULER_ORDER_XZY: 1;
+  readonly EULER_ORDER_YXZ: 2;
+  readonly EULER_ORDER_YZX: 3;
+  readonly EULER_ORDER_ZXY: 4;
+  readonly EULER_ORDER_ZYX: 5;
+};
+export type GodotGlobalEulerOrder = (typeof GodotGlobalEulerOrder)[keyof typeof GodotGlobalEulerOrder];
+
+export declare const GodotGlobalKey: {
+  readonly KEY_NONE: 0;
+  readonly KEY_SPECIAL: 4194304;
+  readonly KEY_ESCAPE: 4194305;
+  readonly KEY_TAB: 4194306;
+  readonly KEY_BACKTAB: 4194307;
+  readonly KEY_BACKSPACE: 4194308;
+  readonly KEY_ENTER: 4194309;
+  readonly KEY_KP_ENTER: 4194310;
+  readonly KEY_INSERT: 4194311;
+  readonly KEY_DELETE: 4194312;
+  readonly KEY_PAUSE: 4194313;
+  readonly KEY_PRINT: 4194314;
+  readonly KEY_SYSREQ: 4194315;
+  readonly KEY_CLEAR: 4194316;
+  readonly KEY_HOME: 4194317;
+  readonly KEY_END: 4194318;
+  readonly KEY_LEFT: 4194319;
+  readonly KEY_UP: 4194320;
+  readonly KEY_RIGHT: 4194321;
+  readonly KEY_DOWN: 4194322;
+  readonly KEY_PAGEUP: 4194323;
+  readonly KEY_PAGEDOWN: 4194324;
+  readonly KEY_SHIFT: 4194325;
+  readonly KEY_CTRL: 4194326;
+  readonly KEY_META: 4194327;
+  readonly KEY_ALT: 4194328;
+  readonly KEY_CAPSLOCK: 4194329;
+  readonly KEY_NUMLOCK: 4194330;
+  readonly KEY_SCROLLLOCK: 4194331;
+  readonly KEY_F1: 4194332;
+  readonly KEY_F2: 4194333;
+  readonly KEY_F3: 4194334;
+  readonly KEY_F4: 4194335;
+  readonly KEY_F5: 4194336;
+  readonly KEY_F6: 4194337;
+  readonly KEY_F7: 4194338;
+  readonly KEY_F8: 4194339;
+  readonly KEY_F9: 4194340;
+  readonly KEY_F10: 4194341;
+  readonly KEY_F11: 4194342;
+  readonly KEY_F12: 4194343;
+  readonly KEY_F13: 4194344;
+  readonly KEY_F14: 4194345;
+  readonly KEY_F15: 4194346;
+  readonly KEY_F16: 4194347;
+  readonly KEY_F17: 4194348;
+  readonly KEY_F18: 4194349;
+  readonly KEY_F19: 4194350;
+  readonly KEY_F20: 4194351;
+  readonly KEY_F21: 4194352;
+  readonly KEY_F22: 4194353;
+  readonly KEY_F23: 4194354;
+  readonly KEY_F24: 4194355;
+  readonly KEY_F25: 4194356;
+  readonly KEY_F26: 4194357;
+  readonly KEY_F27: 4194358;
+  readonly KEY_F28: 4194359;
+  readonly KEY_F29: 4194360;
+  readonly KEY_F30: 4194361;
+  readonly KEY_F31: 4194362;
+  readonly KEY_F32: 4194363;
+  readonly KEY_F33: 4194364;
+  readonly KEY_F34: 4194365;
+  readonly KEY_F35: 4194366;
+  readonly KEY_KP_MULTIPLY: 4194433;
+  readonly KEY_KP_DIVIDE: 4194434;
+  readonly KEY_KP_SUBTRACT: 4194435;
+  readonly KEY_KP_PERIOD: 4194436;
+  readonly KEY_KP_ADD: 4194437;
+  readonly KEY_KP_0: 4194438;
+  readonly KEY_KP_1: 4194439;
+  readonly KEY_KP_2: 4194440;
+  readonly KEY_KP_3: 4194441;
+  readonly KEY_KP_4: 4194442;
+  readonly KEY_KP_5: 4194443;
+  readonly KEY_KP_6: 4194444;
+  readonly KEY_KP_7: 4194445;
+  readonly KEY_KP_8: 4194446;
+  readonly KEY_KP_9: 4194447;
+  readonly KEY_MENU: 4194370;
+  readonly KEY_HYPER: 4194371;
+  readonly KEY_HELP: 4194373;
+  readonly KEY_BACK: 4194376;
+  readonly KEY_FORWARD: 4194377;
+  readonly KEY_STOP: 4194378;
+  readonly KEY_REFRESH: 4194379;
+  readonly KEY_VOLUMEDOWN: 4194380;
+  readonly KEY_VOLUMEMUTE: 4194381;
+  readonly KEY_VOLUMEUP: 4194382;
+  readonly KEY_MEDIAPLAY: 4194388;
+  readonly KEY_MEDIASTOP: 4194389;
+  readonly KEY_MEDIAPREVIOUS: 4194390;
+  readonly KEY_MEDIANEXT: 4194391;
+  readonly KEY_MEDIARECORD: 4194392;
+  readonly KEY_HOMEPAGE: 4194393;
+  readonly KEY_FAVORITES: 4194394;
+  readonly KEY_SEARCH: 4194395;
+  readonly KEY_STANDBY: 4194396;
+  readonly KEY_OPENURL: 4194397;
+  readonly KEY_LAUNCHMAIL: 4194398;
+  readonly KEY_LAUNCHMEDIA: 4194399;
+  readonly KEY_LAUNCH0: 4194400;
+  readonly KEY_LAUNCH1: 4194401;
+  readonly KEY_LAUNCH2: 4194402;
+  readonly KEY_LAUNCH3: 4194403;
+  readonly KEY_LAUNCH4: 4194404;
+  readonly KEY_LAUNCH5: 4194405;
+  readonly KEY_LAUNCH6: 4194406;
+  readonly KEY_LAUNCH7: 4194407;
+  readonly KEY_LAUNCH8: 4194408;
+  readonly KEY_LAUNCH9: 4194409;
+  readonly KEY_LAUNCHA: 4194410;
+  readonly KEY_LAUNCHB: 4194411;
+  readonly KEY_LAUNCHC: 4194412;
+  readonly KEY_LAUNCHD: 4194413;
+  readonly KEY_LAUNCHE: 4194414;
+  readonly KEY_LAUNCHF: 4194415;
+  readonly KEY_GLOBE: 4194416;
+  readonly KEY_KEYBOARD: 4194417;
+  readonly KEY_JIS_EISU: 4194418;
+  readonly KEY_JIS_KANA: 4194419;
+  readonly KEY_UNKNOWN: 8388607;
+  readonly KEY_SPACE: 32;
+  readonly KEY_EXCLAM: 33;
+  readonly KEY_QUOTEDBL: 34;
+  readonly KEY_NUMBERSIGN: 35;
+  readonly KEY_DOLLAR: 36;
+  readonly KEY_PERCENT: 37;
+  readonly KEY_AMPERSAND: 38;
+  readonly KEY_APOSTROPHE: 39;
+  readonly KEY_PARENLEFT: 40;
+  readonly KEY_PARENRIGHT: 41;
+  readonly KEY_ASTERISK: 42;
+  readonly KEY_PLUS: 43;
+  readonly KEY_COMMA: 44;
+  readonly KEY_MINUS: 45;
+  readonly KEY_PERIOD: 46;
+  readonly KEY_SLASH: 47;
+  readonly KEY_0: 48;
+  readonly KEY_1: 49;
+  readonly KEY_2: 50;
+  readonly KEY_3: 51;
+  readonly KEY_4: 52;
+  readonly KEY_5: 53;
+  readonly KEY_6: 54;
+  readonly KEY_7: 55;
+  readonly KEY_8: 56;
+  readonly KEY_9: 57;
+  readonly KEY_COLON: 58;
+  readonly KEY_SEMICOLON: 59;
+  readonly KEY_LESS: 60;
+  readonly KEY_EQUAL: 61;
+  readonly KEY_GREATER: 62;
+  readonly KEY_QUESTION: 63;
+  readonly KEY_AT: 64;
+  readonly KEY_A: 65;
+  readonly KEY_B: 66;
+  readonly KEY_C: 67;
+  readonly KEY_D: 68;
+  readonly KEY_E: 69;
+  readonly KEY_F: 70;
+  readonly KEY_G: 71;
+  readonly KEY_H: 72;
+  readonly KEY_I: 73;
+  readonly KEY_J: 74;
+  readonly KEY_K: 75;
+  readonly KEY_L: 76;
+  readonly KEY_M: 77;
+  readonly KEY_N: 78;
+  readonly KEY_O: 79;
+  readonly KEY_P: 80;
+  readonly KEY_Q: 81;
+  readonly KEY_R: 82;
+  readonly KEY_S: 83;
+  readonly KEY_T: 84;
+  readonly KEY_U: 85;
+  readonly KEY_V: 86;
+  readonly KEY_W: 87;
+  readonly KEY_X: 88;
+  readonly KEY_Y: 89;
+  readonly KEY_Z: 90;
+  readonly KEY_BRACKETLEFT: 91;
+  readonly KEY_BACKSLASH: 92;
+  readonly KEY_BRACKETRIGHT: 93;
+  readonly KEY_ASCIICIRCUM: 94;
+  readonly KEY_UNDERSCORE: 95;
+  readonly KEY_QUOTELEFT: 96;
+  readonly KEY_BRACELEFT: 123;
+  readonly KEY_BAR: 124;
+  readonly KEY_BRACERIGHT: 125;
+  readonly KEY_ASCIITILDE: 126;
+  readonly KEY_YEN: 165;
+  readonly KEY_SECTION: 167;
+};
+export type GodotGlobalKey = (typeof GodotGlobalKey)[keyof typeof GodotGlobalKey];
+
+export declare const GodotGlobalKeyModifierMask: {
+  readonly KEY_CODE_MASK: 8388607;
+  readonly KEY_MODIFIER_MASK: 2130706432;
+  readonly KEY_MASK_CMD_OR_CTRL: 16777216;
+  readonly KEY_MASK_SHIFT: 33554432;
+  readonly KEY_MASK_ALT: 67108864;
+  readonly KEY_MASK_META: 134217728;
+  readonly KEY_MASK_CTRL: 268435456;
+  readonly KEY_MASK_KPAD: 536870912;
+  readonly KEY_MASK_GROUP_SWITCH: 1073741824;
+};
+export type GodotGlobalKeyModifierMask = (typeof GodotGlobalKeyModifierMask)[keyof typeof GodotGlobalKeyModifierMask];
+
+export declare const GodotGlobalKeyLocation: {
+  readonly KEY_LOCATION_UNSPECIFIED: 0;
+  readonly KEY_LOCATION_LEFT: 1;
+  readonly KEY_LOCATION_RIGHT: 2;
+};
+export type GodotGlobalKeyLocation = (typeof GodotGlobalKeyLocation)[keyof typeof GodotGlobalKeyLocation];
+
+export declare const GodotGlobalMouseButton: {
+  readonly MOUSE_BUTTON_NONE: 0;
+  readonly MOUSE_BUTTON_LEFT: 1;
+  readonly MOUSE_BUTTON_RIGHT: 2;
+  readonly MOUSE_BUTTON_MIDDLE: 3;
+  readonly MOUSE_BUTTON_WHEEL_UP: 4;
+  readonly MOUSE_BUTTON_WHEEL_DOWN: 5;
+  readonly MOUSE_BUTTON_WHEEL_LEFT: 6;
+  readonly MOUSE_BUTTON_WHEEL_RIGHT: 7;
+  readonly MOUSE_BUTTON_XBUTTON1: 8;
+  readonly MOUSE_BUTTON_XBUTTON2: 9;
+};
+export type GodotGlobalMouseButton = (typeof GodotGlobalMouseButton)[keyof typeof GodotGlobalMouseButton];
+
+export declare const GodotGlobalMouseButtonMask: {
+  readonly MOUSE_BUTTON_MASK_LEFT: 1;
+  readonly MOUSE_BUTTON_MASK_RIGHT: 2;
+  readonly MOUSE_BUTTON_MASK_MIDDLE: 4;
+  readonly MOUSE_BUTTON_MASK_MB_XBUTTON1: 128;
+  readonly MOUSE_BUTTON_MASK_MB_XBUTTON2: 256;
+};
+export type GodotGlobalMouseButtonMask = (typeof GodotGlobalMouseButtonMask)[keyof typeof GodotGlobalMouseButtonMask];
+
+export declare const GodotGlobalJoyButton: {
+  readonly JOY_BUTTON_INVALID: -1;
+  readonly JOY_BUTTON_A: 0;
+  readonly JOY_BUTTON_B: 1;
+  readonly JOY_BUTTON_X: 2;
+  readonly JOY_BUTTON_Y: 3;
+  readonly JOY_BUTTON_BACK: 4;
+  readonly JOY_BUTTON_GUIDE: 5;
+  readonly JOY_BUTTON_START: 6;
+  readonly JOY_BUTTON_LEFT_STICK: 7;
+  readonly JOY_BUTTON_RIGHT_STICK: 8;
+  readonly JOY_BUTTON_LEFT_SHOULDER: 9;
+  readonly JOY_BUTTON_RIGHT_SHOULDER: 10;
+  readonly JOY_BUTTON_DPAD_UP: 11;
+  readonly JOY_BUTTON_DPAD_DOWN: 12;
+  readonly JOY_BUTTON_DPAD_LEFT: 13;
+  readonly JOY_BUTTON_DPAD_RIGHT: 14;
+  readonly JOY_BUTTON_MISC1: 15;
+  readonly JOY_BUTTON_PADDLE1: 16;
+  readonly JOY_BUTTON_PADDLE2: 17;
+  readonly JOY_BUTTON_PADDLE3: 18;
+  readonly JOY_BUTTON_PADDLE4: 19;
+  readonly JOY_BUTTON_TOUCHPAD: 20;
+  readonly JOY_BUTTON_SDL_MAX: 21;
+  readonly JOY_BUTTON_MAX: 128;
+};
+export type GodotGlobalJoyButton = (typeof GodotGlobalJoyButton)[keyof typeof GodotGlobalJoyButton];
+
+export declare const GodotGlobalJoyAxis: {
+  readonly JOY_AXIS_INVALID: -1;
+  readonly JOY_AXIS_LEFT_X: 0;
+  readonly JOY_AXIS_LEFT_Y: 1;
+  readonly JOY_AXIS_RIGHT_X: 2;
+  readonly JOY_AXIS_RIGHT_Y: 3;
+  readonly JOY_AXIS_TRIGGER_LEFT: 4;
+  readonly JOY_AXIS_TRIGGER_RIGHT: 5;
+  readonly JOY_AXIS_SDL_MAX: 6;
+  readonly JOY_AXIS_MAX: 10;
+};
+export type GodotGlobalJoyAxis = (typeof GodotGlobalJoyAxis)[keyof typeof GodotGlobalJoyAxis];
+
+export declare const GodotGlobalMIDIMessage: {
+  readonly MIDI_MESSAGE_NONE: 0;
+  readonly MIDI_MESSAGE_NOTE_OFF: 8;
+  readonly MIDI_MESSAGE_NOTE_ON: 9;
+  readonly MIDI_MESSAGE_AFTERTOUCH: 10;
+  readonly MIDI_MESSAGE_CONTROL_CHANGE: 11;
+  readonly MIDI_MESSAGE_PROGRAM_CHANGE: 12;
+  readonly MIDI_MESSAGE_CHANNEL_PRESSURE: 13;
+  readonly MIDI_MESSAGE_PITCH_BEND: 14;
+  readonly MIDI_MESSAGE_SYSTEM_EXCLUSIVE: 240;
+  readonly MIDI_MESSAGE_QUARTER_FRAME: 241;
+  readonly MIDI_MESSAGE_SONG_POSITION_POINTER: 242;
+  readonly MIDI_MESSAGE_SONG_SELECT: 243;
+  readonly MIDI_MESSAGE_TUNE_REQUEST: 246;
+  readonly MIDI_MESSAGE_TIMING_CLOCK: 248;
+  readonly MIDI_MESSAGE_START: 250;
+  readonly MIDI_MESSAGE_CONTINUE: 251;
+  readonly MIDI_MESSAGE_STOP: 252;
+  readonly MIDI_MESSAGE_ACTIVE_SENSING: 254;
+  readonly MIDI_MESSAGE_SYSTEM_RESET: 255;
+};
+export type GodotGlobalMIDIMessage = (typeof GodotGlobalMIDIMessage)[keyof typeof GodotGlobalMIDIMessage];
+
+export declare const GodotGlobalError: {
+  readonly OK: 0;
+  readonly FAILED: 1;
+  readonly ERR_UNAVAILABLE: 2;
+  readonly ERR_UNCONFIGURED: 3;
+  readonly ERR_UNAUTHORIZED: 4;
+  readonly ERR_PARAMETER_RANGE_ERROR: 5;
+  readonly ERR_OUT_OF_MEMORY: 6;
+  readonly ERR_FILE_NOT_FOUND: 7;
+  readonly ERR_FILE_BAD_DRIVE: 8;
+  readonly ERR_FILE_BAD_PATH: 9;
+  readonly ERR_FILE_NO_PERMISSION: 10;
+  readonly ERR_FILE_ALREADY_IN_USE: 11;
+  readonly ERR_FILE_CANT_OPEN: 12;
+  readonly ERR_FILE_CANT_WRITE: 13;
+  readonly ERR_FILE_CANT_READ: 14;
+  readonly ERR_FILE_UNRECOGNIZED: 15;
+  readonly ERR_FILE_CORRUPT: 16;
+  readonly ERR_FILE_MISSING_DEPENDENCIES: 17;
+  readonly ERR_FILE_EOF: 18;
+  readonly ERR_CANT_OPEN: 19;
+  readonly ERR_CANT_CREATE: 20;
+  readonly ERR_QUERY_FAILED: 21;
+  readonly ERR_ALREADY_IN_USE: 22;
+  readonly ERR_LOCKED: 23;
+  readonly ERR_TIMEOUT: 24;
+  readonly ERR_CANT_CONNECT: 25;
+  readonly ERR_CANT_RESOLVE: 26;
+  readonly ERR_CONNECTION_ERROR: 27;
+  readonly ERR_CANT_ACQUIRE_RESOURCE: 28;
+  readonly ERR_CANT_FORK: 29;
+  readonly ERR_INVALID_DATA: 30;
+  readonly ERR_INVALID_PARAMETER: 31;
+  readonly ERR_ALREADY_EXISTS: 32;
+  readonly ERR_DOES_NOT_EXIST: 33;
+  readonly ERR_DATABASE_CANT_READ: 34;
+  readonly ERR_DATABASE_CANT_WRITE: 35;
+  readonly ERR_COMPILATION_FAILED: 36;
+  readonly ERR_METHOD_NOT_FOUND: 37;
+  readonly ERR_LINK_FAILED: 38;
+  readonly ERR_SCRIPT_FAILED: 39;
+  readonly ERR_CYCLIC_LINK: 40;
+  readonly ERR_INVALID_DECLARATION: 41;
+  readonly ERR_DUPLICATE_SYMBOL: 42;
+  readonly ERR_PARSE_ERROR: 43;
+  readonly ERR_BUSY: 44;
+  readonly ERR_SKIP: 45;
+  readonly ERR_HELP: 46;
+  readonly ERR_BUG: 47;
+  readonly ERR_PRINTER_ON_FIRE: 48;
+};
+export type GodotGlobalError = (typeof GodotGlobalError)[keyof typeof GodotGlobalError];
+
+export declare const GodotGlobalPropertyHint: {
+  readonly PROPERTY_HINT_NONE: 0;
+  readonly PROPERTY_HINT_RANGE: 1;
+  readonly PROPERTY_HINT_ENUM: 2;
+  readonly PROPERTY_HINT_ENUM_SUGGESTION: 3;
+  readonly PROPERTY_HINT_EXP_EASING: 4;
+  readonly PROPERTY_HINT_LINK: 5;
+  readonly PROPERTY_HINT_FLAGS: 6;
+  readonly PROPERTY_HINT_LAYERS_2D_RENDER: 7;
+  readonly PROPERTY_HINT_LAYERS_2D_PHYSICS: 8;
+  readonly PROPERTY_HINT_LAYERS_2D_NAVIGATION: 9;
+  readonly PROPERTY_HINT_LAYERS_3D_RENDER: 10;
+  readonly PROPERTY_HINT_LAYERS_3D_PHYSICS: 11;
+  readonly PROPERTY_HINT_LAYERS_3D_NAVIGATION: 12;
+  readonly PROPERTY_HINT_LAYERS_AVOIDANCE: 37;
+  readonly PROPERTY_HINT_FILE: 13;
+  readonly PROPERTY_HINT_DIR: 14;
+  readonly PROPERTY_HINT_GLOBAL_FILE: 15;
+  readonly PROPERTY_HINT_GLOBAL_DIR: 16;
+  readonly PROPERTY_HINT_RESOURCE_TYPE: 17;
+  readonly PROPERTY_HINT_MULTILINE_TEXT: 18;
+  readonly PROPERTY_HINT_EXPRESSION: 19;
+  readonly PROPERTY_HINT_PLACEHOLDER_TEXT: 20;
+  readonly PROPERTY_HINT_COLOR_NO_ALPHA: 21;
+  readonly PROPERTY_HINT_OBJECT_ID: 22;
+  readonly PROPERTY_HINT_TYPE_STRING: 23;
+  readonly PROPERTY_HINT_NODE_PATH_TO_EDITED_NODE: 24;
+  readonly PROPERTY_HINT_OBJECT_TOO_BIG: 25;
+  readonly PROPERTY_HINT_NODE_PATH_VALID_TYPES: 26;
+  readonly PROPERTY_HINT_SAVE_FILE: 27;
+  readonly PROPERTY_HINT_GLOBAL_SAVE_FILE: 28;
+  readonly PROPERTY_HINT_INT_IS_OBJECTID: 29;
+  readonly PROPERTY_HINT_INT_IS_POINTER: 30;
+  readonly PROPERTY_HINT_ARRAY_TYPE: 31;
+  readonly PROPERTY_HINT_DICTIONARY_TYPE: 38;
+  readonly PROPERTY_HINT_LOCALE_ID: 32;
+  readonly PROPERTY_HINT_LOCALIZABLE_STRING: 33;
+  readonly PROPERTY_HINT_NODE_TYPE: 34;
+  readonly PROPERTY_HINT_HIDE_QUATERNION_EDIT: 35;
+  readonly PROPERTY_HINT_PASSWORD: 36;
+  readonly PROPERTY_HINT_TOOL_BUTTON: 39;
+  readonly PROPERTY_HINT_ONESHOT: 40;
+  readonly PROPERTY_HINT_GROUP_ENABLE: 42;
+  readonly PROPERTY_HINT_INPUT_NAME: 43;
+  readonly PROPERTY_HINT_FILE_PATH: 44;
+  readonly PROPERTY_HINT_MAX: 45;
+};
+export type GodotGlobalPropertyHint = (typeof GodotGlobalPropertyHint)[keyof typeof GodotGlobalPropertyHint];
+
+export declare const GodotGlobalPropertyUsageFlags: {
+  readonly PROPERTY_USAGE_NONE: 0;
+  readonly PROPERTY_USAGE_STORAGE: 2;
+  readonly PROPERTY_USAGE_EDITOR: 4;
+  readonly PROPERTY_USAGE_INTERNAL: 8;
+  readonly PROPERTY_USAGE_CHECKABLE: 16;
+  readonly PROPERTY_USAGE_CHECKED: 32;
+  readonly PROPERTY_USAGE_GROUP: 64;
+  readonly PROPERTY_USAGE_CATEGORY: 128;
+  readonly PROPERTY_USAGE_SUBGROUP: 256;
+  readonly PROPERTY_USAGE_CLASS_IS_BITFIELD: 512;
+  readonly PROPERTY_USAGE_NO_INSTANCE_STATE: 1024;
+  readonly PROPERTY_USAGE_RESTART_IF_CHANGED: 2048;
+  readonly PROPERTY_USAGE_SCRIPT_VARIABLE: 4096;
+  readonly PROPERTY_USAGE_STORE_IF_NULL: 8192;
+  readonly PROPERTY_USAGE_UPDATE_ALL_IF_MODIFIED: 16384;
+  readonly PROPERTY_USAGE_SCRIPT_DEFAULT_VALUE: 32768;
+  readonly PROPERTY_USAGE_CLASS_IS_ENUM: 65536;
+  readonly PROPERTY_USAGE_NIL_IS_VARIANT: 131072;
+  readonly PROPERTY_USAGE_ARRAY: 262144;
+  readonly PROPERTY_USAGE_ALWAYS_DUPLICATE: 524288;
+  readonly PROPERTY_USAGE_NEVER_DUPLICATE: 1048576;
+  readonly PROPERTY_USAGE_HIGH_END_GFX: 2097152;
+  readonly PROPERTY_USAGE_NODE_PATH_FROM_SCENE_ROOT: 4194304;
+  readonly PROPERTY_USAGE_RESOURCE_NOT_PERSISTENT: 8388608;
+  readonly PROPERTY_USAGE_KEYING_INCREMENTS: 16777216;
+  readonly PROPERTY_USAGE_DEFERRED_SET_RESOURCE: 33554432;
+  readonly PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT: 67108864;
+  readonly PROPERTY_USAGE_EDITOR_BASIC_SETTING: 134217728;
+  readonly PROPERTY_USAGE_READ_ONLY: 268435456;
+  readonly PROPERTY_USAGE_SECRET: 536870912;
+  readonly PROPERTY_USAGE_DEFAULT: 6;
+  readonly PROPERTY_USAGE_NO_EDITOR: 2;
+};
+export type GodotGlobalPropertyUsageFlags = (typeof GodotGlobalPropertyUsageFlags)[keyof typeof GodotGlobalPropertyUsageFlags];
+
+export declare const GodotGlobalMethodFlags: {
+  readonly METHOD_FLAG_NORMAL: 1;
+  readonly METHOD_FLAG_EDITOR: 2;
+  readonly METHOD_FLAG_CONST: 4;
+  readonly METHOD_FLAG_VIRTUAL: 8;
+  readonly METHOD_FLAG_VARARG: 16;
+  readonly METHOD_FLAG_STATIC: 32;
+  readonly METHOD_FLAG_OBJECT_CORE: 64;
+  readonly METHOD_FLAG_VIRTUAL_REQUIRED: 128;
+  readonly METHOD_FLAGS_DEFAULT: 1;
+};
+export type GodotGlobalMethodFlags = (typeof GodotGlobalMethodFlags)[keyof typeof GodotGlobalMethodFlags];
+
+export declare const GodotGlobalVariantType: {
+  readonly TYPE_NIL: 0;
+  readonly TYPE_BOOL: 1;
+  readonly TYPE_INT: 2;
+  readonly TYPE_FLOAT: 3;
+  readonly TYPE_STRING: 4;
+  readonly TYPE_VECTOR2: 5;
+  readonly TYPE_VECTOR2I: 6;
+  readonly TYPE_RECT2: 7;
+  readonly TYPE_RECT2I: 8;
+  readonly TYPE_VECTOR3: 9;
+  readonly TYPE_VECTOR3I: 10;
+  readonly TYPE_TRANSFORM2D: 11;
+  readonly TYPE_VECTOR4: 12;
+  readonly TYPE_VECTOR4I: 13;
+  readonly TYPE_PLANE: 14;
+  readonly TYPE_QUATERNION: 15;
+  readonly TYPE_AABB: 16;
+  readonly TYPE_BASIS: 17;
+  readonly TYPE_TRANSFORM3D: 18;
+  readonly TYPE_PROJECTION: 19;
+  readonly TYPE_COLOR: 20;
+  readonly TYPE_STRING_NAME: 21;
+  readonly TYPE_NODE_PATH: 22;
+  readonly TYPE_RID: 23;
+  readonly TYPE_OBJECT: 24;
+  readonly TYPE_CALLABLE: 25;
+  readonly TYPE_SIGNAL: 26;
+  readonly TYPE_DICTIONARY: 27;
+  readonly TYPE_ARRAY: 28;
+  readonly TYPE_PACKED_BYTE_ARRAY: 29;
+  readonly TYPE_PACKED_INT32_ARRAY: 30;
+  readonly TYPE_PACKED_INT64_ARRAY: 31;
+  readonly TYPE_PACKED_FLOAT32_ARRAY: 32;
+  readonly TYPE_PACKED_FLOAT64_ARRAY: 33;
+  readonly TYPE_PACKED_STRING_ARRAY: 34;
+  readonly TYPE_PACKED_VECTOR2_ARRAY: 35;
+  readonly TYPE_PACKED_VECTOR3_ARRAY: 36;
+  readonly TYPE_PACKED_COLOR_ARRAY: 37;
+  readonly TYPE_PACKED_VECTOR4_ARRAY: 38;
+  readonly TYPE_MAX: 39;
+};
+export type GodotGlobalVariantType = (typeof GodotGlobalVariantType)[keyof typeof GodotGlobalVariantType];
+
+export declare const GodotGlobalVariantOperator: {
+  readonly OP_EQUAL: 0;
+  readonly OP_NOT_EQUAL: 1;
+  readonly OP_LESS: 2;
+  readonly OP_LESS_EQUAL: 3;
+  readonly OP_GREATER: 4;
+  readonly OP_GREATER_EQUAL: 5;
+  readonly OP_ADD: 6;
+  readonly OP_SUBTRACT: 7;
+  readonly OP_MULTIPLY: 8;
+  readonly OP_DIVIDE: 9;
+  readonly OP_NEGATE: 10;
+  readonly OP_POSITIVE: 11;
+  readonly OP_MODULE: 12;
+  readonly OP_POWER: 13;
+  readonly OP_SHIFT_LEFT: 14;
+  readonly OP_SHIFT_RIGHT: 15;
+  readonly OP_BIT_AND: 16;
+  readonly OP_BIT_OR: 17;
+  readonly OP_BIT_XOR: 18;
+  readonly OP_BIT_NEGATE: 19;
+  readonly OP_AND: 20;
+  readonly OP_OR: 21;
+  readonly OP_XOR: 22;
+  readonly OP_NOT: 23;
+  readonly OP_IN: 24;
+  readonly OP_MAX: 25;
+};
+export type GodotGlobalVariantOperator = (typeof GodotGlobalVariantOperator)[keyof typeof GodotGlobalVariantOperator];
+
 export declare const AnimationTreeAnimationProcessCallback: {
   readonly ANIMATION_PROCESS_PHYSICS: 0;
   readonly ANIMATION_PROCESS_IDLE: 1;
@@ -8093,6 +8693,132 @@ export type ObjectNotificationPredelete = typeof ObjectNotificationPredelete;
 export declare const ObjectNotificationExtensionReloaded: 2;
 export type ObjectNotificationExtensionReloaded = typeof ObjectNotificationExtensionReloaded;
 
+export declare class GodotUtilityFunctions {
+  static sin(angleRad: number): number;
+  static cos(angleRad: number): number;
+  static tan(angleRad: number): number;
+  static sinh(x: number): number;
+  static cosh(x: number): number;
+  static tanh(x: number): number;
+  static asin(x: number): number;
+  static acos(x: number): number;
+  static atan(x: number): number;
+  static atan2(y: number, x: number): number;
+  static asinh(x: number): number;
+  static acosh(x: number): number;
+  static atanh(x: number): number;
+  static sqrt(x: number): number;
+  static fmod(x: number, y: number): number;
+  static fposmod(x: number, y: number): number;
+  static posmod(x: number, y: number): number;
+  static floor(x: GodotVariant): GodotVariant;
+  static floorf(x: number): number;
+  static floori(x: number): number;
+  static ceil(x: GodotVariant): GodotVariant;
+  static ceilf(x: number): number;
+  static ceili(x: number): number;
+  static round(x: GodotVariant): GodotVariant;
+  static roundf(x: number): number;
+  static roundi(x: number): number;
+  static abs(x: GodotVariant): GodotVariant;
+  static absf(x: number): number;
+  static absi(x: number): number;
+  static sign(x: GodotVariant): GodotVariant;
+  static signf(x: number): number;
+  static signi(x: number): number;
+  static snapped(x: GodotVariant, step: GodotVariant): GodotVariant;
+  static snappedf(x: number, step: number): number;
+  static snappedi(x: number, step: number): number;
+  static pow(base: number, exp: number): number;
+  static log(x: number): number;
+  static exp(x: number): number;
+  static isNan(x: number): boolean;
+  static isInf(x: number): boolean;
+  static isEqualApprox(a: number, b: number): boolean;
+  static isZeroApprox(x: number): boolean;
+  static isFinite(x: number): boolean;
+  static ease(x: number, curve: number): number;
+  static stepDecimals(x: number): number;
+  static lerp(from: GodotVariant, to: GodotVariant, weight: GodotVariant): GodotVariant;
+  static lerpf(from: number, to: number, weight: number): number;
+  static cubicInterpolate(from: number, to: number, pre: number, post: number, weight: number): number;
+  static cubicInterpolateAngle(from: number, to: number, pre: number, post: number, weight: number): number;
+  static cubicInterpolateInTime(from: number, to: number, pre: number, post: number, weight: number, toT: number, preT: number, postT: number): number;
+  static cubicInterpolateAngleInTime(from: number, to: number, pre: number, post: number, weight: number, toT: number, preT: number, postT: number): number;
+  static bezierInterpolate(start: number, control1: number, control2: number, end: number, t: number): number;
+  static bezierDerivative(start: number, control1: number, control2: number, end: number, t: number): number;
+  static angleDifference(from: number, to: number): number;
+  static lerpAngle(from: number, to: number, weight: number): number;
+  static inverseLerp(from: number, to: number, weight: number): number;
+  static remap(value: number, istart: number, istop: number, ostart: number, ostop: number): number;
+  static smoothstep(from: number, to: number, x: number): number;
+  static moveToward(from: number, to: number, delta: number): number;
+  static rotateToward(from: number, to: number, delta: number): number;
+  static degToRad(deg: number): number;
+  static radToDeg(rad: number): number;
+  static linearToDb(lin: number): number;
+  static dbToLinear(db: number): number;
+  static wrap(value: GodotVariant, min: GodotVariant, max: GodotVariant): GodotVariant;
+  static wrapi(value: number, min: number, max: number): number;
+  static wrapf(value: number, min: number, max: number): number;
+  static max(arg1: GodotVariant, arg2: GodotVariant, ...varargs: readonly GodotVariant[]): GodotVariant;
+  static maxi(a: number, b: number): number;
+  static maxf(a: number, b: number): number;
+  static min(arg1: GodotVariant, arg2: GodotVariant, ...varargs: readonly GodotVariant[]): GodotVariant;
+  static mini(a: number, b: number): number;
+  static minf(a: number, b: number): number;
+  static clamp(value: GodotVariant, min: GodotVariant, max: GodotVariant): GodotVariant;
+  static clampi(value: number, min: number, max: number): number;
+  static clampf(value: number, min: number, max: number): number;
+  static nearestPo2(value: number): number;
+  static pingpong(value: number, length: number): number;
+  static randomize(): void;
+  static randi(): number;
+  static randf(): number;
+  static randiRange(from: number, to: number): number;
+  static randfRange(from: number, to: number): number;
+  static randfn(mean: number, deviation: number): number;
+  static seed(base: number): void;
+  static randFromSeed(seed: number): PackedInt64Array;
+  static weakref(obj: GodotVariant): GodotVariant;
+  static typeof_(variable: GodotVariant): number;
+  static typeConvert(variant: GodotVariant, type: number): GodotVariant;
+  static str(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): string;
+  static errorString(error: number): string;
+  static typeString(type: number): string;
+  static print(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static printRich(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static printerr(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static printt(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static prints(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static printraw(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static printVerbose(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static pushError(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static pushWarning(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+  static varToStr(variable: GodotVariant): string;
+  static strToVar(string: string): GodotVariant;
+  static varToBytes(variable: GodotVariant): PackedByteArray;
+  static bytesToVar(bytes: PackedByteArray): GodotVariant;
+  static varToBytesWithObjects(variable: GodotVariant): PackedByteArray;
+  static bytesToVarWithObjects(bytes: PackedByteArray): GodotVariant;
+  static hash(variable: GodotVariant): number;
+  static instanceFromId(instanceId: number): Object;
+  static isInstanceIdValid(id: number): boolean;
+  static isInstanceValid(instance: GodotVariant): boolean;
+  static ridAllocateId(): number;
+  static ridFromInt64(base: number): RidVariant;
+  static isSame(a: GodotVariant, b: GodotVariant): boolean;
+}
+
+export declare const GODOT_FULL_BUILTIN_CLASS_METADATA: Record<string, {
+  readonly id: string;
+  readonly name: string;
+  readonly members: readonly unknown[];
+  readonly constants: readonly unknown[];
+  readonly enums: readonly unknown[];
+  readonly methods: readonly unknown[];
+}>;
+
 export type AnimationTreeAnimationPlayerChangedHandler = () => void;
 export type AnimationMixerAnimationListChangedHandler = () => void;
 export type AnimationMixerAnimationLibrariesUpdatedHandler = () => void;
@@ -8558,7 +9284,7 @@ export declare class AnimationMixer extends TypedGodotObject {
   connectMixerApplied(callback: AnimationMixerMixerAppliedHandler | string): void;
   connectMixerUpdated(callback: AnimationMixerMixerUpdatedHandler | string): void;
   postProcessKeyValue(animation: Animation, track: number, value: GodotVariant, objectId: number, objectSubIdx: number): GodotVariant;
-  addAnimationLibrary(name: string, library: AnimationLibrary): GodotVariant;
+  addAnimationLibrary(name: string, library: AnimationLibrary): GodotGlobalError;
   removeAnimationLibrary(name: string): void;
   renameAnimationLibrary(name: string, newname: string): void;
   hasAnimationLibrary(name: string): boolean;
@@ -8710,8 +9436,8 @@ export declare class FoldableContainer extends TypedGodotObject {
   getFoldableGroup(): FoldableGroup;
   setTitle(text: string): void;
   getTitle(): string;
-  setTitleAlignment(alignment: GodotVariant): void;
-  getTitleAlignment(): GodotVariant;
+  setTitleAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getTitleAlignment(): GodotGlobalHorizontalAlignment;
   setLanguage(language: string): void;
   getLanguage(): string;
   setTitleTextDirection(textDirection: ControlTextDirection): void;
@@ -8790,7 +9516,7 @@ export declare class GraphEdit extends TypedGodotObject {
   isInOutputHotzone(inNode: Object, inPort: number, mousePosition: Vector2): boolean;
   getConnectionLine(fromPosition: Vector2, toPosition: Vector2): PackedVector2Array;
   isNodeHoverValid(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean;
-  connectNode(fromNode: string, fromPort: number, toNode: string, toPort: number, keepAlive: boolean): GodotVariant;
+  connectNode(fromNode: string, fromPort: number, toNode: string, toPort: number, keepAlive: boolean): GodotGlobalError;
   isNodeConnected(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean;
   disconnectNode(fromNode: string, fromPort: number, toNode: string, toPort: number): void;
   setConnectionActivity(fromNode: string, fromPort: number, toNode: string, toPort: number, amount: number): void;
@@ -9136,8 +9862,8 @@ export declare class SpinBox extends TypedGodotObject {
   customArrowStep: number;
   customArrowRound: boolean;
   selectAllOnFocus: boolean;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
   setSuffix(suffix: string): void;
   getSuffix(): string;
   setPrefix(prefix: string): void;
@@ -9381,8 +10107,8 @@ export declare class LineEdit extends TypedGodotObject {
   hasImeText(): boolean;
   cancelIme(): void;
   applyIme(): void;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
   edit(hideFocus: boolean): void;
   unedit(): void;
   isEditing(): boolean;
@@ -9520,8 +10246,8 @@ export declare class TextureProgressBar extends TypedGodotObject {
   getRadialCenterOffset(): Vector2;
   setFillDegrees(mode: number): void;
   getFillDegrees(): number;
-  setStretchMargin(margin: GodotVariant, value: number): void;
-  getStretchMargin(margin: GodotVariant): number;
+  setStretchMargin(margin: GodotGlobalSide, value: number): void;
+  getStretchMargin(margin: GodotGlobalSide): number;
   setNinePatchStretch(stretch: boolean): void;
   getNinePatchStretch(): boolean;
 }
@@ -9935,8 +10661,8 @@ export declare class NinePatchRect extends TypedGodotObject {
   connectTextureChanged(callback: NinePatchRectTextureChangedHandler | string): void;
   setTexture(texture: Texture2D): void;
   getTexture(): Texture2D;
-  setPatchMargin(margin: GodotVariant, value: number): void;
-  getPatchMargin(margin: GodotVariant): number;
+  setPatchMargin(margin: GodotGlobalSide, value: number): void;
+  getPatchMargin(margin: GodotGlobalSide): number;
   setRegionRect(rect: GodotVariant): void;
   getRegionRect(): GodotVariant;
   setDrawCenter(drawCenter: boolean): void;
@@ -10261,10 +10987,10 @@ export declare class Label extends TypedGodotObject {
   language: string;
   structuredTextBidiOverride: number;
   structuredTextBidiOverrideOptions: GodotArray;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
-  setVerticalAlignment(alignment: GodotVariant): void;
-  getVerticalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment;
   setText(text: string): void;
   getText(): string;
   setLabelSettings(settings: LabelSettings): void;
@@ -10347,12 +11073,12 @@ export declare class Button extends TypedGodotObject {
   isFlat(): boolean;
   setClipText(enabled: boolean): void;
   getClipText(): boolean;
-  setTextAlignment(alignment: GodotVariant): void;
-  getTextAlignment(): GodotVariant;
-  setIconAlignment(iconAlignment: GodotVariant): void;
-  getIconAlignment(): GodotVariant;
-  setVerticalIconAlignment(verticalIconAlignment: GodotVariant): void;
-  getVerticalIconAlignment(): GodotVariant;
+  setTextAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getTextAlignment(): GodotGlobalHorizontalAlignment;
+  setIconAlignment(iconAlignment: GodotGlobalHorizontalAlignment): void;
+  getIconAlignment(): GodotGlobalHorizontalAlignment;
+  setVerticalIconAlignment(verticalIconAlignment: GodotGlobalVerticalAlignment): void;
+  getVerticalIconAlignment(): GodotGlobalVerticalAlignment;
   setExpandIcon(enabled: boolean): void;
   isExpandIcon(): boolean;
 }
@@ -10403,8 +11129,8 @@ export declare class BaseButton extends TypedGodotObject {
   isDisabled(): boolean;
   setActionMode(mode: BaseButtonActionMode): void;
   getActionMode(): BaseButtonActionMode;
-  setButtonMask(mask: GodotVariant): void;
-  getButtonMask(): GodotVariant;
+  setButtonMask(mask: GodotGlobalMouseButtonMask): void;
+  getButtonMask(): GodotGlobalMouseButtonMask;
   getDrawMode(): BaseButtonDrawMode;
   setKeepPressedOutside(enabled: boolean): void;
   isKeepPressedOutside(): boolean;
@@ -10601,27 +11327,27 @@ export declare class MultiplayerAPIExtension extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  poll(): GodotVariant;
+  poll(): GodotGlobalError;
   setMultiplayerPeer(multiplayerPeer: MultiplayerPeer): void;
   getMultiplayerPeer(): MultiplayerPeer;
   getUniqueId(): number;
   getPeerIds(): PackedInt32Array;
-  rpc(peer: number, object: Object, method: string, args: GodotArray): GodotVariant;
+  rpc(peer: number, object: Object, method: string, args: GodotArray): GodotGlobalError;
   getRemoteSenderId(): number;
-  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotVariant;
-  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotVariant;
+  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotGlobalError;
+  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotGlobalError;
 }
 
 export declare class MultiplayerPeerExtension extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant;
-  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant;
+  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError;
+  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError;
   getAvailablePacketCount(): number;
   getMaxPacketSize(): number;
   getPacketScript(): PackedByteArray;
-  putPacketScript(pBuffer: PackedByteArray): GodotVariant;
+  putPacketScript(pBuffer: PackedByteArray): GodotGlobalError;
   getPacketChannel(): number;
   getPacketMode(): MultiplayerPeerTransferMode;
   setTransferChannel(pChannel: number): void;
@@ -11206,8 +11932,8 @@ export declare class Camera2D extends TypedGodotObject {
   isCurrent(): boolean;
   setLimitEnabled(limitEnabled: boolean): void;
   isLimitEnabled(): boolean;
-  setLimit(margin: GodotVariant, limit: number): void;
-  getLimit(margin: GodotVariant): number;
+  setLimit(margin: GodotGlobalSide, limit: number): void;
+  getLimit(margin: GodotGlobalSide): number;
   setLimitSmoothingEnabled(limitSmoothingEnabled: boolean): void;
   isLimitSmoothingEnabled(): boolean;
   setDragVerticalEnabled(enabled: boolean): void;
@@ -11218,8 +11944,8 @@ export declare class Camera2D extends TypedGodotObject {
   getDragVerticalOffset(): number;
   setDragHorizontalOffset(offset: number): void;
   getDragHorizontalOffset(): number;
-  setDragMargin(margin: GodotVariant, dragMargin: number): void;
-  getDragMargin(margin: GodotVariant): number;
+  setDragMargin(margin: GodotGlobalSide, dragMargin: number): void;
+  getDragMargin(margin: GodotGlobalSide): number;
   getTargetPosition(): Vector2;
   getScreenCenterPosition(): Vector2;
   getScreenRotation(): number;
@@ -13494,7 +14220,7 @@ export declare class VisualShader extends TypedGodotObject {
   replaceNode(type: VisualShaderType, id: number, newClass: string): void;
   isNodeConnection(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): boolean;
   canConnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): boolean;
-  connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotVariant;
+  connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotGlobalError;
   disconnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void;
   connectNodesForced(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void;
   getNodeConnections(type: VisualShaderType): GodotArray<GodotDictionary>;
@@ -16515,10 +17241,10 @@ export declare class Label3D extends TypedGodotObject {
   language: string;
   structuredTextBidiOverride: number;
   structuredTextBidiOverrideOptions: GodotArray;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
-  setVerticalAlignment(alignment: GodotVariant): void;
-  getVerticalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment;
   setModulate(modulate: Color): void;
   getModulate(): Color;
   setOutlineModulate(modulate: Color): void;
@@ -17817,9 +18543,9 @@ export declare class GLTFObjectModelProperty extends TypedGodotObject {
   getJsonPointers(): GodotArray<PackedStringArray>;
   hasJsonPointers(): boolean;
   setJsonPointers(jsonPointers: GodotArray<PackedStringArray>): void;
-  getVariantType(): GodotVariant;
-  setVariantType(variantType: GodotVariant): void;
-  setTypes(variantType: GodotVariant, objModelType: GLTFObjectModelPropertyGLTFObjectModelType): void;
+  getVariantType(): GodotGlobalVariantType;
+  setVariantType(variantType: GodotGlobalVariantType): void;
+  setTypes(variantType: GodotGlobalVariantType, objModelType: GLTFObjectModelPropertyGLTFObjectModelType): void;
 }
 
 export declare class GLTFTexture extends TypedGodotObject {
@@ -17896,29 +18622,29 @@ export declare class GLTFDocumentExtension extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  importPreflight(state: GLTFState, extensions: PackedStringArray): GodotVariant;
+  importPreflight(state: GLTFState, extensions: PackedStringArray): GodotGlobalError;
   getSupportedExtensions(): PackedStringArray;
-  parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): GodotVariant;
-  parseImageData(state: GLTFState, imageData: PackedByteArray, mimeType: string, retImage: Image): GodotVariant;
+  parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): GodotGlobalError;
+  parseImageData(state: GLTFState, imageData: PackedByteArray, mimeType: string, retImage: Image): GodotGlobalError;
   getImageFileExtension(): string;
-  parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): GodotVariant;
+  parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): GodotGlobalError;
   importObjectModelProperty(state: GLTFState, splitJsonPointer: PackedStringArray, partialPaths: GodotArray<string>): GLTFObjectModelProperty;
-  importPostParse(state: GLTFState): GodotVariant;
-  importPreGenerate(state: GLTFState): GodotVariant;
+  importPostParse(state: GLTFState): GodotGlobalError;
+  importPreGenerate(state: GLTFState): GodotGlobalError;
   generateSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneParent: Node): Node3D;
-  importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotVariant;
-  importPost(state: GLTFState, root: Node): GodotVariant;
-  exportPreflight(state: GLTFState, root: Node): GodotVariant;
+  importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotGlobalError;
+  importPost(state: GLTFState, root: Node): GodotGlobalError;
+  exportPreflight(state: GLTFState, root: Node): GodotGlobalError;
   convertSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): void;
-  exportPostConvert(state: GLTFState, root: Node): GodotVariant;
-  exportPreserialize(state: GLTFState): GodotVariant;
+  exportPostConvert(state: GLTFState, root: Node): GodotGlobalError;
+  exportPreserialize(state: GLTFState): GodotGlobalError;
   exportObjectModelProperty(state: GLTFState, nodePath: string, godotNode: Node, gltfNodeIndex: number, targetObject: Object, targetDepth: number): GLTFObjectModelProperty;
   getSaveableImageFormats(): PackedStringArray;
   serializeImageToBytes(state: GLTFState, image: Image, imageDict: GodotDictionary, imageFormat: string, lossyQuality: number): PackedByteArray;
-  saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): GodotVariant;
-  serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): GodotVariant;
-  exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotVariant;
-  exportPost(state: GLTFState): GodotVariant;
+  saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): GodotGlobalError;
+  serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): GodotGlobalError;
+  exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotGlobalError;
+  exportPost(state: GLTFState): GodotGlobalError;
 }
 
 export declare class FBXState extends TypedGodotObject {
@@ -18066,7 +18792,7 @@ export declare class ENetPacketPeer extends TypedGodotObject {
   ping(): void;
   pingInterval(pingInterval: number): void;
   reset(): void;
-  send(channel: number, packet: PackedByteArray, flags: number): GodotVariant;
+  send(channel: number, packet: PackedByteArray, flags: number): GodotGlobalError;
   throttleConfigure(interval: number, acceleration: number, deceleration: number): void;
   setTimeout(timeout: number, timeoutMin: number, timeoutMax: number): void;
   getPacketFlags(): number;
@@ -18417,7 +19143,7 @@ export declare class PackedScene extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly PackedSceneGenEditState: typeof PackedSceneGenEditState;
-  pack(path: Node): GodotVariant;
+  pack(path: Node): GodotGlobalError;
   instantiate(editState: PackedSceneGenEditState): Node;
   canInstantiate(): boolean;
   getState(): SceneState;
@@ -18998,7 +19724,7 @@ export declare class AudioStreamWAV extends TypedGodotObject {
   isStereo(): boolean;
   setTags(tags: GodotDictionary): void;
   getTags(): GodotDictionary;
-  saveToWav(path: string): GodotVariant;
+  saveToWav(path: string): GodotGlobalError;
 }
 
 export declare class AudioStreamPlayer extends TypedGodotObject {
@@ -19122,16 +19848,16 @@ export declare class StyleBoxFlat extends TypedGodotObject {
   getBorderColor(): Color;
   setBorderWidthAll(width: number): void;
   getBorderWidthMin(): number;
-  setBorderWidth(margin: GodotVariant, width: number): void;
-  getBorderWidth(margin: GodotVariant): number;
+  setBorderWidth(margin: GodotGlobalSide, width: number): void;
+  getBorderWidth(margin: GodotGlobalSide): number;
   setBorderBlend(blend: boolean): void;
   getBorderBlend(): boolean;
   setCornerRadiusAll(radius: number): void;
-  setCornerRadius(corner: GodotVariant, radius: number): void;
-  getCornerRadius(corner: GodotVariant): number;
-  setExpandMargin(margin: GodotVariant, size: number): void;
+  setCornerRadius(corner: GodotGlobalCorner, radius: number): void;
+  getCornerRadius(corner: GodotGlobalCorner): number;
+  setExpandMargin(margin: GodotGlobalSide, size: number): void;
   setExpandMarginAll(size: number): void;
-  getExpandMargin(margin: GodotVariant): number;
+  getExpandMargin(margin: GodotGlobalSide): number;
   setDrawCenter(drawCenter: boolean): void;
   isDrawCenterEnabled(): boolean;
   setSkew(skew: Vector2): void;
@@ -19171,12 +19897,12 @@ export declare class StyleBoxTexture extends TypedGodotObject {
   drawCenter: boolean;
   setTexture(texture: Texture2D): void;
   getTexture(): Texture2D;
-  setTextureMargin(margin: GodotVariant, size: number): void;
+  setTextureMargin(margin: GodotGlobalSide, size: number): void;
   setTextureMarginAll(size: number): void;
-  getTextureMargin(margin: GodotVariant): number;
-  setExpandMargin(margin: GodotVariant, size: number): void;
+  getTextureMargin(margin: GodotGlobalSide): number;
+  setExpandMargin(margin: GodotGlobalSide, size: number): void;
   setExpandMarginAll(size: number): void;
-  getExpandMargin(margin: GodotVariant): number;
+  getExpandMargin(margin: GodotGlobalSide): number;
   setRegionRect(region: GodotVariant): void;
   getRegionRect(): GodotVariant;
   setDrawCenter(enable: boolean): void;
@@ -19316,8 +20042,8 @@ export declare class FontFile extends TypedGodotObject {
   fixedSizeScaleMode: number;
   opentypeFeatureOverrides: GodotDictionary;
   oversampling: number;
-  loadBitmapFont(path: string): GodotVariant;
-  loadDynamicFont(path: string): GodotVariant;
+  loadBitmapFont(path: string): GodotGlobalError;
+  loadDynamicFont(path: string): GodotGlobalError;
   setData(data: PackedByteArray): void;
   getData(): PackedByteArray;
   setFontName(name: string): void;
@@ -19432,7 +20158,7 @@ export declare class AnimationLibrary extends TypedGodotObject {
   connectAnimationRemoved(callback: AnimationLibraryAnimationRemovedHandler | string): void;
   connectAnimationRenamed(callback: AnimationLibraryAnimationRenamedHandler | string): void;
   connectAnimationChanged(callback: AnimationLibraryAnimationChangedHandler | string): void;
-  addAnimation(name: string, animation: Animation): GodotVariant;
+  addAnimation(name: string, animation: Animation): GodotGlobalError;
   removeAnimation(name: string): void;
   renameAnimation(name: string, newname: string): void;
   hasAnimation(name: string): boolean;
@@ -19601,7 +20327,7 @@ export declare class CompressedTextureLayered extends TypedGodotObject {
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   loadPath: string;
-  load(path: string): GodotVariant;
+  load(path: string): GodotGlobalError;
   getLoadPath(): string;
 }
 
@@ -19631,7 +20357,7 @@ export declare class CompressedTexture3D extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   loadPath: string;
-  load(path: string): GodotVariant;
+  load(path: string): GodotGlobalError;
   getLoadPath(): string;
 }
 
@@ -19639,7 +20365,7 @@ export declare class ImageTexture3D extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  create(format: ImageFormat, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): GodotVariant;
+  create(format: ImageFormat, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): GodotGlobalError;
   update(data: GodotArray<Image>): void;
 }
 
@@ -19647,7 +20373,7 @@ export declare class ImageTextureLayered extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  createFromImages(images: GodotArray<Image>): GodotVariant;
+  createFromImages(images: GodotArray<Image>): GodotGlobalError;
   updateLayer(image: Image, layer: number): void;
 }
 
@@ -19756,7 +20482,7 @@ export declare class CompressedTexture2D extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   loadPath: string;
-  load(path: string): GodotVariant;
+  load(path: string): GodotGlobalError;
   getLoadPath(): string;
 }
 
@@ -20507,10 +21233,10 @@ export declare class TextMesh extends TypedGodotObject {
   language: string;
   structuredTextBidiOverride: number;
   structuredTextBidiOverrideOptions: GodotArray;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
-  setVerticalAlignment(alignment: GodotVariant): void;
-  getVerticalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment;
   setText(text: string): void;
   getText(): string;
   setFont(font: Font): void;
@@ -20788,8 +21514,8 @@ export declare class MeshDataTool extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   clear(): void;
-  createFromSurface(mesh: ArrayMesh, surface: number): GodotVariant;
-  commitToSurface(mesh: ArrayMesh, compressionFlags: number): GodotVariant;
+  createFromSurface(mesh: ArrayMesh, surface: number): GodotGlobalError;
+  commitToSurface(mesh: ArrayMesh, compressionFlags: number): GodotGlobalError;
   getFormat(): number;
   getVertexCount(): number;
   getEdgeCount(): number;
@@ -21322,11 +22048,11 @@ export declare class WebRTCDataChannelExtension extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant;
-  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant;
+  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError;
+  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError;
   getAvailablePacketCount(): number;
   getMaxPacketSize(): number;
-  poll(): GodotVariant;
+  poll(): GodotGlobalError;
   close(): void;
   setWriteMode(pWriteMode: WebRTCDataChannelWriteMode): void;
   getWriteMode(): WebRTCDataChannelWriteMode;
@@ -21349,13 +22075,13 @@ export declare class WebRTCPeerConnectionExtension extends TypedGodotObject {
   getConnectionState(): WebRTCPeerConnectionConnectionState;
   getGatheringState(): WebRTCPeerConnectionGatheringState;
   getSignalingState(): WebRTCPeerConnectionSignalingState;
-  initialize(pConfig: GodotDictionary): GodotVariant;
+  initialize(pConfig: GodotDictionary): GodotGlobalError;
   createDataChannel(pLabel: string, pConfig: GodotDictionary): WebRTCDataChannel;
-  createOffer(): GodotVariant;
-  setRemoteDescription(pType: string, pSdp: string): GodotVariant;
-  setLocalDescription(pType: string, pSdp: string): GodotVariant;
-  addIceCandidate(pSdpMidName: string, pSdpMlineIndex: number, pSdpName: string): GodotVariant;
-  poll(): GodotVariant;
+  createOffer(): GodotGlobalError;
+  setRemoteDescription(pType: string, pSdp: string): GodotGlobalError;
+  setLocalDescription(pType: string, pSdp: string): GodotGlobalError;
+  addIceCandidate(pSdpMidName: string, pSdpMlineIndex: number, pSdpName: string): GodotGlobalError;
+  poll(): GodotGlobalError;
   close(): void;
 }
 
@@ -21366,7 +22092,7 @@ export declare class WebRTCDataChannel extends TypedGodotObject {
   static readonly WebRTCDataChannelWriteMode: typeof WebRTCDataChannelWriteMode;
   static readonly WebRTCDataChannelChannelState: typeof WebRTCDataChannelChannelState;
   writeMode: number;
-  poll(): GodotVariant;
+  poll(): GodotGlobalError;
   close(): void;
   wasStringPacket(): boolean;
   setWriteMode(writeMode: WebRTCDataChannelWriteMode): void;
@@ -22915,10 +23641,10 @@ export declare class StyleBox extends TypedGodotObject {
   getMinimumSize(): Vector2;
   testMask(point: Vector2, rect: GodotVariant): boolean;
   getMinimumSize2(): Vector2;
-  setContentMargin(margin: GodotVariant, offset: number): void;
+  setContentMargin(margin: GodotGlobalSide, offset: number): void;
   setContentMarginAll(offset: number): void;
-  getContentMargin(margin: GodotVariant): number;
-  getMargin(margin: GodotVariant): number;
+  getContentMargin(margin: GodotGlobalSide): number;
+  getMargin(margin: GodotGlobalSide): number;
   getOffset(): Vector2;
   draw2(canvasItem: RidVariant, rect: GodotVariant): void;
   getCurrentItemDrawn(): CanvasItem;
@@ -24111,8 +24837,8 @@ export declare class MovieWriter extends TypedGodotObject {
   getAudioMixRate(): number;
   getAudioSpeakerMode(): AudioServerSpeakerMode;
   handlesFile(path: string): boolean;
-  writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotVariant;
-  writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotVariant;
+  writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotGlobalError;
+  writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotGlobalError;
   writeEnd(): void;
   addWriter(writer: MovieWriter): void;
 }
@@ -25475,8 +26201,8 @@ export declare class TextServerExtension extends TypedGodotObject {
   shapedTextSetSpacing(shaped: RidVariant, spacing: TextServerSpacingType, value: number): void;
   shapedTextGetSpacing(shaped: RidVariant, spacing: TextServerSpacingType): number;
   shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean;
-  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
   shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean;
   shapedGetText(shaped: RidVariant): string;
   shapedGetSpanCount(shaped: RidVariant): number;
@@ -25756,7 +26482,7 @@ export declare class ClassDB extends TypedGodotObject {
   static classGetPropertyGetter(class_: string, property: string): string;
   static classGetPropertySetter(class_: string, property: string): string;
   static classGetProperty(object: Object, property: string): GodotVariant;
-  static classSetProperty(object: Object, property: string, value: GodotVariant): GodotVariant;
+  static classSetProperty(object: Object, property: string, value: GodotVariant): GodotGlobalError;
   static classGetPropertyDefaultValue(class_: string, property: string): GodotVariant;
   static classHasMethod(class_: string, method: string, noInheritance: boolean): boolean;
   static classGetMethodArgumentCount(class_: string, method: string, noInheritance: boolean): number;
@@ -25806,8 +26532,8 @@ export declare class Engine extends TypedGodotObject {
   static registerSingleton(name: string, instance: Object): void;
   static unregisterSingleton(name: string): void;
   static getSingletonList(): PackedStringArray;
-  static registerScriptLanguage(language: ScriptLanguage): GodotVariant;
-  static unregisterScriptLanguage(language: ScriptLanguage): GodotVariant;
+  static registerScriptLanguage(language: ScriptLanguage): GodotGlobalError;
+  static unregisterScriptLanguage(language: ScriptLanguage): GodotGlobalError;
   static getScriptLanguageCount(): number;
   static getScriptLanguage(index: number): ScriptLanguage;
   static captureScriptBacktraces(includeVariables: boolean): GodotArray<ScriptBacktrace>;
@@ -25824,8 +26550,8 @@ export declare class ZIPReader extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  open(path: string): GodotVariant;
-  close(): GodotVariant;
+  open(path: string): GodotGlobalError;
+  close(): GodotGlobalError;
   getFiles(): PackedStringArray;
   readFile(path: string, caseSensitive: boolean): PackedByteArray;
   fileExists(path: string, caseSensitive: boolean): boolean;
@@ -25839,13 +26565,13 @@ export declare class ZIPPacker extends TypedGodotObject {
   static readonly ZIPPackerZipAppend: typeof ZIPPackerZipAppend;
   static readonly ZIPPackerCompressionLevel: typeof ZIPPackerCompressionLevel;
   compressionLevel: number;
-  open(path: string, append: ZIPPackerZipAppend): GodotVariant;
+  open(path: string, append: ZIPPackerZipAppend): GodotGlobalError;
   setCompressionLevel(compressionLevel: number): void;
   getCompressionLevel(): number;
-  startFile(path: string): GodotVariant;
-  writeFile(data: PackedByteArray): GodotVariant;
-  closeFile(): GodotVariant;
-  close(): GodotVariant;
+  startFile(path: string): GodotGlobalError;
+  writeFile(data: PackedByteArray): GodotGlobalError;
+  closeFile(): GodotGlobalError;
+  close(): GodotGlobalError;
 }
 
 export declare class Window extends TypedGodotObject {
@@ -26059,10 +26785,10 @@ export declare class WebSocketPeer extends TypedGodotObject {
   outboundBufferSize: number;
   maxQueuedPackets: number;
   heartbeatInterval: number;
-  connectToUrl(url: string, tlsClientOptions: TLSOptions): GodotVariant;
-  acceptStream(stream: StreamPeer): GodotVariant;
-  send(message: PackedByteArray, writeMode: WebSocketPeerWriteMode): GodotVariant;
-  sendText(message: string): GodotVariant;
+  connectToUrl(url: string, tlsClientOptions: TLSOptions): GodotGlobalError;
+  acceptStream(stream: StreamPeer): GodotGlobalError;
+  send(message: PackedByteArray, writeMode: WebSocketPeerWriteMode): GodotGlobalError;
+  sendText(message: string): GodotGlobalError;
   wasStringPacket(): boolean;
   poll(): void;
   close(code: number, reason: string): void;
@@ -26099,8 +26825,8 @@ export declare class WebSocketMultiplayerPeer extends TypedGodotObject {
   outboundBufferSize: number;
   handshakeTimeout: number;
   maxQueuedPackets: number;
-  createClient(url: string, tlsClientOptions: TLSOptions): GodotVariant;
-  createServer(port: number, bindAddress: string, tlsServerOptions: TLSOptions): GodotVariant;
+  createClient(url: string, tlsClientOptions: TLSOptions): GodotGlobalError;
+  createServer(port: number, bindAddress: string, tlsServerOptions: TLSOptions): GodotGlobalError;
   getPeer(peerId: number): WebSocketPeer;
   getPeerAddress(id: number): string;
   getPeerPort(id: number): number;
@@ -26129,13 +26855,13 @@ export declare class WebRTCPeerConnection extends TypedGodotObject {
   connectIceCandidateCreated(callback: WebRTCPeerConnectionIceCandidateCreatedHandler | string): void;
   connectDataChannelReceived(callback: WebRTCPeerConnectionDataChannelReceivedHandler | string): void;
   setDefaultExtension(extensionClass: string): void;
-  initialize(configuration: GodotDictionary): GodotVariant;
+  initialize(configuration: GodotDictionary): GodotGlobalError;
   createDataChannel(label: string, options: GodotDictionary): WebRTCDataChannel;
-  createOffer(): GodotVariant;
-  setLocalDescription(type: string, sdp: string): GodotVariant;
-  setRemoteDescription(type: string, sdp: string): GodotVariant;
-  addIceCandidate(media: string, index: number, name: string): GodotVariant;
-  poll(): GodotVariant;
+  createOffer(): GodotGlobalError;
+  setLocalDescription(type: string, sdp: string): GodotGlobalError;
+  setRemoteDescription(type: string, sdp: string): GodotGlobalError;
+  addIceCandidate(media: string, index: number, name: string): GodotGlobalError;
+  poll(): GodotGlobalError;
   close(): void;
   getConnectionState(): WebRTCPeerConnectionConnectionState;
   getGatheringState(): WebRTCPeerConnectionGatheringState;
@@ -26146,10 +26872,10 @@ export declare class WebRTCMultiplayerPeer extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  createServer(channelsConfig: GodotArray): GodotVariant;
-  createClient(peerId: number, channelsConfig: GodotArray): GodotVariant;
-  createMesh(peerId: number, channelsConfig: GodotArray): GodotVariant;
-  addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime: number): GodotVariant;
+  createServer(channelsConfig: GodotArray): GodotGlobalError;
+  createClient(peerId: number, channelsConfig: GodotArray): GodotGlobalError;
+  createMesh(peerId: number, channelsConfig: GodotArray): GodotGlobalError;
+  addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime: number): GodotGlobalError;
   removePeer(peerId: number): void;
   hasPeer(peerId: number): boolean;
   getPeer(peerId: number): GodotDictionary;
@@ -26337,8 +27063,8 @@ export declare class TreeItem extends TypedGodotObject {
   isButtonDisabled(column: number, buttonIndex: number): boolean;
   setTooltipText(column: number, tooltip: string): void;
   getTooltipText(column: number): string;
-  setTextAlignment(column: number, textAlignment: GodotVariant): void;
-  getTextAlignment(column: number): GodotVariant;
+  setTextAlignment(column: number, textAlignment: GodotGlobalHorizontalAlignment): void;
+  getTextAlignment(column: number): GodotGlobalHorizontalAlignment;
   setExpandRight(column: number, enable: boolean): void;
   getExpandRight(column: number): boolean;
   setDisableFolding(disable: boolean): void;
@@ -26441,8 +27167,8 @@ export declare class Tree extends TypedGodotObject {
   getColumnTitle(column: number): string;
   setColumnTitleTooltipText(column: number, tooltipText: string): void;
   getColumnTitleTooltipText(column: number): string;
-  setColumnTitleAlignment(column: number, titleAlignment: GodotVariant): void;
-  getColumnTitleAlignment(column: number): GodotVariant;
+  setColumnTitleAlignment(column: number, titleAlignment: GodotGlobalHorizontalAlignment): void;
+  getColumnTitleAlignment(column: number): GodotGlobalHorizontalAlignment;
   setColumnTitleDirection(column: number, direction: ControlTextDirection): void;
   getColumnTitleDirection(column: number): ControlTextDirection;
   setColumnTitleLanguage(column: number, language: string): void;
@@ -26670,8 +27396,8 @@ export declare class TileSet extends TypedGodotObject {
   setCustomDataLayerName(layerIndex: number, layerName: string): void;
   hasCustomDataLayerByName(layerName: string): boolean;
   getCustomDataLayerName(layerIndex: number): string;
-  setCustomDataLayerType(layerIndex: number, layerType: GodotVariant): void;
-  getCustomDataLayerType(layerIndex: number): GodotVariant;
+  setCustomDataLayerType(layerIndex: number, layerType: GodotGlobalVariantType): void;
+  getCustomDataLayerType(layerIndex: number): GodotGlobalVariantType;
   setSourceLevelTileProxy(sourceFrom: number, sourceTo: number): void;
   getSourceLevelTileProxy(sourceFrom: number): number;
   hasSourceLevelTileProxy(sourceFrom: number): boolean;
@@ -27070,8 +27796,8 @@ export declare class TextServer extends TypedGodotObject {
   shapedTextSetSpacing(shaped: RidVariant, spacing: TextServerSpacingType, value: number): void;
   shapedTextGetSpacing(shaped: RidVariant, spacing: TextServerSpacingType): number;
   shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean;
-  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+  shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+  shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
   shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean;
   shapedGetText(shaped: RidVariant): string;
   shapedGetSpanCount(shaped: RidVariant): number;
@@ -27181,11 +27907,11 @@ export declare class TextParagraph extends TypedGodotObject {
   setDropcap(text: string, font: Font, fontSize: number, dropcapMargins: GodotVariant, language: string): boolean;
   clearDropcap(): void;
   addString(text: string, font: Font, fontSize: number, language: string, meta: GodotVariant): boolean;
-  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
   hasObject(key: GodotVariant): boolean;
-  setAlignment(alignment: GodotVariant): void;
-  getAlignment(): GodotVariant;
+  setAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getAlignment(): GodotGlobalHorizontalAlignment;
   tabAlign(tabStops: PackedFloat32Array): void;
   setBreakFlags(flags: TextServerLineBreakFlag): void;
   getBreakFlags(): TextServerLineBreakFlag;
@@ -27254,13 +27980,13 @@ export declare class TextLine extends TypedGodotObject {
   getPreserveControl(): boolean;
   setBidiOverride(override: GodotArray): void;
   addString(text: string, font: Font, fontSize: number, language: string, meta: GodotVariant): boolean;
-  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+  addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+  resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
   hasObject(key: GodotVariant): boolean;
   setWidth(width: number): void;
   getWidth(): number;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
   tabAlign(tabStops: PackedFloat32Array): void;
   setFlags(flags: TextServerJustificationFlag): void;
   getFlags(): TextServerJustificationFlag;
@@ -27821,10 +28547,10 @@ export declare class SceneTree extends TypedGodotObject {
   getNodeCountInGroup(group: string): number;
   setCurrentScene(childNode: Node): void;
   getCurrentScene(): Node;
-  changeSceneToFile(path: string): GodotVariant;
-  changeSceneToPacked(packedScene: PackedScene): GodotVariant;
-  changeSceneToNode(node: Node): GodotVariant;
-  reloadCurrentScene(): GodotVariant;
+  changeSceneToFile(path: string): GodotGlobalError;
+  changeSceneToPacked(packedScene: PackedScene): GodotGlobalError;
+  changeSceneToNode(node: Node): GodotGlobalError;
+  reloadCurrentScene(): GodotGlobalError;
   unloadCurrentScene(): void;
   setMultiplayer(multiplayer: MultiplayerAPI, rootPath: string): void;
   getMultiplayer(forPath: string): MultiplayerAPI;
@@ -27872,8 +28598,8 @@ export declare class SceneMultiplayer extends TypedGodotObject {
   clear(): void;
   disconnectPeer(id: number): void;
   getAuthenticatingPeers(): PackedInt32Array;
-  sendAuth(id: number, data: PackedByteArray): GodotVariant;
-  completeAuth(id: number): GodotVariant;
+  sendAuth(id: number, data: PackedByteArray): GodotGlobalError;
+  completeAuth(id: number): GodotGlobalError;
   setAuthCallback(callback: CallableVariant | GodotCallableFunction): void;
   getAuthCallback(): CallableVariant;
   setAuthTimeout(timeout: number): void;
@@ -27884,7 +28610,7 @@ export declare class SceneMultiplayer extends TypedGodotObject {
   isObjectDecodingAllowed(): boolean;
   setServerRelayEnabled(enabled: boolean): void;
   isServerRelayEnabled(): boolean;
-  sendBytes(bytes: PackedByteArray, id: number, mode: MultiplayerPeerTransferMode, channel: number): GodotVariant;
+  sendBytes(bytes: PackedByteArray, id: number, mode: MultiplayerPeerTransferMode, channel: number): GodotGlobalError;
   getMaxSyncPacketSize(): number;
   setMaxSyncPacketSize(size: number): void;
   getMaxDeltaPacketSize(): number;
@@ -28130,9 +28856,9 @@ export declare class RichTextLabel extends TypedGodotObject {
   getParsedText(): string;
   addText(text: string): void;
   setText(text: string): void;
-  addHr(width: number, height: number, color: Color, alignment: GodotVariant, widthInPercent: boolean, heightInPercent: boolean): void;
-  addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotVariant, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void;
-  updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotVariant, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void;
+  addHr(width: number, height: number, color: Color, alignment: GodotGlobalHorizontalAlignment, widthInPercent: boolean, heightInPercent: boolean): void;
+  addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void;
+  updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void;
   newline(): void;
   removeParagraph(paragraph: number, noInvalidate: boolean): boolean;
   invalidateParagraph(paragraph: number): boolean;
@@ -28146,7 +28872,7 @@ export declare class RichTextLabel extends TypedGodotObject {
   pushColor(color: Color): void;
   pushOutlineSize(outlineSize: number): void;
   pushOutlineColor(color: Color): void;
-  pushParagraph(alignment: GodotVariant, baseDirection: ControlTextDirection, language: string, stParser: TextServerStructuredTextParser, justificationFlags: TextServerJustificationFlag, tabStops: PackedFloat32Array): void;
+  pushParagraph(alignment: GodotGlobalHorizontalAlignment, baseDirection: ControlTextDirection, language: string, stParser: TextServerStructuredTextParser, justificationFlags: TextServerJustificationFlag, tabStops: PackedFloat32Array): void;
   pushIndent(level: number): void;
   pushList(level: number, type: RichTextLabelListType, capitalize: boolean, bullet: string): void;
   pushMeta(data: GodotVariant, underlineMode: RichTextLabelMetaUnderline, tooltip: string): void;
@@ -28154,7 +28880,7 @@ export declare class RichTextLabel extends TypedGodotObject {
   pushLanguage(language: string): void;
   pushUnderline(color: Color): void;
   pushStrikethrough(color: Color): void;
-  pushTable(columns: number, inlineAlign: GodotVariant, alignToRow: number, name: string): void;
+  pushTable(columns: number, inlineAlign: GodotGlobalInlineAlignment, alignToRow: number, name: string): void;
   pushDropcap(string: string, font: Font, size: number, dropcapMargins: GodotVariant, color: Color, outlineSize: number, outlineColor: Color): void;
   setTableColumnExpand(column: number, expand: boolean, ratio: number, shrink: boolean): void;
   setTableColumnName(column: number, name: string): void;
@@ -28179,10 +28905,10 @@ export declare class RichTextLabel extends TypedGodotObject {
   getTextDirection(): ControlTextDirection;
   setLanguage(language: string): void;
   getLanguage(): string;
-  setHorizontalAlignment(alignment: GodotVariant): void;
-  getHorizontalAlignment(): GodotVariant;
-  setVerticalAlignment(alignment: GodotVariant): void;
-  getVerticalAlignment(): GodotVariant;
+  setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+  getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+  setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+  getVerticalAlignment(): GodotGlobalVerticalAlignment;
   setJustificationFlags(justificationFlags: TextServerJustificationFlag): void;
   getJustificationFlags(): TextServerJustificationFlag;
   setTabStops(tabStops: PackedFloat32Array): void;
@@ -28272,8 +28998,8 @@ export declare class ResourceSaver extends TypedGodotObject {
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly ResourceSaverSaverFlags: typeof ResourceSaverSaverFlags;
-  static save(resource: Resource, path: string, flags: ResourceSaverSaverFlags): GodotVariant;
-  static setUid(resource: string, uid: number): GodotVariant;
+  static save(resource: Resource, path: string, flags: ResourceSaverSaverFlags): GodotGlobalError;
+  static setUid(resource: string, uid: number): GodotGlobalError;
   static getRecognizedExtensions(type: Resource): PackedStringArray;
   static addResourceFormatSaver(formatSaver: ResourceFormatSaver, atFront: boolean): void;
   static removeResourceFormatSaver(formatSaver: ResourceFormatSaver): void;
@@ -28286,7 +29012,7 @@ export declare class ResourceLoader extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly ResourceLoaderThreadLoadStatus: typeof ResourceLoaderThreadLoadStatus;
   static readonly ResourceLoaderCacheMode: typeof ResourceLoaderCacheMode;
-  static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: ResourceLoaderCacheMode): GodotVariant;
+  static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: ResourceLoaderCacheMode): GodotGlobalError;
   static loadThreadedGetStatus(path: string, progress: GodotArray): ResourceLoaderThreadLoadStatus;
   static loadThreadedGet(path: string): Resource;
   static load(path: string, typeHint: string, cacheMode: ResourceLoaderCacheMode): Resource;
@@ -28981,17 +29707,17 @@ export declare class RenderingDevice extends TypedGodotObject {
   textureCreateShared(view: RDTextureView, withTexture: RidVariant): RidVariant;
   textureCreateSharedFromSlice(view: RDTextureView, withTexture: RidVariant, layer: number, mipmap: number, mipmaps: number, sliceType: RenderingDeviceTextureSliceType): RidVariant;
   textureCreateFromExtension(type: RenderingDeviceTextureType, format: RenderingDeviceDataFormat, samples: RenderingDeviceTextureSamples, usageFlags: RenderingDeviceTextureUsageBits, image: number, width: number, height: number, depth: number, layers: number, mipmaps: number): RidVariant;
-  textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotVariant;
+  textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotGlobalError;
   textureGetData(texture: RidVariant, layer: number): PackedByteArray;
-  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotVariant;
+  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
   textureIsFormatSupportedForUsage(format: RenderingDeviceDataFormat, usageFlags: RenderingDeviceTextureUsageBits): boolean;
   textureIsShared(texture: RidVariant): boolean;
   textureIsValid(texture: RidVariant): boolean;
   textureSetDiscardable(texture: RidVariant, discardable: boolean): void;
   textureIsDiscardable(texture: RidVariant): boolean;
-  textureCopy(fromTexture: RidVariant, toTexture: RidVariant, fromPos: Vector3, toPos: Vector3, size: Vector3, srcMipmap: number, dstMipmap: number, srcLayer: number, dstLayer: number): GodotVariant;
-  textureClear(texture: RidVariant, color: Color, baseMipmap: number, mipmapCount: number, baseLayer: number, layerCount: number): GodotVariant;
-  textureResolveMultisample(fromTexture: RidVariant, toTexture: RidVariant): GodotVariant;
+  textureCopy(fromTexture: RidVariant, toTexture: RidVariant, fromPos: Vector3, toPos: Vector3, size: Vector3, srcMipmap: number, dstMipmap: number, srcLayer: number, dstLayer: number): GodotGlobalError;
+  textureClear(texture: RidVariant, color: Color, baseMipmap: number, mipmapCount: number, baseLayer: number, layerCount: number): GodotGlobalError;
+  textureResolveMultisample(fromTexture: RidVariant, toTexture: RidVariant): GodotGlobalError;
   textureGetFormat(texture: RidVariant): RDTextureFormat;
   textureGetNativeHandle(texture: RidVariant): number;
   framebufferFormatCreate(attachments: GodotArray<RDAttachmentFormat>, viewCount: number): number;
@@ -29021,11 +29747,11 @@ export declare class RenderingDevice extends TypedGodotObject {
   textureBufferCreate(sizeBytes: number, format: RenderingDeviceDataFormat, data: PackedByteArray): RidVariant;
   uniformSetCreate(uniforms: GodotArray<RDUniform>, shader: RidVariant, shaderSet: number): RidVariant;
   uniformSetIsValid(uniformSet: RidVariant): boolean;
-  bufferCopy(srcBuffer: RidVariant, dstBuffer: RidVariant, srcOffset: number, dstOffset: number, size: number): GodotVariant;
-  bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotVariant;
-  bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotVariant;
+  bufferCopy(srcBuffer: RidVariant, dstBuffer: RidVariant, srcOffset: number, dstOffset: number, size: number): GodotGlobalError;
+  bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotGlobalError;
+  bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotGlobalError;
   bufferGetData(buffer: RidVariant, offsetBytes: number, sizeBytes: number): PackedByteArray;
-  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotVariant;
+  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotGlobalError;
   bufferGetDeviceAddress(buffer: RidVariant): number;
   renderPipelineCreate(shader: RidVariant, framebufferFormat: number, vertexFormat: number, primitive: RenderingDeviceRenderPrimitive, rasterizationState: RDPipelineRasterizationState, multisampleState: RDPipelineMultisampleState, stencilState: RDPipelineDepthStencilState, colorBlendState: RDPipelineColorBlendState, dynamicStateFlags: RenderingDevicePipelineDynamicStateFlags, forRenderPass: number, specializationConstants: GodotArray<RDPipelineSpecializationConstant>): RidVariant;
   renderPipelineIsValid(renderPipeline: RidVariant): boolean;
@@ -29103,7 +29829,7 @@ export declare class RegEx extends TypedGodotObject {
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   createFromString(pattern: string, showError: boolean): RegEx;
   clear(): void;
-  compile(pattern: string, showError: boolean): GodotVariant;
+  compile(pattern: string, showError: boolean): GodotGlobalError;
   search(subject: string, offset: number, end: number): RegExMatch;
   searchAll(subject: string, offset: number, end: number): GodotArray<RegExMatch>;
   sub(subject: string, replacement: string, all: boolean, offset: number, end: number): string;
@@ -29145,9 +29871,9 @@ export declare class ProjectSettings extends TypedGodotObject {
   static clear(name: string): void;
   static localizePath(path: string): string;
   static globalizePath(path: string): string;
-  static save(): GodotVariant;
+  static save(): GodotGlobalError;
   static loadResourcePack(pack: string, replaceFiles: boolean, offset: number): boolean;
-  static saveCustom(file: string): GodotVariant;
+  static saveCustom(file: string): GodotGlobalError;
   static getChangedSettings(): PackedStringArray;
   static checkChangedSettingsInGroup(settingPrefix: string): boolean;
 }
@@ -29193,13 +29919,13 @@ export declare class PopupMenu extends TypedGodotObject {
   setPreferNativeMenu(enabled: boolean): void;
   isPreferNativeMenu(): boolean;
   isNativeMenu(): boolean;
-  addItem(label: string, id: number, accel: GodotVariant): void;
-  addIconItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void;
-  addCheckItem(label: string, id: number, accel: GodotVariant): void;
-  addIconCheckItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void;
-  addRadioCheckItem(label: string, id: number, accel: GodotVariant): void;
-  addIconRadioCheckItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void;
-  addMultistateItem(label: string, maxStates: number, defaultState: number, id: number, accel: GodotVariant): void;
+  addItem(label: string, id: number, accel: GodotGlobalKey): void;
+  addIconItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void;
+  addCheckItem(label: string, id: number, accel: GodotGlobalKey): void;
+  addIconCheckItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void;
+  addRadioCheckItem(label: string, id: number, accel: GodotGlobalKey): void;
+  addIconRadioCheckItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void;
+  addMultistateItem(label: string, maxStates: number, defaultState: number, id: number, accel: GodotGlobalKey): void;
   addShortcut(shortcut: Shortcut, id: number, global: boolean, allowEcho: boolean): void;
   addIconShortcut(texture: Texture2D, shortcut: Shortcut, id: number, global: boolean, allowEcho: boolean): void;
   addCheckShortcut(shortcut: Shortcut, id: number, global: boolean): void;
@@ -29217,7 +29943,7 @@ export declare class PopupMenu extends TypedGodotObject {
   setItemIconModulate(index: number, modulate: Color): void;
   setItemChecked(index: number, checked: boolean): void;
   setItemId(index: number, id: number): void;
-  setItemAccelerator(index: number, accel: GodotVariant): void;
+  setItemAccelerator(index: number, accel: GodotGlobalKey): void;
   setItemMetadata(index: number, metadata: GodotVariant): void;
   setItemDisabled(index: number, disabled: boolean): void;
   setItemSubmenu(index: number, submenu: string): void;
@@ -29243,7 +29969,7 @@ export declare class PopupMenu extends TypedGodotObject {
   isItemChecked(index: number): boolean;
   getItemId(index: number): number;
   getItemIndex(id: number): number;
-  getItemAccelerator(index: number): GodotVariant;
+  getItemAccelerator(index: number): GodotGlobalKey;
   getItemMetadata(index: number): GodotVariant;
   isItemDisabled(index: number): boolean;
   getItemSubmenu(index: number): string;
@@ -30095,10 +30821,10 @@ export declare class OS extends TypedGodotObject {
   static executeWithPipe(path: string, arguments_: PackedStringArray, blocking: boolean): GodotDictionary;
   static createProcess(path: string, arguments_: PackedStringArray, openConsole: boolean): number;
   static createInstance(arguments_: PackedStringArray): number;
-  static openWithProgram(programPath: string, paths: PackedStringArray): GodotVariant;
-  static kill(pid: number): GodotVariant;
-  static shellOpen(uri: string): GodotVariant;
-  static shellShowInFileManager(fileOrDirPath: string, openFolder: boolean): GodotVariant;
+  static openWithProgram(programPath: string, paths: PackedStringArray): GodotGlobalError;
+  static kill(pid: number): GodotGlobalError;
+  static shellOpen(uri: string): GodotGlobalError;
+  static shellShowInFileManager(fileOrDirPath: string, openFolder: boolean): GodotGlobalError;
   static isProcessRunning(pid: number): boolean;
   static getProcessExitCode(pid: number): number;
   static getProcessId(): number;
@@ -30127,7 +30853,7 @@ export declare class OS extends TypedGodotObject {
   static getStaticMemoryUsage(): number;
   static getStaticMemoryPeakUsage(): number;
   static getMemoryInfo(): GodotDictionary;
-  static moveToTrash(path: string): GodotVariant;
+  static moveToTrash(path: string): GodotGlobalError;
   static getUserDataDir(): string;
   static getSystemDir(dir: OSSystemDir, sharedStorage: boolean): string;
   static getConfigDir(): string;
@@ -30135,11 +30861,11 @@ export declare class OS extends TypedGodotObject {
   static getCacheDir(): string;
   static getTempDir(): string;
   static getUniqueId(): string;
-  static getKeycodeString(code: GodotVariant): string;
+  static getKeycodeString(code: GodotGlobalKey): string;
   static isKeycodeUnicode(code: number): boolean;
-  static findKeycodeFromString(string: string): GodotVariant;
+  static findKeycodeFromString(string: string): GodotGlobalKey;
   static setUseFileAccessSaveAndSwap(enabled: boolean): void;
-  static setThreadName(name: string): GodotVariant;
+  static setThreadName(name: string): GodotGlobalError;
   static getThreadCallerId(): number;
   static getMainThreadId(): number;
   static hasFeature(tagName: string): boolean;
@@ -30203,8 +30929,8 @@ export declare class Node3D extends TypedGodotObject {
   getRotation(): Vector3;
   setRotationDegrees(eulerDegrees: Vector3): void;
   getRotationDegrees(): Vector3;
-  setRotationOrder(order: GodotVariant): void;
-  getRotationOrder(): GodotVariant;
+  setRotationOrder(order: GodotGlobalEulerOrder): void;
+  getRotationOrder(): GodotGlobalEulerOrder;
   setRotationEditMode(editMode: Node3DRotationEditMode): void;
   getRotationEditMode(): Node3DRotationEditMode;
   setScale(scale: Vector3): void;
@@ -30474,8 +31200,8 @@ export declare class Node extends TypedGodotObject {
   isUniqueNameInOwner(): boolean;
   atr(message: string, context: string): string;
   atrN(message: string, pluralMessage: string, n: number, context: string): string;
-  rpc(method: string): GodotVariant;
-  rpcId(peerId: number, method: string): GodotVariant;
+  rpc(method: string): GodotGlobalError;
+  rpcId(peerId: number, method: string): GodotGlobalError;
   updateConfigurationWarnings(): void;
   callDeferredThreadGroup(method: string): GodotVariant;
   setDeferredThreadGroup(property: string, value: GodotVariant): void;
@@ -30826,13 +31552,13 @@ export declare class NativeMenu extends TypedGodotObject {
   static getMinimumWidth(rid: RidVariant): number;
   static isOpened(rid: RidVariant): boolean;
   static addSubmenuItem(rid: RidVariant, label: string, submenuRid: RidVariant, tag: GodotVariant, index: number): number;
-  static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
   static addSeparator(rid: RidVariant, index: number): number;
   static findItemIndexWithText(rid: RidVariant, text: string): number;
   static findItemIndexWithTag(rid: RidVariant, tag: GodotVariant): number;
@@ -30845,7 +31571,7 @@ export declare class NativeMenu extends TypedGodotObject {
   static getItemTag(rid: RidVariant, idx: number): GodotVariant;
   static getItemText(rid: RidVariant, idx: number): string;
   static getItemSubmenu(rid: RidVariant, idx: number): RidVariant;
-  static getItemAccelerator(rid: RidVariant, idx: number): GodotVariant;
+  static getItemAccelerator(rid: RidVariant, idx: number): GodotGlobalKey;
   static isItemDisabled(rid: RidVariant, idx: number): boolean;
   static isItemHidden(rid: RidVariant, idx: number): boolean;
   static getItemTooltip(rid: RidVariant, idx: number): string;
@@ -30862,7 +31588,7 @@ export declare class NativeMenu extends TypedGodotObject {
   static setItemTag(rid: RidVariant, idx: number, tag: GodotVariant): void;
   static setItemText(rid: RidVariant, idx: number, text: string): void;
   static setItemSubmenu(rid: RidVariant, idx: number, submenuRid: RidVariant): void;
-  static setItemAccelerator(rid: RidVariant, idx: number, keycode: GodotVariant): void;
+  static setItemAccelerator(rid: RidVariant, idx: number, keycode: GodotGlobalKey): void;
   static setItemDisabled(rid: RidVariant, idx: number, disabled: boolean): void;
   static setItemHidden(rid: RidVariant, idx: number, hidden: boolean): void;
   static setItemTooltip(rid: RidVariant, idx: number, tooltip: string): void;
@@ -30893,10 +31619,10 @@ export declare class MultiplayerAPI extends TypedGodotObject {
   getUniqueId(): number;
   isServer(): boolean;
   getRemoteSenderId(): number;
-  poll(): GodotVariant;
-  rpc(peer: number, object: Object, method: string, arguments_: GodotArray): GodotVariant;
-  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotVariant;
-  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotVariant;
+  poll(): GodotGlobalError;
+  rpc(peer: number, object: Object, method: string, arguments_: GodotArray): GodotGlobalError;
+  objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotGlobalError;
+  objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotGlobalError;
   getPeers(): PackedInt32Array;
   setDefaultInterface(interfaceName: string): void;
   getDefaultInterface(): string;
@@ -30972,7 +31698,7 @@ export declare class JavaScriptBridge extends TypedGodotObject {
   static createObject(object: string): GodotVariant;
   static downloadBuffer(buffer: PackedByteArray, name: string, mime: string): void;
   static pwaNeedsUpdate(): boolean;
-  static pwaUpdate(): GodotVariant;
+  static pwaUpdate(): GodotGlobalError;
   static forceFsSync(): void;
 }
 
@@ -31119,11 +31845,11 @@ export declare class Input extends TypedGodotObject {
   static readonly InputMouseMode: typeof InputMouseMode;
   static readonly InputCursorShape: typeof InputCursorShape;
   static isAnythingPressed(): boolean;
-  static isKeyPressed(keycode: GodotVariant): boolean;
-  static isPhysicalKeyPressed(keycode: GodotVariant): boolean;
-  static isKeyLabelPressed(keycode: GodotVariant): boolean;
-  static isMouseButtonPressed(button: GodotVariant): boolean;
-  static isJoyButtonPressed(device: number, button: GodotVariant): boolean;
+  static isKeyPressed(keycode: GodotGlobalKey): boolean;
+  static isPhysicalKeyPressed(keycode: GodotGlobalKey): boolean;
+  static isKeyLabelPressed(keycode: GodotGlobalKey): boolean;
+  static isMouseButtonPressed(button: GodotGlobalMouseButton): boolean;
+  static isJoyButtonPressed(device: number, button: GodotGlobalJoyButton): boolean;
   static isActionPressed(action: string, exactMatch: boolean): boolean;
   static isActionJustPressed(action: string, exactMatch: boolean): boolean;
   static isActionJustReleased(action: string, exactMatch: boolean): boolean;
@@ -31136,7 +31862,7 @@ export declare class Input extends TypedGodotObject {
   static addJoyMapping(mapping: string, updateExisting: boolean): void;
   static removeJoyMapping(guid: string): void;
   static isJoyKnown(device: number): boolean;
-  static getJoyAxis(device: number, axis: GodotVariant): number;
+  static getJoyAxis(device: number, axis: GodotGlobalJoyAxis): number;
   static getJoyName(device: number): string;
   static getJoyGuid(device: number): string;
   static getJoyInfo(device: number): GodotDictionary;
@@ -31159,7 +31885,7 @@ export declare class Input extends TypedGodotObject {
   static hasJoyLight(device: number): boolean;
   static getLastMouseVelocity(): Vector2;
   static getLastMouseScreenVelocity(): Vector2;
-  static getMouseButtonMask(): GodotVariant;
+  static getMouseButtonMask(): GodotGlobalMouseButtonMask;
   static setMouseMode(mode: InputMouseMode): void;
   static getMouseMode(): InputMouseMode;
   static warpMouse(position: Vector2): void;
@@ -31257,8 +31983,8 @@ export declare class HTTPRequest extends TypedGodotObject {
   maxRedirects: number;
   timeout: number;
   connectRequestCompleted(callback: HTTPRequestRequestCompletedHandler | string): void;
-  request(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestData: string): GodotVariant;
-  requestRaw(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestDataRaw: PackedByteArray): GodotVariant;
+  request(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestData: string): GodotGlobalError;
+  requestRaw(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestDataRaw: PackedByteArray): GodotGlobalError;
   cancelRequest(): void;
   setTlsOptions(clientOptions: TLSOptions): void;
   getHttpClientStatus(): HTTPClientStatus;
@@ -31482,12 +32208,12 @@ export declare class GLTFDocument extends TypedGodotObject {
   getRootNodeMode(): GLTFDocumentRootNodeMode;
   setVisibilityMode(visibilityMode: GLTFDocumentVisibilityMode): void;
   getVisibilityMode(): GLTFDocumentVisibilityMode;
-  appendFromFile(path: string, state: GLTFState, flags: number, basePath: string): GodotVariant;
-  appendFromBuffer(bytes: PackedByteArray, basePath: string, state: GLTFState, flags: number): GodotVariant;
-  appendFromScene(node: Node, state: GLTFState, flags: number): GodotVariant;
+  appendFromFile(path: string, state: GLTFState, flags: number, basePath: string): GodotGlobalError;
+  appendFromBuffer(bytes: PackedByteArray, basePath: string, state: GLTFState, flags: number): GodotGlobalError;
+  appendFromScene(node: Node, state: GLTFState, flags: number): GodotGlobalError;
   generateScene(state: GLTFState, bakeFps: number, trimming: boolean, removeImmutableTracks: boolean): Node;
   generateBuffer(state: GLTFState): PackedByteArray;
-  writeToFilesystem(state: GLTFState, path: string): GodotVariant;
+  writeToFilesystem(state: GLTFState, path: string): GodotGlobalError;
   importObjectModelProperty(state: GLTFState, jsonPointer: string): GLTFObjectModelProperty;
   exportObjectModelProperty(state: GLTFState, nodePath: string, godotNode: Node, gltfNodeIndex: number): GLTFObjectModelProperty;
   registerGltfDocumentExtension(extension: GLTFDocumentExtension, firstPriority: boolean): void;
@@ -31518,12 +32244,12 @@ export declare class Font extends TypedGodotObject {
   getSpacing(spacing: TextServerSpacingType): number;
   getOpentypeFeatures(): GodotDictionary;
   setCacheCapacity(singleLine: number, multiLine: number): void;
-  getStringSize(text: string, alignment: GodotVariant, width: number, fontSize: number, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
-  getMultilineStringSize(text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
-  drawString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-  drawMultilineString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-  drawStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-  drawMultilineStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  getStringSize(text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
+  getMultilineStringSize(text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
+  drawString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawMultilineString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawMultilineStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
   getCharSize(char: number, fontSize: number): Vector2;
   drawChar(canvasItem: RidVariant, pos: Vector2, char: number, fontSize: number, modulate: Color, oversampling: number): number;
   drawCharOutline(canvasItem: RidVariant, pos: Vector2, char: number, fontSize: number, size: number, modulate: Color, oversampling: number): number;
@@ -31626,7 +32352,7 @@ export declare class Expression extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  parse(expression: string, inputNames: PackedStringArray): GodotVariant;
+  parse(expression: string, inputNames: PackedStringArray): GodotGlobalError;
   execute(inputs: GodotArray, baseInstance: Object, showError: boolean, constCallsOnly: boolean): GodotVariant;
   hasExecuteFailed(): boolean;
   getErrorText(): string;
@@ -31666,10 +32392,10 @@ export declare class ENetMultiplayerPeer extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   host: ENetConnection;
-  createServer(port: number, maxClients: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant;
-  createClient(address: string, port: number, channelCount: number, inBandwidth: number, outBandwidth: number, localPort: number): GodotVariant;
-  createMesh(uniqueId: number): GodotVariant;
-  addMeshPeer(peerId: number, host: ENetConnection): GodotVariant;
+  createServer(port: number, maxClients: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError;
+  createClient(address: string, port: number, channelCount: number, inBandwidth: number, outBandwidth: number, localPort: number): GodotGlobalError;
+  createMesh(uniqueId: number): GodotGlobalError;
+  addMeshPeer(peerId: number, host: ENetConnection): GodotGlobalError;
   setBindIp(ip: string): void;
   getHost(): ENetConnection;
   getPeer(id: number): ENetPacketPeer;
@@ -31682,8 +32408,8 @@ export declare class ENetConnection extends TypedGodotObject {
   static readonly ENetConnectionCompressionMode: typeof ENetConnectionCompressionMode;
   static readonly ENetConnectionEventType: typeof ENetConnectionEventType;
   static readonly ENetConnectionHostStatistic: typeof ENetConnectionHostStatistic;
-  createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant;
-  createHost(maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant;
+  createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError;
+  createHost(maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError;
   destroy(): void;
   connectToHost(address: string, port: number, channels: number, data: number): ENetPacketPeer;
   service(timeout: number): GodotArray;
@@ -31692,8 +32418,8 @@ export declare class ENetConnection extends TypedGodotObject {
   channelLimit(limit: number): void;
   broadcast(channel: number, packet: PackedByteArray, flags: number): void;
   compress(mode: ENetConnectionCompressionMode): void;
-  dtlsServerSetup(serverOptions: TLSOptions): GodotVariant;
-  dtlsClientSetup(hostname: string, clientOptions: TLSOptions): GodotVariant;
+  dtlsServerSetup(serverOptions: TLSOptions): GodotGlobalError;
+  dtlsClientSetup(hostname: string, clientOptions: TLSOptions): GodotGlobalError;
   refuseNewConnections(refuse: boolean): void;
   popStatistic(statistic: ENetConnectionHostStatistic): number;
   getMaxChannels(): number;
@@ -31739,13 +32465,13 @@ export declare class DisplayServer extends TypedGodotObject {
   static helpSetSearchCallbacks(searchCallback: CallableVariant | GodotCallableFunction, actionCallback: CallableVariant | GodotCallableFunction): void;
   static globalMenuSetPopupCallbacks(menuRoot: string, openCallback: CallableVariant | GodotCallableFunction, closeCallback: CallableVariant | GodotCallableFunction): void;
   static globalMenuAddSubmenuItem(menuRoot: string, label: string, submenu: string, index: number): number;
-  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
   static globalMenuAddSeparator(menuRoot: string, index: number): number;
   static globalMenuGetItemIndexFromText(menuRoot: string, text: string): number;
   static globalMenuGetItemIndexFromTag(menuRoot: string, tag: GodotVariant): number;
@@ -31757,7 +32483,7 @@ export declare class DisplayServer extends TypedGodotObject {
   static globalMenuGetItemTag(menuRoot: string, idx: number): GodotVariant;
   static globalMenuGetItemText(menuRoot: string, idx: number): string;
   static globalMenuGetItemSubmenu(menuRoot: string, idx: number): string;
-  static globalMenuGetItemAccelerator(menuRoot: string, idx: number): GodotVariant;
+  static globalMenuGetItemAccelerator(menuRoot: string, idx: number): GodotGlobalKey;
   static globalMenuIsItemDisabled(menuRoot: string, idx: number): boolean;
   static globalMenuIsItemHidden(menuRoot: string, idx: number): boolean;
   static globalMenuGetItemTooltip(menuRoot: string, idx: number): string;
@@ -31774,7 +32500,7 @@ export declare class DisplayServer extends TypedGodotObject {
   static globalMenuSetItemTag(menuRoot: string, idx: number, tag: GodotVariant): void;
   static globalMenuSetItemText(menuRoot: string, idx: number, text: string): void;
   static globalMenuSetItemSubmenu(menuRoot: string, idx: number, submenu: string): void;
-  static globalMenuSetItemAccelerator(menuRoot: string, idx: number, keycode: GodotVariant): void;
+  static globalMenuSetItemAccelerator(menuRoot: string, idx: number, keycode: GodotGlobalKey): void;
   static globalMenuSetItemDisabled(menuRoot: string, idx: number, disabled: boolean): void;
   static globalMenuSetItemHidden(menuRoot: string, idx: number, hidden: boolean): void;
   static globalMenuSetItemTooltip(menuRoot: string, idx: number, tooltip: string): void;
@@ -31804,7 +32530,7 @@ export declare class DisplayServer extends TypedGodotObject {
   static mouseGetMode(): DisplayServerMouseMode;
   static warpMouse(position: GodotVariant): void;
   static mouseGetPosition(): GodotVariant;
-  static mouseGetButtonState(): GodotVariant;
+  static mouseGetButtonState(): GodotGlobalMouseButtonMask;
   static clipboardSet(clipboard: string): void;
   static clipboardGet(): string;
   static clipboardGetImage(): Image;
@@ -31943,7 +32669,7 @@ export declare class DisplayServer extends TypedGodotObject {
   static accessibilityUpdateSetScrollY(id: RidVariant, position: number): void;
   static accessibilityUpdateSetScrollYRange(id: RidVariant, min: number, max: number): void;
   static accessibilityUpdateSetTextDecorations(id: RidVariant, underline: boolean, strikethrough: boolean, overline: boolean): void;
-  static accessibilityUpdateSetTextAlign(id: RidVariant, align: GodotVariant): void;
+  static accessibilityUpdateSetTextAlign(id: RidVariant, align: GodotGlobalHorizontalAlignment): void;
   static accessibilityUpdateSetTextSelection(id: RidVariant, textStartId: RidVariant, startChar: number, textEndId: RidVariant, endChar: number): void;
   static accessibilityUpdateSetFlag(id: RidVariant, flag: DisplayServerAccessibilityFlags, value: boolean): void;
   static accessibilityUpdateSetClassname(id: RidVariant, classname: string): void;
@@ -31970,18 +32696,18 @@ export declare class DisplayServer extends TypedGodotObject {
   static cursorSetCustomImage(cursor: Resource, shape: DisplayServerCursorShape, hotspot: Vector2): void;
   static getSwapCancelOk(): boolean;
   static enableForStealingFocus(processId: number): void;
-  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotVariant;
-  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotVariant;
-  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant;
-  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant;
+  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
+  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
+  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
+  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
   static beep(): void;
   static keyboardGetLayoutCount(): number;
   static keyboardGetCurrentLayout(): number;
   static keyboardSetCurrentLayout(index: number): void;
   static keyboardGetLayoutLanguage(index: number): string;
   static keyboardGetLayoutName(index: number): string;
-  static keyboardGetKeycodeFromPhysical(keycode: GodotVariant): GodotVariant;
-  static keyboardGetLabelFromPhysical(keycode: GodotVariant): GodotVariant;
+  static keyboardGetKeycodeFromPhysical(keycode: GodotGlobalKey): GodotGlobalKey;
+  static keyboardGetLabelFromPhysical(keycode: GodotGlobalKey): GodotGlobalKey;
   static showEmojiAndSymbolPicker(): void;
   static colorPicker(callback: CallableVariant | GodotCallableFunction): boolean;
   static processEvents(): void;
@@ -32230,11 +32956,11 @@ export declare class Control extends TypedGodotObject {
   setAnchorsPreset(preset: ControlLayoutPreset, keepOffsets: boolean): void;
   setOffsetsPreset(preset: ControlLayoutPreset, resizeMode: ControlLayoutPresetMode, margin: number): void;
   setAnchorsAndOffsetsPreset(preset: ControlLayoutPreset, resizeMode: ControlLayoutPresetMode, margin: number): void;
-  setAnchor(side: GodotVariant, anchor: number, keepOffset: boolean, pushOppositeAnchor: boolean): void;
-  getAnchor(side: GodotVariant): number;
-  setOffset(side: GodotVariant, offset: number): void;
-  getOffset(offset: GodotVariant): number;
-  setAnchorAndOffset(side: GodotVariant, anchor: number, offset: number, pushOppositeAnchor: boolean): void;
+  setAnchor(side: GodotGlobalSide, anchor: number, keepOffset: boolean, pushOppositeAnchor: boolean): void;
+  getAnchor(side: GodotGlobalSide): number;
+  setOffset(side: GodotGlobalSide, offset: number): void;
+  getOffset(offset: GodotGlobalSide): number;
+  setAnchorAndOffset(side: GodotGlobalSide, anchor: number, offset: number, pushOppositeAnchor: boolean): void;
   setBegin(position: Vector2): void;
   setEnd(position: Vector2): void;
   setPosition(position: Vector2, keepOffsets: boolean): void;
@@ -32273,7 +32999,7 @@ export declare class Control extends TypedGodotObject {
   releaseFocus(): void;
   findPrevValidFocus(): Control;
   findNextValidFocus(): Control;
-  findValidFocusNeighbor(side: GodotVariant): Control;
+  findValidFocusNeighbor(side: GodotGlobalSide): Control;
   setHSizeFlags(flags: ControlSizeFlags): void;
   getHSizeFlags(): ControlSizeFlags;
   setStretchRatio(ratio: number): void;
@@ -32332,8 +33058,8 @@ export declare class Control extends TypedGodotObject {
   setDefaultCursorShape(shape: ControlCursorShape): void;
   getDefaultCursorShape(): ControlCursorShape;
   getCursorShape(position: Vector2): ControlCursorShape;
-  setFocusNeighbor(side: GodotVariant, neighbor: string): void;
-  getFocusNeighbor(side: GodotVariant): string;
+  setFocusNeighbor(side: GodotGlobalSide, neighbor: string): void;
+  getFocusNeighbor(side: GodotGlobalSide): string;
   setFocusNext(next: string): void;
   getFocusNext(): string;
   setFocusPrevious(previous: string): void;
@@ -32610,10 +33336,10 @@ export declare class CanvasItem extends TypedGodotObject {
   drawPrimitive(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D): void;
   drawPolygon(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D): void;
   drawColoredPolygon(points: PackedVector2Array, color: Color, uvs: PackedVector2Array, texture: Texture2D): void;
-  drawString(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-  drawMultilineString(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-  drawStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-  drawMultilineStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawString(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawMultilineString(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+  drawMultilineStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
   drawChar(font: Font, pos: Vector2, char: string, fontSize: number, modulate: Color, oversampling: number): void;
   drawCharOutline(font: Font, pos: Vector2, char: string, fontSize: number, size: number, modulate: Color, oversampling: number): void;
   drawMesh(mesh: Mesh, texture: Texture2D, transform: GodotVariant, modulate: Color): void;
@@ -32774,7 +33500,7 @@ export declare class AudioServer extends TypedGodotObject {
   static getInputDeviceList(): PackedStringArray;
   static getInputDevice(): string;
   static setInputDevice(name: string): void;
-  static setInputDeviceActive(active: boolean): GodotVariant;
+  static setInputDeviceActive(active: boolean): GodotGlobalError;
   static getInputFramesAvailable(): number;
   static getInputBufferLengthFrames(): number;
   static getInputFrames(frames: number): PackedVector2Array;
@@ -32821,7 +33547,7 @@ export declare class ArrayMesh extends TypedGodotObject {
   surfaceSetName(surfIdx: number, name: string): void;
   surfaceGetName(surfIdx: number): string;
   regenNormalMaps(): void;
-  lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotVariant;
+  lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotGlobalError;
   setCustomAabb(aabb: GodotVariant): void;
   getCustomAabb(): GodotVariant;
   setShadowMesh(mesh: ArrayMesh): void;
@@ -33393,7 +34119,7 @@ export declare class ImageFormatLoaderExtension extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getRecognizedExtensions(): PackedStringArray;
-  loadImage(image: Image, fileaccess: FileAccess, flags: ImageFormatLoaderLoaderFlags, scale: number): GodotVariant;
+  loadImage(image: Image, fileaccess: FileAccess, flags: ImageFormatLoaderLoaderFlags, scale: number): GodotGlobalError;
   addFormatLoader(): void;
   removeFormatLoader(): void;
 }
@@ -33416,7 +34142,7 @@ export declare class PackedDataContainer extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  pack(value: GodotVariant): GodotVariant;
+  pack(value: GodotVariant): GodotGlobalError;
   size(): number;
 }
 
@@ -33575,10 +34301,10 @@ export declare class PCKPacker extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  pckStart(pckPath: string, alignment: number, key: string, encryptDirectory: boolean): GodotVariant;
-  addFile(targetPath: string, sourcePath: string, encrypt: boolean): GodotVariant;
-  addFileRemoval(targetPath: string): GodotVariant;
-  flush(verbose: boolean): GodotVariant;
+  pckStart(pckPath: string, alignment: number, key: string, encryptDirectory: boolean): GodotGlobalError;
+  addFile(targetPath: string, sourcePath: string, encrypt: boolean): GodotGlobalError;
+  addFileRemoval(targetPath: string): GodotGlobalError;
+  flush(verbose: boolean): GodotGlobalError;
 }
 
 export declare class ConfigFile extends TypedGodotObject {
@@ -33593,14 +34319,14 @@ export declare class ConfigFile extends TypedGodotObject {
   getSectionKeys(section: string): PackedStringArray;
   eraseSection(section: string): void;
   eraseSectionKey(section: string, key: string): void;
-  load(path: string): GodotVariant;
-  parse(data: string): GodotVariant;
-  save(path: string): GodotVariant;
+  load(path: string): GodotGlobalError;
+  parse(data: string): GodotGlobalError;
+  save(path: string): GodotGlobalError;
   encodeToText(): string;
-  loadEncrypted(path: string, key: PackedByteArray): GodotVariant;
-  loadEncryptedPass(path: string, password: string): GodotVariant;
-  saveEncrypted(path: string, key: PackedByteArray): GodotVariant;
-  saveEncryptedPass(path: string, password: string): GodotVariant;
+  loadEncrypted(path: string, key: PackedByteArray): GodotGlobalError;
+  loadEncryptedPass(path: string, password: string): GodotGlobalError;
+  saveEncrypted(path: string, key: PackedByteArray): GodotGlobalError;
+  saveEncryptedPass(path: string, password: string): GodotGlobalError;
   clear(): void;
 }
 
@@ -33611,7 +34337,7 @@ export declare class JSON extends TypedGodotObject {
   data: GodotVariant;
   stringify(data: GodotVariant, indent: string, sortKeys: boolean, fullPrecision: boolean): string;
   parseString(jsonString: string): GodotVariant;
-  parse(jsonText: string, keepText: boolean): GodotVariant;
+  parse(jsonText: string, keepText: boolean): GodotGlobalError;
   getData(): GodotVariant;
   setData(data: GodotVariant): void;
   getParsedText(): string;
@@ -33626,7 +34352,7 @@ export declare class XMLParser extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly XMLParserNodeType: typeof XMLParserNodeType;
-  read(): GodotVariant;
+  read(): GodotGlobalError;
   getNodeType(): XMLParserNodeType;
   getNodeName(): string;
   getNodeData(): string;
@@ -33640,9 +34366,9 @@ export declare class XMLParser extends TypedGodotObject {
   isEmpty(): boolean;
   getCurrentLine(): number;
   skipSection(): void;
-  seek(position: number): GodotVariant;
-  open(file: string): GodotVariant;
-  openBuffer(buffer: PackedByteArray): GodotVariant;
+  seek(position: number): GodotGlobalError;
+  open(file: string): GodotGlobalError;
+  openBuffer(buffer: PackedByteArray): GodotGlobalError;
 }
 
 export declare class Logger extends TypedGodotObject {
@@ -33677,7 +34403,7 @@ export declare class Thread extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly ThreadPriority: typeof ThreadPriority;
-  start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotVariant;
+  start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotGlobalError;
   getId(): string;
   isStarted(): boolean;
   isAlive(): boolean;
@@ -33693,9 +34419,9 @@ export declare class DirAccess extends TypedGodotObject {
   includeNavigational: boolean;
   includeHidden: boolean;
   open(path: string): DirAccess;
-  getOpenError(): GodotVariant;
+  getOpenError(): GodotGlobalError;
   createTemp(prefix: string, keep: boolean): DirAccess;
-  listDirBegin(): GodotVariant;
+  listDirBegin(): GodotGlobalError;
   getNext(): string;
   currentIsDir(): boolean;
   listDirEnd(): void;
@@ -33706,25 +34432,25 @@ export declare class DirAccess extends TypedGodotObject {
   getDriveCount(): number;
   getDriveName(idx: number): string;
   getCurrentDrive(): number;
-  changeDir(toDir: string): GodotVariant;
+  changeDir(toDir: string): GodotGlobalError;
   getCurrentDir(includeDrive: boolean): string;
-  makeDir(path: string): GodotVariant;
-  makeDirAbsolute(path: string): GodotVariant;
-  makeDirRecursive(path: string): GodotVariant;
-  makeDirRecursiveAbsolute(path: string): GodotVariant;
+  makeDir(path: string): GodotGlobalError;
+  makeDirAbsolute(path: string): GodotGlobalError;
+  makeDirRecursive(path: string): GodotGlobalError;
+  makeDirRecursiveAbsolute(path: string): GodotGlobalError;
   fileExists(path: string): boolean;
   dirExists(path: string): boolean;
   dirExistsAbsolute(path: string): boolean;
   getSpaceLeft(): number;
-  copy(from: string, to: string, chmodFlags: number): GodotVariant;
-  copyAbsolute(from: string, to: string, chmodFlags: number): GodotVariant;
-  rename(from: string, to: string): GodotVariant;
-  renameAbsolute(from: string, to: string): GodotVariant;
-  remove(path: string): GodotVariant;
-  removeAbsolute(path: string): GodotVariant;
+  copy(from: string, to: string, chmodFlags: number): GodotGlobalError;
+  copyAbsolute(from: string, to: string, chmodFlags: number): GodotGlobalError;
+  rename(from: string, to: string): GodotGlobalError;
+  renameAbsolute(from: string, to: string): GodotGlobalError;
+  remove(path: string): GodotGlobalError;
+  removeAbsolute(path: string): GodotGlobalError;
   isLink(path: string): boolean;
   readLink(path: string): string;
-  createLink(source: string, target: string): GodotVariant;
+  createLink(source: string, target: string): GodotGlobalError;
   isBundle(path: string): boolean;
   setIncludeNavigational(enable: boolean): void;
   getIncludeNavigational(): boolean;
@@ -33747,11 +34473,11 @@ export declare class FileAccess extends TypedGodotObject {
   openEncrypted(path: string, modeFlags: FileAccessModeFlags, key: PackedByteArray, iv: PackedByteArray): FileAccess;
   openEncryptedWithPass(path: string, modeFlags: FileAccessModeFlags, pass: string): FileAccess;
   openCompressed(path: string, modeFlags: FileAccessModeFlags, compressionMode: FileAccessCompressionMode): FileAccess;
-  getOpenError(): GodotVariant;
+  getOpenError(): GodotGlobalError;
   createTemp(modeFlags: FileAccessModeFlags, prefix: string, extension: string, keep: boolean): FileAccess;
   getFileAsBytes(path: string): PackedByteArray;
   getFileAsString(path: string): string;
-  resize(length: number): GodotVariant;
+  resize(length: number): GodotGlobalError;
   flush(): void;
   getPath(): string;
   getPathAbsolute(): string;
@@ -33777,7 +34503,7 @@ export declare class FileAccess extends TypedGodotObject {
   getSha256(path: string): string;
   isBigEndian(): boolean;
   setBigEndian(bigEndian: boolean): void;
-  getError(): GodotVariant;
+  getError(): GodotGlobalError;
   getVar(allowObjects: boolean): GodotVariant;
   store8(value: number): boolean;
   store16(value: number): boolean;
@@ -33800,16 +34526,16 @@ export declare class FileAccess extends TypedGodotObject {
   getAccessTime(file: string): number;
   getSize(file: string): number;
   getUnixPermissions(file: string): FileAccessUnixPermissionFlags;
-  setUnixPermissions(file: string, permissions: FileAccessUnixPermissionFlags): GodotVariant;
+  setUnixPermissions(file: string, permissions: FileAccessUnixPermissionFlags): GodotGlobalError;
   getHiddenAttribute(file: string): boolean;
-  setHiddenAttribute(file: string, hidden: boolean): GodotVariant;
-  setReadOnlyAttribute(file: string, ro: boolean): GodotVariant;
+  setHiddenAttribute(file: string, hidden: boolean): GodotGlobalError;
+  setReadOnlyAttribute(file: string, ro: boolean): GodotGlobalError;
   getReadOnlyAttribute(file: string): boolean;
   getExtendedAttribute(file: string, attributeName: string): PackedByteArray;
   getExtendedAttributeString(file: string, attributeName: string): string;
-  setExtendedAttribute(file: string, attributeName: string, data: PackedByteArray): GodotVariant;
-  setExtendedAttributeString(file: string, attributeName: string, data: string): GodotVariant;
-  removeExtendedAttribute(file: string, attributeName: string): GodotVariant;
+  setExtendedAttribute(file: string, attributeName: string, data: PackedByteArray): GodotGlobalError;
+  setExtendedAttributeString(file: string, attributeName: string, data: string): GodotGlobalError;
+  removeExtendedAttribute(file: string, attributeName: string): GodotGlobalError;
   getExtendedAttributesList(file: string): PackedStringArray;
 }
 
@@ -33959,7 +34685,7 @@ export declare class DTLSServer extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  setup(serverOptions: TLSOptions): GodotVariant;
+  setup(serverOptions: TLSOptions): GodotGlobalError;
   takeConnection(udpPeer: PacketPeerUDP): PacketPeerDTLS;
 }
 
@@ -33969,7 +34695,7 @@ export declare class PacketPeerDTLS extends TypedGodotObject {
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly PacketPeerDTLSStatus: typeof PacketPeerDTLSStatus;
   poll(): void;
-  connectToPeer(packetPeer: PacketPeerUDP, hostname: string, clientOptions: TLSOptions): GodotVariant;
+  connectToPeer(packetPeer: PacketPeerUDP, hostname: string, clientOptions: TLSOptions): GodotGlobalError;
   getStatus(): PacketPeerDTLSStatus;
   disconnectFromPeer(): void;
 }
@@ -33980,8 +34706,8 @@ export declare class StreamPeerTLS extends TypedGodotObject {
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly StreamPeerTLSStatus: typeof StreamPeerTLSStatus;
   poll(): void;
-  acceptStream(stream: StreamPeer, serverOptions: TLSOptions): GodotVariant;
-  connectToStream(stream: StreamPeer, commonName: string, clientOptions: TLSOptions): GodotVariant;
+  acceptStream(stream: StreamPeer, serverOptions: TLSOptions): GodotGlobalError;
+  connectToStream(stream: StreamPeer, commonName: string, clientOptions: TLSOptions): GodotGlobalError;
   getStatus(): StreamPeerTLSStatus;
   getStream(): StreamPeer;
   disconnectFromStream(): void;
@@ -34006,8 +34732,8 @@ export declare class HMACContext extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  start(hashType: HashingContextHashType, key: PackedByteArray): GodotVariant;
-  update(data: PackedByteArray): GodotVariant;
+  start(hashType: HashingContextHashType, key: PackedByteArray): GodotGlobalError;
+  update(data: PackedByteArray): GodotGlobalError;
   finish(): PackedByteArray;
 }
 
@@ -34030,21 +34756,21 @@ export declare class CryptoKey extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  save(path: string, publicOnly: boolean): GodotVariant;
-  load(path: string, publicOnly: boolean): GodotVariant;
+  save(path: string, publicOnly: boolean): GodotGlobalError;
+  load(path: string, publicOnly: boolean): GodotGlobalError;
   isPublicOnly(): boolean;
   saveToString(publicOnly: boolean): string;
-  loadFromString(stringKey: string, publicOnly: boolean): GodotVariant;
+  loadFromString(stringKey: string, publicOnly: boolean): GodotGlobalError;
 }
 
 export declare class X509Certificate extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  save(path: string): GodotVariant;
-  load(path: string): GodotVariant;
+  save(path: string): GodotGlobalError;
+  load(path: string): GodotGlobalError;
   saveToString(): string;
-  loadFromString(string: string): GodotVariant;
+  loadFromString(string: string): GodotGlobalError;
 }
 
 export declare class AESContext extends TypedGodotObject {
@@ -34052,7 +34778,7 @@ export declare class AESContext extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly AESContextMode: typeof AESContextMode;
-  start(mode: AESContextMode, key: PackedByteArray, iv: PackedByteArray): GodotVariant;
+  start(mode: AESContextMode, key: PackedByteArray, iv: PackedByteArray): GodotGlobalError;
   update(src: PackedByteArray): PackedByteArray;
   getIvState(): PackedByteArray;
   finish(): void;
@@ -34063,8 +34789,8 @@ export declare class HashingContext extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly HashingContextHashType: typeof HashingContextHashType;
-  start(type: HashingContextHashType): GodotVariant;
-  update(chunk: PackedByteArray): GodotVariant;
+  start(type: HashingContextHashType): GodotGlobalError;
+  update(chunk: PackedByteArray): GodotGlobalError;
   finish(): PackedByteArray;
 }
 
@@ -34078,11 +34804,11 @@ export declare class HTTPClient extends TypedGodotObject {
   blockingModeEnabled: boolean;
   connection: StreamPeer;
   readChunkSize: number;
-  connectToHost(host: string, port: number, tlsOptions: TLSOptions): GodotVariant;
+  connectToHost(host: string, port: number, tlsOptions: TLSOptions): GodotGlobalError;
   setConnection(connection: StreamPeer): void;
   getConnection(): StreamPeer;
-  requestRaw(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: PackedByteArray): GodotVariant;
-  request(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: string): GodotVariant;
+  requestRaw(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: PackedByteArray): GodotGlobalError;
+  request(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: string): GodotGlobalError;
   close(): void;
   hasResponse(): boolean;
   isResponseChunked(): boolean;
@@ -34096,7 +34822,7 @@ export declare class HTTPClient extends TypedGodotObject {
   setBlockingMode(enabled: boolean): void;
   isBlockingModeEnabled(): boolean;
   getStatus(): HTTPClientStatus;
-  poll(): GodotVariant;
+  poll(): GodotGlobalError;
   setHttpProxy(host: string, port: number): void;
   setHttpsProxy(host: string, port: number): void;
   queryStringFromDict(fields: GodotDictionary): string;
@@ -34108,7 +34834,7 @@ export declare class WorkerThreadPool extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static addTask(action: CallableVariant | GodotCallableFunction, highPriority: boolean, description: string): number;
   static isTaskCompleted(taskId: number): boolean;
-  static waitForTaskCompletion(taskId: number): GodotVariant;
+  static waitForTaskCompletion(taskId: number): GodotGlobalError;
   static getCallerTaskId(): number;
   static addGroupTask(action: CallableVariant | GodotCallableFunction, elements: number, tasksNeeded: number, highPriority: boolean, description: string): number;
   static isGroupTaskCompleted(groupId: number): boolean;
@@ -34122,8 +34848,8 @@ export declare class UDPServer extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   maxPendingConnections: number;
-  listen(port: number, bindAddress: string): GodotVariant;
-  poll(): GodotVariant;
+  listen(port: number, bindAddress: string): GodotGlobalError;
+  poll(): GodotGlobalError;
   isConnectionAvailable(): boolean;
   getLocalPort(): number;
   isListening(): boolean;
@@ -34137,19 +34863,19 @@ export declare class PacketPeerUDP extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  bind(port: number, bindAddress: string, recvBufSize: number): GodotVariant;
+  bind(port: number, bindAddress: string, recvBufSize: number): GodotGlobalError;
   close(): void;
-  wait(): GodotVariant;
+  wait(): GodotGlobalError;
   isBound(): boolean;
-  connectToHost(host: string, port: number): GodotVariant;
+  connectToHost(host: string, port: number): GodotGlobalError;
   isSocketConnected(): boolean;
   getPacketIp(): string;
   getPacketPort(): number;
   getLocalPort(): number;
-  setDestAddress(host: string, port: number): GodotVariant;
+  setDestAddress(host: string, port: number): GodotGlobalError;
   setBroadcastEnabled(enabled: boolean): void;
-  joinMulticastGroup(multicastAddress: string, interfaceName: string): GodotVariant;
-  leaveMulticastGroup(multicastAddress: string, interfaceName: string): GodotVariant;
+  joinMulticastGroup(multicastAddress: string, interfaceName: string): GodotGlobalError;
+  leaveMulticastGroup(multicastAddress: string, interfaceName: string): GodotGlobalError;
 }
 
 export declare class PacketPeerStream extends TypedGodotObject {
@@ -34171,8 +34897,8 @@ export declare class PacketPeerExtension extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant;
-  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant;
+  getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError;
+  putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError;
   getAvailablePacketCount(): number;
   getMaxPacketSize(): number;
 }
@@ -34183,10 +34909,10 @@ export declare class PacketPeer extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   encodeBufferMaxSize: number;
   getVar(allowObjects: boolean): GodotVariant;
-  putVar(var_: GodotVariant, fullObjects: boolean): GodotVariant;
+  putVar(var_: GodotVariant, fullObjects: boolean): GodotGlobalError;
   getPacket(): PackedByteArray;
-  putPacket(buffer: PackedByteArray): GodotVariant;
-  getPacketError(): GodotVariant;
+  putPacket(buffer: PackedByteArray): GodotGlobalError;
+  getPacketError(): GodotGlobalError;
   getAvailablePacketCount(): number;
   getEncodeBufferMaxSize(): number;
   setEncodeBufferMaxSize(maxSize: number): void;
@@ -34196,7 +34922,7 @@ export declare class UDSServer extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  listen(path: string): GodotVariant;
+  listen(path: string): GodotGlobalError;
   takeConnection(): StreamPeerUDS;
 }
 
@@ -34204,8 +34930,8 @@ export declare class StreamPeerUDS extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  bind(path: string): GodotVariant;
-  connectToHost(path: string): GodotVariant;
+  bind(path: string): GodotGlobalError;
+  connectToHost(path: string): GodotGlobalError;
   getConnectedPath(): string;
 }
 
@@ -34213,7 +34939,7 @@ export declare class TCPServer extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  listen(port: number, bindAddress: string): GodotVariant;
+  listen(port: number, bindAddress: string): GodotGlobalError;
   getLocalPort(): number;
   takeConnection(): StreamPeerTCP;
 }
@@ -34222,8 +34948,8 @@ export declare class StreamPeerTCP extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  bind(port: number, host: string): GodotVariant;
-  connectToHost(host: string, port: number): GodotVariant;
+  bind(port: number, host: string): GodotGlobalError;
+  connectToHost(host: string, port: number): GodotGlobalError;
   getConnectedHost(): string;
   getConnectedPort(): number;
   getLocalPort(): number;
@@ -34234,9 +34960,9 @@ export declare class StreamPeerGZIP extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  startCompression(useDeflate: boolean, bufferSize: number): GodotVariant;
-  startDecompression(useDeflate: boolean, bufferSize: number): GodotVariant;
-  finish(): GodotVariant;
+  startCompression(useDeflate: boolean, bufferSize: number): GodotGlobalError;
+  startDecompression(useDeflate: boolean, bufferSize: number): GodotGlobalError;
+  finish(): GodotGlobalError;
   clear(): void;
 }
 
@@ -34259,10 +34985,10 @@ export declare class StreamPeerExtension extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  getData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotVariant;
-  getPartialData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotVariant;
-  putData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotVariant;
-  putPartialData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotVariant;
+  getData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotGlobalError;
+  getPartialData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotGlobalError;
+  putData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotGlobalError;
+  putPartialData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotGlobalError;
   getAvailableBytes(): number;
 }
 
@@ -34281,7 +35007,7 @@ export declare class StreamPeerSocket extends TypedGodotObject {
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly StreamPeerSocketStatus: typeof StreamPeerSocketStatus;
-  poll(): GodotVariant;
+  poll(): GodotGlobalError;
   getStatus(): StreamPeerSocketStatus;
   disconnectFromHost(): void;
 }
@@ -34291,7 +35017,7 @@ export declare class StreamPeer extends TypedGodotObject {
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   bigEndian: boolean;
-  putData(data: PackedByteArray): GodotVariant;
+  putData(data: PackedByteArray): GodotGlobalError;
   putPartialData(data: PackedByteArray): GodotArray;
   getData(bytes: number): GodotArray;
   getPartialData(bytes: number): GodotArray;
@@ -34342,8 +35068,8 @@ export declare class InputEventMIDI extends TypedGodotObject {
   controllerValue: number;
   setChannel(channel: number): void;
   getChannel(): number;
-  setMessage(message: GodotVariant): void;
-  getMessage(): GodotVariant;
+  setMessage(message: GodotGlobalMIDIMessage): void;
+  getMessage(): GodotGlobalMIDIMessage;
   setPitch(pitch: number): void;
   getPitch(): number;
   setVelocity(velocity: number): void;
@@ -34460,8 +35186,8 @@ export declare class InputEventJoypadMotion extends TypedGodotObject {
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   axis: number;
   axisValue: number;
-  setAxis(axis: GodotVariant): void;
-  getAxis(): GodotVariant;
+  setAxis(axis: GodotGlobalJoyAxis): void;
+  getAxis(): GodotGlobalJoyAxis;
   setAxisValue(axisValue: number): void;
   getAxisValue(): number;
 }
@@ -34473,8 +35199,8 @@ export declare class InputEventJoypadButton extends TypedGodotObject {
   buttonIndex: number;
   pressure: number;
   pressed: boolean;
-  setButtonIndex(buttonIndex: GodotVariant): void;
-  getButtonIndex(): GodotVariant;
+  setButtonIndex(buttonIndex: GodotGlobalJoyButton): void;
+  getButtonIndex(): GodotGlobalJoyButton;
   setPressure(pressure: number): void;
   getPressure(): number;
   setPressed(pressed: boolean): void;
@@ -34518,8 +35244,8 @@ export declare class InputEventMouseButton extends TypedGodotObject {
   doubleClick: boolean;
   setFactor(factor: number): void;
   getFactor(): number;
-  setButtonIndex(buttonIndex: GodotVariant): void;
-  getButtonIndex(): GodotVariant;
+  setButtonIndex(buttonIndex: GodotGlobalMouseButton): void;
+  getButtonIndex(): GodotGlobalMouseButton;
   setPressed(pressed: boolean): void;
   setCanceled(canceled: boolean): void;
   setDoubleClick(doubleClick: boolean): void;
@@ -34533,8 +35259,8 @@ export declare class InputEventMouse extends TypedGodotObject {
   buttonMask: number;
   position: Vector2;
   globalPosition: Vector2;
-  setButtonMask(buttonMask: GodotVariant): void;
-  getButtonMask(): GodotVariant;
+  setButtonMask(buttonMask: GodotGlobalMouseButtonMask): void;
+  getButtonMask(): GodotGlobalMouseButtonMask;
   setPosition(position: Vector2): void;
   getPosition(): Vector2;
   setGlobalPosition(globalPosition: Vector2): void;
@@ -34562,20 +35288,20 @@ export declare class InputEventKey extends TypedGodotObject {
   location: number;
   echo: boolean;
   setPressed(pressed: boolean): void;
-  setKeycode(keycode: GodotVariant): void;
-  getKeycode(): GodotVariant;
-  setPhysicalKeycode(physicalKeycode: GodotVariant): void;
-  getPhysicalKeycode(): GodotVariant;
-  setKeyLabel(keyLabel: GodotVariant): void;
-  getKeyLabel(): GodotVariant;
+  setKeycode(keycode: GodotGlobalKey): void;
+  getKeycode(): GodotGlobalKey;
+  setPhysicalKeycode(physicalKeycode: GodotGlobalKey): void;
+  getPhysicalKeycode(): GodotGlobalKey;
+  setKeyLabel(keyLabel: GodotGlobalKey): void;
+  getKeyLabel(): GodotGlobalKey;
   setUnicode(unicode: number): void;
   getUnicode(): number;
-  setLocation(location: GodotVariant): void;
-  getLocation(): GodotVariant;
+  setLocation(location: GodotGlobalKeyLocation): void;
+  getLocation(): GodotGlobalKeyLocation;
   setEcho(echo: boolean): void;
-  getKeycodeWithModifiers(): GodotVariant;
-  getPhysicalKeycodeWithModifiers(): GodotVariant;
-  getKeyLabelWithModifiers(): GodotVariant;
+  getKeycodeWithModifiers(): GodotGlobalKey;
+  getPhysicalKeycodeWithModifiers(): GodotGlobalKey;
+  getKeyLabelWithModifiers(): GodotGlobalKey;
   asTextKeycode(): string;
   asTextPhysicalKeycode(): string;
   asTextKeyLabel(): string;
@@ -34602,7 +35328,7 @@ export declare class InputEventWithModifiers extends TypedGodotObject {
   isCtrlPressed(): boolean;
   setMetaPressed(pressed: boolean): void;
   isMetaPressed(): boolean;
-  getModifiersMask(): GodotVariant;
+  getModifiersMask(): GodotGlobalKeyModifierMask;
 }
 
 export declare class InputEventFromWindow extends TypedGodotObject {
@@ -34679,33 +35405,33 @@ export declare class Image extends TypedGodotObject {
   crop(width: number, height: number): void;
   flipX(): void;
   flipY(): void;
-  generateMipmaps(renormalize: boolean): GodotVariant;
+  generateMipmaps(renormalize: boolean): GodotGlobalError;
   clearMipmaps(): void;
   create(width: number, height: number, useMipmaps: boolean, format: ImageFormat): Image;
   createEmpty(width: number, height: number, useMipmaps: boolean, format: ImageFormat): Image;
   createFromData(width: number, height: number, useMipmaps: boolean, format: ImageFormat, data: PackedByteArray): Image;
   setData(width: number, height: number, useMipmaps: boolean, format: ImageFormat, data: PackedByteArray): void;
   isEmpty(): boolean;
-  load(path: string): GodotVariant;
+  load(path: string): GodotGlobalError;
   loadFromFile(path: string): Image;
-  savePng(path: string): GodotVariant;
+  savePng(path: string): GodotGlobalError;
   savePngToBuffer(): PackedByteArray;
-  saveJpg(path: string, quality: number): GodotVariant;
+  saveJpg(path: string, quality: number): GodotGlobalError;
   saveJpgToBuffer(quality: number): PackedByteArray;
-  saveExr(path: string, grayscale: boolean): GodotVariant;
+  saveExr(path: string, grayscale: boolean): GodotGlobalError;
   saveExrToBuffer(grayscale: boolean): PackedByteArray;
-  saveDds(path: string): GodotVariant;
+  saveDds(path: string): GodotGlobalError;
   saveDdsToBuffer(): PackedByteArray;
-  saveWebp(path: string, lossy: boolean, quality: number): GodotVariant;
+  saveWebp(path: string, lossy: boolean, quality: number): GodotGlobalError;
   saveWebpToBuffer(lossy: boolean, quality: number): PackedByteArray;
   detectAlpha(): ImageAlphaMode;
   isInvisible(): boolean;
   detectUsedChannels(source: ImageCompressSource): ImageUsedChannels;
-  compress(mode: ImageCompressMode, source: ImageCompressSource, astcFormat: ImageASTCFormat): GodotVariant;
-  compressFromChannels(mode: ImageCompressMode, channels: ImageUsedChannels, astcFormat: ImageASTCFormat): GodotVariant;
-  decompress(): GodotVariant;
+  compress(mode: ImageCompressMode, source: ImageCompressSource, astcFormat: ImageASTCFormat): GodotGlobalError;
+  compressFromChannels(mode: ImageCompressMode, channels: ImageUsedChannels, astcFormat: ImageASTCFormat): GodotGlobalError;
+  decompress(): GodotGlobalError;
   isCompressed(): boolean;
-  rotate90(direction: GodotVariant): void;
+  rotate90(direction: GodotGlobalClockDirection): void;
   rotate180(): void;
   fixAlphaEdges(): void;
   premultiplyAlpha(): void;
@@ -34729,16 +35455,16 @@ export declare class Image extends TypedGodotObject {
   setPixelv(point: GodotVariant, color: Color): void;
   setPixel(x: number, y: number, color: Color): void;
   adjustBcs(brightness: number, contrast: number, saturation: number): void;
-  loadPngFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadJpgFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadWebpFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadTgaFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadBmpFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadKtxFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadDdsFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadExrFromBuffer(buffer: PackedByteArray): GodotVariant;
-  loadSvgFromBuffer(buffer: PackedByteArray, scale: number): GodotVariant;
-  loadSvgFromString(svgStr: string, scale: number): GodotVariant;
+  loadPngFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadJpgFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadWebpFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadTgaFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadBmpFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadKtxFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadDdsFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadExrFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+  loadSvgFromBuffer(buffer: PackedByteArray, scale: number): GodotGlobalError;
+  loadSvgFromString(svgStr: string, scale: number): GodotGlobalError;
 }
 
 export declare class MissingResource extends TypedGodotObject {
@@ -34783,7 +35509,7 @@ export declare class ScriptLanguageExtension extends TypedGodotObject {
   findFunction(function_: string, code: string): number;
   makeFunction(className: string, functionName: string, functionArgs: PackedStringArray): string;
   canMakeFunction(): boolean;
-  openInExternalEditor(script: Script, line: number, column: number): GodotVariant;
+  openInExternalEditor(script: Script, line: number, column: number): GodotGlobalError;
   overridesExternalEditor(): boolean;
   preferredFileNameCasing(): ScriptLanguageScriptNameCasing;
   completeCode(code: string, path: string, owner: Object): GodotDictionary;
@@ -34839,7 +35565,7 @@ export declare class ScriptExtension extends TypedGodotObject {
   hasSourceCode(): boolean;
   getSourceCode(): string;
   setSourceCode(code: string): void;
-  reload(keepState: boolean): GodotVariant;
+  reload(keepState: boolean): GodotGlobalError;
   getDocClassName(): string;
   getDocumentation(): GodotArray<GodotDictionary>;
   getClassIconPath(): string;
@@ -34904,7 +35630,7 @@ export declare class Script extends TypedGodotObject {
   hasSourceCode(): boolean;
   getSourceCode(): string;
   setSourceCode(source: string): void;
-  reload(keepState: boolean): GodotVariant;
+  reload(keepState: boolean): GodotGlobalError;
   getBaseScript(): Script;
   getInstanceBaseType(): string;
   getGlobalName(): string;
@@ -34923,8 +35649,8 @@ export declare class ResourceFormatSaver extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  save(resource: Resource, path: string, flags: number): GodotVariant;
-  setUid(path: string, uid: number): GodotVariant;
+  save(resource: Resource, path: string, flags: number): GodotGlobalError;
+  setUid(path: string, uid: number): GodotGlobalError;
   recognize(resource: Resource): boolean;
   getRecognizedExtensions(resource: Resource): PackedStringArray;
   recognizePath(resource: Resource, path: string): boolean;
@@ -34942,7 +35668,7 @@ export declare class ResourceFormatLoader extends TypedGodotObject {
   getResourceScriptClass(path: string): string;
   getResourceUid(path: string): number;
   getDependencies(path: string, addTypes: boolean): PackedStringArray;
-  renameDependencies(path: string, renames: GodotDictionary): GodotVariant;
+  renameDependencies(path: string, renames: GodotDictionary): GodotGlobalError;
   exists(path: string): boolean;
   getClassesUsed(path: string): PackedStringArray;
   load(path: string, originalPath: string, useSubThreads: boolean, cacheMode: number): GodotVariant;
@@ -35065,7 +35791,7 @@ export declare class Object extends TypedGodotObject {
   addUserSignal(signal: string, arguments_: GodotArray): void;
   hasUserSignal(signal: string): boolean;
   removeUserSignal(signal: string): void;
-  emitSignal(signal: string): GodotVariant;
+  emitSignal(signal: string): GodotGlobalError;
   call(method: string): GodotVariant;
   callDeferred(method: string): GodotVariant;
   setDeferred(property: string, value: GodotVariant): void;
@@ -35076,7 +35802,7 @@ export declare class Object extends TypedGodotObject {
   getSignalList(): GodotArray<GodotDictionary>;
   getSignalConnectionList(signal: string): GodotArray<GodotDictionary>;
   getIncomingConnections(): GodotArray<GodotDictionary>;
-  connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotVariant;
+  connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotGlobalError;
   disconnect(signal: string, callable: CallableVariant | GodotCallableFunction): void;
   isConnected(signal: string, callable: CallableVariant | GodotCallableFunction): boolean;
   hasConnections(signal: string): boolean;

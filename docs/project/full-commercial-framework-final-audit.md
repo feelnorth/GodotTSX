@@ -11,7 +11,11 @@ autoEvidenceClosed=true
 - 信号数量：414
 - 空成员类：133，原因来自 Godot API dump，不作为手写占位符处理。
 - TS facade：存在 `js-core/generated/godot.full.generated.ts`
-- 枚举/常量：enumCount=718，bitfieldEnumCount=29，constantCount=153，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 `GODOT_FULL_ENUM_IDS`、`GODOT_FULL_CONSTANT_IDS`、`GODOT_FULL_ENUM_BITFIELD_FLAGS`。
+- 枚举/常量：enumCount=718，bitfieldEnumCount=0，constantCount=153，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 `GODOT_FULL_ENUM_IDS`、`GODOT_FULL_CONSTANT_IDS`、`GODOT_FULL_ENUM_BITFIELD_FLAGS`。
+- Non-class API：globalEnums=22，globalConstants=0，utilityFunctions=114，builtinClasses=38，totalBuiltinMethods=998，totalBuiltinMembers=62，nonClassFacadeEvidence=true。
+- Non-class 稳定 ID：证据来自 `GODOT_FULL_GLOBAL_ENUM_IDS`、`GODOT_FULL_GLOBAL_CONSTANT_IDS`、`GODOT_FULL_UTILITY_FUNCTION_IDS`、`GODOT_FULL_BUILTIN_CLASS_IDS`。
+- utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。
+- utility function 热点 ptrcall 仍是后续性能化边界：本阶段闭合可发现、可补全、可调度入口；尚未把全部 utility function 生成为 native ptrcall fast path。
 
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`

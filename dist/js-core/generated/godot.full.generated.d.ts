@@ -1,6 +1,584 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedColorArray, RidVariant } from "../godot-variant-types.js";
+export declare const GodotGlobalSide: {
+    readonly SIDE_LEFT: 0;
+    readonly SIDE_TOP: 1;
+    readonly SIDE_RIGHT: 2;
+    readonly SIDE_BOTTOM: 3;
+};
+export type GodotGlobalSide = (typeof GodotGlobalSide)[keyof typeof GodotGlobalSide];
+export declare const GodotGlobalCorner: {
+    readonly CORNER_TOP_LEFT: 0;
+    readonly CORNER_TOP_RIGHT: 1;
+    readonly CORNER_BOTTOM_RIGHT: 2;
+    readonly CORNER_BOTTOM_LEFT: 3;
+};
+export type GodotGlobalCorner = (typeof GodotGlobalCorner)[keyof typeof GodotGlobalCorner];
+export declare const GodotGlobalOrientation: {
+    readonly VERTICAL: 1;
+    readonly HORIZONTAL: 0;
+};
+export type GodotGlobalOrientation = (typeof GodotGlobalOrientation)[keyof typeof GodotGlobalOrientation];
+export declare const GodotGlobalClockDirection: {
+    readonly CLOCKWISE: 0;
+    readonly COUNTERCLOCKWISE: 1;
+};
+export type GodotGlobalClockDirection = (typeof GodotGlobalClockDirection)[keyof typeof GodotGlobalClockDirection];
+export declare const GodotGlobalHorizontalAlignment: {
+    readonly HORIZONTAL_ALIGNMENT_LEFT: 0;
+    readonly HORIZONTAL_ALIGNMENT_CENTER: 1;
+    readonly HORIZONTAL_ALIGNMENT_RIGHT: 2;
+    readonly HORIZONTAL_ALIGNMENT_FILL: 3;
+};
+export type GodotGlobalHorizontalAlignment = (typeof GodotGlobalHorizontalAlignment)[keyof typeof GodotGlobalHorizontalAlignment];
+export declare const GodotGlobalVerticalAlignment: {
+    readonly VERTICAL_ALIGNMENT_TOP: 0;
+    readonly VERTICAL_ALIGNMENT_CENTER: 1;
+    readonly VERTICAL_ALIGNMENT_BOTTOM: 2;
+    readonly VERTICAL_ALIGNMENT_FILL: 3;
+};
+export type GodotGlobalVerticalAlignment = (typeof GodotGlobalVerticalAlignment)[keyof typeof GodotGlobalVerticalAlignment];
+export declare const GodotGlobalInlineAlignment: {
+    readonly INLINE_ALIGNMENT_TOP_TO: 0;
+    readonly INLINE_ALIGNMENT_CENTER_TO: 1;
+    readonly INLINE_ALIGNMENT_BASELINE_TO: 3;
+    readonly INLINE_ALIGNMENT_BOTTOM_TO: 2;
+    readonly INLINE_ALIGNMENT_TO_TOP: 0;
+    readonly INLINE_ALIGNMENT_TO_CENTER: 4;
+    readonly INLINE_ALIGNMENT_TO_BASELINE: 8;
+    readonly INLINE_ALIGNMENT_TO_BOTTOM: 12;
+    readonly INLINE_ALIGNMENT_TOP: 0;
+    readonly INLINE_ALIGNMENT_CENTER: 5;
+    readonly INLINE_ALIGNMENT_BOTTOM: 14;
+    readonly INLINE_ALIGNMENT_IMAGE_MASK: 3;
+    readonly INLINE_ALIGNMENT_TEXT_MASK: 12;
+};
+export type GodotGlobalInlineAlignment = (typeof GodotGlobalInlineAlignment)[keyof typeof GodotGlobalInlineAlignment];
+export declare const GodotGlobalEulerOrder: {
+    readonly EULER_ORDER_XYZ: 0;
+    readonly EULER_ORDER_XZY: 1;
+    readonly EULER_ORDER_YXZ: 2;
+    readonly EULER_ORDER_YZX: 3;
+    readonly EULER_ORDER_ZXY: 4;
+    readonly EULER_ORDER_ZYX: 5;
+};
+export type GodotGlobalEulerOrder = (typeof GodotGlobalEulerOrder)[keyof typeof GodotGlobalEulerOrder];
+export declare const GodotGlobalKey: {
+    readonly KEY_NONE: 0;
+    readonly KEY_SPECIAL: 4194304;
+    readonly KEY_ESCAPE: 4194305;
+    readonly KEY_TAB: 4194306;
+    readonly KEY_BACKTAB: 4194307;
+    readonly KEY_BACKSPACE: 4194308;
+    readonly KEY_ENTER: 4194309;
+    readonly KEY_KP_ENTER: 4194310;
+    readonly KEY_INSERT: 4194311;
+    readonly KEY_DELETE: 4194312;
+    readonly KEY_PAUSE: 4194313;
+    readonly KEY_PRINT: 4194314;
+    readonly KEY_SYSREQ: 4194315;
+    readonly KEY_CLEAR: 4194316;
+    readonly KEY_HOME: 4194317;
+    readonly KEY_END: 4194318;
+    readonly KEY_LEFT: 4194319;
+    readonly KEY_UP: 4194320;
+    readonly KEY_RIGHT: 4194321;
+    readonly KEY_DOWN: 4194322;
+    readonly KEY_PAGEUP: 4194323;
+    readonly KEY_PAGEDOWN: 4194324;
+    readonly KEY_SHIFT: 4194325;
+    readonly KEY_CTRL: 4194326;
+    readonly KEY_META: 4194327;
+    readonly KEY_ALT: 4194328;
+    readonly KEY_CAPSLOCK: 4194329;
+    readonly KEY_NUMLOCK: 4194330;
+    readonly KEY_SCROLLLOCK: 4194331;
+    readonly KEY_F1: 4194332;
+    readonly KEY_F2: 4194333;
+    readonly KEY_F3: 4194334;
+    readonly KEY_F4: 4194335;
+    readonly KEY_F5: 4194336;
+    readonly KEY_F6: 4194337;
+    readonly KEY_F7: 4194338;
+    readonly KEY_F8: 4194339;
+    readonly KEY_F9: 4194340;
+    readonly KEY_F10: 4194341;
+    readonly KEY_F11: 4194342;
+    readonly KEY_F12: 4194343;
+    readonly KEY_F13: 4194344;
+    readonly KEY_F14: 4194345;
+    readonly KEY_F15: 4194346;
+    readonly KEY_F16: 4194347;
+    readonly KEY_F17: 4194348;
+    readonly KEY_F18: 4194349;
+    readonly KEY_F19: 4194350;
+    readonly KEY_F20: 4194351;
+    readonly KEY_F21: 4194352;
+    readonly KEY_F22: 4194353;
+    readonly KEY_F23: 4194354;
+    readonly KEY_F24: 4194355;
+    readonly KEY_F25: 4194356;
+    readonly KEY_F26: 4194357;
+    readonly KEY_F27: 4194358;
+    readonly KEY_F28: 4194359;
+    readonly KEY_F29: 4194360;
+    readonly KEY_F30: 4194361;
+    readonly KEY_F31: 4194362;
+    readonly KEY_F32: 4194363;
+    readonly KEY_F33: 4194364;
+    readonly KEY_F34: 4194365;
+    readonly KEY_F35: 4194366;
+    readonly KEY_KP_MULTIPLY: 4194433;
+    readonly KEY_KP_DIVIDE: 4194434;
+    readonly KEY_KP_SUBTRACT: 4194435;
+    readonly KEY_KP_PERIOD: 4194436;
+    readonly KEY_KP_ADD: 4194437;
+    readonly KEY_KP_0: 4194438;
+    readonly KEY_KP_1: 4194439;
+    readonly KEY_KP_2: 4194440;
+    readonly KEY_KP_3: 4194441;
+    readonly KEY_KP_4: 4194442;
+    readonly KEY_KP_5: 4194443;
+    readonly KEY_KP_6: 4194444;
+    readonly KEY_KP_7: 4194445;
+    readonly KEY_KP_8: 4194446;
+    readonly KEY_KP_9: 4194447;
+    readonly KEY_MENU: 4194370;
+    readonly KEY_HYPER: 4194371;
+    readonly KEY_HELP: 4194373;
+    readonly KEY_BACK: 4194376;
+    readonly KEY_FORWARD: 4194377;
+    readonly KEY_STOP: 4194378;
+    readonly KEY_REFRESH: 4194379;
+    readonly KEY_VOLUMEDOWN: 4194380;
+    readonly KEY_VOLUMEMUTE: 4194381;
+    readonly KEY_VOLUMEUP: 4194382;
+    readonly KEY_MEDIAPLAY: 4194388;
+    readonly KEY_MEDIASTOP: 4194389;
+    readonly KEY_MEDIAPREVIOUS: 4194390;
+    readonly KEY_MEDIANEXT: 4194391;
+    readonly KEY_MEDIARECORD: 4194392;
+    readonly KEY_HOMEPAGE: 4194393;
+    readonly KEY_FAVORITES: 4194394;
+    readonly KEY_SEARCH: 4194395;
+    readonly KEY_STANDBY: 4194396;
+    readonly KEY_OPENURL: 4194397;
+    readonly KEY_LAUNCHMAIL: 4194398;
+    readonly KEY_LAUNCHMEDIA: 4194399;
+    readonly KEY_LAUNCH0: 4194400;
+    readonly KEY_LAUNCH1: 4194401;
+    readonly KEY_LAUNCH2: 4194402;
+    readonly KEY_LAUNCH3: 4194403;
+    readonly KEY_LAUNCH4: 4194404;
+    readonly KEY_LAUNCH5: 4194405;
+    readonly KEY_LAUNCH6: 4194406;
+    readonly KEY_LAUNCH7: 4194407;
+    readonly KEY_LAUNCH8: 4194408;
+    readonly KEY_LAUNCH9: 4194409;
+    readonly KEY_LAUNCHA: 4194410;
+    readonly KEY_LAUNCHB: 4194411;
+    readonly KEY_LAUNCHC: 4194412;
+    readonly KEY_LAUNCHD: 4194413;
+    readonly KEY_LAUNCHE: 4194414;
+    readonly KEY_LAUNCHF: 4194415;
+    readonly KEY_GLOBE: 4194416;
+    readonly KEY_KEYBOARD: 4194417;
+    readonly KEY_JIS_EISU: 4194418;
+    readonly KEY_JIS_KANA: 4194419;
+    readonly KEY_UNKNOWN: 8388607;
+    readonly KEY_SPACE: 32;
+    readonly KEY_EXCLAM: 33;
+    readonly KEY_QUOTEDBL: 34;
+    readonly KEY_NUMBERSIGN: 35;
+    readonly KEY_DOLLAR: 36;
+    readonly KEY_PERCENT: 37;
+    readonly KEY_AMPERSAND: 38;
+    readonly KEY_APOSTROPHE: 39;
+    readonly KEY_PARENLEFT: 40;
+    readonly KEY_PARENRIGHT: 41;
+    readonly KEY_ASTERISK: 42;
+    readonly KEY_PLUS: 43;
+    readonly KEY_COMMA: 44;
+    readonly KEY_MINUS: 45;
+    readonly KEY_PERIOD: 46;
+    readonly KEY_SLASH: 47;
+    readonly KEY_0: 48;
+    readonly KEY_1: 49;
+    readonly KEY_2: 50;
+    readonly KEY_3: 51;
+    readonly KEY_4: 52;
+    readonly KEY_5: 53;
+    readonly KEY_6: 54;
+    readonly KEY_7: 55;
+    readonly KEY_8: 56;
+    readonly KEY_9: 57;
+    readonly KEY_COLON: 58;
+    readonly KEY_SEMICOLON: 59;
+    readonly KEY_LESS: 60;
+    readonly KEY_EQUAL: 61;
+    readonly KEY_GREATER: 62;
+    readonly KEY_QUESTION: 63;
+    readonly KEY_AT: 64;
+    readonly KEY_A: 65;
+    readonly KEY_B: 66;
+    readonly KEY_C: 67;
+    readonly KEY_D: 68;
+    readonly KEY_E: 69;
+    readonly KEY_F: 70;
+    readonly KEY_G: 71;
+    readonly KEY_H: 72;
+    readonly KEY_I: 73;
+    readonly KEY_J: 74;
+    readonly KEY_K: 75;
+    readonly KEY_L: 76;
+    readonly KEY_M: 77;
+    readonly KEY_N: 78;
+    readonly KEY_O: 79;
+    readonly KEY_P: 80;
+    readonly KEY_Q: 81;
+    readonly KEY_R: 82;
+    readonly KEY_S: 83;
+    readonly KEY_T: 84;
+    readonly KEY_U: 85;
+    readonly KEY_V: 86;
+    readonly KEY_W: 87;
+    readonly KEY_X: 88;
+    readonly KEY_Y: 89;
+    readonly KEY_Z: 90;
+    readonly KEY_BRACKETLEFT: 91;
+    readonly KEY_BACKSLASH: 92;
+    readonly KEY_BRACKETRIGHT: 93;
+    readonly KEY_ASCIICIRCUM: 94;
+    readonly KEY_UNDERSCORE: 95;
+    readonly KEY_QUOTELEFT: 96;
+    readonly KEY_BRACELEFT: 123;
+    readonly KEY_BAR: 124;
+    readonly KEY_BRACERIGHT: 125;
+    readonly KEY_ASCIITILDE: 126;
+    readonly KEY_YEN: 165;
+    readonly KEY_SECTION: 167;
+};
+export type GodotGlobalKey = (typeof GodotGlobalKey)[keyof typeof GodotGlobalKey];
+export declare const GodotGlobalKeyModifierMask: {
+    readonly KEY_CODE_MASK: 8388607;
+    readonly KEY_MODIFIER_MASK: 2130706432;
+    readonly KEY_MASK_CMD_OR_CTRL: 16777216;
+    readonly KEY_MASK_SHIFT: 33554432;
+    readonly KEY_MASK_ALT: 67108864;
+    readonly KEY_MASK_META: 134217728;
+    readonly KEY_MASK_CTRL: 268435456;
+    readonly KEY_MASK_KPAD: 536870912;
+    readonly KEY_MASK_GROUP_SWITCH: 1073741824;
+};
+export type GodotGlobalKeyModifierMask = (typeof GodotGlobalKeyModifierMask)[keyof typeof GodotGlobalKeyModifierMask];
+export declare const GodotGlobalKeyLocation: {
+    readonly KEY_LOCATION_UNSPECIFIED: 0;
+    readonly KEY_LOCATION_LEFT: 1;
+    readonly KEY_LOCATION_RIGHT: 2;
+};
+export type GodotGlobalKeyLocation = (typeof GodotGlobalKeyLocation)[keyof typeof GodotGlobalKeyLocation];
+export declare const GodotGlobalMouseButton: {
+    readonly MOUSE_BUTTON_NONE: 0;
+    readonly MOUSE_BUTTON_LEFT: 1;
+    readonly MOUSE_BUTTON_RIGHT: 2;
+    readonly MOUSE_BUTTON_MIDDLE: 3;
+    readonly MOUSE_BUTTON_WHEEL_UP: 4;
+    readonly MOUSE_BUTTON_WHEEL_DOWN: 5;
+    readonly MOUSE_BUTTON_WHEEL_LEFT: 6;
+    readonly MOUSE_BUTTON_WHEEL_RIGHT: 7;
+    readonly MOUSE_BUTTON_XBUTTON1: 8;
+    readonly MOUSE_BUTTON_XBUTTON2: 9;
+};
+export type GodotGlobalMouseButton = (typeof GodotGlobalMouseButton)[keyof typeof GodotGlobalMouseButton];
+export declare const GodotGlobalMouseButtonMask: {
+    readonly MOUSE_BUTTON_MASK_LEFT: 1;
+    readonly MOUSE_BUTTON_MASK_RIGHT: 2;
+    readonly MOUSE_BUTTON_MASK_MIDDLE: 4;
+    readonly MOUSE_BUTTON_MASK_MB_XBUTTON1: 128;
+    readonly MOUSE_BUTTON_MASK_MB_XBUTTON2: 256;
+};
+export type GodotGlobalMouseButtonMask = (typeof GodotGlobalMouseButtonMask)[keyof typeof GodotGlobalMouseButtonMask];
+export declare const GodotGlobalJoyButton: {
+    readonly JOY_BUTTON_INVALID: -1;
+    readonly JOY_BUTTON_A: 0;
+    readonly JOY_BUTTON_B: 1;
+    readonly JOY_BUTTON_X: 2;
+    readonly JOY_BUTTON_Y: 3;
+    readonly JOY_BUTTON_BACK: 4;
+    readonly JOY_BUTTON_GUIDE: 5;
+    readonly JOY_BUTTON_START: 6;
+    readonly JOY_BUTTON_LEFT_STICK: 7;
+    readonly JOY_BUTTON_RIGHT_STICK: 8;
+    readonly JOY_BUTTON_LEFT_SHOULDER: 9;
+    readonly JOY_BUTTON_RIGHT_SHOULDER: 10;
+    readonly JOY_BUTTON_DPAD_UP: 11;
+    readonly JOY_BUTTON_DPAD_DOWN: 12;
+    readonly JOY_BUTTON_DPAD_LEFT: 13;
+    readonly JOY_BUTTON_DPAD_RIGHT: 14;
+    readonly JOY_BUTTON_MISC1: 15;
+    readonly JOY_BUTTON_PADDLE1: 16;
+    readonly JOY_BUTTON_PADDLE2: 17;
+    readonly JOY_BUTTON_PADDLE3: 18;
+    readonly JOY_BUTTON_PADDLE4: 19;
+    readonly JOY_BUTTON_TOUCHPAD: 20;
+    readonly JOY_BUTTON_SDL_MAX: 21;
+    readonly JOY_BUTTON_MAX: 128;
+};
+export type GodotGlobalJoyButton = (typeof GodotGlobalJoyButton)[keyof typeof GodotGlobalJoyButton];
+export declare const GodotGlobalJoyAxis: {
+    readonly JOY_AXIS_INVALID: -1;
+    readonly JOY_AXIS_LEFT_X: 0;
+    readonly JOY_AXIS_LEFT_Y: 1;
+    readonly JOY_AXIS_RIGHT_X: 2;
+    readonly JOY_AXIS_RIGHT_Y: 3;
+    readonly JOY_AXIS_TRIGGER_LEFT: 4;
+    readonly JOY_AXIS_TRIGGER_RIGHT: 5;
+    readonly JOY_AXIS_SDL_MAX: 6;
+    readonly JOY_AXIS_MAX: 10;
+};
+export type GodotGlobalJoyAxis = (typeof GodotGlobalJoyAxis)[keyof typeof GodotGlobalJoyAxis];
+export declare const GodotGlobalMIDIMessage: {
+    readonly MIDI_MESSAGE_NONE: 0;
+    readonly MIDI_MESSAGE_NOTE_OFF: 8;
+    readonly MIDI_MESSAGE_NOTE_ON: 9;
+    readonly MIDI_MESSAGE_AFTERTOUCH: 10;
+    readonly MIDI_MESSAGE_CONTROL_CHANGE: 11;
+    readonly MIDI_MESSAGE_PROGRAM_CHANGE: 12;
+    readonly MIDI_MESSAGE_CHANNEL_PRESSURE: 13;
+    readonly MIDI_MESSAGE_PITCH_BEND: 14;
+    readonly MIDI_MESSAGE_SYSTEM_EXCLUSIVE: 240;
+    readonly MIDI_MESSAGE_QUARTER_FRAME: 241;
+    readonly MIDI_MESSAGE_SONG_POSITION_POINTER: 242;
+    readonly MIDI_MESSAGE_SONG_SELECT: 243;
+    readonly MIDI_MESSAGE_TUNE_REQUEST: 246;
+    readonly MIDI_MESSAGE_TIMING_CLOCK: 248;
+    readonly MIDI_MESSAGE_START: 250;
+    readonly MIDI_MESSAGE_CONTINUE: 251;
+    readonly MIDI_MESSAGE_STOP: 252;
+    readonly MIDI_MESSAGE_ACTIVE_SENSING: 254;
+    readonly MIDI_MESSAGE_SYSTEM_RESET: 255;
+};
+export type GodotGlobalMIDIMessage = (typeof GodotGlobalMIDIMessage)[keyof typeof GodotGlobalMIDIMessage];
+export declare const GodotGlobalError: {
+    readonly OK: 0;
+    readonly FAILED: 1;
+    readonly ERR_UNAVAILABLE: 2;
+    readonly ERR_UNCONFIGURED: 3;
+    readonly ERR_UNAUTHORIZED: 4;
+    readonly ERR_PARAMETER_RANGE_ERROR: 5;
+    readonly ERR_OUT_OF_MEMORY: 6;
+    readonly ERR_FILE_NOT_FOUND: 7;
+    readonly ERR_FILE_BAD_DRIVE: 8;
+    readonly ERR_FILE_BAD_PATH: 9;
+    readonly ERR_FILE_NO_PERMISSION: 10;
+    readonly ERR_FILE_ALREADY_IN_USE: 11;
+    readonly ERR_FILE_CANT_OPEN: 12;
+    readonly ERR_FILE_CANT_WRITE: 13;
+    readonly ERR_FILE_CANT_READ: 14;
+    readonly ERR_FILE_UNRECOGNIZED: 15;
+    readonly ERR_FILE_CORRUPT: 16;
+    readonly ERR_FILE_MISSING_DEPENDENCIES: 17;
+    readonly ERR_FILE_EOF: 18;
+    readonly ERR_CANT_OPEN: 19;
+    readonly ERR_CANT_CREATE: 20;
+    readonly ERR_QUERY_FAILED: 21;
+    readonly ERR_ALREADY_IN_USE: 22;
+    readonly ERR_LOCKED: 23;
+    readonly ERR_TIMEOUT: 24;
+    readonly ERR_CANT_CONNECT: 25;
+    readonly ERR_CANT_RESOLVE: 26;
+    readonly ERR_CONNECTION_ERROR: 27;
+    readonly ERR_CANT_ACQUIRE_RESOURCE: 28;
+    readonly ERR_CANT_FORK: 29;
+    readonly ERR_INVALID_DATA: 30;
+    readonly ERR_INVALID_PARAMETER: 31;
+    readonly ERR_ALREADY_EXISTS: 32;
+    readonly ERR_DOES_NOT_EXIST: 33;
+    readonly ERR_DATABASE_CANT_READ: 34;
+    readonly ERR_DATABASE_CANT_WRITE: 35;
+    readonly ERR_COMPILATION_FAILED: 36;
+    readonly ERR_METHOD_NOT_FOUND: 37;
+    readonly ERR_LINK_FAILED: 38;
+    readonly ERR_SCRIPT_FAILED: 39;
+    readonly ERR_CYCLIC_LINK: 40;
+    readonly ERR_INVALID_DECLARATION: 41;
+    readonly ERR_DUPLICATE_SYMBOL: 42;
+    readonly ERR_PARSE_ERROR: 43;
+    readonly ERR_BUSY: 44;
+    readonly ERR_SKIP: 45;
+    readonly ERR_HELP: 46;
+    readonly ERR_BUG: 47;
+    readonly ERR_PRINTER_ON_FIRE: 48;
+};
+export type GodotGlobalError = (typeof GodotGlobalError)[keyof typeof GodotGlobalError];
+export declare const GodotGlobalPropertyHint: {
+    readonly PROPERTY_HINT_NONE: 0;
+    readonly PROPERTY_HINT_RANGE: 1;
+    readonly PROPERTY_HINT_ENUM: 2;
+    readonly PROPERTY_HINT_ENUM_SUGGESTION: 3;
+    readonly PROPERTY_HINT_EXP_EASING: 4;
+    readonly PROPERTY_HINT_LINK: 5;
+    readonly PROPERTY_HINT_FLAGS: 6;
+    readonly PROPERTY_HINT_LAYERS_2D_RENDER: 7;
+    readonly PROPERTY_HINT_LAYERS_2D_PHYSICS: 8;
+    readonly PROPERTY_HINT_LAYERS_2D_NAVIGATION: 9;
+    readonly PROPERTY_HINT_LAYERS_3D_RENDER: 10;
+    readonly PROPERTY_HINT_LAYERS_3D_PHYSICS: 11;
+    readonly PROPERTY_HINT_LAYERS_3D_NAVIGATION: 12;
+    readonly PROPERTY_HINT_LAYERS_AVOIDANCE: 37;
+    readonly PROPERTY_HINT_FILE: 13;
+    readonly PROPERTY_HINT_DIR: 14;
+    readonly PROPERTY_HINT_GLOBAL_FILE: 15;
+    readonly PROPERTY_HINT_GLOBAL_DIR: 16;
+    readonly PROPERTY_HINT_RESOURCE_TYPE: 17;
+    readonly PROPERTY_HINT_MULTILINE_TEXT: 18;
+    readonly PROPERTY_HINT_EXPRESSION: 19;
+    readonly PROPERTY_HINT_PLACEHOLDER_TEXT: 20;
+    readonly PROPERTY_HINT_COLOR_NO_ALPHA: 21;
+    readonly PROPERTY_HINT_OBJECT_ID: 22;
+    readonly PROPERTY_HINT_TYPE_STRING: 23;
+    readonly PROPERTY_HINT_NODE_PATH_TO_EDITED_NODE: 24;
+    readonly PROPERTY_HINT_OBJECT_TOO_BIG: 25;
+    readonly PROPERTY_HINT_NODE_PATH_VALID_TYPES: 26;
+    readonly PROPERTY_HINT_SAVE_FILE: 27;
+    readonly PROPERTY_HINT_GLOBAL_SAVE_FILE: 28;
+    readonly PROPERTY_HINT_INT_IS_OBJECTID: 29;
+    readonly PROPERTY_HINT_INT_IS_POINTER: 30;
+    readonly PROPERTY_HINT_ARRAY_TYPE: 31;
+    readonly PROPERTY_HINT_DICTIONARY_TYPE: 38;
+    readonly PROPERTY_HINT_LOCALE_ID: 32;
+    readonly PROPERTY_HINT_LOCALIZABLE_STRING: 33;
+    readonly PROPERTY_HINT_NODE_TYPE: 34;
+    readonly PROPERTY_HINT_HIDE_QUATERNION_EDIT: 35;
+    readonly PROPERTY_HINT_PASSWORD: 36;
+    readonly PROPERTY_HINT_TOOL_BUTTON: 39;
+    readonly PROPERTY_HINT_ONESHOT: 40;
+    readonly PROPERTY_HINT_GROUP_ENABLE: 42;
+    readonly PROPERTY_HINT_INPUT_NAME: 43;
+    readonly PROPERTY_HINT_FILE_PATH: 44;
+    readonly PROPERTY_HINT_MAX: 45;
+};
+export type GodotGlobalPropertyHint = (typeof GodotGlobalPropertyHint)[keyof typeof GodotGlobalPropertyHint];
+export declare const GodotGlobalPropertyUsageFlags: {
+    readonly PROPERTY_USAGE_NONE: 0;
+    readonly PROPERTY_USAGE_STORAGE: 2;
+    readonly PROPERTY_USAGE_EDITOR: 4;
+    readonly PROPERTY_USAGE_INTERNAL: 8;
+    readonly PROPERTY_USAGE_CHECKABLE: 16;
+    readonly PROPERTY_USAGE_CHECKED: 32;
+    readonly PROPERTY_USAGE_GROUP: 64;
+    readonly PROPERTY_USAGE_CATEGORY: 128;
+    readonly PROPERTY_USAGE_SUBGROUP: 256;
+    readonly PROPERTY_USAGE_CLASS_IS_BITFIELD: 512;
+    readonly PROPERTY_USAGE_NO_INSTANCE_STATE: 1024;
+    readonly PROPERTY_USAGE_RESTART_IF_CHANGED: 2048;
+    readonly PROPERTY_USAGE_SCRIPT_VARIABLE: 4096;
+    readonly PROPERTY_USAGE_STORE_IF_NULL: 8192;
+    readonly PROPERTY_USAGE_UPDATE_ALL_IF_MODIFIED: 16384;
+    readonly PROPERTY_USAGE_SCRIPT_DEFAULT_VALUE: 32768;
+    readonly PROPERTY_USAGE_CLASS_IS_ENUM: 65536;
+    readonly PROPERTY_USAGE_NIL_IS_VARIANT: 131072;
+    readonly PROPERTY_USAGE_ARRAY: 262144;
+    readonly PROPERTY_USAGE_ALWAYS_DUPLICATE: 524288;
+    readonly PROPERTY_USAGE_NEVER_DUPLICATE: 1048576;
+    readonly PROPERTY_USAGE_HIGH_END_GFX: 2097152;
+    readonly PROPERTY_USAGE_NODE_PATH_FROM_SCENE_ROOT: 4194304;
+    readonly PROPERTY_USAGE_RESOURCE_NOT_PERSISTENT: 8388608;
+    readonly PROPERTY_USAGE_KEYING_INCREMENTS: 16777216;
+    readonly PROPERTY_USAGE_DEFERRED_SET_RESOURCE: 33554432;
+    readonly PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT: 67108864;
+    readonly PROPERTY_USAGE_EDITOR_BASIC_SETTING: 134217728;
+    readonly PROPERTY_USAGE_READ_ONLY: 268435456;
+    readonly PROPERTY_USAGE_SECRET: 536870912;
+    readonly PROPERTY_USAGE_DEFAULT: 6;
+    readonly PROPERTY_USAGE_NO_EDITOR: 2;
+};
+export type GodotGlobalPropertyUsageFlags = (typeof GodotGlobalPropertyUsageFlags)[keyof typeof GodotGlobalPropertyUsageFlags];
+export declare const GodotGlobalMethodFlags: {
+    readonly METHOD_FLAG_NORMAL: 1;
+    readonly METHOD_FLAG_EDITOR: 2;
+    readonly METHOD_FLAG_CONST: 4;
+    readonly METHOD_FLAG_VIRTUAL: 8;
+    readonly METHOD_FLAG_VARARG: 16;
+    readonly METHOD_FLAG_STATIC: 32;
+    readonly METHOD_FLAG_OBJECT_CORE: 64;
+    readonly METHOD_FLAG_VIRTUAL_REQUIRED: 128;
+    readonly METHOD_FLAGS_DEFAULT: 1;
+};
+export type GodotGlobalMethodFlags = (typeof GodotGlobalMethodFlags)[keyof typeof GodotGlobalMethodFlags];
+export declare const GodotGlobalVariantType: {
+    readonly TYPE_NIL: 0;
+    readonly TYPE_BOOL: 1;
+    readonly TYPE_INT: 2;
+    readonly TYPE_FLOAT: 3;
+    readonly TYPE_STRING: 4;
+    readonly TYPE_VECTOR2: 5;
+    readonly TYPE_VECTOR2I: 6;
+    readonly TYPE_RECT2: 7;
+    readonly TYPE_RECT2I: 8;
+    readonly TYPE_VECTOR3: 9;
+    readonly TYPE_VECTOR3I: 10;
+    readonly TYPE_TRANSFORM2D: 11;
+    readonly TYPE_VECTOR4: 12;
+    readonly TYPE_VECTOR4I: 13;
+    readonly TYPE_PLANE: 14;
+    readonly TYPE_QUATERNION: 15;
+    readonly TYPE_AABB: 16;
+    readonly TYPE_BASIS: 17;
+    readonly TYPE_TRANSFORM3D: 18;
+    readonly TYPE_PROJECTION: 19;
+    readonly TYPE_COLOR: 20;
+    readonly TYPE_STRING_NAME: 21;
+    readonly TYPE_NODE_PATH: 22;
+    readonly TYPE_RID: 23;
+    readonly TYPE_OBJECT: 24;
+    readonly TYPE_CALLABLE: 25;
+    readonly TYPE_SIGNAL: 26;
+    readonly TYPE_DICTIONARY: 27;
+    readonly TYPE_ARRAY: 28;
+    readonly TYPE_PACKED_BYTE_ARRAY: 29;
+    readonly TYPE_PACKED_INT32_ARRAY: 30;
+    readonly TYPE_PACKED_INT64_ARRAY: 31;
+    readonly TYPE_PACKED_FLOAT32_ARRAY: 32;
+    readonly TYPE_PACKED_FLOAT64_ARRAY: 33;
+    readonly TYPE_PACKED_STRING_ARRAY: 34;
+    readonly TYPE_PACKED_VECTOR2_ARRAY: 35;
+    readonly TYPE_PACKED_VECTOR3_ARRAY: 36;
+    readonly TYPE_PACKED_COLOR_ARRAY: 37;
+    readonly TYPE_PACKED_VECTOR4_ARRAY: 38;
+    readonly TYPE_MAX: 39;
+};
+export type GodotGlobalVariantType = (typeof GodotGlobalVariantType)[keyof typeof GodotGlobalVariantType];
+export declare const GodotGlobalVariantOperator: {
+    readonly OP_EQUAL: 0;
+    readonly OP_NOT_EQUAL: 1;
+    readonly OP_LESS: 2;
+    readonly OP_LESS_EQUAL: 3;
+    readonly OP_GREATER: 4;
+    readonly OP_GREATER_EQUAL: 5;
+    readonly OP_ADD: 6;
+    readonly OP_SUBTRACT: 7;
+    readonly OP_MULTIPLY: 8;
+    readonly OP_DIVIDE: 9;
+    readonly OP_NEGATE: 10;
+    readonly OP_POSITIVE: 11;
+    readonly OP_MODULE: 12;
+    readonly OP_POWER: 13;
+    readonly OP_SHIFT_LEFT: 14;
+    readonly OP_SHIFT_RIGHT: 15;
+    readonly OP_BIT_AND: 16;
+    readonly OP_BIT_OR: 17;
+    readonly OP_BIT_XOR: 18;
+    readonly OP_BIT_NEGATE: 19;
+    readonly OP_AND: 20;
+    readonly OP_OR: 21;
+    readonly OP_XOR: 22;
+    readonly OP_NOT: 23;
+    readonly OP_IN: 24;
+    readonly OP_MAX: 25;
+};
+export type GodotGlobalVariantOperator = (typeof GodotGlobalVariantOperator)[keyof typeof GodotGlobalVariantOperator];
 export declare const AnimationTreeAnimationProcessCallback: {
     readonly ANIMATION_PROCESS_PHYSICS: 0;
     readonly ANIMATION_PROCESS_IDLE: 1;
@@ -7222,6 +7800,13146 @@ export declare const ObjectNotificationPredelete: 1;
 export type ObjectNotificationPredelete = typeof ObjectNotificationPredelete;
 export declare const ObjectNotificationExtensionReloaded: 2;
 export type ObjectNotificationExtensionReloaded = typeof ObjectNotificationExtensionReloaded;
+export declare class GodotUtilityFunctions {
+    static sin(angleRad: number): number;
+    static cos(angleRad: number): number;
+    static tan(angleRad: number): number;
+    static sinh(x: number): number;
+    static cosh(x: number): number;
+    static tanh(x: number): number;
+    static asin(x: number): number;
+    static acos(x: number): number;
+    static atan(x: number): number;
+    static atan2(y: number, x: number): number;
+    static asinh(x: number): number;
+    static acosh(x: number): number;
+    static atanh(x: number): number;
+    static sqrt(x: number): number;
+    static fmod(x: number, y: number): number;
+    static fposmod(x: number, y: number): number;
+    static posmod(x: number, y: number): number;
+    static floor(x: GodotVariant): GodotVariant;
+    static floorf(x: number): number;
+    static floori(x: number): number;
+    static ceil(x: GodotVariant): GodotVariant;
+    static ceilf(x: number): number;
+    static ceili(x: number): number;
+    static round(x: GodotVariant): GodotVariant;
+    static roundf(x: number): number;
+    static roundi(x: number): number;
+    static abs(x: GodotVariant): GodotVariant;
+    static absf(x: number): number;
+    static absi(x: number): number;
+    static sign(x: GodotVariant): GodotVariant;
+    static signf(x: number): number;
+    static signi(x: number): number;
+    static snapped(x: GodotVariant, step: GodotVariant): GodotVariant;
+    static snappedf(x: number, step: number): number;
+    static snappedi(x: number, step: number): number;
+    static pow(base: number, exp: number): number;
+    static log(x: number): number;
+    static exp(x: number): number;
+    static isNan(x: number): boolean;
+    static isInf(x: number): boolean;
+    static isEqualApprox(a: number, b: number): boolean;
+    static isZeroApprox(x: number): boolean;
+    static isFinite(x: number): boolean;
+    static ease(x: number, curve: number): number;
+    static stepDecimals(x: number): number;
+    static lerp(from: GodotVariant, to: GodotVariant, weight: GodotVariant): GodotVariant;
+    static lerpf(from: number, to: number, weight: number): number;
+    static cubicInterpolate(from: number, to: number, pre: number, post: number, weight: number): number;
+    static cubicInterpolateAngle(from: number, to: number, pre: number, post: number, weight: number): number;
+    static cubicInterpolateInTime(from: number, to: number, pre: number, post: number, weight: number, toT: number, preT: number, postT: number): number;
+    static cubicInterpolateAngleInTime(from: number, to: number, pre: number, post: number, weight: number, toT: number, preT: number, postT: number): number;
+    static bezierInterpolate(start: number, control1: number, control2: number, end: number, t: number): number;
+    static bezierDerivative(start: number, control1: number, control2: number, end: number, t: number): number;
+    static angleDifference(from: number, to: number): number;
+    static lerpAngle(from: number, to: number, weight: number): number;
+    static inverseLerp(from: number, to: number, weight: number): number;
+    static remap(value: number, istart: number, istop: number, ostart: number, ostop: number): number;
+    static smoothstep(from: number, to: number, x: number): number;
+    static moveToward(from: number, to: number, delta: number): number;
+    static rotateToward(from: number, to: number, delta: number): number;
+    static degToRad(deg: number): number;
+    static radToDeg(rad: number): number;
+    static linearToDb(lin: number): number;
+    static dbToLinear(db: number): number;
+    static wrap(value: GodotVariant, min: GodotVariant, max: GodotVariant): GodotVariant;
+    static wrapi(value: number, min: number, max: number): number;
+    static wrapf(value: number, min: number, max: number): number;
+    static max(arg1: GodotVariant, arg2: GodotVariant, ...varargs: readonly GodotVariant[]): GodotVariant;
+    static maxi(a: number, b: number): number;
+    static maxf(a: number, b: number): number;
+    static min(arg1: GodotVariant, arg2: GodotVariant, ...varargs: readonly GodotVariant[]): GodotVariant;
+    static mini(a: number, b: number): number;
+    static minf(a: number, b: number): number;
+    static clamp(value: GodotVariant, min: GodotVariant, max: GodotVariant): GodotVariant;
+    static clampi(value: number, min: number, max: number): number;
+    static clampf(value: number, min: number, max: number): number;
+    static nearestPo2(value: number): number;
+    static pingpong(value: number, length: number): number;
+    static randomize(): void;
+    static randi(): number;
+    static randf(): number;
+    static randiRange(from: number, to: number): number;
+    static randfRange(from: number, to: number): number;
+    static randfn(mean: number, deviation: number): number;
+    static seed(base: number): void;
+    static randFromSeed(seed: number): PackedInt64Array;
+    static weakref(obj: GodotVariant): GodotVariant;
+    static typeof_(variable: GodotVariant): number;
+    static typeConvert(variant: GodotVariant, type: number): GodotVariant;
+    static str(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): string;
+    static errorString(error: number): string;
+    static typeString(type: number): string;
+    static print(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static printRich(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static printerr(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static printt(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static prints(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static printraw(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static printVerbose(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static pushError(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static pushWarning(arg1: GodotVariant, ...varargs: readonly GodotVariant[]): void;
+    static varToStr(variable: GodotVariant): string;
+    static strToVar(string: string): GodotVariant;
+    static varToBytes(variable: GodotVariant): PackedByteArray;
+    static bytesToVar(bytes: PackedByteArray): GodotVariant;
+    static varToBytesWithObjects(variable: GodotVariant): PackedByteArray;
+    static bytesToVarWithObjects(bytes: PackedByteArray): GodotVariant;
+    static hash(variable: GodotVariant): number;
+    static instanceFromId(instanceId: number): Object;
+    static isInstanceIdValid(id: number): boolean;
+    static isInstanceValid(instance: GodotVariant): boolean;
+    static ridAllocateId(): number;
+    static ridFromInt64(base: number): RidVariant;
+    static isSame(a: GodotVariant, b: GodotVariant): boolean;
+}
+export declare const GODOT_FULL_BUILTIN_CLASS_METADATA: {
+    readonly Nil: {
+        readonly id: 800000;
+        readonly name: "Nil";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [];
+    };
+    readonly bool: {
+        readonly id: 800001;
+        readonly name: "bool";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [];
+    };
+    readonly int: {
+        readonly id: 800002;
+        readonly name: "int";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [];
+    };
+    readonly float: {
+        readonly id: 800003;
+        readonly name: "float";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [];
+    };
+    readonly String: {
+        readonly id: 800004;
+        readonly name: "String";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "casecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "nocasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "naturalcasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "naturalnocasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "filecasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "filenocasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "length";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "substr";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "len";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "get_slice";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "slice";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3535100402;
+        }, {
+            readonly name: "get_slicec";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "slice";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "get_slice_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "findn";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "to";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2343087891;
+        }, {
+            readonly name: "countn";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "to";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2343087891;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "rfindn";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "match";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "expr";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "matchn";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "expr";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "begins_with";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "ends_with";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "is_subsequence_of";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "is_subsequence_ofn";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "bigrams";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 747180633;
+        }, {
+            readonly name: "similarity";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2697460964;
+        }, {
+            readonly name: "format";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "values";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "placeholder";
+                readonly type: "String";
+                readonly defaultValue: "\"{_}\"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3212199029;
+        }, {
+            readonly name: "replace";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "forwhat";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1340436205;
+        }, {
+            readonly name: "replacen";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "forwhat";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1340436205;
+        }, {
+            readonly name: "replace_char";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "replace_chars";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "keys";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3535100402;
+        }, {
+            readonly name: "remove_char";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "remove_chars";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "chars";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "repeat";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "count";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 248737229;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "chars";
+                readonly type: "int";
+                readonly defaultValue: "1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "capitalize";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_camel_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_pascal_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_snake_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_kebab_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "split";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }, {
+                readonly name: "allow_empty";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }, {
+                readonly name: "maxsplit";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1252735785;
+        }, {
+            readonly name: "rsplit";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }, {
+                readonly name: "allow_empty";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }, {
+                readonly name: "maxsplit";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1252735785;
+        }, {
+            readonly name: "split_floats";
+            readonly returnType: "PackedFloat64Array";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "allow_empty";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2092079095;
+        }, {
+            readonly name: "join";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "parts";
+                readonly type: "PackedStringArray";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3595973238;
+        }, {
+            readonly name: "to_upper";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_lower";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "left";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "right";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "strip_edges";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "left";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }, {
+                readonly name: "right";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 907855311;
+        }, {
+            readonly name: "strip_escapes";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "lstrip";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "chars";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "rstrip";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "chars";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "get_extension";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_basename";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "path_join";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "path";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "unicode_at";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "indent";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "prefix";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "dedent";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "hash";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "md5_text";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "sha1_text";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "sha256_text";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "md5_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sha1_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sha256_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "contains";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "containsn";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "is_absolute_path";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_relative_path";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "simplify_path";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_base_dir";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_file";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "xml_escape";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "escape_quotes";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3429816538;
+        }, {
+            readonly name: "xml_unescape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "uri_encode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "uri_decode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "uri_file_decode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "c_escape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "c_unescape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "json_escape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "validate_node_name";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "validate_filename";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "is_valid_ascii_identifier";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_unicode_identifier";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_identifier";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_int";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_float";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_hex_number";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "with_prefix";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 593672999;
+        }, {
+            readonly name: "is_valid_html_color";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_ip_address";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_filename";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "to_int";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_float";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "hex_to_int";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "bin_to_int";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "lpad";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "min_length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "character";
+                readonly type: "String";
+                readonly defaultValue: "\" \"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 248737229;
+        }, {
+            readonly name: "rpad";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "min_length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "character";
+                readonly type: "String";
+                readonly defaultValue: "\" \"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 248737229;
+        }, {
+            readonly name: "pad_decimals";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "digits";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "pad_zeros";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "digits";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "trim_prefix";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "prefix";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "trim_suffix";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "suffix";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "to_ascii_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_utf8_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_utf16_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_utf32_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_wchar_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_multibyte_char_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [{
+                readonly name: "encoding";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3055765187;
+        }, {
+            readonly name: "hex_decode";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "num_scientific";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "number";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2710373411;
+        }, {
+            readonly name: "num";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "number";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "decimals";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 1555901022;
+        }, {
+            readonly name: "num_int64";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "number";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "base";
+                readonly type: "int";
+                readonly defaultValue: "10";
+            }, {
+                readonly name: "capitalize_hex";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2111271071;
+        }, {
+            readonly name: "num_uint64";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "number";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "base";
+                readonly type: "int";
+                readonly defaultValue: "10";
+            }, {
+                readonly name: "capitalize_hex";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2111271071;
+        }, {
+            readonly name: "chr";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "code";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 897497541;
+        }, {
+            readonly name: "humanize_size";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 897497541;
+        }];
+    };
+    readonly Vector2: {
+        readonly id: 800005;
+        readonly name: "Vector2";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "float";
+        }, {
+            readonly name: "y";
+            readonly type: "float";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ZERO";
+            readonly type: "Vector2";
+            readonly value: "Vector2(0, 0)";
+        }, {
+            readonly name: "ONE";
+            readonly type: "Vector2";
+            readonly value: "Vector2(1, 1)";
+        }, {
+            readonly name: "INF";
+            readonly type: "Vector2";
+            readonly value: "Vector2(inf, inf)";
+        }, {
+            readonly name: "LEFT";
+            readonly type: "Vector2";
+            readonly value: "Vector2(-1, 0)";
+        }, {
+            readonly name: "RIGHT";
+            readonly type: "Vector2";
+            readonly value: "Vector2(1, 0)";
+        }, {
+            readonly name: "UP";
+            readonly type: "Vector2";
+            readonly value: "Vector2(0, -1)";
+        }, {
+            readonly name: "DOWN";
+            readonly type: "Vector2";
+            readonly value: "Vector2(0, 1)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Axis";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "AXIS_X";
+                readonly value: 0;
+            }, {
+                readonly name: "AXIS_Y";
+                readonly value: 1;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "angle";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "angle_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3819070308;
+        }, {
+            readonly name: "angle_to_point";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3819070308;
+        }, {
+            readonly name: "direction_to";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3819070308;
+        }, {
+            readonly name: "distance_squared_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3819070308;
+        }, {
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "limit_length";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "length";
+                readonly type: "float";
+                readonly defaultValue: "1.0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2544004089;
+        }, {
+            readonly name: "normalized";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "is_normalized";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3190634762;
+        }, {
+            readonly name: "is_zero_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "posmod";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "mod";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2544004089;
+        }, {
+            readonly name: "posmodv";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "modv";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "project";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "lerp";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4250033116;
+        }, {
+            readonly name: "slerp";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4250033116;
+        }, {
+            readonly name: "cubic_interpolate";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 193522989;
+        }, {
+            readonly name: "cubic_interpolate_in_time";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1957055074;
+        }, {
+            readonly name: "bezier_interpolate";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "control_1";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "control_2";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 193522989;
+        }, {
+            readonly name: "bezier_derivative";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "control_1";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "control_2";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 193522989;
+        }, {
+            readonly name: "max_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "min_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "move_toward";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "delta";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4250033116;
+        }, {
+            readonly name: "rotated";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2544004089;
+        }, {
+            readonly name: "orthogonal";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "floor";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "ceil";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "round";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "aspect";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "dot";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3819070308;
+        }, {
+            readonly name: "slide";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "n";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "bounce";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "n";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "reflect";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "line";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "cross";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3819070308;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "sign";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 318031021;
+        }, {
+            readonly name: "clampf";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3464402636;
+        }, {
+            readonly name: "snapped";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "snappedf";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2544004089;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "minf";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2544004089;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "maxf";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2544004089;
+        }, {
+            readonly name: "from_angle";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 889263119;
+        }];
+    };
+    readonly Vector2i: {
+        readonly id: 800006;
+        readonly name: "Vector2i";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "int";
+        }, {
+            readonly name: "y";
+            readonly type: "int";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ZERO";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(0, 0)";
+        }, {
+            readonly name: "ONE";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(1, 1)";
+        }, {
+            readonly name: "MIN";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(-2147483648, -2147483648)";
+        }, {
+            readonly name: "MAX";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(2147483647, 2147483647)";
+        }, {
+            readonly name: "LEFT";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(-1, 0)";
+        }, {
+            readonly name: "RIGHT";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(1, 0)";
+        }, {
+            readonly name: "UP";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(0, -1)";
+        }, {
+            readonly name: "DOWN";
+            readonly type: "Vector2i";
+            readonly value: "Vector2i(0, 1)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Axis";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "AXIS_X";
+                readonly value: 0;
+            }, {
+                readonly name: "AXIS_Y";
+                readonly value: 1;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "aspect";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "max_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "min_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 707501214;
+        }, {
+            readonly name: "distance_squared_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1130029528;
+        }, {
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "sign";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3444277866;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3444277866;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 186568249;
+        }, {
+            readonly name: "clampi";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3686769569;
+        }, {
+            readonly name: "snapped";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1735278196;
+        }, {
+            readonly name: "snappedi";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2161988953;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1735278196;
+        }, {
+            readonly name: "mini";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2161988953;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1735278196;
+        }, {
+            readonly name: "maxi";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2161988953;
+        }];
+    };
+    readonly Rect2: {
+        readonly id: 800007;
+        readonly name: "Rect2";
+        readonly members: readonly [{
+            readonly name: "position";
+            readonly type: "Vector2";
+        }, {
+            readonly name: "size";
+            readonly type: "Vector2";
+        }, {
+            readonly name: "end";
+            readonly type: "Vector2";
+        }];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get_center";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "get_area";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "has_area";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "has_point";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3190634762;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "rect";
+                readonly type: "Rect2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1908192260;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "intersects";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "include_borders";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 819294880;
+        }, {
+            readonly name: "encloses";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1908192260;
+        }, {
+            readonly name: "intersection";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2282977743;
+        }, {
+            readonly name: "merge";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2282977743;
+        }, {
+            readonly name: "expand";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 293272265;
+        }, {
+            readonly name: "get_support";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "direction";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "grow";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [{
+                readonly name: "amount";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 39664498;
+        }, {
+            readonly name: "grow_side";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [{
+                readonly name: "side";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "amount";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4177736158;
+        }, {
+            readonly name: "grow_individual";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [{
+                readonly name: "left";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "top";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "right";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "bottom";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3203390369;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Rect2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3107653634;
+        }];
+    };
+    readonly Rect2i: {
+        readonly id: 800008;
+        readonly name: "Rect2i";
+        readonly members: readonly [{
+            readonly name: "position";
+            readonly type: "Vector2i";
+        }, {
+            readonly name: "size";
+            readonly type: "Vector2i";
+        }, {
+            readonly name: "end";
+            readonly type: "Vector2i";
+        }];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get_center";
+            readonly returnType: "Vector2i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3444277866;
+        }, {
+            readonly name: "get_area";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "has_area";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "has_point";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 328189994;
+        }, {
+            readonly name: "intersects";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3434691493;
+        }, {
+            readonly name: "encloses";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3434691493;
+        }, {
+            readonly name: "intersection";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 717431873;
+        }, {
+            readonly name: "merge";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Rect2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 717431873;
+        }, {
+            readonly name: "expand";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector2i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1355196872;
+        }, {
+            readonly name: "grow";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [{
+                readonly name: "amount";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1578070074;
+        }, {
+            readonly name: "grow_side";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [{
+                readonly name: "side";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "amount";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3191154199;
+        }, {
+            readonly name: "grow_individual";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [{
+                readonly name: "left";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "top";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "right";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "bottom";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1893743416;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Rect2i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1469025700;
+        }];
+    };
+    readonly Vector3: {
+        readonly id: 800009;
+        readonly name: "Vector3";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "float";
+        }, {
+            readonly name: "y";
+            readonly type: "float";
+        }, {
+            readonly name: "z";
+            readonly type: "float";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ZERO";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 0, 0)";
+        }, {
+            readonly name: "ONE";
+            readonly type: "Vector3";
+            readonly value: "Vector3(1, 1, 1)";
+        }, {
+            readonly name: "INF";
+            readonly type: "Vector3";
+            readonly value: "Vector3(inf, inf, inf)";
+        }, {
+            readonly name: "LEFT";
+            readonly type: "Vector3";
+            readonly value: "Vector3(-1, 0, 0)";
+        }, {
+            readonly name: "RIGHT";
+            readonly type: "Vector3";
+            readonly value: "Vector3(1, 0, 0)";
+        }, {
+            readonly name: "UP";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 1, 0)";
+        }, {
+            readonly name: "DOWN";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, -1, 0)";
+        }, {
+            readonly name: "FORWARD";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 0, -1)";
+        }, {
+            readonly name: "BACK";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 0, 1)";
+        }, {
+            readonly name: "MODEL_LEFT";
+            readonly type: "Vector3";
+            readonly value: "Vector3(1, 0, 0)";
+        }, {
+            readonly name: "MODEL_RIGHT";
+            readonly type: "Vector3";
+            readonly value: "Vector3(-1, 0, 0)";
+        }, {
+            readonly name: "MODEL_TOP";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 1, 0)";
+        }, {
+            readonly name: "MODEL_BOTTOM";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, -1, 0)";
+        }, {
+            readonly name: "MODEL_FRONT";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 0, 1)";
+        }, {
+            readonly name: "MODEL_REAR";
+            readonly type: "Vector3";
+            readonly value: "Vector3(0, 0, -1)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Axis";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "AXIS_X";
+                readonly value: 0;
+            }, {
+                readonly name: "AXIS_Y";
+                readonly value: 1;
+            }, {
+                readonly name: "AXIS_Z";
+                readonly value: 2;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "min_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "max_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "angle_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "signed_angle_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "axis";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2781412522;
+        }, {
+            readonly name: "direction_to";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "distance_squared_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "limit_length";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "length";
+                readonly type: "float";
+                readonly defaultValue: "1.0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 514930144;
+        }, {
+            readonly name: "normalized";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "is_normalized";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1749054343;
+        }, {
+            readonly name: "is_zero_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "inverse";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4145107892;
+        }, {
+            readonly name: "clampf";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2329594628;
+        }, {
+            readonly name: "snapped";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "snappedf";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 514930144;
+        }, {
+            readonly name: "rotated";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "axis";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1682608829;
+        }, {
+            readonly name: "lerp";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1682608829;
+        }, {
+            readonly name: "slerp";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1682608829;
+        }, {
+            readonly name: "cubic_interpolate";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2597922253;
+        }, {
+            readonly name: "cubic_interpolate_in_time";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3256682901;
+        }, {
+            readonly name: "bezier_interpolate";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "control_1";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "control_2";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2597922253;
+        }, {
+            readonly name: "bezier_derivative";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "control_1";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "control_2";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2597922253;
+        }, {
+            readonly name: "move_toward";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "delta";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1682608829;
+        }, {
+            readonly name: "dot";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "cross";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "outer";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3934786792;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "floor";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "ceil";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "round";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "posmod";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "mod";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 514930144;
+        }, {
+            readonly name: "posmodv";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "modv";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "project";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "slide";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "n";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "bounce";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "n";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "reflect";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "n";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "sign";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "octahedron_encode";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "minf";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 514930144;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "maxf";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 514930144;
+        }, {
+            readonly name: "octahedron_decode";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "uv";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3991820552;
+        }];
+    };
+    readonly Vector3i: {
+        readonly id: 800010;
+        readonly name: "Vector3i";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "int";
+        }, {
+            readonly name: "y";
+            readonly type: "int";
+        }, {
+            readonly name: "z";
+            readonly type: "int";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ZERO";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(0, 0, 0)";
+        }, {
+            readonly name: "ONE";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(1, 1, 1)";
+        }, {
+            readonly name: "MIN";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(-2147483648, -2147483648, -2147483648)";
+        }, {
+            readonly name: "MAX";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(2147483647, 2147483647, 2147483647)";
+        }, {
+            readonly name: "LEFT";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(-1, 0, 0)";
+        }, {
+            readonly name: "RIGHT";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(1, 0, 0)";
+        }, {
+            readonly name: "UP";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(0, 1, 0)";
+        }, {
+            readonly name: "DOWN";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(0, -1, 0)";
+        }, {
+            readonly name: "FORWARD";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(0, 0, -1)";
+        }, {
+            readonly name: "BACK";
+            readonly type: "Vector3i";
+            readonly value: "Vector3i(0, 0, 1)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Axis";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "AXIS_X";
+                readonly value: 0;
+            }, {
+                readonly name: "AXIS_Y";
+                readonly value: 1;
+            }, {
+                readonly name: "AXIS_Z";
+                readonly value: 2;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "min_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "max_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1975170430;
+        }, {
+            readonly name: "distance_squared_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2947717320;
+        }, {
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "sign";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3729604559;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3729604559;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1086892323;
+        }, {
+            readonly name: "clampi";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1077216921;
+        }, {
+            readonly name: "snapped";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1989319750;
+        }, {
+            readonly name: "snappedi";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2377625641;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1989319750;
+        }, {
+            readonly name: "mini";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2377625641;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1989319750;
+        }, {
+            readonly name: "maxi";
+            readonly returnType: "Vector3i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2377625641;
+        }];
+    };
+    readonly Transform2D: {
+        readonly id: 800011;
+        readonly name: "Transform2D";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "Vector2";
+        }, {
+            readonly name: "y";
+            readonly type: "Vector2";
+        }, {
+            readonly name: "origin";
+            readonly type: "Vector2";
+        }];
+        readonly constants: readonly [{
+            readonly name: "IDENTITY";
+            readonly type: "Transform2D";
+            readonly value: "Transform2D(1, 0, 0, 1, 0, 0)";
+        }, {
+            readonly name: "FLIP_X";
+            readonly type: "Transform2D";
+            readonly value: "Transform2D(-1, 0, 0, 1, 0, 0)";
+        }, {
+            readonly name: "FLIP_Y";
+            readonly type: "Transform2D";
+            readonly value: "Transform2D(1, 0, 0, -1, 0, 0)";
+        }];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "inverse";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1420440541;
+        }, {
+            readonly name: "affine_inverse";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1420440541;
+        }, {
+            readonly name: "get_rotation";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "get_origin";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "get_scale";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "get_skew";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "orthonormalized";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1420440541;
+        }, {
+            readonly name: "rotated";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 729597514;
+        }, {
+            readonly name: "rotated_local";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 729597514;
+        }, {
+            readonly name: "scaled";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1446323263;
+        }, {
+            readonly name: "scaled_local";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1446323263;
+        }, {
+            readonly name: "translated";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1446323263;
+        }, {
+            readonly name: "translated_local";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1446323263;
+        }, {
+            readonly name: "determinant";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "basis_xform";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "v";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "basis_xform_inv";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "v";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2026743667;
+        }, {
+            readonly name: "interpolate_with";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "xform";
+                readonly type: "Transform2D";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 359399686;
+        }, {
+            readonly name: "is_conformal";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "xform";
+                readonly type: "Transform2D";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3837431929;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "looking_at";
+            readonly returnType: "Transform2D";
+            readonly arguments: readonly [{
+                readonly name: "target";
+                readonly type: "Vector2";
+                readonly defaultValue: "Vector2(0, 0)";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1446323263;
+        }];
+    };
+    readonly Vector4: {
+        readonly id: 800012;
+        readonly name: "Vector4";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "float";
+        }, {
+            readonly name: "y";
+            readonly type: "float";
+        }, {
+            readonly name: "z";
+            readonly type: "float";
+        }, {
+            readonly name: "w";
+            readonly type: "float";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ZERO";
+            readonly type: "Vector4";
+            readonly value: "Vector4(0, 0, 0, 0)";
+        }, {
+            readonly name: "ONE";
+            readonly type: "Vector4";
+            readonly value: "Vector4(1, 1, 1, 1)";
+        }, {
+            readonly name: "INF";
+            readonly type: "Vector4";
+            readonly value: "Vector4(inf, inf, inf, inf)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Axis";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "AXIS_X";
+                readonly value: 0;
+            }, {
+                readonly name: "AXIS_Y";
+                readonly value: 1;
+            }, {
+                readonly name: "AXIS_Z";
+                readonly value: 2;
+            }, {
+                readonly name: "AXIS_W";
+                readonly value: 3;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "min_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "max_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "sign";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "floor";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "ceil";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "round";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "lerp";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2329757942;
+        }, {
+            readonly name: "cubic_interpolate";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 726768410;
+        }, {
+            readonly name: "cubic_interpolate_in_time";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 681631873;
+        }, {
+            readonly name: "posmod";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "mod";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3129671720;
+        }, {
+            readonly name: "posmodv";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "modv";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2031281584;
+        }, {
+            readonly name: "snapped";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2031281584;
+        }, {
+            readonly name: "snappedf";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3129671720;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 823915692;
+        }, {
+            readonly name: "clampf";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4072091586;
+        }, {
+            readonly name: "normalized";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "is_normalized";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "direction_to";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2031281584;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3770801042;
+        }, {
+            readonly name: "distance_squared_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3770801042;
+        }, {
+            readonly name: "dot";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3770801042;
+        }, {
+            readonly name: "inverse";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 80860099;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 88913544;
+        }, {
+            readonly name: "is_zero_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2031281584;
+        }, {
+            readonly name: "minf";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3129671720;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2031281584;
+        }, {
+            readonly name: "maxf";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3129671720;
+        }];
+    };
+    readonly Vector4i: {
+        readonly id: 800013;
+        readonly name: "Vector4i";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "int";
+        }, {
+            readonly name: "y";
+            readonly type: "int";
+        }, {
+            readonly name: "z";
+            readonly type: "int";
+        }, {
+            readonly name: "w";
+            readonly type: "int";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ZERO";
+            readonly type: "Vector4i";
+            readonly value: "Vector4i(0, 0, 0, 0)";
+        }, {
+            readonly name: "ONE";
+            readonly type: "Vector4i";
+            readonly value: "Vector4i(1, 1, 1, 1)";
+        }, {
+            readonly name: "MIN";
+            readonly type: "Vector4i";
+            readonly value: "Vector4i(-2147483648, -2147483648, -2147483648, -2147483648)";
+        }, {
+            readonly name: "MAX";
+            readonly type: "Vector4i";
+            readonly value: "Vector4i(2147483647, 2147483647, 2147483647, 2147483647)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Axis";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "AXIS_X";
+                readonly value: 0;
+            }, {
+                readonly name: "AXIS_Y";
+                readonly value: 1;
+            }, {
+                readonly name: "AXIS_Z";
+                readonly value: 2;
+            }, {
+                readonly name: "AXIS_W";
+                readonly value: 3;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "min_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "max_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "sign";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4134919947;
+        }, {
+            readonly name: "abs";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4134919947;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3046490913;
+        }, {
+            readonly name: "clampi";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "max";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2994578256;
+        }, {
+            readonly name: "snapped";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1181693102;
+        }, {
+            readonly name: "snappedi";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "step";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1476494415;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1181693102;
+        }, {
+            readonly name: "mini";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1476494415;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1181693102;
+        }, {
+            readonly name: "maxi";
+            readonly returnType: "Vector4i";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1476494415;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3446086573;
+        }, {
+            readonly name: "distance_squared_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Vector4i";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 346708794;
+        }];
+    };
+    readonly Plane: {
+        readonly id: 800014;
+        readonly name: "Plane";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "float";
+        }, {
+            readonly name: "y";
+            readonly type: "float";
+        }, {
+            readonly name: "z";
+            readonly type: "float";
+        }, {
+            readonly name: "d";
+            readonly type: "float";
+        }, {
+            readonly name: "normal";
+            readonly type: "Vector3";
+        }];
+        readonly constants: readonly [{
+            readonly name: "PLANE_YZ";
+            readonly type: "Plane";
+            readonly value: "Plane(1, 0, 0, 0)";
+        }, {
+            readonly name: "PLANE_XZ";
+            readonly type: "Plane";
+            readonly value: "Plane(0, 1, 0, 0)";
+        }, {
+            readonly name: "PLANE_XY";
+            readonly type: "Plane";
+            readonly value: "Plane(0, 0, 1, 0)";
+        }];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "normalized";
+            readonly returnType: "Plane";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1051796340;
+        }, {
+            readonly name: "get_center";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "to_plane";
+                readonly type: "Plane";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1150170233;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_point_over";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1749054343;
+        }, {
+            readonly name: "distance_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "has_point";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "tolerance";
+                readonly type: "float";
+                readonly defaultValue: "1e-05";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1258189072;
+        }, {
+            readonly name: "project";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "intersect_3";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Plane";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "c";
+                readonly type: "Plane";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2012052692;
+        }, {
+            readonly name: "intersects_ray";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "from";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "dir";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2048133369;
+        }, {
+            readonly name: "intersects_segment";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "from";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2048133369;
+        }];
+    };
+    readonly Quaternion: {
+        readonly id: 800015;
+        readonly name: "Quaternion";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "float";
+        }, {
+            readonly name: "y";
+            readonly type: "float";
+        }, {
+            readonly name: "z";
+            readonly type: "float";
+        }, {
+            readonly name: "w";
+            readonly type: "float";
+        }];
+        readonly constants: readonly [{
+            readonly name: "IDENTITY";
+            readonly type: "Quaternion";
+            readonly value: "Quaternion(0, 0, 0, 1)";
+        }];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "length";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "length_squared";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "normalized";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4274879941;
+        }, {
+            readonly name: "is_normalized";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1682156903;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "inverse";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4274879941;
+        }, {
+            readonly name: "log";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4274879941;
+        }, {
+            readonly name: "exp";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4274879941;
+        }, {
+            readonly name: "angle_to";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3244682419;
+        }, {
+            readonly name: "dot";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3244682419;
+        }, {
+            readonly name: "slerp";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1773590316;
+        }, {
+            readonly name: "slerpni";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1773590316;
+        }, {
+            readonly name: "spherical_cubic_interpolate";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2150967576;
+        }, {
+            readonly name: "spherical_cubic_interpolate_in_time";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b";
+                readonly type: "Quaternion";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "pre_a_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "post_b_t";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1436023539;
+        }, {
+            readonly name: "get_euler";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "order";
+                readonly type: "int";
+                readonly defaultValue: "2";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1394941017;
+        }, {
+            readonly name: "from_euler";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [{
+                readonly name: "euler";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 4053467903;
+        }, {
+            readonly name: "get_axis";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "get_angle";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }];
+    };
+    readonly AABB: {
+        readonly id: 800016;
+        readonly name: "AABB";
+        readonly members: readonly [{
+            readonly name: "position";
+            readonly type: "Vector3";
+        }, {
+            readonly name: "size";
+            readonly type: "Vector3";
+        }, {
+            readonly name: "end";
+            readonly type: "Vector3";
+        }];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "abs";
+            readonly returnType: "AABB";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1576868580;
+        }, {
+            readonly name: "get_center";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "get_volume";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "has_volume";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "has_surface";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "has_point";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "point";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1749054343;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "aabb";
+                readonly type: "AABB";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 299946684;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "intersects";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "AABB";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 299946684;
+        }, {
+            readonly name: "encloses";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "AABB";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 299946684;
+        }, {
+            readonly name: "intersects_plane";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "plane";
+                readonly type: "Plane";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1150170233;
+        }, {
+            readonly name: "intersection";
+            readonly returnType: "AABB";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "AABB";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1271470306;
+        }, {
+            readonly name: "merge";
+            readonly returnType: "AABB";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "AABB";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1271470306;
+        }, {
+            readonly name: "expand";
+            readonly returnType: "AABB";
+            readonly arguments: readonly [{
+                readonly name: "to_point";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2851643018;
+        }, {
+            readonly name: "grow";
+            readonly returnType: "AABB";
+            readonly arguments: readonly [{
+                readonly name: "by";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 239217291;
+        }, {
+            readonly name: "get_support";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "direction";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2923479887;
+        }, {
+            readonly name: "get_longest_axis";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "get_longest_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_longest_axis_size";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "get_shortest_axis";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "get_shortest_axis_index";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_shortest_axis_size";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "get_endpoint";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "idx";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1394941017;
+        }, {
+            readonly name: "intersects_segment";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "from";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "to";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2048133369;
+        }, {
+            readonly name: "intersects_ray";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "from";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "dir";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2048133369;
+        }];
+    };
+    readonly Basis: {
+        readonly id: 800017;
+        readonly name: "Basis";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "Vector3";
+        }, {
+            readonly name: "y";
+            readonly type: "Vector3";
+        }, {
+            readonly name: "z";
+            readonly type: "Vector3";
+        }];
+        readonly constants: readonly [{
+            readonly name: "IDENTITY";
+            readonly type: "Basis";
+            readonly value: "Basis(1, 0, 0, 0, 1, 0, 0, 0, 1)";
+        }, {
+            readonly name: "FLIP_X";
+            readonly type: "Basis";
+            readonly value: "Basis(-1, 0, 0, 0, 1, 0, 0, 0, 1)";
+        }, {
+            readonly name: "FLIP_Y";
+            readonly type: "Basis";
+            readonly value: "Basis(1, 0, 0, 0, -1, 0, 0, 0, 1)";
+        }, {
+            readonly name: "FLIP_Z";
+            readonly type: "Basis";
+            readonly value: "Basis(1, 0, 0, 0, 1, 0, 0, 0, -1)";
+        }];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "inverse";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 594669093;
+        }, {
+            readonly name: "transposed";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 594669093;
+        }, {
+            readonly name: "orthonormalized";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 594669093;
+        }, {
+            readonly name: "determinant";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "rotated";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "axis";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1998708965;
+        }, {
+            readonly name: "scaled";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3934786792;
+        }, {
+            readonly name: "scaled_local";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3934786792;
+        }, {
+            readonly name: "get_scale";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776574132;
+        }, {
+            readonly name: "get_euler";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "order";
+                readonly type: "int";
+                readonly defaultValue: "2";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1394941017;
+        }, {
+            readonly name: "tdotx";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "tdoty";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "tdotz";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "with";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1047977935;
+        }, {
+            readonly name: "slerp";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Basis";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3118673011;
+        }, {
+            readonly name: "is_conformal";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "b";
+                readonly type: "Basis";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3165333982;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "get_rotation_quaternion";
+            readonly returnType: "Quaternion";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4274879941;
+        }, {
+            readonly name: "looking_at";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "target";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "up";
+                readonly type: "Vector3";
+                readonly defaultValue: "Vector3(0, 1, 0)";
+            }, {
+                readonly name: "use_model_front";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3728732505;
+        }, {
+            readonly name: "from_scale";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3703240166;
+        }, {
+            readonly name: "from_euler";
+            readonly returnType: "Basis";
+            readonly arguments: readonly [{
+                readonly name: "euler";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "order";
+                readonly type: "int";
+                readonly defaultValue: "2";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2802321791;
+        }];
+    };
+    readonly Transform3D: {
+        readonly id: 800018;
+        readonly name: "Transform3D";
+        readonly members: readonly [{
+            readonly name: "basis";
+            readonly type: "Basis";
+        }, {
+            readonly name: "origin";
+            readonly type: "Vector3";
+        }];
+        readonly constants: readonly [{
+            readonly name: "IDENTITY";
+            readonly type: "Transform3D";
+            readonly value: "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)";
+        }, {
+            readonly name: "FLIP_X";
+            readonly type: "Transform3D";
+            readonly value: "Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)";
+        }, {
+            readonly name: "FLIP_Y";
+            readonly type: "Transform3D";
+            readonly value: "Transform3D(1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)";
+        }, {
+            readonly name: "FLIP_Z";
+            readonly type: "Transform3D";
+            readonly value: "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)";
+        }];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "inverse";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3816817146;
+        }, {
+            readonly name: "affine_inverse";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3816817146;
+        }, {
+            readonly name: "orthonormalized";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3816817146;
+        }, {
+            readonly name: "rotated";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "axis";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1563203923;
+        }, {
+            readonly name: "rotated_local";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "axis";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "angle";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1563203923;
+        }, {
+            readonly name: "scaled";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1405596198;
+        }, {
+            readonly name: "scaled_local";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "scale";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1405596198;
+        }, {
+            readonly name: "translated";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1405596198;
+        }, {
+            readonly name: "translated_local";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1405596198;
+        }, {
+            readonly name: "looking_at";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "target";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "up";
+                readonly type: "Vector3";
+                readonly defaultValue: "Vector3(0, 1, 0)";
+            }, {
+                readonly name: "use_model_front";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 90889270;
+        }, {
+            readonly name: "interpolate_with";
+            readonly returnType: "Transform3D";
+            readonly arguments: readonly [{
+                readonly name: "xform";
+                readonly type: "Transform3D";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1786453358;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "xform";
+                readonly type: "Transform3D";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 696001652;
+        }, {
+            readonly name: "is_finite";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }];
+    };
+    readonly Projection: {
+        readonly id: 800019;
+        readonly name: "Projection";
+        readonly members: readonly [{
+            readonly name: "x";
+            readonly type: "Vector4";
+        }, {
+            readonly name: "y";
+            readonly type: "Vector4";
+        }, {
+            readonly name: "z";
+            readonly type: "Vector4";
+        }, {
+            readonly name: "w";
+            readonly type: "Vector4";
+        }];
+        readonly constants: readonly [{
+            readonly name: "IDENTITY";
+            readonly type: "Projection";
+            readonly value: "Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)";
+        }, {
+            readonly name: "ZERO";
+            readonly type: "Projection";
+            readonly value: "Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)";
+        }];
+        readonly enums: readonly [{
+            readonly name: "Planes";
+            readonly isBitfield: false;
+            readonly values: readonly [{
+                readonly name: "PLANE_NEAR";
+                readonly value: 0;
+            }, {
+                readonly name: "PLANE_FAR";
+                readonly value: 1;
+            }, {
+                readonly name: "PLANE_LEFT";
+                readonly value: 2;
+            }, {
+                readonly name: "PLANE_TOP";
+                readonly value: 3;
+            }, {
+                readonly name: "PLANE_RIGHT";
+                readonly value: 4;
+            }, {
+                readonly name: "PLANE_BOTTOM";
+                readonly value: 5;
+            }];
+        }];
+        readonly methods: readonly [{
+            readonly name: "create_depth_correction";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "flip_y";
+                readonly type: "bool";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 1228516048;
+        }, {
+            readonly name: "create_light_atlas_rect";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "rect";
+                readonly type: "Rect2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2654950662;
+        }, {
+            readonly name: "create_perspective";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "fovy";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "aspect";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "flip_fov";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 390915442;
+        }, {
+            readonly name: "create_perspective_hmd";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "fovy";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "aspect";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "flip_fov";
+                readonly type: "bool";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "eye";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "intraocular_dist";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "convergence_dist";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2857674800;
+        }, {
+            readonly name: "create_for_hmd";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "eye";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "aspect";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "intraocular_dist";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "display_width";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "display_to_lens";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "oversample";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 4184144994;
+        }, {
+            readonly name: "create_orthogonal";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "left";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "right";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "bottom";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "top";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3707929169;
+        }, {
+            readonly name: "create_orthogonal_aspect";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "size";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "aspect";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "flip_fov";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 390915442;
+        }, {
+            readonly name: "create_frustum";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "left";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "right";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "bottom";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "top";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3707929169;
+        }, {
+            readonly name: "create_frustum_aspect";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "size";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "aspect";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "offset";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_near";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "z_far";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "flip_fov";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 1535076251;
+        }, {
+            readonly name: "create_fit_aabb";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "aabb";
+                readonly type: "AABB";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2264694907;
+        }, {
+            readonly name: "determinant";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "perspective_znear_adjusted";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "new_znear";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3584785443;
+        }, {
+            readonly name: "get_projection_plane";
+            readonly returnType: "Plane";
+            readonly arguments: readonly [{
+                readonly name: "plane";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1551184160;
+        }, {
+            readonly name: "flipped_y";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4212530932;
+        }, {
+            readonly name: "jitter_offseted";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2448438599;
+        }, {
+            readonly name: "get_fovy";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "fovx";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "aspect";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3514207532;
+        }, {
+            readonly name: "get_z_far";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "get_z_near";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "get_aspect";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "get_fov";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "is_orthogonal";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "get_viewport_half_extents";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "get_far_plane_half_extents";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2428350749;
+        }, {
+            readonly name: "inverse";
+            readonly returnType: "Projection";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4212530932;
+        }, {
+            readonly name: "get_pixels_per_meter";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "for_pixel_width";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "get_lod_multiplier";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }];
+    };
+    readonly Color: {
+        readonly id: 800020;
+        readonly name: "Color";
+        readonly members: readonly [{
+            readonly name: "r";
+            readonly type: "float";
+        }, {
+            readonly name: "g";
+            readonly type: "float";
+        }, {
+            readonly name: "b";
+            readonly type: "float";
+        }, {
+            readonly name: "a";
+            readonly type: "float";
+        }, {
+            readonly name: "r8";
+            readonly type: "int";
+        }, {
+            readonly name: "g8";
+            readonly type: "int";
+        }, {
+            readonly name: "b8";
+            readonly type: "int";
+        }, {
+            readonly name: "a8";
+            readonly type: "int";
+        }, {
+            readonly name: "h";
+            readonly type: "float";
+        }, {
+            readonly name: "s";
+            readonly type: "float";
+        }, {
+            readonly name: "v";
+            readonly type: "float";
+        }, {
+            readonly name: "ok_hsl_h";
+            readonly type: "float";
+        }, {
+            readonly name: "ok_hsl_s";
+            readonly type: "float";
+        }, {
+            readonly name: "ok_hsl_l";
+            readonly type: "float";
+        }];
+        readonly constants: readonly [{
+            readonly name: "ALICE_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.9411765, 0.972549, 1, 1)";
+        }, {
+            readonly name: "ANTIQUE_WHITE";
+            readonly type: "Color";
+            readonly value: "Color(0.98039216, 0.92156863, 0.84313726, 1)";
+        }, {
+            readonly name: "AQUA";
+            readonly type: "Color";
+            readonly value: "Color(0, 1, 1, 1)";
+        }, {
+            readonly name: "AQUAMARINE";
+            readonly type: "Color";
+            readonly value: "Color(0.49803922, 1, 0.83137256, 1)";
+        }, {
+            readonly name: "AZURE";
+            readonly type: "Color";
+            readonly value: "Color(0.9411765, 1, 1, 1)";
+        }, {
+            readonly name: "BEIGE";
+            readonly type: "Color";
+            readonly value: "Color(0.9607843, 0.9607843, 0.8627451, 1)";
+        }, {
+            readonly name: "BISQUE";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.89411765, 0.76862746, 1)";
+        }, {
+            readonly name: "BLACK";
+            readonly type: "Color";
+            readonly value: "Color(0, 0, 0, 1)";
+        }, {
+            readonly name: "BLANCHED_ALMOND";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.92156863, 0.8039216, 1)";
+        }, {
+            readonly name: "BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0, 0, 1, 1)";
+        }, {
+            readonly name: "BLUE_VIOLET";
+            readonly type: "Color";
+            readonly value: "Color(0.5411765, 0.16862746, 0.8862745, 1)";
+        }, {
+            readonly name: "BROWN";
+            readonly type: "Color";
+            readonly value: "Color(0.64705884, 0.16470589, 0.16470589, 1)";
+        }, {
+            readonly name: "BURLYWOOD";
+            readonly type: "Color";
+            readonly value: "Color(0.87058824, 0.72156864, 0.5294118, 1)";
+        }, {
+            readonly name: "CADET_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.37254903, 0.61960787, 0.627451, 1)";
+        }, {
+            readonly name: "CHARTREUSE";
+            readonly type: "Color";
+            readonly value: "Color(0.49803922, 1, 0, 1)";
+        }, {
+            readonly name: "CHOCOLATE";
+            readonly type: "Color";
+            readonly value: "Color(0.8235294, 0.4117647, 0.11764706, 1)";
+        }, {
+            readonly name: "CORAL";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.49803922, 0.3137255, 1)";
+        }, {
+            readonly name: "CORNFLOWER_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.39215687, 0.58431375, 0.92941177, 1)";
+        }, {
+            readonly name: "CORNSILK";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.972549, 0.8627451, 1)";
+        }, {
+            readonly name: "CRIMSON";
+            readonly type: "Color";
+            readonly value: "Color(0.8627451, 0.078431375, 0.23529412, 1)";
+        }, {
+            readonly name: "CYAN";
+            readonly type: "Color";
+            readonly value: "Color(0, 1, 1, 1)";
+        }, {
+            readonly name: "DARK_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0, 0, 0.54509807, 1)";
+        }, {
+            readonly name: "DARK_CYAN";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.54509807, 0.54509807, 1)";
+        }, {
+            readonly name: "DARK_GOLDENROD";
+            readonly type: "Color";
+            readonly value: "Color(0.72156864, 0.5254902, 0.043137256, 1)";
+        }, {
+            readonly name: "DARK_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.6627451, 0.6627451, 0.6627451, 1)";
+        }, {
+            readonly name: "DARK_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.39215687, 0, 1)";
+        }, {
+            readonly name: "DARK_KHAKI";
+            readonly type: "Color";
+            readonly value: "Color(0.7411765, 0.7176471, 0.41960785, 1)";
+        }, {
+            readonly name: "DARK_MAGENTA";
+            readonly type: "Color";
+            readonly value: "Color(0.54509807, 0, 0.54509807, 1)";
+        }, {
+            readonly name: "DARK_OLIVE_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.33333334, 0.41960785, 0.18431373, 1)";
+        }, {
+            readonly name: "DARK_ORANGE";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.54901963, 0, 1)";
+        }, {
+            readonly name: "DARK_ORCHID";
+            readonly type: "Color";
+            readonly value: "Color(0.6, 0.19607843, 0.8, 1)";
+        }, {
+            readonly name: "DARK_RED";
+            readonly type: "Color";
+            readonly value: "Color(0.54509807, 0, 0, 1)";
+        }, {
+            readonly name: "DARK_SALMON";
+            readonly type: "Color";
+            readonly value: "Color(0.9137255, 0.5882353, 0.47843137, 1)";
+        }, {
+            readonly name: "DARK_SEA_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.56078434, 0.7372549, 0.56078434, 1)";
+        }, {
+            readonly name: "DARK_SLATE_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.28235295, 0.23921569, 0.54509807, 1)";
+        }, {
+            readonly name: "DARK_SLATE_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.18431373, 0.30980393, 0.30980393, 1)";
+        }, {
+            readonly name: "DARK_TURQUOISE";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.80784315, 0.81960785, 1)";
+        }, {
+            readonly name: "DARK_VIOLET";
+            readonly type: "Color";
+            readonly value: "Color(0.5803922, 0, 0.827451, 1)";
+        }, {
+            readonly name: "DEEP_PINK";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.078431375, 0.5764706, 1)";
+        }, {
+            readonly name: "DEEP_SKY_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.7490196, 1, 1)";
+        }, {
+            readonly name: "DIM_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.4117647, 0.4117647, 0.4117647, 1)";
+        }, {
+            readonly name: "DODGER_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.11764706, 0.5647059, 1, 1)";
+        }, {
+            readonly name: "FIREBRICK";
+            readonly type: "Color";
+            readonly value: "Color(0.69803923, 0.13333334, 0.13333334, 1)";
+        }, {
+            readonly name: "FLORAL_WHITE";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.98039216, 0.9411765, 1)";
+        }, {
+            readonly name: "FOREST_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.13333334, 0.54509807, 0.13333334, 1)";
+        }, {
+            readonly name: "FUCHSIA";
+            readonly type: "Color";
+            readonly value: "Color(1, 0, 1, 1)";
+        }, {
+            readonly name: "GAINSBORO";
+            readonly type: "Color";
+            readonly value: "Color(0.8627451, 0.8627451, 0.8627451, 1)";
+        }, {
+            readonly name: "GHOST_WHITE";
+            readonly type: "Color";
+            readonly value: "Color(0.972549, 0.972549, 1, 1)";
+        }, {
+            readonly name: "GOLD";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.84313726, 0, 1)";
+        }, {
+            readonly name: "GOLDENROD";
+            readonly type: "Color";
+            readonly value: "Color(0.85490197, 0.64705884, 0.1254902, 1)";
+        }, {
+            readonly name: "GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.74509805, 0.74509805, 0.74509805, 1)";
+        }, {
+            readonly name: "GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0, 1, 0, 1)";
+        }, {
+            readonly name: "GREEN_YELLOW";
+            readonly type: "Color";
+            readonly value: "Color(0.6784314, 1, 0.18431373, 1)";
+        }, {
+            readonly name: "HONEYDEW";
+            readonly type: "Color";
+            readonly value: "Color(0.9411765, 1, 0.9411765, 1)";
+        }, {
+            readonly name: "HOT_PINK";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.4117647, 0.7058824, 1)";
+        }, {
+            readonly name: "INDIAN_RED";
+            readonly type: "Color";
+            readonly value: "Color(0.8039216, 0.36078432, 0.36078432, 1)";
+        }, {
+            readonly name: "INDIGO";
+            readonly type: "Color";
+            readonly value: "Color(0.29411766, 0, 0.50980395, 1)";
+        }, {
+            readonly name: "IVORY";
+            readonly type: "Color";
+            readonly value: "Color(1, 1, 0.9411765, 1)";
+        }, {
+            readonly name: "KHAKI";
+            readonly type: "Color";
+            readonly value: "Color(0.9411765, 0.9019608, 0.54901963, 1)";
+        }, {
+            readonly name: "LAVENDER";
+            readonly type: "Color";
+            readonly value: "Color(0.9019608, 0.9019608, 0.98039216, 1)";
+        }, {
+            readonly name: "LAVENDER_BLUSH";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.9411765, 0.9607843, 1)";
+        }, {
+            readonly name: "LAWN_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.4862745, 0.9882353, 0, 1)";
+        }, {
+            readonly name: "LEMON_CHIFFON";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.98039216, 0.8039216, 1)";
+        }, {
+            readonly name: "LIGHT_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.6784314, 0.84705883, 0.9019608, 1)";
+        }, {
+            readonly name: "LIGHT_CORAL";
+            readonly type: "Color";
+            readonly value: "Color(0.9411765, 0.5019608, 0.5019608, 1)";
+        }, {
+            readonly name: "LIGHT_CYAN";
+            readonly type: "Color";
+            readonly value: "Color(0.8784314, 1, 1, 1)";
+        }, {
+            readonly name: "LIGHT_GOLDENROD";
+            readonly type: "Color";
+            readonly value: "Color(0.98039216, 0.98039216, 0.8235294, 1)";
+        }, {
+            readonly name: "LIGHT_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.827451, 0.827451, 0.827451, 1)";
+        }, {
+            readonly name: "LIGHT_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.5647059, 0.93333334, 0.5647059, 1)";
+        }, {
+            readonly name: "LIGHT_PINK";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.7137255, 0.75686276, 1)";
+        }, {
+            readonly name: "LIGHT_SALMON";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.627451, 0.47843137, 1)";
+        }, {
+            readonly name: "LIGHT_SEA_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.1254902, 0.69803923, 0.6666667, 1)";
+        }, {
+            readonly name: "LIGHT_SKY_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.5294118, 0.80784315, 0.98039216, 1)";
+        }, {
+            readonly name: "LIGHT_SLATE_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.46666667, 0.53333336, 0.6, 1)";
+        }, {
+            readonly name: "LIGHT_STEEL_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.6901961, 0.76862746, 0.87058824, 1)";
+        }, {
+            readonly name: "LIGHT_YELLOW";
+            readonly type: "Color";
+            readonly value: "Color(1, 1, 0.8784314, 1)";
+        }, {
+            readonly name: "LIME";
+            readonly type: "Color";
+            readonly value: "Color(0, 1, 0, 1)";
+        }, {
+            readonly name: "LIME_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.19607843, 0.8039216, 0.19607843, 1)";
+        }, {
+            readonly name: "LINEN";
+            readonly type: "Color";
+            readonly value: "Color(0.98039216, 0.9411765, 0.9019608, 1)";
+        }, {
+            readonly name: "MAGENTA";
+            readonly type: "Color";
+            readonly value: "Color(1, 0, 1, 1)";
+        }, {
+            readonly name: "MAROON";
+            readonly type: "Color";
+            readonly value: "Color(0.6901961, 0.1882353, 0.3764706, 1)";
+        }, {
+            readonly name: "MEDIUM_AQUAMARINE";
+            readonly type: "Color";
+            readonly value: "Color(0.4, 0.8039216, 0.6666667, 1)";
+        }, {
+            readonly name: "MEDIUM_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0, 0, 0.8039216, 1)";
+        }, {
+            readonly name: "MEDIUM_ORCHID";
+            readonly type: "Color";
+            readonly value: "Color(0.7294118, 0.33333334, 0.827451, 1)";
+        }, {
+            readonly name: "MEDIUM_PURPLE";
+            readonly type: "Color";
+            readonly value: "Color(0.5764706, 0.4392157, 0.85882354, 1)";
+        }, {
+            readonly name: "MEDIUM_SEA_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.23529412, 0.7019608, 0.44313726, 1)";
+        }, {
+            readonly name: "MEDIUM_SLATE_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.48235294, 0.40784314, 0.93333334, 1)";
+        }, {
+            readonly name: "MEDIUM_SPRING_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.98039216, 0.6039216, 1)";
+        }, {
+            readonly name: "MEDIUM_TURQUOISE";
+            readonly type: "Color";
+            readonly value: "Color(0.28235295, 0.81960785, 0.8, 1)";
+        }, {
+            readonly name: "MEDIUM_VIOLET_RED";
+            readonly type: "Color";
+            readonly value: "Color(0.78039217, 0.08235294, 0.52156866, 1)";
+        }, {
+            readonly name: "MIDNIGHT_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.09803922, 0.09803922, 0.4392157, 1)";
+        }, {
+            readonly name: "MINT_CREAM";
+            readonly type: "Color";
+            readonly value: "Color(0.9607843, 1, 0.98039216, 1)";
+        }, {
+            readonly name: "MISTY_ROSE";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.89411765, 0.88235295, 1)";
+        }, {
+            readonly name: "MOCCASIN";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.89411765, 0.70980394, 1)";
+        }, {
+            readonly name: "NAVAJO_WHITE";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.87058824, 0.6784314, 1)";
+        }, {
+            readonly name: "NAVY_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0, 0, 0.5019608, 1)";
+        }, {
+            readonly name: "OLD_LACE";
+            readonly type: "Color";
+            readonly value: "Color(0.99215686, 0.9607843, 0.9019608, 1)";
+        }, {
+            readonly name: "OLIVE";
+            readonly type: "Color";
+            readonly value: "Color(0.5019608, 0.5019608, 0, 1)";
+        }, {
+            readonly name: "OLIVE_DRAB";
+            readonly type: "Color";
+            readonly value: "Color(0.41960785, 0.5568628, 0.13725491, 1)";
+        }, {
+            readonly name: "ORANGE";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.64705884, 0, 1)";
+        }, {
+            readonly name: "ORANGE_RED";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.27058825, 0, 1)";
+        }, {
+            readonly name: "ORCHID";
+            readonly type: "Color";
+            readonly value: "Color(0.85490197, 0.4392157, 0.8392157, 1)";
+        }, {
+            readonly name: "PALE_GOLDENROD";
+            readonly type: "Color";
+            readonly value: "Color(0.93333334, 0.9098039, 0.6666667, 1)";
+        }, {
+            readonly name: "PALE_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.59607846, 0.9843137, 0.59607846, 1)";
+        }, {
+            readonly name: "PALE_TURQUOISE";
+            readonly type: "Color";
+            readonly value: "Color(0.6862745, 0.93333334, 0.93333334, 1)";
+        }, {
+            readonly name: "PALE_VIOLET_RED";
+            readonly type: "Color";
+            readonly value: "Color(0.85882354, 0.4392157, 0.5764706, 1)";
+        }, {
+            readonly name: "PAPAYA_WHIP";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.9372549, 0.8352941, 1)";
+        }, {
+            readonly name: "PEACH_PUFF";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.85490197, 0.7254902, 1)";
+        }, {
+            readonly name: "PERU";
+            readonly type: "Color";
+            readonly value: "Color(0.8039216, 0.52156866, 0.24705882, 1)";
+        }, {
+            readonly name: "PINK";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.7529412, 0.79607844, 1)";
+        }, {
+            readonly name: "PLUM";
+            readonly type: "Color";
+            readonly value: "Color(0.8666667, 0.627451, 0.8666667, 1)";
+        }, {
+            readonly name: "POWDER_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.6901961, 0.8784314, 0.9019608, 1)";
+        }, {
+            readonly name: "PURPLE";
+            readonly type: "Color";
+            readonly value: "Color(0.627451, 0.1254902, 0.9411765, 1)";
+        }, {
+            readonly name: "REBECCA_PURPLE";
+            readonly type: "Color";
+            readonly value: "Color(0.4, 0.2, 0.6, 1)";
+        }, {
+            readonly name: "RED";
+            readonly type: "Color";
+            readonly value: "Color(1, 0, 0, 1)";
+        }, {
+            readonly name: "ROSY_BROWN";
+            readonly type: "Color";
+            readonly value: "Color(0.7372549, 0.56078434, 0.56078434, 1)";
+        }, {
+            readonly name: "ROYAL_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.25490198, 0.4117647, 0.88235295, 1)";
+        }, {
+            readonly name: "SADDLE_BROWN";
+            readonly type: "Color";
+            readonly value: "Color(0.54509807, 0.27058825, 0.07450981, 1)";
+        }, {
+            readonly name: "SALMON";
+            readonly type: "Color";
+            readonly value: "Color(0.98039216, 0.5019608, 0.44705883, 1)";
+        }, {
+            readonly name: "SANDY_BROWN";
+            readonly type: "Color";
+            readonly value: "Color(0.95686275, 0.6431373, 0.3764706, 1)";
+        }, {
+            readonly name: "SEA_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.18039216, 0.54509807, 0.34117648, 1)";
+        }, {
+            readonly name: "SEASHELL";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.9607843, 0.93333334, 1)";
+        }, {
+            readonly name: "SIENNA";
+            readonly type: "Color";
+            readonly value: "Color(0.627451, 0.32156864, 0.1764706, 1)";
+        }, {
+            readonly name: "SILVER";
+            readonly type: "Color";
+            readonly value: "Color(0.7529412, 0.7529412, 0.7529412, 1)";
+        }, {
+            readonly name: "SKY_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.5294118, 0.80784315, 0.92156863, 1)";
+        }, {
+            readonly name: "SLATE_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.41568628, 0.3529412, 0.8039216, 1)";
+        }, {
+            readonly name: "SLATE_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.4392157, 0.5019608, 0.5647059, 1)";
+        }, {
+            readonly name: "SNOW";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.98039216, 0.98039216, 1)";
+        }, {
+            readonly name: "SPRING_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0, 1, 0.49803922, 1)";
+        }, {
+            readonly name: "STEEL_BLUE";
+            readonly type: "Color";
+            readonly value: "Color(0.27450982, 0.50980395, 0.7058824, 1)";
+        }, {
+            readonly name: "TAN";
+            readonly type: "Color";
+            readonly value: "Color(0.8235294, 0.7058824, 0.54901963, 1)";
+        }, {
+            readonly name: "TEAL";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.5019608, 0.5019608, 1)";
+        }, {
+            readonly name: "THISTLE";
+            readonly type: "Color";
+            readonly value: "Color(0.84705883, 0.7490196, 0.84705883, 1)";
+        }, {
+            readonly name: "TOMATO";
+            readonly type: "Color";
+            readonly value: "Color(1, 0.3882353, 0.2784314, 1)";
+        }, {
+            readonly name: "TRANSPARENT";
+            readonly type: "Color";
+            readonly value: "Color(1, 1, 1, 0)";
+        }, {
+            readonly name: "TURQUOISE";
+            readonly type: "Color";
+            readonly value: "Color(0.2509804, 0.8784314, 0.8156863, 1)";
+        }, {
+            readonly name: "VIOLET";
+            readonly type: "Color";
+            readonly value: "Color(0.93333334, 0.50980395, 0.93333334, 1)";
+        }, {
+            readonly name: "WEB_GRAY";
+            readonly type: "Color";
+            readonly value: "Color(0.5019608, 0.5019608, 0.5019608, 1)";
+        }, {
+            readonly name: "WEB_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0, 0.5019608, 0, 1)";
+        }, {
+            readonly name: "WEB_MAROON";
+            readonly type: "Color";
+            readonly value: "Color(0.5019608, 0, 0, 1)";
+        }, {
+            readonly name: "WEB_PURPLE";
+            readonly type: "Color";
+            readonly value: "Color(0.5019608, 0, 0.5019608, 1)";
+        }, {
+            readonly name: "WHEAT";
+            readonly type: "Color";
+            readonly value: "Color(0.9607843, 0.87058824, 0.7019608, 1)";
+        }, {
+            readonly name: "WHITE";
+            readonly type: "Color";
+            readonly value: "Color(1, 1, 1, 1)";
+        }, {
+            readonly name: "WHITE_SMOKE";
+            readonly type: "Color";
+            readonly value: "Color(0.9607843, 0.9607843, 0.9607843, 1)";
+        }, {
+            readonly name: "YELLOW";
+            readonly type: "Color";
+            readonly value: "Color(1, 1, 0, 1)";
+        }, {
+            readonly name: "YELLOW_GREEN";
+            readonly type: "Color";
+            readonly value: "Color(0.6039216, 0.8039216, 0.19607843, 1)";
+        }];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "to_argb32";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_abgr32";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_rgba32";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_argb64";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_abgr64";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_rgba64";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_html";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "with_alpha";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3429816538;
+        }, {
+            readonly name: "clamp";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "min";
+                readonly type: "Color";
+                readonly defaultValue: "Color(0, 0, 0, 0)";
+            }, {
+                readonly name: "max";
+                readonly type: "Color";
+                readonly defaultValue: "Color(1, 1, 1, 1)";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 105651410;
+        }, {
+            readonly name: "inverted";
+            readonly returnType: "Color";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3334027602;
+        }, {
+            readonly name: "lerp";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "weight";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 402949615;
+        }, {
+            readonly name: "lightened";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "amount";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1466039168;
+        }, {
+            readonly name: "darkened";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "amount";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1466039168;
+        }, {
+            readonly name: "blend";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "over";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3803690977;
+        }, {
+            readonly name: "get_luminance";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "srgb_to_linear";
+            readonly returnType: "Color";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3334027602;
+        }, {
+            readonly name: "linear_to_srgb";
+            readonly returnType: "Color";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3334027602;
+        }, {
+            readonly name: "is_equal_approx";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3167426256;
+        }, {
+            readonly name: "hex";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "hex";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 351421375;
+        }, {
+            readonly name: "hex64";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "hex";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 351421375;
+        }, {
+            readonly name: "html";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "rgba";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2500054655;
+        }, {
+            readonly name: "html_is_valid";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "color";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 2942997125;
+        }, {
+            readonly name: "from_string";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "str";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "default";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3755044230;
+        }, {
+            readonly name: "from_hsv";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "h";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "s";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "v";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "alpha";
+                readonly type: "float";
+                readonly defaultValue: "1.0";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 1573799446;
+        }, {
+            readonly name: "from_ok_hsl";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "h";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "s";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "l";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "alpha";
+                readonly type: "float";
+                readonly defaultValue: "1.0";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 1573799446;
+        }, {
+            readonly name: "from_rgbe9995";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "rgbe";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 351421375;
+        }, {
+            readonly name: "from_rgba8";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "r8";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "g8";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "b8";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "a8";
+                readonly type: "int";
+                readonly defaultValue: "255";
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 3072934735;
+        }];
+    };
+    readonly StringName: {
+        readonly id: 800021;
+        readonly name: "StringName";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "casecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "nocasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "naturalcasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "naturalnocasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "filecasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "filenocasecmp_to";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "to";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "length";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "substr";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "len";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "get_slice";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "slice";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3535100402;
+        }, {
+            readonly name: "get_slicec";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "slice";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "get_slice_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "findn";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "to";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2343087891;
+        }, {
+            readonly name: "countn";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "to";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2343087891;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "rfindn";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "match";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "expr";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "matchn";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "expr";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "begins_with";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "ends_with";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "is_subsequence_of";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "is_subsequence_ofn";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "bigrams";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 747180633;
+        }, {
+            readonly name: "similarity";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "text";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2697460964;
+        }, {
+            readonly name: "format";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "values";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "placeholder";
+                readonly type: "String";
+                readonly defaultValue: "\"{_}\"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3212199029;
+        }, {
+            readonly name: "replace";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "forwhat";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1340436205;
+        }, {
+            readonly name: "replacen";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "forwhat";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1340436205;
+        }, {
+            readonly name: "replace_char";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "replace_chars";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "keys";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "with";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3535100402;
+        }, {
+            readonly name: "remove_char";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "remove_chars";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "chars";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "repeat";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "count";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 248737229;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "chars";
+                readonly type: "int";
+                readonly defaultValue: "1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 787537301;
+        }, {
+            readonly name: "capitalize";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_camel_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_pascal_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_snake_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_kebab_case";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "split";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }, {
+                readonly name: "allow_empty";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }, {
+                readonly name: "maxsplit";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1252735785;
+        }, {
+            readonly name: "rsplit";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }, {
+                readonly name: "allow_empty";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }, {
+                readonly name: "maxsplit";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1252735785;
+        }, {
+            readonly name: "split_floats";
+            readonly returnType: "PackedFloat64Array";
+            readonly arguments: readonly [{
+                readonly name: "delimiter";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "allow_empty";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2092079095;
+        }, {
+            readonly name: "join";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "parts";
+                readonly type: "PackedStringArray";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3595973238;
+        }, {
+            readonly name: "to_upper";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "to_lower";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "left";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "right";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "strip_edges";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "left";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }, {
+                readonly name: "right";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 907855311;
+        }, {
+            readonly name: "strip_escapes";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "lstrip";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "chars";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "rstrip";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "chars";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "get_extension";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_basename";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "path_join";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "path";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "unicode_at";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "indent";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "prefix";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "dedent";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "md5_text";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "sha1_text";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "sha256_text";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "md5_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sha1_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sha256_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "contains";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "containsn";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "is_absolute_path";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_relative_path";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "simplify_path";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_base_dir";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_file";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "xml_escape";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "escape_quotes";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3429816538;
+        }, {
+            readonly name: "xml_unescape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "uri_encode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "uri_decode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "uri_file_decode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "c_escape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "c_unescape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "json_escape";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "validate_node_name";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "validate_filename";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "is_valid_ascii_identifier";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_unicode_identifier";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_identifier";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_int";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_float";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_hex_number";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "with_prefix";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 593672999;
+        }, {
+            readonly name: "is_valid_html_color";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_ip_address";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid_filename";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "to_int";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "to_float";
+            readonly returnType: "float";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 466405837;
+        }, {
+            readonly name: "hex_to_int";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "bin_to_int";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "lpad";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "min_length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "character";
+                readonly type: "String";
+                readonly defaultValue: "\" \"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 248737229;
+        }, {
+            readonly name: "rpad";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "min_length";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "character";
+                readonly type: "String";
+                readonly defaultValue: "\" \"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 248737229;
+        }, {
+            readonly name: "pad_decimals";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "digits";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "pad_zeros";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "digits";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "trim_prefix";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "prefix";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "trim_suffix";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "suffix";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "to_ascii_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_utf8_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_utf16_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_utf32_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_wchar_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "to_multibyte_char_buffer";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [{
+                readonly name: "encoding";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3055765187;
+        }, {
+            readonly name: "hex_decode";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "hash";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }];
+    };
+    readonly NodePath: {
+        readonly id: 800022;
+        readonly name: "NodePath";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "is_absolute";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "get_name_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_name";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [{
+                readonly name: "idx";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2948586938;
+        }, {
+            readonly name: "get_subname_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "hash";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_subname";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [{
+                readonly name: "idx";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2948586938;
+        }, {
+            readonly name: "get_concatenated_names";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "get_concatenated_subnames";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "NodePath";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 421628484;
+        }, {
+            readonly name: "get_as_property_path";
+            readonly returnType: "NodePath";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1598598043;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }];
+    };
+    readonly RID: {
+        readonly id: 800023;
+        readonly name: "RID";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "is_valid";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "get_id";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }];
+    };
+    readonly Callable: {
+        readonly id: 800024;
+        readonly name: "Callable";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "create";
+            readonly returnType: "Callable";
+            readonly arguments: readonly [{
+                readonly name: "variant";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "method";
+                readonly type: "StringName";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: true;
+            readonly isVararg: false;
+            readonly hash: 1709381114;
+        }, {
+            readonly name: "callv";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "arguments";
+                readonly type: "Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 413578926;
+        }, {
+            readonly name: "is_null";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_custom";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_standard";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_valid";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "get_object";
+            readonly returnType: "Object";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4008621732;
+        }, {
+            readonly name: "get_object_id";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_method";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "get_argument_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_bound_arguments_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_bound_arguments";
+            readonly returnType: "Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4144163970;
+        }, {
+            readonly name: "get_unbound_arguments_count";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "hash";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "bindv";
+            readonly returnType: "Callable";
+            readonly arguments: readonly [{
+                readonly name: "arguments";
+                readonly type: "Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3564560322;
+        }, {
+            readonly name: "unbind";
+            readonly returnType: "Callable";
+            readonly arguments: readonly [{
+                readonly name: "argcount";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 755001590;
+        }, {
+            readonly name: "call";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: true;
+            readonly hash: 3643564216;
+        }, {
+            readonly name: "call_deferred";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: true;
+            readonly hash: 3286317445;
+        }, {
+            readonly name: "rpc";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: true;
+            readonly hash: 3286317445;
+        }, {
+            readonly name: "rpc_id";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "peer_id";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: true;
+            readonly hash: 2270047679;
+        }, {
+            readonly name: "bind";
+            readonly returnType: "Callable";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: true;
+            readonly hash: 3224143119;
+        }];
+    };
+    readonly Signal: {
+        readonly id: 800025;
+        readonly name: "Signal";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "is_null";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "get_object";
+            readonly returnType: "Object";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4008621732;
+        }, {
+            readonly name: "get_object_id";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_name";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "connect";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "callable";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "flags";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 979702392;
+        }, {
+            readonly name: "disconnect";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "callable";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3470848906;
+        }, {
+            readonly name: "is_connected";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "callable";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4129521963;
+        }, {
+            readonly name: "get_connections";
+            readonly returnType: "Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4144163970;
+        }, {
+            readonly name: "has_connections";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "emit";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: true;
+            readonly hash: 3286317445;
+        }];
+    };
+    readonly Dictionary: {
+        readonly id: 800026;
+        readonly name: "Dictionary";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "assign";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3642266950;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "merge";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "overwrite";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2079548978;
+        }, {
+            readonly name: "merged";
+            readonly returnType: "Dictionary";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "overwrite";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2271165639;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3680194679;
+        }, {
+            readonly name: "has_all";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "keys";
+                readonly type: "Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2988181878;
+        }, {
+            readonly name: "find_key";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1988825835;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1776646889;
+        }, {
+            readonly name: "hash";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "keys";
+            readonly returnType: "Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4144163970;
+        }, {
+            readonly name: "values";
+            readonly returnType: "Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4144163970;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "Dictionary";
+            readonly arguments: readonly [{
+                readonly name: "deep";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 830099069;
+        }, {
+            readonly name: "duplicate_deep";
+            readonly returnType: "Dictionary";
+            readonly arguments: readonly [{
+                readonly name: "deep_subresources_mode";
+                readonly type: "int";
+                readonly defaultValue: "1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2160600714;
+        }, {
+            readonly name: "get";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "default";
+                readonly type: "Variant";
+                readonly defaultValue: "null";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2205440559;
+        }, {
+            readonly name: "get_or_add";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "default";
+                readonly type: "Variant";
+                readonly defaultValue: "null";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1052551076;
+        }, {
+            readonly name: "set";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "key";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2175348267;
+        }, {
+            readonly name: "is_typed";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_typed_key";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_typed_value";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_same_typed";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3471775634;
+        }, {
+            readonly name: "is_same_typed_key";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3471775634;
+        }, {
+            readonly name: "is_same_typed_value";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3471775634;
+        }, {
+            readonly name: "get_typed_key_builtin";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_typed_value_builtin";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_typed_key_class_name";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "get_typed_value_class_name";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "get_typed_key_script";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "get_typed_value_script";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "make_read_only";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "is_read_only";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "recursive_equal";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "dictionary";
+                readonly type: "Dictionary";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "recursion_count";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1404404751;
+        }];
+    };
+    readonly Array: {
+        readonly id: 800027;
+        readonly name: "Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "hash";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "assign";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2307260970;
+        }, {
+            readonly name: "get";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 708700221;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3798478031;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3316032543;
+        }, {
+            readonly name: "push_front";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3316032543;
+        }, {
+            readonly name: "append";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3316032543;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2307260970;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3176316662;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3316032543;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3316032543;
+        }, {
+            readonly name: "front";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "back";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "pick_random";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2336346817;
+        }, {
+            readonly name: "find_custom";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2145562546;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "what";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2336346817;
+        }, {
+            readonly name: "rfind_custom";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2145562546;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1481661226;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3680194679;
+        }, {
+            readonly name: "pop_back";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1321915136;
+        }, {
+            readonly name: "pop_front";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1321915136;
+        }, {
+            readonly name: "pop_at";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "position";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3518259424;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "sort_custom";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "func";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3470848906;
+        }, {
+            readonly name: "shuffle";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3372222236;
+        }, {
+            readonly name: "bsearch_custom";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "func";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 161317131;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "Array";
+            readonly arguments: readonly [{
+                readonly name: "deep";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 636440122;
+        }, {
+            readonly name: "duplicate_deep";
+            readonly returnType: "Array";
+            readonly arguments: readonly [{
+                readonly name: "deep_subresources_mode";
+                readonly type: "int";
+                readonly defaultValue: "1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1949240801;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }, {
+                readonly name: "step";
+                readonly type: "int";
+                readonly defaultValue: "1";
+            }, {
+                readonly name: "deep";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1393718243;
+        }, {
+            readonly name: "filter";
+            readonly returnType: "Array";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4075186556;
+        }, {
+            readonly name: "map";
+            readonly returnType: "Array";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4075186556;
+        }, {
+            readonly name: "reduce";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "accum";
+                readonly type: "Variant";
+                readonly defaultValue: "null";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4272450342;
+        }, {
+            readonly name: "any";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4129521963;
+        }, {
+            readonly name: "all";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "method";
+                readonly type: "Callable";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4129521963;
+        }, {
+            readonly name: "max";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "min";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "is_typed";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "is_same_typed";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2988181878;
+        }, {
+            readonly name: "get_typed_builtin";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "get_typed_class_name";
+            readonly returnType: "StringName";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1825232092;
+        }, {
+            readonly name: "get_typed_script";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1460142086;
+        }, {
+            readonly name: "make_read_only";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "is_read_only";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }];
+    };
+    readonly PackedByteArray: {
+        readonly id: 800028;
+        readonly name: "PackedByteArray";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedByteArray";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 791097111;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1487112728;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 931488181;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2278869132;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 954237325;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2984303840;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2984303840;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "get_string_from_ascii";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_string_from_utf8";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_string_from_utf16";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_string_from_utf32";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_string_from_wchar";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "get_string_from_multibyte_char";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "encoding";
+                readonly type: "String";
+                readonly defaultValue: "\"\"";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3134094431;
+        }, {
+            readonly name: "hex_encode";
+            readonly returnType: "String";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3942272618;
+        }, {
+            readonly name: "compress";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [{
+                readonly name: "compression_mode";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1845905913;
+        }, {
+            readonly name: "decompress";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [{
+                readonly name: "buffer_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "compression_mode";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2278869132;
+        }, {
+            readonly name: "decompress_dynamic";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [{
+                readonly name: "max_output_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "compression_mode";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2278869132;
+        }, {
+            readonly name: "decode_u8";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_s8";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_u16";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_s16";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_u32";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_s32";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_u64";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_s64";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "decode_half";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1401583798;
+        }, {
+            readonly name: "decode_float";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1401583798;
+        }, {
+            readonly name: "decode_double";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1401583798;
+        }, {
+            readonly name: "has_encoded_var";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "allow_objects";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2914632957;
+        }, {
+            readonly name: "decode_var";
+            readonly returnType: "Variant";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "allow_objects";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1740420038;
+        }, {
+            readonly name: "decode_var_size";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "allow_objects";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 954237325;
+        }, {
+            readonly name: "to_int32_array";
+            readonly returnType: "PackedInt32Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3158844420;
+        }, {
+            readonly name: "to_int64_array";
+            readonly returnType: "PackedInt64Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1961294120;
+        }, {
+            readonly name: "to_float32_array";
+            readonly returnType: "PackedFloat32Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3575107827;
+        }, {
+            readonly name: "to_float64_array";
+            readonly returnType: "PackedFloat64Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1627308337;
+        }, {
+            readonly name: "to_vector2_array";
+            readonly returnType: "PackedVector2Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1660374357;
+        }, {
+            readonly name: "to_vector3_array";
+            readonly returnType: "PackedVector3Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4171207452;
+        }, {
+            readonly name: "to_vector4_array";
+            readonly returnType: "PackedVector4Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 146203628;
+        }, {
+            readonly name: "to_color_array";
+            readonly returnType: "PackedColorArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3072026941;
+        }, {
+            readonly name: "bswap16";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "count";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "bswap32";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "count";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "bswap64";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "offset";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }, {
+                readonly name: "count";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_u8";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_s8";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_u16";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_s16";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_u32";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_s32";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_u64";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_s64";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "encode_half";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1113000516;
+        }, {
+            readonly name: "encode_float";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1113000516;
+        }, {
+            readonly name: "encode_double";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1113000516;
+        }, {
+            readonly name: "encode_var";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "byte_offset";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Variant";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "allow_objects";
+                readonly type: "bool";
+                readonly defaultValue: "false";
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2604460497;
+        }];
+    };
+    readonly PackedInt32Array: {
+        readonly id: 800029;
+        readonly name: "PackedInt32Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedInt32Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1087733270;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1487112728;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 931488181;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedInt32Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1216021098;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 954237325;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedInt32Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3158844420;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2984303840;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2984303840;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }];
+    };
+    readonly PackedInt64Array: {
+        readonly id: 800030;
+        readonly name: "PackedInt64Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3638975848;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedInt64Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2090311302;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1487112728;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 931488181;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedInt64Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1726550804;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 954237325;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedInt64Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1961294120;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2984303840;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2984303840;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4103005248;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 694024632;
+        }];
+    };
+    readonly PackedFloat32Array: {
+        readonly id: 800031;
+        readonly name: "PackedFloat32Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1401583798;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1113000516;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4094791666;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4094791666;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedFloat32Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2981316639;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1379903876;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 833936903;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1296369134;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedFloat32Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1418229160;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1175118842;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedFloat32Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3575107827;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1343150241;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1343150241;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2859915090;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4094791666;
+        }];
+    };
+    readonly PackedFloat64Array: {
+        readonly id: 800032;
+        readonly name: "PackedFloat64Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "float";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1401583798;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1113000516;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4094791666;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4094791666;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedFloat64Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 792078629;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1379903876;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 833936903;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1296369134;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedFloat64Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2192974324;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1175118842;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedFloat64Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1627308337;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1343150241;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1343150241;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2859915090;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "float";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4094791666;
+        }];
+    };
+    readonly PackedStringArray: {
+        readonly id: 800033;
+        readonly name: "PackedStringArray";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "String";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2162347432;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 725585539;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 816187996;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 816187996;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedStringArray";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1120103966;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2432393153;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3174917410;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2566493496;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2094601407;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1171495151;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedStringArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 747180633;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1760645412;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2920860731;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "String";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 816187996;
+        }];
+    };
+    readonly PackedVector2Array: {
+        readonly id: 800034;
+        readonly name: "PackedVector2Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "Vector2";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2609058838;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 635767250;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4188891560;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4188891560;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedVector2Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3887534835;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2225629369;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3790411178;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3190634762;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedVector2Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3864005350;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3341588170;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedVector2Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1660374357;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1469606149;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1469606149;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2798848307;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector2";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4188891560;
+        }];
+    };
+    readonly PackedVector3Array: {
+        readonly id: 800035;
+        readonly name: "PackedVector3Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "Vector3";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1394941017;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3975343409;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3295363524;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3295363524;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedVector3Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 203538016;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3892262309;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3726392409;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1749054343;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedVector3Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2086131305;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1259277637;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedVector3Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 4171207452;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3718155780;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3718155780;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 194580386;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector3";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3295363524;
+        }];
+    };
+    readonly PackedColorArray: {
+        readonly id: 800036;
+        readonly name: "PackedColorArray";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "Color";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2972831132;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1444096570;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1007858200;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1007858200;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedColorArray";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 798822497;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 785289703;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3730314301;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3167426256;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedColorArray";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2451797139;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2639732838;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedColorArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3072026941;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3156095363;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3156095363;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1682108616;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Color";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1007858200;
+        }];
+    };
+    readonly PackedVector4Array: {
+        readonly id: 800037;
+        readonly name: "PackedVector4Array";
+        readonly members: readonly [];
+        readonly constants: readonly [];
+        readonly enums: readonly [];
+        readonly methods: readonly [{
+            readonly name: "get";
+            readonly returnType: "Vector4";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1227817084;
+        }, {
+            readonly name: "set";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1350366223;
+        }, {
+            readonly name: "size";
+            readonly returnType: "int";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3173160232;
+        }, {
+            readonly name: "is_empty";
+            readonly returnType: "bool";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3918633141;
+        }, {
+            readonly name: "push_back";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3289167688;
+        }, {
+            readonly name: "append";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3289167688;
+        }, {
+            readonly name: "append_array";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "array";
+                readonly type: "PackedVector4Array";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 537428395;
+        }, {
+            readonly name: "remove_at";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2823966027;
+        }, {
+            readonly name: "insert";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "at_index";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 11085009;
+        }, {
+            readonly name: "fill";
+            readonly returnType: "void";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3761353134;
+        }, {
+            readonly name: "resize";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "new_size";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 848867239;
+        }, {
+            readonly name: "clear";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "has";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 88913544;
+        }, {
+            readonly name: "reverse";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "slice";
+            readonly returnType: "PackedVector4Array";
+            readonly arguments: readonly [{
+                readonly name: "begin";
+                readonly type: "int";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "end";
+                readonly type: "int";
+                readonly defaultValue: "2147483647";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 2942803855;
+        }, {
+            readonly name: "to_byte_array";
+            readonly returnType: "PackedByteArray";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 247621236;
+        }, {
+            readonly name: "sort";
+            readonly returnType: "void";
+            readonly arguments: readonly [];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3218959716;
+        }, {
+            readonly name: "bsearch";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "before";
+                readonly type: "bool";
+                readonly defaultValue: "true";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 1822067054;
+        }, {
+            readonly name: "duplicate";
+            readonly returnType: "PackedVector4Array";
+            readonly arguments: readonly [];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 146203628;
+        }, {
+            readonly name: "find";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "0";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3091171314;
+        }, {
+            readonly name: "rfind";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }, {
+                readonly name: "from";
+                readonly type: "int";
+                readonly defaultValue: "-1";
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3091171314;
+        }, {
+            readonly name: "count";
+            readonly returnType: "int";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: true;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3956594488;
+        }, {
+            readonly name: "erase";
+            readonly returnType: "bool";
+            readonly arguments: readonly [{
+                readonly name: "value";
+                readonly type: "Vector4";
+                readonly defaultValue: null;
+            }];
+            readonly isConst: false;
+            readonly isStatic: false;
+            readonly isVararg: false;
+            readonly hash: 3289167688;
+        }];
+    };
+};
 export type AnimationTreeAnimationPlayerChangedHandler = () => void;
 export type AnimationMixerAnimationListChangedHandler = () => void;
 export type AnimationMixerAnimationLibrariesUpdatedHandler = () => void;
@@ -7712,7 +21430,7 @@ export declare class AnimationMixer extends TypedGodotObject {
     connectMixerApplied(callback: AnimationMixerMixerAppliedHandler | string): void;
     connectMixerUpdated(callback: AnimationMixerMixerUpdatedHandler | string): void;
     postProcessKeyValue(animation: Animation, track: number, value: GodotVariant, objectId: number, objectSubIdx: number): GodotVariant;
-    addAnimationLibrary(name: string, library: AnimationLibrary): GodotVariant;
+    addAnimationLibrary(name: string, library: AnimationLibrary): GodotGlobalError;
     removeAnimationLibrary(name: string): void;
     renameAnimationLibrary(name: string, newname: string): void;
     hasAnimationLibrary(name: string): boolean;
@@ -7892,8 +21610,8 @@ export declare class FoldableContainer extends TypedGodotObject {
     getFoldableGroup(): FoldableGroup;
     setTitle(text: string): void;
     getTitle(): string;
-    setTitleAlignment(alignment: GodotVariant): void;
-    getTitleAlignment(): GodotVariant;
+    setTitleAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getTitleAlignment(): GodotGlobalHorizontalAlignment;
     setLanguage(language: string): void;
     getLanguage(): string;
     setTitleTextDirection(textDirection: ControlTextDirection): void;
@@ -8002,7 +21720,7 @@ export declare class GraphEdit extends TypedGodotObject {
     isInOutputHotzone(inNode: Object, inPort: number, mousePosition: Vector2): boolean;
     getConnectionLine(fromPosition: Vector2, toPosition: Vector2): PackedVector2Array;
     isNodeHoverValid(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean;
-    connectNode(fromNode: string, fromPort: number, toNode: string, toPort: number, keepAlive: boolean): GodotVariant;
+    connectNode(fromNode: string, fromPort: number, toNode: string, toPort: number, keepAlive: boolean): GodotGlobalError;
     isNodeConnected(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean;
     disconnectNode(fromNode: string, fromPort: number, toNode: string, toPort: number): void;
     setConnectionActivity(fromNode: string, fromPort: number, toNode: string, toPort: number, amount: number): void;
@@ -8417,8 +22135,8 @@ export declare class SpinBox extends TypedGodotObject {
     set customArrowRound(value: boolean);
     get selectAllOnFocus(): boolean;
     set selectAllOnFocus(value: boolean);
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
     setSuffix(suffix: string): void;
     getSuffix(): string;
     setPrefix(prefix: string): void;
@@ -8765,8 +22483,8 @@ export declare class LineEdit extends TypedGodotObject {
     hasImeText(): boolean;
     cancelIme(): void;
     applyIme(): void;
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
     edit(hideFocus: boolean): void;
     unedit(): void;
     isEditing(): boolean;
@@ -8929,8 +22647,8 @@ export declare class TextureProgressBar extends TypedGodotObject {
     getRadialCenterOffset(): Vector2;
     setFillDegrees(mode: number): void;
     getFillDegrees(): number;
-    setStretchMargin(margin: GodotVariant, value: number): void;
-    getStretchMargin(margin: GodotVariant): number;
+    setStretchMargin(margin: GodotGlobalSide, value: number): void;
+    getStretchMargin(margin: GodotGlobalSide): number;
     setNinePatchStretch(stretch: boolean): void;
     getNinePatchStretch(): boolean;
 }
@@ -9454,8 +23172,8 @@ export declare class NinePatchRect extends TypedGodotObject {
     connectTextureChanged(callback: NinePatchRectTextureChangedHandler | string): void;
     setTexture(texture: Texture2D): void;
     getTexture(): Texture2D;
-    setPatchMargin(margin: GodotVariant, value: number): void;
-    getPatchMargin(margin: GodotVariant): number;
+    setPatchMargin(margin: GodotGlobalSide, value: number): void;
+    getPatchMargin(margin: GodotGlobalSide): number;
     setRegionRect(rect: GodotVariant): void;
     getRegionRect(): GodotVariant;
     setDrawCenter(drawCenter: boolean): void;
@@ -9859,10 +23577,10 @@ export declare class Label extends TypedGodotObject {
     set structuredTextBidiOverride(value: number);
     get structuredTextBidiOverrideOptions(): GodotArray;
     set structuredTextBidiOverrideOptions(value: GodotArray);
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
-    setVerticalAlignment(alignment: GodotVariant): void;
-    getVerticalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+    setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+    getVerticalAlignment(): GodotGlobalVerticalAlignment;
     setText(text: string): void;
     getText(): string;
     setLabelSettings(settings: LabelSettings): void;
@@ -9957,12 +23675,12 @@ export declare class Button extends TypedGodotObject {
     isFlat(): boolean;
     setClipText(enabled: boolean): void;
     getClipText(): boolean;
-    setTextAlignment(alignment: GodotVariant): void;
-    getTextAlignment(): GodotVariant;
-    setIconAlignment(iconAlignment: GodotVariant): void;
-    getIconAlignment(): GodotVariant;
-    setVerticalIconAlignment(verticalIconAlignment: GodotVariant): void;
-    getVerticalIconAlignment(): GodotVariant;
+    setTextAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getTextAlignment(): GodotGlobalHorizontalAlignment;
+    setIconAlignment(iconAlignment: GodotGlobalHorizontalAlignment): void;
+    getIconAlignment(): GodotGlobalHorizontalAlignment;
+    setVerticalIconAlignment(verticalIconAlignment: GodotGlobalVerticalAlignment): void;
+    getVerticalIconAlignment(): GodotGlobalVerticalAlignment;
     setExpandIcon(enabled: boolean): void;
     isExpandIcon(): boolean;
 }
@@ -10031,8 +23749,8 @@ export declare class BaseButton extends TypedGodotObject {
     isDisabled(): boolean;
     setActionMode(mode: BaseButtonActionMode): void;
     getActionMode(): BaseButtonActionMode;
-    setButtonMask(mask: GodotVariant): void;
-    getButtonMask(): GodotVariant;
+    setButtonMask(mask: GodotGlobalMouseButtonMask): void;
+    getButtonMask(): GodotGlobalMouseButtonMask;
     getDrawMode(): BaseButtonDrawMode;
     setKeepPressedOutside(enabled: boolean): void;
     isKeepPressedOutside(): boolean;
@@ -10258,26 +23976,26 @@ export declare class MultiplayerAPIExtension extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    poll(): GodotVariant;
+    poll(): GodotGlobalError;
     setMultiplayerPeer(multiplayerPeer: MultiplayerPeer): void;
     getMultiplayerPeer(): MultiplayerPeer;
     getUniqueId(): number;
     getPeerIds(): PackedInt32Array;
-    rpc(peer: number, object: Object, method: string, args: GodotArray): GodotVariant;
+    rpc(peer: number, object: Object, method: string, args: GodotArray): GodotGlobalError;
     getRemoteSenderId(): number;
-    objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotVariant;
-    objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotVariant;
+    objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotGlobalError;
+    objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotGlobalError;
 }
 export declare class MultiplayerPeerExtension extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant;
-    putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant;
+    getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError;
+    putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError;
     getAvailablePacketCount(): number;
     getMaxPacketSize(): number;
     getPacketScript(): PackedByteArray;
-    putPacketScript(pBuffer: PackedByteArray): GodotVariant;
+    putPacketScript(pBuffer: PackedByteArray): GodotGlobalError;
     getPacketChannel(): number;
     getPacketMode(): MultiplayerPeerTransferMode;
     setTransferChannel(pChannel: number): void;
@@ -10990,8 +24708,8 @@ export declare class Camera2D extends TypedGodotObject {
     isCurrent(): boolean;
     setLimitEnabled(limitEnabled: boolean): void;
     isLimitEnabled(): boolean;
-    setLimit(margin: GodotVariant, limit: number): void;
-    getLimit(margin: GodotVariant): number;
+    setLimit(margin: GodotGlobalSide, limit: number): void;
+    getLimit(margin: GodotGlobalSide): number;
     setLimitSmoothingEnabled(limitSmoothingEnabled: boolean): void;
     isLimitSmoothingEnabled(): boolean;
     setDragVerticalEnabled(enabled: boolean): void;
@@ -11002,8 +24720,8 @@ export declare class Camera2D extends TypedGodotObject {
     getDragVerticalOffset(): number;
     setDragHorizontalOffset(offset: number): void;
     getDragHorizontalOffset(): number;
-    setDragMargin(margin: GodotVariant, dragMargin: number): void;
-    getDragMargin(margin: GodotVariant): number;
+    setDragMargin(margin: GodotGlobalSide, dragMargin: number): void;
+    getDragMargin(margin: GodotGlobalSide): number;
     getTargetPosition(): Vector2;
     getScreenCenterPosition(): Vector2;
     getScreenRotation(): number;
@@ -14026,7 +27744,7 @@ export declare class VisualShader extends TypedGodotObject {
     replaceNode(type: VisualShaderType, id: number, newClass: string): void;
     isNodeConnection(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): boolean;
     canConnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): boolean;
-    connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotVariant;
+    connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotGlobalError;
     disconnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void;
     connectNodesForced(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void;
     getNodeConnections(type: VisualShaderType): GodotArray<GodotDictionary>;
@@ -17988,10 +31706,10 @@ export declare class Label3D extends TypedGodotObject {
     set structuredTextBidiOverride(value: number);
     get structuredTextBidiOverrideOptions(): GodotArray;
     set structuredTextBidiOverrideOptions(value: GodotArray);
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
-    setVerticalAlignment(alignment: GodotVariant): void;
-    getVerticalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+    setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+    getVerticalAlignment(): GodotGlobalVerticalAlignment;
     setModulate(modulate: Color): void;
     getModulate(): Color;
     setOutlineModulate(modulate: Color): void;
@@ -19712,9 +33430,9 @@ export declare class GLTFObjectModelProperty extends TypedGodotObject {
     getJsonPointers(): GodotArray<PackedStringArray>;
     hasJsonPointers(): boolean;
     setJsonPointers(jsonPointers: GodotArray<PackedStringArray>): void;
-    getVariantType(): GodotVariant;
-    setVariantType(variantType: GodotVariant): void;
-    setTypes(variantType: GodotVariant, objModelType: GLTFObjectModelPropertyGLTFObjectModelType): void;
+    getVariantType(): GodotGlobalVariantType;
+    setVariantType(variantType: GodotGlobalVariantType): void;
+    setTypes(variantType: GodotGlobalVariantType, objModelType: GLTFObjectModelPropertyGLTFObjectModelType): void;
 }
 export declare class GLTFTexture extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -19803,29 +33521,29 @@ export declare class GLTFDocumentExtension extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    importPreflight(state: GLTFState, extensions: PackedStringArray): GodotVariant;
+    importPreflight(state: GLTFState, extensions: PackedStringArray): GodotGlobalError;
     getSupportedExtensions(): PackedStringArray;
-    parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): GodotVariant;
-    parseImageData(state: GLTFState, imageData: PackedByteArray, mimeType: string, retImage: Image): GodotVariant;
+    parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): GodotGlobalError;
+    parseImageData(state: GLTFState, imageData: PackedByteArray, mimeType: string, retImage: Image): GodotGlobalError;
     getImageFileExtension(): string;
-    parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): GodotVariant;
+    parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): GodotGlobalError;
     importObjectModelProperty(state: GLTFState, splitJsonPointer: PackedStringArray, partialPaths: GodotArray<string>): GLTFObjectModelProperty;
-    importPostParse(state: GLTFState): GodotVariant;
-    importPreGenerate(state: GLTFState): GodotVariant;
+    importPostParse(state: GLTFState): GodotGlobalError;
+    importPreGenerate(state: GLTFState): GodotGlobalError;
     generateSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneParent: Node): Node3D;
-    importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotVariant;
-    importPost(state: GLTFState, root: Node): GodotVariant;
-    exportPreflight(state: GLTFState, root: Node): GodotVariant;
+    importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotGlobalError;
+    importPost(state: GLTFState, root: Node): GodotGlobalError;
+    exportPreflight(state: GLTFState, root: Node): GodotGlobalError;
     convertSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): void;
-    exportPostConvert(state: GLTFState, root: Node): GodotVariant;
-    exportPreserialize(state: GLTFState): GodotVariant;
+    exportPostConvert(state: GLTFState, root: Node): GodotGlobalError;
+    exportPreserialize(state: GLTFState): GodotGlobalError;
     exportObjectModelProperty(state: GLTFState, nodePath: string, godotNode: Node, gltfNodeIndex: number, targetObject: Object, targetDepth: number): GLTFObjectModelProperty;
     getSaveableImageFormats(): PackedStringArray;
     serializeImageToBytes(state: GLTFState, image: Image, imageDict: GodotDictionary, imageFormat: string, lossyQuality: number): PackedByteArray;
-    saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): GodotVariant;
-    serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): GodotVariant;
-    exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotVariant;
-    exportPost(state: GLTFState): GodotVariant;
+    saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): GodotGlobalError;
+    serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): GodotGlobalError;
+    exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): GodotGlobalError;
+    exportPost(state: GLTFState): GodotGlobalError;
 }
 export declare class FBXState extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -20032,7 +33750,7 @@ export declare class ENetPacketPeer extends TypedGodotObject {
     ping(): void;
     pingInterval(pingInterval: number): void;
     reset(): void;
-    send(channel: number, packet: PackedByteArray, flags: number): GodotVariant;
+    send(channel: number, packet: PackedByteArray, flags: number): GodotGlobalError;
     throttleConfigure(interval: number, acceleration: number, deceleration: number): void;
     setTimeout(timeout: number, timeoutMin: number, timeoutMax: number): void;
     getPacketFlags(): number;
@@ -20500,7 +34218,7 @@ export declare class PackedScene extends TypedGodotObject {
         readonly GEN_EDIT_STATE_MAIN: 2;
         readonly GEN_EDIT_STATE_MAIN_INHERITED: 3;
     };
-    pack(path: Node): GodotVariant;
+    pack(path: Node): GodotGlobalError;
     instantiate(editState: PackedSceneGenEditState): Node;
     canInstantiate(): boolean;
     getState(): SceneState;
@@ -21200,7 +34918,7 @@ export declare class AudioStreamWAV extends TypedGodotObject {
     isStereo(): boolean;
     setTags(tags: GodotDictionary): void;
     getTags(): GodotDictionary;
-    saveToWav(path: string): GodotVariant;
+    saveToWav(path: string): GodotGlobalError;
 }
 export declare class AudioStreamPlayer extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -21363,16 +35081,16 @@ export declare class StyleBoxFlat extends TypedGodotObject {
     getBorderColor(): Color;
     setBorderWidthAll(width: number): void;
     getBorderWidthMin(): number;
-    setBorderWidth(margin: GodotVariant, width: number): void;
-    getBorderWidth(margin: GodotVariant): number;
+    setBorderWidth(margin: GodotGlobalSide, width: number): void;
+    getBorderWidth(margin: GodotGlobalSide): number;
     setBorderBlend(blend: boolean): void;
     getBorderBlend(): boolean;
     setCornerRadiusAll(radius: number): void;
-    setCornerRadius(corner: GodotVariant, radius: number): void;
-    getCornerRadius(corner: GodotVariant): number;
-    setExpandMargin(margin: GodotVariant, size: number): void;
+    setCornerRadius(corner: GodotGlobalCorner, radius: number): void;
+    getCornerRadius(corner: GodotGlobalCorner): number;
+    setExpandMargin(margin: GodotGlobalSide, size: number): void;
     setExpandMarginAll(size: number): void;
-    getExpandMargin(margin: GodotVariant): number;
+    getExpandMargin(margin: GodotGlobalSide): number;
     setDrawCenter(drawCenter: boolean): void;
     isDrawCenterEnabled(): boolean;
     setSkew(skew: Vector2): void;
@@ -21429,12 +35147,12 @@ export declare class StyleBoxTexture extends TypedGodotObject {
     set drawCenter(value: boolean);
     setTexture(texture: Texture2D): void;
     getTexture(): Texture2D;
-    setTextureMargin(margin: GodotVariant, size: number): void;
+    setTextureMargin(margin: GodotGlobalSide, size: number): void;
     setTextureMarginAll(size: number): void;
-    getTextureMargin(margin: GodotVariant): number;
-    setExpandMargin(margin: GodotVariant, size: number): void;
+    getTextureMargin(margin: GodotGlobalSide): number;
+    setExpandMargin(margin: GodotGlobalSide, size: number): void;
     setExpandMarginAll(size: number): void;
-    getExpandMargin(margin: GodotVariant): number;
+    getExpandMargin(margin: GodotGlobalSide): number;
     setRegionRect(region: GodotVariant): void;
     getRegionRect(): GodotVariant;
     setDrawCenter(enable: boolean): void;
@@ -21620,8 +35338,8 @@ export declare class FontFile extends TypedGodotObject {
     set opentypeFeatureOverrides(value: GodotDictionary);
     get oversampling(): number;
     set oversampling(value: number);
-    loadBitmapFont(path: string): GodotVariant;
-    loadDynamicFont(path: string): GodotVariant;
+    loadBitmapFont(path: string): GodotGlobalError;
+    loadDynamicFont(path: string): GodotGlobalError;
     setData(data: PackedByteArray): void;
     getData(): PackedByteArray;
     setFontName(name: string): void;
@@ -21735,7 +35453,7 @@ export declare class AnimationLibrary extends TypedGodotObject {
     connectAnimationRemoved(callback: AnimationLibraryAnimationRemovedHandler | string): void;
     connectAnimationRenamed(callback: AnimationLibraryAnimationRenamedHandler | string): void;
     connectAnimationChanged(callback: AnimationLibraryAnimationChangedHandler | string): void;
-    addAnimation(name: string, animation: Animation): GodotVariant;
+    addAnimation(name: string, animation: Animation): GodotGlobalError;
     removeAnimation(name: string): void;
     renameAnimation(name: string, newname: string): void;
     hasAnimation(name: string): boolean;
@@ -21902,7 +35620,7 @@ export declare class CompressedTextureLayered extends TypedGodotObject {
     private constructor();
     get loadPath(): string;
     set loadPath(value: string);
-    load(path: string): GodotVariant;
+    load(path: string): GodotGlobalError;
     getLoadPath(): string;
 }
 export declare class Texture2DArray extends TypedGodotObject {
@@ -21929,21 +35647,21 @@ export declare class CompressedTexture3D extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     get loadPath(): string;
     set loadPath(value: string);
-    load(path: string): GodotVariant;
+    load(path: string): GodotGlobalError;
     getLoadPath(): string;
 }
 export declare class ImageTexture3D extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    create(format: ImageFormat, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): GodotVariant;
+    create(format: ImageFormat, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): GodotGlobalError;
     update(data: GodotArray<Image>): void;
 }
 export declare class ImageTextureLayered extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     private constructor();
-    createFromImages(images: GodotArray<Image>): GodotVariant;
+    createFromImages(images: GodotArray<Image>): GodotGlobalError;
     updateLayer(image: Image, layer: number): void;
 }
 export declare class ExternalTexture extends TypedGodotObject {
@@ -22074,7 +35792,7 @@ export declare class CompressedTexture2D extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     get loadPath(): string;
     set loadPath(value: string);
-    load(path: string): GodotVariant;
+    load(path: string): GodotGlobalError;
     getLoadPath(): string;
 }
 export declare class CameraAttributesPractical extends TypedGodotObject {
@@ -23189,10 +36907,10 @@ export declare class TextMesh extends TypedGodotObject {
     set structuredTextBidiOverride(value: number);
     get structuredTextBidiOverrideOptions(): GodotArray;
     set structuredTextBidiOverrideOptions(value: GodotArray);
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
-    setVerticalAlignment(alignment: GodotVariant): void;
-    getVerticalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+    setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+    getVerticalAlignment(): GodotGlobalVerticalAlignment;
     setText(text: string): void;
     getText(): string;
     setFont(font: Font): void;
@@ -23530,8 +37248,8 @@ export declare class MeshDataTool extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     clear(): void;
-    createFromSurface(mesh: ArrayMesh, surface: number): GodotVariant;
-    commitToSurface(mesh: ArrayMesh, compressionFlags: number): GodotVariant;
+    createFromSurface(mesh: ArrayMesh, surface: number): GodotGlobalError;
+    commitToSurface(mesh: ArrayMesh, compressionFlags: number): GodotGlobalError;
     getFormat(): number;
     getVertexCount(): number;
     getEdgeCount(): number;
@@ -24257,11 +37975,11 @@ export declare class WebRTCDataChannelExtension extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant;
-    putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant;
+    getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError;
+    putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError;
     getAvailablePacketCount(): number;
     getMaxPacketSize(): number;
-    poll(): GodotVariant;
+    poll(): GodotGlobalError;
     close(): void;
     setWriteMode(pWriteMode: WebRTCDataChannelWriteMode): void;
     getWriteMode(): WebRTCDataChannelWriteMode;
@@ -24283,13 +38001,13 @@ export declare class WebRTCPeerConnectionExtension extends TypedGodotObject {
     getConnectionState(): WebRTCPeerConnectionConnectionState;
     getGatheringState(): WebRTCPeerConnectionGatheringState;
     getSignalingState(): WebRTCPeerConnectionSignalingState;
-    initialize(pConfig: GodotDictionary): GodotVariant;
+    initialize(pConfig: GodotDictionary): GodotGlobalError;
     createDataChannel(pLabel: string, pConfig: GodotDictionary): WebRTCDataChannel;
-    createOffer(): GodotVariant;
-    setRemoteDescription(pType: string, pSdp: string): GodotVariant;
-    setLocalDescription(pType: string, pSdp: string): GodotVariant;
-    addIceCandidate(pSdpMidName: string, pSdpMlineIndex: number, pSdpName: string): GodotVariant;
-    poll(): GodotVariant;
+    createOffer(): GodotGlobalError;
+    setRemoteDescription(pType: string, pSdp: string): GodotGlobalError;
+    setLocalDescription(pType: string, pSdp: string): GodotGlobalError;
+    addIceCandidate(pSdpMidName: string, pSdpMlineIndex: number, pSdpName: string): GodotGlobalError;
+    poll(): GodotGlobalError;
     close(): void;
 }
 export declare class WebRTCDataChannel extends TypedGodotObject {
@@ -24308,7 +38026,7 @@ export declare class WebRTCDataChannel extends TypedGodotObject {
     };
     get writeMode(): number;
     set writeMode(value: number);
-    poll(): GodotVariant;
+    poll(): GodotGlobalError;
     close(): void;
     wasStringPacket(): boolean;
     setWriteMode(writeMode: WebRTCDataChannelWriteMode): void;
@@ -26380,10 +40098,10 @@ export declare class StyleBox extends TypedGodotObject {
     getMinimumSize(): Vector2;
     testMask(point: Vector2, rect: GodotVariant): boolean;
     getMinimumSize2(): Vector2;
-    setContentMargin(margin: GodotVariant, offset: number): void;
+    setContentMargin(margin: GodotGlobalSide, offset: number): void;
     setContentMarginAll(offset: number): void;
-    getContentMargin(margin: GodotVariant): number;
-    getMargin(margin: GodotVariant): number;
+    getContentMargin(margin: GodotGlobalSide): number;
+    getMargin(margin: GodotGlobalSide): number;
     getOffset(): Vector2;
     draw2(canvasItem: RidVariant, rect: GodotVariant): void;
     getCurrentItemDrawn(): CanvasItem;
@@ -28017,8 +41735,8 @@ export declare class MovieWriter extends TypedGodotObject {
     getAudioMixRate(): number;
     getAudioSpeakerMode(): AudioServerSpeakerMode;
     handlesFile(path: string): boolean;
-    writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotVariant;
-    writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotVariant;
+    writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotGlobalError;
+    writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotGlobalError;
     writeEnd(): void;
     addWriter(writer: MovieWriter): void;
 }
@@ -29552,8 +43270,8 @@ export declare class TextServerExtension extends TypedGodotObject {
     shapedTextSetSpacing(shaped: RidVariant, spacing: TextServerSpacingType, value: number): void;
     shapedTextGetSpacing(shaped: RidVariant, spacing: TextServerSpacingType): number;
     shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean;
-    shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-    shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+    shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+    shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
     shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean;
     shapedGetText(shaped: RidVariant): string;
     shapedGetSpanCount(shaped: RidVariant): number;
@@ -29850,7 +43568,7 @@ export declare class ClassDB extends TypedGodotObject {
     static classGetPropertyGetter(class_: string, property: string): string;
     static classGetPropertySetter(class_: string, property: string): string;
     static classGetProperty(object: Object, property: string): GodotVariant;
-    static classSetProperty(object: Object, property: string, value: GodotVariant): GodotVariant;
+    static classSetProperty(object: Object, property: string, value: GodotVariant): GodotGlobalError;
     static classGetPropertyDefaultValue(class_: string, property: string): GodotVariant;
     static classHasMethod(class_: string, method: string, noInheritance: boolean): boolean;
     static classGetMethodArgumentCount(class_: string, method: string, noInheritance: boolean): number;
@@ -29899,8 +43617,8 @@ export declare class Engine extends TypedGodotObject {
     static registerSingleton(name: string, instance: Object): void;
     static unregisterSingleton(name: string): void;
     static getSingletonList(): PackedStringArray;
-    static registerScriptLanguage(language: ScriptLanguage): GodotVariant;
-    static unregisterScriptLanguage(language: ScriptLanguage): GodotVariant;
+    static registerScriptLanguage(language: ScriptLanguage): GodotGlobalError;
+    static unregisterScriptLanguage(language: ScriptLanguage): GodotGlobalError;
     static getScriptLanguageCount(): number;
     static getScriptLanguage(index: number): ScriptLanguage;
     static captureScriptBacktraces(includeVariables: boolean): GodotArray<ScriptBacktrace>;
@@ -29916,8 +43634,8 @@ export declare class ZIPReader extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    open(path: string): GodotVariant;
-    close(): GodotVariant;
+    open(path: string): GodotGlobalError;
+    close(): GodotGlobalError;
     getFiles(): PackedStringArray;
     readFile(path: string, caseSensitive: boolean): PackedByteArray;
     fileExists(path: string, caseSensitive: boolean): boolean;
@@ -29940,13 +43658,13 @@ export declare class ZIPPacker extends TypedGodotObject {
     };
     get compressionLevel(): number;
     set compressionLevel(value: number);
-    open(path: string, append: ZIPPackerZipAppend): GodotVariant;
+    open(path: string, append: ZIPPackerZipAppend): GodotGlobalError;
     setCompressionLevel(compressionLevel: number): void;
     getCompressionLevel(): number;
-    startFile(path: string): GodotVariant;
-    writeFile(data: PackedByteArray): GodotVariant;
-    closeFile(): GodotVariant;
-    close(): GodotVariant;
+    startFile(path: string): GodotGlobalError;
+    writeFile(data: PackedByteArray): GodotGlobalError;
+    closeFile(): GodotGlobalError;
+    close(): GodotGlobalError;
 }
 export declare class Window extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -30261,10 +43979,10 @@ export declare class WebSocketPeer extends TypedGodotObject {
     set maxQueuedPackets(value: number);
     get heartbeatInterval(): number;
     set heartbeatInterval(value: number);
-    connectToUrl(url: string, tlsClientOptions: TLSOptions): GodotVariant;
-    acceptStream(stream: StreamPeer): GodotVariant;
-    send(message: PackedByteArray, writeMode: WebSocketPeerWriteMode): GodotVariant;
-    sendText(message: string): GodotVariant;
+    connectToUrl(url: string, tlsClientOptions: TLSOptions): GodotGlobalError;
+    acceptStream(stream: StreamPeer): GodotGlobalError;
+    send(message: PackedByteArray, writeMode: WebSocketPeerWriteMode): GodotGlobalError;
+    sendText(message: string): GodotGlobalError;
     wasStringPacket(): boolean;
     poll(): void;
     close(code: number, reason: string): void;
@@ -30306,8 +44024,8 @@ export declare class WebSocketMultiplayerPeer extends TypedGodotObject {
     set handshakeTimeout(value: number);
     get maxQueuedPackets(): number;
     set maxQueuedPackets(value: number);
-    createClient(url: string, tlsClientOptions: TLSOptions): GodotVariant;
-    createServer(port: number, bindAddress: string, tlsServerOptions: TLSOptions): GodotVariant;
+    createClient(url: string, tlsClientOptions: TLSOptions): GodotGlobalError;
+    createServer(port: number, bindAddress: string, tlsServerOptions: TLSOptions): GodotGlobalError;
     getPeer(peerId: number): WebSocketPeer;
     getPeerAddress(id: number): string;
     getPeerPort(id: number): number;
@@ -30353,13 +44071,13 @@ export declare class WebRTCPeerConnection extends TypedGodotObject {
     connectIceCandidateCreated(callback: WebRTCPeerConnectionIceCandidateCreatedHandler | string): void;
     connectDataChannelReceived(callback: WebRTCPeerConnectionDataChannelReceivedHandler | string): void;
     setDefaultExtension(extensionClass: string): void;
-    initialize(configuration: GodotDictionary): GodotVariant;
+    initialize(configuration: GodotDictionary): GodotGlobalError;
     createDataChannel(label: string, options: GodotDictionary): WebRTCDataChannel;
-    createOffer(): GodotVariant;
-    setLocalDescription(type: string, sdp: string): GodotVariant;
-    setRemoteDescription(type: string, sdp: string): GodotVariant;
-    addIceCandidate(media: string, index: number, name: string): GodotVariant;
-    poll(): GodotVariant;
+    createOffer(): GodotGlobalError;
+    setLocalDescription(type: string, sdp: string): GodotGlobalError;
+    setRemoteDescription(type: string, sdp: string): GodotGlobalError;
+    addIceCandidate(media: string, index: number, name: string): GodotGlobalError;
+    poll(): GodotGlobalError;
     close(): void;
     getConnectionState(): WebRTCPeerConnectionConnectionState;
     getGatheringState(): WebRTCPeerConnectionGatheringState;
@@ -30369,10 +44087,10 @@ export declare class WebRTCMultiplayerPeer extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    createServer(channelsConfig: GodotArray): GodotVariant;
-    createClient(peerId: number, channelsConfig: GodotArray): GodotVariant;
-    createMesh(peerId: number, channelsConfig: GodotArray): GodotVariant;
-    addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime: number): GodotVariant;
+    createServer(channelsConfig: GodotArray): GodotGlobalError;
+    createClient(peerId: number, channelsConfig: GodotArray): GodotGlobalError;
+    createMesh(peerId: number, channelsConfig: GodotArray): GodotGlobalError;
+    addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime: number): GodotGlobalError;
     removePeer(peerId: number): void;
     hasPeer(peerId: number): boolean;
     getPeer(peerId: number): GodotDictionary;
@@ -30616,8 +44334,8 @@ export declare class TreeItem extends TypedGodotObject {
     isButtonDisabled(column: number, buttonIndex: number): boolean;
     setTooltipText(column: number, tooltip: string): void;
     getTooltipText(column: number): string;
-    setTextAlignment(column: number, textAlignment: GodotVariant): void;
-    getTextAlignment(column: number): GodotVariant;
+    setTextAlignment(column: number, textAlignment: GodotGlobalHorizontalAlignment): void;
+    getTextAlignment(column: number): GodotGlobalHorizontalAlignment;
     setExpandRight(column: number, enable: boolean): void;
     getExpandRight(column: number): boolean;
     setDisableFolding(disable: boolean): void;
@@ -30748,8 +44466,8 @@ export declare class Tree extends TypedGodotObject {
     getColumnTitle(column: number): string;
     setColumnTitleTooltipText(column: number, tooltipText: string): void;
     getColumnTitleTooltipText(column: number): string;
-    setColumnTitleAlignment(column: number, titleAlignment: GodotVariant): void;
-    getColumnTitleAlignment(column: number): GodotVariant;
+    setColumnTitleAlignment(column: number, titleAlignment: GodotGlobalHorizontalAlignment): void;
+    getColumnTitleAlignment(column: number): GodotGlobalHorizontalAlignment;
     setColumnTitleDirection(column: number, direction: ControlTextDirection): void;
     getColumnTitleDirection(column: number): ControlTextDirection;
     setColumnTitleLanguage(column: number, language: string): void;
@@ -31023,8 +44741,8 @@ export declare class TileSet extends TypedGodotObject {
     setCustomDataLayerName(layerIndex: number, layerName: string): void;
     hasCustomDataLayerByName(layerName: string): boolean;
     getCustomDataLayerName(layerIndex: number): string;
-    setCustomDataLayerType(layerIndex: number, layerType: GodotVariant): void;
-    getCustomDataLayerType(layerIndex: number): GodotVariant;
+    setCustomDataLayerType(layerIndex: number, layerType: GodotGlobalVariantType): void;
+    getCustomDataLayerType(layerIndex: number): GodotGlobalVariantType;
     setSourceLevelTileProxy(sourceFrom: number, sourceTo: number): void;
     getSourceLevelTileProxy(sourceFrom: number): number;
     hasSourceLevelTileProxy(sourceFrom: number): boolean;
@@ -31578,8 +45296,8 @@ export declare class TextServer extends TypedGodotObject {
     shapedTextSetSpacing(shaped: RidVariant, spacing: TextServerSpacingType, value: number): void;
     shapedTextGetSpacing(shaped: RidVariant, spacing: TextServerSpacingType): number;
     shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean;
-    shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-    shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+    shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+    shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
     shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean;
     shapedGetText(shaped: RidVariant): string;
     shapedGetSpanCount(shaped: RidVariant): number;
@@ -31701,11 +45419,11 @@ export declare class TextParagraph extends TypedGodotObject {
     setDropcap(text: string, font: Font, fontSize: number, dropcapMargins: GodotVariant, language: string): boolean;
     clearDropcap(): void;
     addString(text: string, font: Font, fontSize: number, language: string, meta: GodotVariant): boolean;
-    addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-    resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+    addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+    resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
     hasObject(key: GodotVariant): boolean;
-    setAlignment(alignment: GodotVariant): void;
-    getAlignment(): GodotVariant;
+    setAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getAlignment(): GodotGlobalHorizontalAlignment;
     tabAlign(tabStops: PackedFloat32Array): void;
     setBreakFlags(flags: TextServerLineBreakFlag): void;
     getBreakFlags(): TextServerLineBreakFlag;
@@ -31782,13 +45500,13 @@ export declare class TextLine extends TypedGodotObject {
     getPreserveControl(): boolean;
     setBidiOverride(override: GodotArray): void;
     addString(text: string, font: Font, fontSize: number, language: string, meta: GodotVariant): boolean;
-    addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, length: number, baseline: number): boolean;
-    resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotVariant, baseline: number): boolean;
+    addObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, length: number, baseline: number): boolean;
+    resizeObject(key: GodotVariant, size: Vector2, inlineAlign: GodotGlobalInlineAlignment, baseline: number): boolean;
     hasObject(key: GodotVariant): boolean;
     setWidth(width: number): void;
     getWidth(): number;
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
     tabAlign(tabStops: PackedFloat32Array): void;
     setFlags(flags: TextServerJustificationFlag): void;
     getFlags(): TextServerJustificationFlag;
@@ -32493,10 +46211,10 @@ export declare class SceneTree extends TypedGodotObject {
     getNodeCountInGroup(group: string): number;
     setCurrentScene(childNode: Node): void;
     getCurrentScene(): Node;
-    changeSceneToFile(path: string): GodotVariant;
-    changeSceneToPacked(packedScene: PackedScene): GodotVariant;
-    changeSceneToNode(node: Node): GodotVariant;
-    reloadCurrentScene(): GodotVariant;
+    changeSceneToFile(path: string): GodotGlobalError;
+    changeSceneToPacked(packedScene: PackedScene): GodotGlobalError;
+    changeSceneToNode(node: Node): GodotGlobalError;
+    reloadCurrentScene(): GodotGlobalError;
     unloadCurrentScene(): void;
     setMultiplayer(multiplayer: MultiplayerAPI, rootPath: string): void;
     getMultiplayer(forPath: string): MultiplayerAPI;
@@ -32554,8 +46272,8 @@ export declare class SceneMultiplayer extends TypedGodotObject {
     clear(): void;
     disconnectPeer(id: number): void;
     getAuthenticatingPeers(): PackedInt32Array;
-    sendAuth(id: number, data: PackedByteArray): GodotVariant;
-    completeAuth(id: number): GodotVariant;
+    sendAuth(id: number, data: PackedByteArray): GodotGlobalError;
+    completeAuth(id: number): GodotGlobalError;
     setAuthCallback(callback: CallableVariant | GodotCallableFunction): void;
     getAuthCallback(): CallableVariant;
     setAuthTimeout(timeout: number): void;
@@ -32566,7 +46284,7 @@ export declare class SceneMultiplayer extends TypedGodotObject {
     isObjectDecodingAllowed(): boolean;
     setServerRelayEnabled(enabled: boolean): void;
     isServerRelayEnabled(): boolean;
-    sendBytes(bytes: PackedByteArray, id: number, mode: MultiplayerPeerTransferMode, channel: number): GodotVariant;
+    sendBytes(bytes: PackedByteArray, id: number, mode: MultiplayerPeerTransferMode, channel: number): GodotGlobalError;
     getMaxSyncPacketSize(): number;
     setMaxSyncPacketSize(size: number): void;
     getMaxDeltaPacketSize(): number;
@@ -32929,9 +46647,9 @@ export declare class RichTextLabel extends TypedGodotObject {
     getParsedText(): string;
     addText(text: string): void;
     setText(text: string): void;
-    addHr(width: number, height: number, color: Color, alignment: GodotVariant, widthInPercent: boolean, heightInPercent: boolean): void;
-    addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotVariant, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void;
-    updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotVariant, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void;
+    addHr(width: number, height: number, color: Color, alignment: GodotGlobalHorizontalAlignment, widthInPercent: boolean, heightInPercent: boolean): void;
+    addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void;
+    updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void;
     newline(): void;
     removeParagraph(paragraph: number, noInvalidate: boolean): boolean;
     invalidateParagraph(paragraph: number): boolean;
@@ -32945,7 +46663,7 @@ export declare class RichTextLabel extends TypedGodotObject {
     pushColor(color: Color): void;
     pushOutlineSize(outlineSize: number): void;
     pushOutlineColor(color: Color): void;
-    pushParagraph(alignment: GodotVariant, baseDirection: ControlTextDirection, language: string, stParser: TextServerStructuredTextParser, justificationFlags: TextServerJustificationFlag, tabStops: PackedFloat32Array): void;
+    pushParagraph(alignment: GodotGlobalHorizontalAlignment, baseDirection: ControlTextDirection, language: string, stParser: TextServerStructuredTextParser, justificationFlags: TextServerJustificationFlag, tabStops: PackedFloat32Array): void;
     pushIndent(level: number): void;
     pushList(level: number, type: RichTextLabelListType, capitalize: boolean, bullet: string): void;
     pushMeta(data: GodotVariant, underlineMode: RichTextLabelMetaUnderline, tooltip: string): void;
@@ -32953,7 +46671,7 @@ export declare class RichTextLabel extends TypedGodotObject {
     pushLanguage(language: string): void;
     pushUnderline(color: Color): void;
     pushStrikethrough(color: Color): void;
-    pushTable(columns: number, inlineAlign: GodotVariant, alignToRow: number, name: string): void;
+    pushTable(columns: number, inlineAlign: GodotGlobalInlineAlignment, alignToRow: number, name: string): void;
     pushDropcap(string: string, font: Font, size: number, dropcapMargins: GodotVariant, color: Color, outlineSize: number, outlineColor: Color): void;
     setTableColumnExpand(column: number, expand: boolean, ratio: number, shrink: boolean): void;
     setTableColumnName(column: number, name: string): void;
@@ -32978,10 +46696,10 @@ export declare class RichTextLabel extends TypedGodotObject {
     getTextDirection(): ControlTextDirection;
     setLanguage(language: string): void;
     getLanguage(): string;
-    setHorizontalAlignment(alignment: GodotVariant): void;
-    getHorizontalAlignment(): GodotVariant;
-    setVerticalAlignment(alignment: GodotVariant): void;
-    getVerticalAlignment(): GodotVariant;
+    setHorizontalAlignment(alignment: GodotGlobalHorizontalAlignment): void;
+    getHorizontalAlignment(): GodotGlobalHorizontalAlignment;
+    setVerticalAlignment(alignment: GodotGlobalVerticalAlignment): void;
+    getVerticalAlignment(): GodotGlobalVerticalAlignment;
     setJustificationFlags(justificationFlags: TextServerJustificationFlag): void;
     getJustificationFlags(): TextServerJustificationFlag;
     setTabStops(tabStops: PackedFloat32Array): void;
@@ -33079,8 +46797,8 @@ export declare class ResourceSaver extends TypedGodotObject {
         readonly FLAG_COMPRESS: 32;
         readonly FLAG_REPLACE_SUBRESOURCE_PATHS: 64;
     };
-    static save(resource: Resource, path: string, flags: ResourceSaverSaverFlags): GodotVariant;
-    static setUid(resource: string, uid: number): GodotVariant;
+    static save(resource: Resource, path: string, flags: ResourceSaverSaverFlags): GodotGlobalError;
+    static setUid(resource: string, uid: number): GodotGlobalError;
     static getRecognizedExtensions(type: Resource): PackedStringArray;
     static addResourceFormatSaver(formatSaver: ResourceFormatSaver, atFront: boolean): void;
     static removeResourceFormatSaver(formatSaver: ResourceFormatSaver): void;
@@ -33103,7 +46821,7 @@ export declare class ResourceLoader extends TypedGodotObject {
         readonly CACHE_MODE_IGNORE_DEEP: 3;
         readonly CACHE_MODE_REPLACE_DEEP: 4;
     };
-    static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: ResourceLoaderCacheMode): GodotVariant;
+    static loadThreadedRequest(path: string, typeHint: string, useSubThreads: boolean, cacheMode: ResourceLoaderCacheMode): GodotGlobalError;
     static loadThreadedGetStatus(path: string, progress: GodotArray): ResourceLoaderThreadLoadStatus;
     static loadThreadedGet(path: string): Resource;
     static load(path: string, typeHint: string, cacheMode: ResourceLoaderCacheMode): Resource;
@@ -34943,17 +48661,17 @@ export declare class RenderingDevice extends TypedGodotObject {
     textureCreateShared(view: RDTextureView, withTexture: RidVariant): RidVariant;
     textureCreateSharedFromSlice(view: RDTextureView, withTexture: RidVariant, layer: number, mipmap: number, mipmaps: number, sliceType: RenderingDeviceTextureSliceType): RidVariant;
     textureCreateFromExtension(type: RenderingDeviceTextureType, format: RenderingDeviceDataFormat, samples: RenderingDeviceTextureSamples, usageFlags: RenderingDeviceTextureUsageBits, image: number, width: number, height: number, depth: number, layers: number, mipmaps: number): RidVariant;
-    textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotVariant;
+    textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotGlobalError;
     textureGetData(texture: RidVariant, layer: number): PackedByteArray;
-    textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotVariant;
+    textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
     textureIsFormatSupportedForUsage(format: RenderingDeviceDataFormat, usageFlags: RenderingDeviceTextureUsageBits): boolean;
     textureIsShared(texture: RidVariant): boolean;
     textureIsValid(texture: RidVariant): boolean;
     textureSetDiscardable(texture: RidVariant, discardable: boolean): void;
     textureIsDiscardable(texture: RidVariant): boolean;
-    textureCopy(fromTexture: RidVariant, toTexture: RidVariant, fromPos: Vector3, toPos: Vector3, size: Vector3, srcMipmap: number, dstMipmap: number, srcLayer: number, dstLayer: number): GodotVariant;
-    textureClear(texture: RidVariant, color: Color, baseMipmap: number, mipmapCount: number, baseLayer: number, layerCount: number): GodotVariant;
-    textureResolveMultisample(fromTexture: RidVariant, toTexture: RidVariant): GodotVariant;
+    textureCopy(fromTexture: RidVariant, toTexture: RidVariant, fromPos: Vector3, toPos: Vector3, size: Vector3, srcMipmap: number, dstMipmap: number, srcLayer: number, dstLayer: number): GodotGlobalError;
+    textureClear(texture: RidVariant, color: Color, baseMipmap: number, mipmapCount: number, baseLayer: number, layerCount: number): GodotGlobalError;
+    textureResolveMultisample(fromTexture: RidVariant, toTexture: RidVariant): GodotGlobalError;
     textureGetFormat(texture: RidVariant): RDTextureFormat;
     textureGetNativeHandle(texture: RidVariant): number;
     framebufferFormatCreate(attachments: GodotArray<RDAttachmentFormat>, viewCount: number): number;
@@ -34983,11 +48701,11 @@ export declare class RenderingDevice extends TypedGodotObject {
     textureBufferCreate(sizeBytes: number, format: RenderingDeviceDataFormat, data: PackedByteArray): RidVariant;
     uniformSetCreate(uniforms: GodotArray<RDUniform>, shader: RidVariant, shaderSet: number): RidVariant;
     uniformSetIsValid(uniformSet: RidVariant): boolean;
-    bufferCopy(srcBuffer: RidVariant, dstBuffer: RidVariant, srcOffset: number, dstOffset: number, size: number): GodotVariant;
-    bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotVariant;
-    bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotVariant;
+    bufferCopy(srcBuffer: RidVariant, dstBuffer: RidVariant, srcOffset: number, dstOffset: number, size: number): GodotGlobalError;
+    bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotGlobalError;
+    bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotGlobalError;
     bufferGetData(buffer: RidVariant, offsetBytes: number, sizeBytes: number): PackedByteArray;
-    bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotVariant;
+    bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotGlobalError;
     bufferGetDeviceAddress(buffer: RidVariant): number;
     renderPipelineCreate(shader: RidVariant, framebufferFormat: number, vertexFormat: number, primitive: RenderingDeviceRenderPrimitive, rasterizationState: RDPipelineRasterizationState, multisampleState: RDPipelineMultisampleState, stencilState: RDPipelineDepthStencilState, colorBlendState: RDPipelineColorBlendState, dynamicStateFlags: RenderingDevicePipelineDynamicStateFlags, forRenderPass: number, specializationConstants: GodotArray<RDPipelineSpecializationConstant>): RidVariant;
     renderPipelineIsValid(renderPipeline: RidVariant): boolean;
@@ -35064,7 +48782,7 @@ export declare class RegEx extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     createFromString(pattern: string, showError: boolean): RegEx;
     clear(): void;
-    compile(pattern: string, showError: boolean): GodotVariant;
+    compile(pattern: string, showError: boolean): GodotGlobalError;
     search(subject: string, offset: number, end: number): RegExMatch;
     searchAll(subject: string, offset: number, end: number): GodotArray<RegExMatch>;
     sub(subject: string, replacement: string, all: boolean, offset: number, end: number): string;
@@ -35105,9 +48823,9 @@ export declare class ProjectSettings extends TypedGodotObject {
     static clear(name: string): void;
     static localizePath(path: string): string;
     static globalizePath(path: string): string;
-    static save(): GodotVariant;
+    static save(): GodotGlobalError;
     static loadResourcePack(pack: string, replaceFiles: boolean, offset: number): boolean;
-    static saveCustom(file: string): GodotVariant;
+    static saveCustom(file: string): GodotGlobalError;
     static getChangedSettings(): PackedStringArray;
     static checkChangedSettingsInGroup(settingPrefix: string): boolean;
 }
@@ -35171,13 +48889,13 @@ export declare class PopupMenu extends TypedGodotObject {
     setPreferNativeMenu(enabled: boolean): void;
     isPreferNativeMenu(): boolean;
     isNativeMenu(): boolean;
-    addItem(label: string, id: number, accel: GodotVariant): void;
-    addIconItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void;
-    addCheckItem(label: string, id: number, accel: GodotVariant): void;
-    addIconCheckItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void;
-    addRadioCheckItem(label: string, id: number, accel: GodotVariant): void;
-    addIconRadioCheckItem(texture: Texture2D, label: string, id: number, accel: GodotVariant): void;
-    addMultistateItem(label: string, maxStates: number, defaultState: number, id: number, accel: GodotVariant): void;
+    addItem(label: string, id: number, accel: GodotGlobalKey): void;
+    addIconItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void;
+    addCheckItem(label: string, id: number, accel: GodotGlobalKey): void;
+    addIconCheckItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void;
+    addRadioCheckItem(label: string, id: number, accel: GodotGlobalKey): void;
+    addIconRadioCheckItem(texture: Texture2D, label: string, id: number, accel: GodotGlobalKey): void;
+    addMultistateItem(label: string, maxStates: number, defaultState: number, id: number, accel: GodotGlobalKey): void;
     addShortcut(shortcut: Shortcut, id: number, global: boolean, allowEcho: boolean): void;
     addIconShortcut(texture: Texture2D, shortcut: Shortcut, id: number, global: boolean, allowEcho: boolean): void;
     addCheckShortcut(shortcut: Shortcut, id: number, global: boolean): void;
@@ -35195,7 +48913,7 @@ export declare class PopupMenu extends TypedGodotObject {
     setItemIconModulate(index: number, modulate: Color): void;
     setItemChecked(index: number, checked: boolean): void;
     setItemId(index: number, id: number): void;
-    setItemAccelerator(index: number, accel: GodotVariant): void;
+    setItemAccelerator(index: number, accel: GodotGlobalKey): void;
     setItemMetadata(index: number, metadata: GodotVariant): void;
     setItemDisabled(index: number, disabled: boolean): void;
     setItemSubmenu(index: number, submenu: string): void;
@@ -35221,7 +48939,7 @@ export declare class PopupMenu extends TypedGodotObject {
     isItemChecked(index: number): boolean;
     getItemId(index: number): number;
     getItemIndex(id: number): number;
-    getItemAccelerator(index: number): GodotVariant;
+    getItemAccelerator(index: number): GodotGlobalKey;
     getItemMetadata(index: number): GodotVariant;
     isItemDisabled(index: number): boolean;
     getItemSubmenu(index: number): string;
@@ -36491,10 +50209,10 @@ export declare class OS extends TypedGodotObject {
     static executeWithPipe(path: string, arguments_: PackedStringArray, blocking: boolean): GodotDictionary;
     static createProcess(path: string, arguments_: PackedStringArray, openConsole: boolean): number;
     static createInstance(arguments_: PackedStringArray): number;
-    static openWithProgram(programPath: string, paths: PackedStringArray): GodotVariant;
-    static kill(pid: number): GodotVariant;
-    static shellOpen(uri: string): GodotVariant;
-    static shellShowInFileManager(fileOrDirPath: string, openFolder: boolean): GodotVariant;
+    static openWithProgram(programPath: string, paths: PackedStringArray): GodotGlobalError;
+    static kill(pid: number): GodotGlobalError;
+    static shellOpen(uri: string): GodotGlobalError;
+    static shellShowInFileManager(fileOrDirPath: string, openFolder: boolean): GodotGlobalError;
     static isProcessRunning(pid: number): boolean;
     static getProcessExitCode(pid: number): number;
     static getProcessId(): number;
@@ -36523,7 +50241,7 @@ export declare class OS extends TypedGodotObject {
     static getStaticMemoryUsage(): number;
     static getStaticMemoryPeakUsage(): number;
     static getMemoryInfo(): GodotDictionary;
-    static moveToTrash(path: string): GodotVariant;
+    static moveToTrash(path: string): GodotGlobalError;
     static getUserDataDir(): string;
     static getSystemDir(dir: OSSystemDir, sharedStorage: boolean): string;
     static getConfigDir(): string;
@@ -36531,11 +50249,11 @@ export declare class OS extends TypedGodotObject {
     static getCacheDir(): string;
     static getTempDir(): string;
     static getUniqueId(): string;
-    static getKeycodeString(code: GodotVariant): string;
+    static getKeycodeString(code: GodotGlobalKey): string;
     static isKeycodeUnicode(code: number): boolean;
-    static findKeycodeFromString(string: string): GodotVariant;
+    static findKeycodeFromString(string: string): GodotGlobalKey;
     static setUseFileAccessSaveAndSwap(enabled: boolean): void;
-    static setThreadName(name: string): GodotVariant;
+    static setThreadName(name: string): GodotGlobalError;
     static getThreadCallerId(): number;
     static getMainThreadId(): number;
     static hasFeature(tagName: string): boolean;
@@ -36618,8 +50336,8 @@ export declare class Node3D extends TypedGodotObject {
     getRotation(): Vector3;
     setRotationDegrees(eulerDegrees: Vector3): void;
     getRotationDegrees(): Vector3;
-    setRotationOrder(order: GodotVariant): void;
-    getRotationOrder(): GodotVariant;
+    setRotationOrder(order: GodotGlobalEulerOrder): void;
+    getRotationOrder(): GodotGlobalEulerOrder;
     setRotationEditMode(editMode: Node3DRotationEditMode): void;
     getRotationEditMode(): Node3DRotationEditMode;
     setScale(scale: Vector3): void;
@@ -36935,8 +50653,8 @@ export declare class Node extends TypedGodotObject {
     isUniqueNameInOwner(): boolean;
     atr(message: string, context: string): string;
     atrN(message: string, pluralMessage: string, n: number, context: string): string;
-    rpc(method: string): GodotVariant;
-    rpcId(peerId: number, method: string): GodotVariant;
+    rpc(method: string): GodotGlobalError;
+    rpcId(peerId: number, method: string): GodotGlobalError;
     updateConfigurationWarnings(): void;
     callDeferredThreadGroup(method: string): GodotVariant;
     setDeferredThreadGroup(property: string, value: GodotVariant): void;
@@ -37318,13 +51036,13 @@ export declare class NativeMenu extends TypedGodotObject {
     static getMinimumWidth(rid: RidVariant): number;
     static isOpened(rid: RidVariant): boolean;
     static addSubmenuItem(rid: RidVariant, label: string, submenuRid: RidVariant, tag: GodotVariant, index: number): number;
-    static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+    static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
     static addSeparator(rid: RidVariant, index: number): number;
     static findItemIndexWithText(rid: RidVariant, text: string): number;
     static findItemIndexWithTag(rid: RidVariant, tag: GodotVariant): number;
@@ -37337,7 +51055,7 @@ export declare class NativeMenu extends TypedGodotObject {
     static getItemTag(rid: RidVariant, idx: number): GodotVariant;
     static getItemText(rid: RidVariant, idx: number): string;
     static getItemSubmenu(rid: RidVariant, idx: number): RidVariant;
-    static getItemAccelerator(rid: RidVariant, idx: number): GodotVariant;
+    static getItemAccelerator(rid: RidVariant, idx: number): GodotGlobalKey;
     static isItemDisabled(rid: RidVariant, idx: number): boolean;
     static isItemHidden(rid: RidVariant, idx: number): boolean;
     static getItemTooltip(rid: RidVariant, idx: number): string;
@@ -37354,7 +51072,7 @@ export declare class NativeMenu extends TypedGodotObject {
     static setItemTag(rid: RidVariant, idx: number, tag: GodotVariant): void;
     static setItemText(rid: RidVariant, idx: number, text: string): void;
     static setItemSubmenu(rid: RidVariant, idx: number, submenuRid: RidVariant): void;
-    static setItemAccelerator(rid: RidVariant, idx: number, keycode: GodotVariant): void;
+    static setItemAccelerator(rid: RidVariant, idx: number, keycode: GodotGlobalKey): void;
     static setItemDisabled(rid: RidVariant, idx: number, disabled: boolean): void;
     static setItemHidden(rid: RidVariant, idx: number, hidden: boolean): void;
     static setItemTooltip(rid: RidVariant, idx: number, tooltip: string): void;
@@ -37389,10 +51107,10 @@ export declare class MultiplayerAPI extends TypedGodotObject {
     getUniqueId(): number;
     isServer(): boolean;
     getRemoteSenderId(): number;
-    poll(): GodotVariant;
-    rpc(peer: number, object: Object, method: string, arguments_: GodotArray): GodotVariant;
-    objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotVariant;
-    objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotVariant;
+    poll(): GodotGlobalError;
+    rpc(peer: number, object: Object, method: string, arguments_: GodotArray): GodotGlobalError;
+    objectConfigurationAdd(object: Object, configuration: GodotVariant): GodotGlobalError;
+    objectConfigurationRemove(object: Object, configuration: GodotVariant): GodotGlobalError;
     getPeers(): PackedInt32Array;
     setDefaultInterface(interfaceName: string): void;
     getDefaultInterface(): string;
@@ -37492,7 +51210,7 @@ export declare class JavaScriptBridge extends TypedGodotObject {
     static createObject(object: string): GodotVariant;
     static downloadBuffer(buffer: PackedByteArray, name: string, mime: string): void;
     static pwaNeedsUpdate(): boolean;
-    static pwaUpdate(): GodotVariant;
+    static pwaUpdate(): GodotGlobalError;
     static forceFsSync(): void;
 }
 export declare class ItemList extends TypedGodotObject {
@@ -37691,11 +51409,11 @@ export declare class Input extends TypedGodotObject {
         readonly CURSOR_HELP: 16;
     };
     static isAnythingPressed(): boolean;
-    static isKeyPressed(keycode: GodotVariant): boolean;
-    static isPhysicalKeyPressed(keycode: GodotVariant): boolean;
-    static isKeyLabelPressed(keycode: GodotVariant): boolean;
-    static isMouseButtonPressed(button: GodotVariant): boolean;
-    static isJoyButtonPressed(device: number, button: GodotVariant): boolean;
+    static isKeyPressed(keycode: GodotGlobalKey): boolean;
+    static isPhysicalKeyPressed(keycode: GodotGlobalKey): boolean;
+    static isKeyLabelPressed(keycode: GodotGlobalKey): boolean;
+    static isMouseButtonPressed(button: GodotGlobalMouseButton): boolean;
+    static isJoyButtonPressed(device: number, button: GodotGlobalJoyButton): boolean;
     static isActionPressed(action: string, exactMatch: boolean): boolean;
     static isActionJustPressed(action: string, exactMatch: boolean): boolean;
     static isActionJustReleased(action: string, exactMatch: boolean): boolean;
@@ -37708,7 +51426,7 @@ export declare class Input extends TypedGodotObject {
     static addJoyMapping(mapping: string, updateExisting: boolean): void;
     static removeJoyMapping(guid: string): void;
     static isJoyKnown(device: number): boolean;
-    static getJoyAxis(device: number, axis: GodotVariant): number;
+    static getJoyAxis(device: number, axis: GodotGlobalJoyAxis): number;
     static getJoyName(device: number): string;
     static getJoyGuid(device: number): string;
     static getJoyInfo(device: number): GodotDictionary;
@@ -37731,7 +51449,7 @@ export declare class Input extends TypedGodotObject {
     static hasJoyLight(device: number): boolean;
     static getLastMouseVelocity(): Vector2;
     static getLastMouseScreenVelocity(): Vector2;
-    static getMouseButtonMask(): GodotVariant;
+    static getMouseButtonMask(): GodotGlobalMouseButtonMask;
     static setMouseMode(mode: InputMouseMode): void;
     static getMouseMode(): InputMouseMode;
     static warpMouse(position: Vector2): void;
@@ -37857,8 +51575,8 @@ export declare class HTTPRequest extends TypedGodotObject {
     get timeout(): number;
     set timeout(value: number);
     connectRequestCompleted(callback: HTTPRequestRequestCompletedHandler | string): void;
-    request(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestData: string): GodotVariant;
-    requestRaw(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestDataRaw: PackedByteArray): GodotVariant;
+    request(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestData: string): GodotGlobalError;
+    requestRaw(url: string, customHeaders: PackedStringArray, method: HTTPClientMethod, requestDataRaw: PackedByteArray): GodotGlobalError;
     cancelRequest(): void;
     setTlsOptions(clientOptions: TLSOptions): void;
     getHttpClientStatus(): HTTPClientStatus;
@@ -38121,12 +51839,12 @@ export declare class GLTFDocument extends TypedGodotObject {
     getRootNodeMode(): GLTFDocumentRootNodeMode;
     setVisibilityMode(visibilityMode: GLTFDocumentVisibilityMode): void;
     getVisibilityMode(): GLTFDocumentVisibilityMode;
-    appendFromFile(path: string, state: GLTFState, flags: number, basePath: string): GodotVariant;
-    appendFromBuffer(bytes: PackedByteArray, basePath: string, state: GLTFState, flags: number): GodotVariant;
-    appendFromScene(node: Node, state: GLTFState, flags: number): GodotVariant;
+    appendFromFile(path: string, state: GLTFState, flags: number, basePath: string): GodotGlobalError;
+    appendFromBuffer(bytes: PackedByteArray, basePath: string, state: GLTFState, flags: number): GodotGlobalError;
+    appendFromScene(node: Node, state: GLTFState, flags: number): GodotGlobalError;
     generateScene(state: GLTFState, bakeFps: number, trimming: boolean, removeImmutableTracks: boolean): Node;
     generateBuffer(state: GLTFState): PackedByteArray;
-    writeToFilesystem(state: GLTFState, path: string): GodotVariant;
+    writeToFilesystem(state: GLTFState, path: string): GodotGlobalError;
     importObjectModelProperty(state: GLTFState, jsonPointer: string): GLTFObjectModelProperty;
     exportObjectModelProperty(state: GLTFState, nodePath: string, godotNode: Node, gltfNodeIndex: number): GLTFObjectModelProperty;
     registerGltfDocumentExtension(extension: GLTFDocumentExtension, firstPriority: boolean): void;
@@ -38157,12 +51875,12 @@ export declare class Font extends TypedGodotObject {
     getSpacing(spacing: TextServerSpacingType): number;
     getOpentypeFeatures(): GodotDictionary;
     setCacheCapacity(singleLine: number, multiLine: number): void;
-    getStringSize(text: string, alignment: GodotVariant, width: number, fontSize: number, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
-    getMultilineStringSize(text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
-    drawString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-    drawMultilineString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-    drawStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-    drawMultilineStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    getStringSize(text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
+    getMultilineStringSize(text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation): Vector2;
+    drawString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawMultilineString(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawMultilineStringOutline(canvasItem: RidVariant, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
     getCharSize(char: number, fontSize: number): Vector2;
     drawChar(canvasItem: RidVariant, pos: Vector2, char: number, fontSize: number, modulate: Color, oversampling: number): number;
     drawCharOutline(canvasItem: RidVariant, pos: Vector2, char: number, fontSize: number, size: number, modulate: Color, oversampling: number): number;
@@ -38308,7 +52026,7 @@ export declare class Expression extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    parse(expression: string, inputNames: PackedStringArray): GodotVariant;
+    parse(expression: string, inputNames: PackedStringArray): GodotGlobalError;
     execute(inputs: GodotArray, baseInstance: Object, showError: boolean, constCallsOnly: boolean): GodotVariant;
     hasExecuteFailed(): boolean;
     getErrorText(): string;
@@ -38347,10 +52065,10 @@ export declare class ENetMultiplayerPeer extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     get host(): ENetConnection;
     set host(value: ENetConnection);
-    createServer(port: number, maxClients: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant;
-    createClient(address: string, port: number, channelCount: number, inBandwidth: number, outBandwidth: number, localPort: number): GodotVariant;
-    createMesh(uniqueId: number): GodotVariant;
-    addMeshPeer(peerId: number, host: ENetConnection): GodotVariant;
+    createServer(port: number, maxClients: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError;
+    createClient(address: string, port: number, channelCount: number, inBandwidth: number, outBandwidth: number, localPort: number): GodotGlobalError;
+    createMesh(uniqueId: number): GodotGlobalError;
+    addMeshPeer(peerId: number, host: ENetConnection): GodotGlobalError;
     setBindIp(ip: string): void;
     getHost(): ENetConnection;
     getPeer(id: number): ENetPacketPeer;
@@ -38379,8 +52097,8 @@ export declare class ENetConnection extends TypedGodotObject {
         readonly HOST_TOTAL_RECEIVED_DATA: 2;
         readonly HOST_TOTAL_RECEIVED_PACKETS: 3;
     };
-    createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant;
-    createHost(maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotVariant;
+    createHostBound(bindAddress: string, bindPort: number, maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError;
+    createHost(maxPeers: number, maxChannels: number, inBandwidth: number, outBandwidth: number): GodotGlobalError;
     destroy(): void;
     connectToHost(address: string, port: number, channels: number, data: number): ENetPacketPeer;
     service(timeout: number): GodotArray;
@@ -38389,8 +52107,8 @@ export declare class ENetConnection extends TypedGodotObject {
     channelLimit(limit: number): void;
     broadcast(channel: number, packet: PackedByteArray, flags: number): void;
     compress(mode: ENetConnectionCompressionMode): void;
-    dtlsServerSetup(serverOptions: TLSOptions): GodotVariant;
-    dtlsClientSetup(hostname: string, clientOptions: TLSOptions): GodotVariant;
+    dtlsServerSetup(serverOptions: TLSOptions): GodotGlobalError;
+    dtlsClientSetup(hostname: string, clientOptions: TLSOptions): GodotGlobalError;
     refuseNewConnections(refuse: boolean): void;
     popStatistic(statistic: ENetConnectionHostStatistic): number;
     getMaxChannels(): number;
@@ -38678,13 +52396,13 @@ export declare class DisplayServer extends TypedGodotObject {
     static helpSetSearchCallbacks(searchCallback: CallableVariant | GodotCallableFunction, actionCallback: CallableVariant | GodotCallableFunction): void;
     static globalMenuSetPopupCallbacks(menuRoot: string, openCallback: CallableVariant | GodotCallableFunction, closeCallback: CallableVariant | GodotCallableFunction): void;
     static globalMenuAddSubmenuItem(menuRoot: string, label: string, submenu: string, index: number): number;
-    static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-    static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+    static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
+    static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotGlobalKey, index: number): number;
     static globalMenuAddSeparator(menuRoot: string, index: number): number;
     static globalMenuGetItemIndexFromText(menuRoot: string, text: string): number;
     static globalMenuGetItemIndexFromTag(menuRoot: string, tag: GodotVariant): number;
@@ -38696,7 +52414,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static globalMenuGetItemTag(menuRoot: string, idx: number): GodotVariant;
     static globalMenuGetItemText(menuRoot: string, idx: number): string;
     static globalMenuGetItemSubmenu(menuRoot: string, idx: number): string;
-    static globalMenuGetItemAccelerator(menuRoot: string, idx: number): GodotVariant;
+    static globalMenuGetItemAccelerator(menuRoot: string, idx: number): GodotGlobalKey;
     static globalMenuIsItemDisabled(menuRoot: string, idx: number): boolean;
     static globalMenuIsItemHidden(menuRoot: string, idx: number): boolean;
     static globalMenuGetItemTooltip(menuRoot: string, idx: number): string;
@@ -38713,7 +52431,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static globalMenuSetItemTag(menuRoot: string, idx: number, tag: GodotVariant): void;
     static globalMenuSetItemText(menuRoot: string, idx: number, text: string): void;
     static globalMenuSetItemSubmenu(menuRoot: string, idx: number, submenu: string): void;
-    static globalMenuSetItemAccelerator(menuRoot: string, idx: number, keycode: GodotVariant): void;
+    static globalMenuSetItemAccelerator(menuRoot: string, idx: number, keycode: GodotGlobalKey): void;
     static globalMenuSetItemDisabled(menuRoot: string, idx: number, disabled: boolean): void;
     static globalMenuSetItemHidden(menuRoot: string, idx: number, hidden: boolean): void;
     static globalMenuSetItemTooltip(menuRoot: string, idx: number, tooltip: string): void;
@@ -38743,7 +52461,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static mouseGetMode(): DisplayServerMouseMode;
     static warpMouse(position: GodotVariant): void;
     static mouseGetPosition(): GodotVariant;
-    static mouseGetButtonState(): GodotVariant;
+    static mouseGetButtonState(): GodotGlobalMouseButtonMask;
     static clipboardSet(clipboard: string): void;
     static clipboardGet(): string;
     static clipboardGetImage(): Image;
@@ -38882,7 +52600,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static accessibilityUpdateSetScrollY(id: RidVariant, position: number): void;
     static accessibilityUpdateSetScrollYRange(id: RidVariant, min: number, max: number): void;
     static accessibilityUpdateSetTextDecorations(id: RidVariant, underline: boolean, strikethrough: boolean, overline: boolean): void;
-    static accessibilityUpdateSetTextAlign(id: RidVariant, align: GodotVariant): void;
+    static accessibilityUpdateSetTextAlign(id: RidVariant, align: GodotGlobalHorizontalAlignment): void;
     static accessibilityUpdateSetTextSelection(id: RidVariant, textStartId: RidVariant, startChar: number, textEndId: RidVariant, endChar: number): void;
     static accessibilityUpdateSetFlag(id: RidVariant, flag: DisplayServerAccessibilityFlags, value: boolean): void;
     static accessibilityUpdateSetClassname(id: RidVariant, classname: string): void;
@@ -38909,18 +52627,18 @@ export declare class DisplayServer extends TypedGodotObject {
     static cursorSetCustomImage(cursor: Resource, shape: DisplayServerCursorShape, hotspot: Vector2): void;
     static getSwapCancelOk(): boolean;
     static enableForStealingFocus(processId: number): void;
-    static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotVariant;
-    static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotVariant;
-    static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant;
-    static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant;
+    static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
+    static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
+    static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
+    static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
     static beep(): void;
     static keyboardGetLayoutCount(): number;
     static keyboardGetCurrentLayout(): number;
     static keyboardSetCurrentLayout(index: number): void;
     static keyboardGetLayoutLanguage(index: number): string;
     static keyboardGetLayoutName(index: number): string;
-    static keyboardGetKeycodeFromPhysical(keycode: GodotVariant): GodotVariant;
-    static keyboardGetLabelFromPhysical(keycode: GodotVariant): GodotVariant;
+    static keyboardGetKeycodeFromPhysical(keycode: GodotGlobalKey): GodotGlobalKey;
+    static keyboardGetLabelFromPhysical(keycode: GodotGlobalKey): GodotGlobalKey;
     static showEmojiAndSymbolPicker(): void;
     static colorPicker(callback: CallableVariant | GodotCallableFunction): boolean;
     static processEvents(): void;
@@ -39317,11 +53035,11 @@ export declare class Control extends TypedGodotObject {
     setAnchorsPreset(preset: ControlLayoutPreset, keepOffsets: boolean): void;
     setOffsetsPreset(preset: ControlLayoutPreset, resizeMode: ControlLayoutPresetMode, margin: number): void;
     setAnchorsAndOffsetsPreset(preset: ControlLayoutPreset, resizeMode: ControlLayoutPresetMode, margin: number): void;
-    setAnchor(side: GodotVariant, anchor: number, keepOffset: boolean, pushOppositeAnchor: boolean): void;
-    getAnchor(side: GodotVariant): number;
-    setOffset(side: GodotVariant, offset: number): void;
-    getOffset(offset: GodotVariant): number;
-    setAnchorAndOffset(side: GodotVariant, anchor: number, offset: number, pushOppositeAnchor: boolean): void;
+    setAnchor(side: GodotGlobalSide, anchor: number, keepOffset: boolean, pushOppositeAnchor: boolean): void;
+    getAnchor(side: GodotGlobalSide): number;
+    setOffset(side: GodotGlobalSide, offset: number): void;
+    getOffset(offset: GodotGlobalSide): number;
+    setAnchorAndOffset(side: GodotGlobalSide, anchor: number, offset: number, pushOppositeAnchor: boolean): void;
     setBegin(position: Vector2): void;
     setEnd(position: Vector2): void;
     setPosition(position: Vector2, keepOffsets: boolean): void;
@@ -39360,7 +53078,7 @@ export declare class Control extends TypedGodotObject {
     releaseFocus(): void;
     findPrevValidFocus(): Control;
     findNextValidFocus(): Control;
-    findValidFocusNeighbor(side: GodotVariant): Control;
+    findValidFocusNeighbor(side: GodotGlobalSide): Control;
     setHSizeFlags(flags: ControlSizeFlags): void;
     getHSizeFlags(): ControlSizeFlags;
     setStretchRatio(ratio: number): void;
@@ -39419,8 +53137,8 @@ export declare class Control extends TypedGodotObject {
     setDefaultCursorShape(shape: ControlCursorShape): void;
     getDefaultCursorShape(): ControlCursorShape;
     getCursorShape(position: Vector2): ControlCursorShape;
-    setFocusNeighbor(side: GodotVariant, neighbor: string): void;
-    getFocusNeighbor(side: GodotVariant): string;
+    setFocusNeighbor(side: GodotGlobalSide, neighbor: string): void;
+    getFocusNeighbor(side: GodotGlobalSide): string;
     setFocusNext(next: string): void;
     getFocusNext(): string;
     setFocusPrevious(previous: string): void;
@@ -39768,10 +53486,10 @@ export declare class CanvasItem extends TypedGodotObject {
     drawPrimitive(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D): void;
     drawPolygon(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D): void;
     drawColoredPolygon(points: PackedVector2Array, color: Color, uvs: PackedVector2Array, texture: Texture2D): void;
-    drawString(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-    drawMultilineString(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-    drawStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
-    drawMultilineStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotVariant, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawString(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawMultilineString(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, size: number, modulate: Color, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
+    drawMultilineStringOutline(font: Font, pos: Vector2, text: string, alignment: GodotGlobalHorizontalAlignment, width: number, fontSize: number, maxLines: number, size: number, modulate: Color, brkFlags: TextServerLineBreakFlag, justificationFlags: TextServerJustificationFlag, direction: TextServerDirection, orientation: TextServerOrientation, oversampling: number): void;
     drawChar(font: Font, pos: Vector2, char: string, fontSize: number, modulate: Color, oversampling: number): void;
     drawCharOutline(font: Font, pos: Vector2, char: string, fontSize: number, size: number, modulate: Color, oversampling: number): void;
     drawMesh(mesh: Mesh, texture: Texture2D, transform: GodotVariant, modulate: Color): void;
@@ -39948,7 +53666,7 @@ export declare class AudioServer extends TypedGodotObject {
     static getInputDeviceList(): PackedStringArray;
     static getInputDevice(): string;
     static setInputDevice(name: string): void;
-    static setInputDeviceActive(active: boolean): GodotVariant;
+    static setInputDeviceActive(active: boolean): GodotGlobalError;
     static getInputFramesAvailable(): number;
     static getInputBufferLengthFrames(): number;
     static getInputFrames(frames: number): PackedVector2Array;
@@ -39999,7 +53717,7 @@ export declare class ArrayMesh extends TypedGodotObject {
     surfaceSetName(surfIdx: number, name: string): void;
     surfaceGetName(surfIdx: number): string;
     regenNormalMaps(): void;
-    lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotVariant;
+    lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotGlobalError;
     setCustomAabb(aabb: GodotVariant): void;
     getCustomAabb(): GodotVariant;
     setShadowMesh(mesh: ArrayMesh): void;
@@ -40681,7 +54399,7 @@ export declare class ImageFormatLoaderExtension extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     getRecognizedExtensions(): PackedStringArray;
-    loadImage(image: Image, fileaccess: FileAccess, flags: ImageFormatLoaderLoaderFlags, scale: number): GodotVariant;
+    loadImage(image: Image, fileaccess: FileAccess, flags: ImageFormatLoaderLoaderFlags, scale: number): GodotGlobalError;
     addFormatLoader(): void;
     removeFormatLoader(): void;
 }
@@ -40705,7 +54423,7 @@ export declare class PackedDataContainer extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    pack(value: GodotVariant): GodotVariant;
+    pack(value: GodotVariant): GodotGlobalError;
     size(): number;
 }
 export declare class RandomNumberGenerator extends TypedGodotObject {
@@ -40889,10 +54607,10 @@ export declare class PCKPacker extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    pckStart(pckPath: string, alignment: number, key: string, encryptDirectory: boolean): GodotVariant;
-    addFile(targetPath: string, sourcePath: string, encrypt: boolean): GodotVariant;
-    addFileRemoval(targetPath: string): GodotVariant;
-    flush(verbose: boolean): GodotVariant;
+    pckStart(pckPath: string, alignment: number, key: string, encryptDirectory: boolean): GodotGlobalError;
+    addFile(targetPath: string, sourcePath: string, encrypt: boolean): GodotGlobalError;
+    addFileRemoval(targetPath: string): GodotGlobalError;
+    flush(verbose: boolean): GodotGlobalError;
 }
 export declare class ConfigFile extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -40906,14 +54624,14 @@ export declare class ConfigFile extends TypedGodotObject {
     getSectionKeys(section: string): PackedStringArray;
     eraseSection(section: string): void;
     eraseSectionKey(section: string, key: string): void;
-    load(path: string): GodotVariant;
-    parse(data: string): GodotVariant;
-    save(path: string): GodotVariant;
+    load(path: string): GodotGlobalError;
+    parse(data: string): GodotGlobalError;
+    save(path: string): GodotGlobalError;
     encodeToText(): string;
-    loadEncrypted(path: string, key: PackedByteArray): GodotVariant;
-    loadEncryptedPass(path: string, password: string): GodotVariant;
-    saveEncrypted(path: string, key: PackedByteArray): GodotVariant;
-    saveEncryptedPass(path: string, password: string): GodotVariant;
+    loadEncrypted(path: string, key: PackedByteArray): GodotGlobalError;
+    loadEncryptedPass(path: string, password: string): GodotGlobalError;
+    saveEncrypted(path: string, key: PackedByteArray): GodotGlobalError;
+    saveEncryptedPass(path: string, password: string): GodotGlobalError;
     clear(): void;
 }
 export declare class JSON extends TypedGodotObject {
@@ -40924,7 +54642,7 @@ export declare class JSON extends TypedGodotObject {
     set data(value: GodotVariant);
     stringify(data: GodotVariant, indent: string, sortKeys: boolean, fullPrecision: boolean): string;
     parseString(jsonString: string): GodotVariant;
-    parse(jsonText: string, keepText: boolean): GodotVariant;
+    parse(jsonText: string, keepText: boolean): GodotGlobalError;
     getData(): GodotVariant;
     setData(data: GodotVariant): void;
     getParsedText(): string;
@@ -40946,7 +54664,7 @@ export declare class XMLParser extends TypedGodotObject {
         readonly NODE_CDATA: 5;
         readonly NODE_UNKNOWN: 6;
     };
-    read(): GodotVariant;
+    read(): GodotGlobalError;
     getNodeType(): XMLParserNodeType;
     getNodeName(): string;
     getNodeData(): string;
@@ -40960,9 +54678,9 @@ export declare class XMLParser extends TypedGodotObject {
     isEmpty(): boolean;
     getCurrentLine(): number;
     skipSection(): void;
-    seek(position: number): GodotVariant;
-    open(file: string): GodotVariant;
-    openBuffer(buffer: PackedByteArray): GodotVariant;
+    seek(position: number): GodotGlobalError;
+    open(file: string): GodotGlobalError;
+    openBuffer(buffer: PackedByteArray): GodotGlobalError;
 }
 export declare class Logger extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -41002,7 +54720,7 @@ export declare class Thread extends TypedGodotObject {
         readonly PRIORITY_NORMAL: 1;
         readonly PRIORITY_HIGH: 2;
     };
-    start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotVariant;
+    start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotGlobalError;
     getId(): string;
     isStarted(): boolean;
     isAlive(): boolean;
@@ -41019,9 +54737,9 @@ export declare class DirAccess extends TypedGodotObject {
     get includeHidden(): boolean;
     set includeHidden(value: boolean);
     open(path: string): DirAccess;
-    getOpenError(): GodotVariant;
+    getOpenError(): GodotGlobalError;
     createTemp(prefix: string, keep: boolean): DirAccess;
-    listDirBegin(): GodotVariant;
+    listDirBegin(): GodotGlobalError;
     getNext(): string;
     currentIsDir(): boolean;
     listDirEnd(): void;
@@ -41032,25 +54750,25 @@ export declare class DirAccess extends TypedGodotObject {
     getDriveCount(): number;
     getDriveName(idx: number): string;
     getCurrentDrive(): number;
-    changeDir(toDir: string): GodotVariant;
+    changeDir(toDir: string): GodotGlobalError;
     getCurrentDir(includeDrive: boolean): string;
-    makeDir(path: string): GodotVariant;
-    makeDirAbsolute(path: string): GodotVariant;
-    makeDirRecursive(path: string): GodotVariant;
-    makeDirRecursiveAbsolute(path: string): GodotVariant;
+    makeDir(path: string): GodotGlobalError;
+    makeDirAbsolute(path: string): GodotGlobalError;
+    makeDirRecursive(path: string): GodotGlobalError;
+    makeDirRecursiveAbsolute(path: string): GodotGlobalError;
     fileExists(path: string): boolean;
     dirExists(path: string): boolean;
     dirExistsAbsolute(path: string): boolean;
     getSpaceLeft(): number;
-    copy(from: string, to: string, chmodFlags: number): GodotVariant;
-    copyAbsolute(from: string, to: string, chmodFlags: number): GodotVariant;
-    rename(from: string, to: string): GodotVariant;
-    renameAbsolute(from: string, to: string): GodotVariant;
-    remove(path: string): GodotVariant;
-    removeAbsolute(path: string): GodotVariant;
+    copy(from: string, to: string, chmodFlags: number): GodotGlobalError;
+    copyAbsolute(from: string, to: string, chmodFlags: number): GodotGlobalError;
+    rename(from: string, to: string): GodotGlobalError;
+    renameAbsolute(from: string, to: string): GodotGlobalError;
+    remove(path: string): GodotGlobalError;
+    removeAbsolute(path: string): GodotGlobalError;
     isLink(path: string): boolean;
     readLink(path: string): string;
-    createLink(source: string, target: string): GodotVariant;
+    createLink(source: string, target: string): GodotGlobalError;
     isBundle(path: string): boolean;
     setIncludeNavigational(enable: boolean): void;
     getIncludeNavigational(): boolean;
@@ -41097,11 +54815,11 @@ export declare class FileAccess extends TypedGodotObject {
     openEncrypted(path: string, modeFlags: FileAccessModeFlags, key: PackedByteArray, iv: PackedByteArray): FileAccess;
     openEncryptedWithPass(path: string, modeFlags: FileAccessModeFlags, pass: string): FileAccess;
     openCompressed(path: string, modeFlags: FileAccessModeFlags, compressionMode: FileAccessCompressionMode): FileAccess;
-    getOpenError(): GodotVariant;
+    getOpenError(): GodotGlobalError;
     createTemp(modeFlags: FileAccessModeFlags, prefix: string, extension: string, keep: boolean): FileAccess;
     getFileAsBytes(path: string): PackedByteArray;
     getFileAsString(path: string): string;
-    resize(length: number): GodotVariant;
+    resize(length: number): GodotGlobalError;
     flush(): void;
     getPath(): string;
     getPathAbsolute(): string;
@@ -41127,7 +54845,7 @@ export declare class FileAccess extends TypedGodotObject {
     getSha256(path: string): string;
     isBigEndian(): boolean;
     setBigEndian(bigEndian: boolean): void;
-    getError(): GodotVariant;
+    getError(): GodotGlobalError;
     getVar(allowObjects: boolean): GodotVariant;
     store8(value: number): boolean;
     store16(value: number): boolean;
@@ -41150,16 +54868,16 @@ export declare class FileAccess extends TypedGodotObject {
     getAccessTime(file: string): number;
     getSize(file: string): number;
     getUnixPermissions(file: string): FileAccessUnixPermissionFlags;
-    setUnixPermissions(file: string, permissions: FileAccessUnixPermissionFlags): GodotVariant;
+    setUnixPermissions(file: string, permissions: FileAccessUnixPermissionFlags): GodotGlobalError;
     getHiddenAttribute(file: string): boolean;
-    setHiddenAttribute(file: string, hidden: boolean): GodotVariant;
-    setReadOnlyAttribute(file: string, ro: boolean): GodotVariant;
+    setHiddenAttribute(file: string, hidden: boolean): GodotGlobalError;
+    setReadOnlyAttribute(file: string, ro: boolean): GodotGlobalError;
     getReadOnlyAttribute(file: string): boolean;
     getExtendedAttribute(file: string, attributeName: string): PackedByteArray;
     getExtendedAttributeString(file: string, attributeName: string): string;
-    setExtendedAttribute(file: string, attributeName: string, data: PackedByteArray): GodotVariant;
-    setExtendedAttributeString(file: string, attributeName: string, data: string): GodotVariant;
-    removeExtendedAttribute(file: string, attributeName: string): GodotVariant;
+    setExtendedAttribute(file: string, attributeName: string, data: PackedByteArray): GodotGlobalError;
+    setExtendedAttributeString(file: string, attributeName: string, data: string): GodotGlobalError;
+    removeExtendedAttribute(file: string, attributeName: string): GodotGlobalError;
     getExtendedAttributesList(file: string): PackedStringArray;
 }
 export declare class TriangleMesh extends TypedGodotObject {
@@ -41320,7 +55038,7 @@ export declare class DTLSServer extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    setup(serverOptions: TLSOptions): GodotVariant;
+    setup(serverOptions: TLSOptions): GodotGlobalError;
     takeConnection(udpPeer: PacketPeerUDP): PacketPeerDTLS;
 }
 export declare class PacketPeerDTLS extends TypedGodotObject {
@@ -41335,7 +55053,7 @@ export declare class PacketPeerDTLS extends TypedGodotObject {
         readonly STATUS_ERROR_HOSTNAME_MISMATCH: 4;
     };
     poll(): void;
-    connectToPeer(packetPeer: PacketPeerUDP, hostname: string, clientOptions: TLSOptions): GodotVariant;
+    connectToPeer(packetPeer: PacketPeerUDP, hostname: string, clientOptions: TLSOptions): GodotGlobalError;
     getStatus(): PacketPeerDTLSStatus;
     disconnectFromPeer(): void;
 }
@@ -41351,8 +55069,8 @@ export declare class StreamPeerTLS extends TypedGodotObject {
         readonly STATUS_ERROR_HOSTNAME_MISMATCH: 4;
     };
     poll(): void;
-    acceptStream(stream: StreamPeer, serverOptions: TLSOptions): GodotVariant;
-    connectToStream(stream: StreamPeer, commonName: string, clientOptions: TLSOptions): GodotVariant;
+    acceptStream(stream: StreamPeer, serverOptions: TLSOptions): GodotGlobalError;
+    connectToStream(stream: StreamPeer, commonName: string, clientOptions: TLSOptions): GodotGlobalError;
     getStatus(): StreamPeerTLSStatus;
     getStream(): StreamPeer;
     disconnectFromStream(): void;
@@ -41375,8 +55093,8 @@ export declare class HMACContext extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    start(hashType: HashingContextHashType, key: PackedByteArray): GodotVariant;
-    update(data: PackedByteArray): GodotVariant;
+    start(hashType: HashingContextHashType, key: PackedByteArray): GodotGlobalError;
+    update(data: PackedByteArray): GodotGlobalError;
     finish(): PackedByteArray;
 }
 export declare class TLSOptions extends TypedGodotObject {
@@ -41397,20 +55115,20 @@ export declare class CryptoKey extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    save(path: string, publicOnly: boolean): GodotVariant;
-    load(path: string, publicOnly: boolean): GodotVariant;
+    save(path: string, publicOnly: boolean): GodotGlobalError;
+    load(path: string, publicOnly: boolean): GodotGlobalError;
     isPublicOnly(): boolean;
     saveToString(publicOnly: boolean): string;
-    loadFromString(stringKey: string, publicOnly: boolean): GodotVariant;
+    loadFromString(stringKey: string, publicOnly: boolean): GodotGlobalError;
 }
 export declare class X509Certificate extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    save(path: string): GodotVariant;
-    load(path: string): GodotVariant;
+    save(path: string): GodotGlobalError;
+    load(path: string): GodotGlobalError;
     saveToString(): string;
-    loadFromString(string: string): GodotVariant;
+    loadFromString(string: string): GodotGlobalError;
 }
 export declare class AESContext extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -41423,7 +55141,7 @@ export declare class AESContext extends TypedGodotObject {
         readonly MODE_CBC_DECRYPT: 3;
         readonly MODE_MAX: 4;
     };
-    start(mode: AESContextMode, key: PackedByteArray, iv: PackedByteArray): GodotVariant;
+    start(mode: AESContextMode, key: PackedByteArray, iv: PackedByteArray): GodotGlobalError;
     update(src: PackedByteArray): PackedByteArray;
     getIvState(): PackedByteArray;
     finish(): void;
@@ -41437,8 +55155,8 @@ export declare class HashingContext extends TypedGodotObject {
         readonly HASH_SHA1: 1;
         readonly HASH_SHA256: 2;
     };
-    start(type: HashingContextHashType): GodotVariant;
-    update(chunk: PackedByteArray): GodotVariant;
+    start(type: HashingContextHashType): GodotGlobalError;
+    update(chunk: PackedByteArray): GodotGlobalError;
     finish(): PackedByteArray;
 }
 export declare class HTTPClient extends TypedGodotObject {
@@ -41538,11 +55256,11 @@ export declare class HTTPClient extends TypedGodotObject {
     set connection(value: StreamPeer);
     get readChunkSize(): number;
     set readChunkSize(value: number);
-    connectToHost(host: string, port: number, tlsOptions: TLSOptions): GodotVariant;
+    connectToHost(host: string, port: number, tlsOptions: TLSOptions): GodotGlobalError;
     setConnection(connection: StreamPeer): void;
     getConnection(): StreamPeer;
-    requestRaw(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: PackedByteArray): GodotVariant;
-    request(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: string): GodotVariant;
+    requestRaw(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: PackedByteArray): GodotGlobalError;
+    request(method: HTTPClientMethod, url: string, headers: PackedStringArray, body: string): GodotGlobalError;
     close(): void;
     hasResponse(): boolean;
     isResponseChunked(): boolean;
@@ -41556,7 +55274,7 @@ export declare class HTTPClient extends TypedGodotObject {
     setBlockingMode(enabled: boolean): void;
     isBlockingModeEnabled(): boolean;
     getStatus(): HTTPClientStatus;
-    poll(): GodotVariant;
+    poll(): GodotGlobalError;
     setHttpProxy(host: string, port: number): void;
     setHttpsProxy(host: string, port: number): void;
     queryStringFromDict(fields: GodotDictionary): string;
@@ -41567,7 +55285,7 @@ export declare class WorkerThreadPool extends TypedGodotObject {
     private constructor();
     static addTask(action: CallableVariant | GodotCallableFunction, highPriority: boolean, description: string): number;
     static isTaskCompleted(taskId: number): boolean;
-    static waitForTaskCompletion(taskId: number): GodotVariant;
+    static waitForTaskCompletion(taskId: number): GodotGlobalError;
     static getCallerTaskId(): number;
     static addGroupTask(action: CallableVariant | GodotCallableFunction, elements: number, tasksNeeded: number, highPriority: boolean, description: string): number;
     static isGroupTaskCompleted(groupId: number): boolean;
@@ -41581,8 +55299,8 @@ export declare class UDPServer extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     get maxPendingConnections(): number;
     set maxPendingConnections(value: number);
-    listen(port: number, bindAddress: string): GodotVariant;
-    poll(): GodotVariant;
+    listen(port: number, bindAddress: string): GodotGlobalError;
+    poll(): GodotGlobalError;
     isConnectionAvailable(): boolean;
     getLocalPort(): number;
     isListening(): boolean;
@@ -41595,19 +55313,19 @@ export declare class PacketPeerUDP extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    bind(port: number, bindAddress: string, recvBufSize: number): GodotVariant;
+    bind(port: number, bindAddress: string, recvBufSize: number): GodotGlobalError;
     close(): void;
-    wait(): GodotVariant;
+    wait(): GodotGlobalError;
     isBound(): boolean;
-    connectToHost(host: string, port: number): GodotVariant;
+    connectToHost(host: string, port: number): GodotGlobalError;
     isSocketConnected(): boolean;
     getPacketIp(): string;
     getPacketPort(): number;
     getLocalPort(): number;
-    setDestAddress(host: string, port: number): GodotVariant;
+    setDestAddress(host: string, port: number): GodotGlobalError;
     setBroadcastEnabled(enabled: boolean): void;
-    joinMulticastGroup(multicastAddress: string, interfaceName: string): GodotVariant;
-    leaveMulticastGroup(multicastAddress: string, interfaceName: string): GodotVariant;
+    joinMulticastGroup(multicastAddress: string, interfaceName: string): GodotGlobalError;
+    leaveMulticastGroup(multicastAddress: string, interfaceName: string): GodotGlobalError;
 }
 export declare class PacketPeerStream extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -41630,8 +55348,8 @@ export declare class PacketPeerExtension extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotVariant;
-    putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotVariant;
+    getPacket(rBuffer: GodotVariant, rBufferSize: GodotVariant): GodotGlobalError;
+    putPacket(pBuffer: GodotVariant, pBufferSize: number): GodotGlobalError;
     getAvailablePacketCount(): number;
     getMaxPacketSize(): number;
 }
@@ -41642,10 +55360,10 @@ export declare class PacketPeer extends TypedGodotObject {
     get encodeBufferMaxSize(): number;
     set encodeBufferMaxSize(value: number);
     getVar(allowObjects: boolean): GodotVariant;
-    putVar(var_: GodotVariant, fullObjects: boolean): GodotVariant;
+    putVar(var_: GodotVariant, fullObjects: boolean): GodotGlobalError;
     getPacket(): PackedByteArray;
-    putPacket(buffer: PackedByteArray): GodotVariant;
-    getPacketError(): GodotVariant;
+    putPacket(buffer: PackedByteArray): GodotGlobalError;
+    getPacketError(): GodotGlobalError;
     getAvailablePacketCount(): number;
     getEncodeBufferMaxSize(): number;
     setEncodeBufferMaxSize(maxSize: number): void;
@@ -41654,22 +55372,22 @@ export declare class UDSServer extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    listen(path: string): GodotVariant;
+    listen(path: string): GodotGlobalError;
     takeConnection(): StreamPeerUDS;
 }
 export declare class StreamPeerUDS extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    bind(path: string): GodotVariant;
-    connectToHost(path: string): GodotVariant;
+    bind(path: string): GodotGlobalError;
+    connectToHost(path: string): GodotGlobalError;
     getConnectedPath(): string;
 }
 export declare class TCPServer extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    listen(port: number, bindAddress: string): GodotVariant;
+    listen(port: number, bindAddress: string): GodotGlobalError;
     getLocalPort(): number;
     takeConnection(): StreamPeerTCP;
 }
@@ -41677,8 +55395,8 @@ export declare class StreamPeerTCP extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    bind(port: number, host: string): GodotVariant;
-    connectToHost(host: string, port: number): GodotVariant;
+    bind(port: number, host: string): GodotGlobalError;
+    connectToHost(host: string, port: number): GodotGlobalError;
     getConnectedHost(): string;
     getConnectedPort(): number;
     getLocalPort(): number;
@@ -41688,9 +55406,9 @@ export declare class StreamPeerGZIP extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    startCompression(useDeflate: boolean, bufferSize: number): GodotVariant;
-    startDecompression(useDeflate: boolean, bufferSize: number): GodotVariant;
-    finish(): GodotVariant;
+    startCompression(useDeflate: boolean, bufferSize: number): GodotGlobalError;
+    startDecompression(useDeflate: boolean, bufferSize: number): GodotGlobalError;
+    finish(): GodotGlobalError;
     clear(): void;
 }
 export declare class StreamPeerBuffer extends TypedGodotObject {
@@ -41712,10 +55430,10 @@ export declare class StreamPeerExtension extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotVariant;
-    getPartialData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotVariant;
-    putData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotVariant;
-    putPartialData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotVariant;
+    getData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotGlobalError;
+    getPartialData(rBuffer: GodotVariant, rBytes: number, rReceived: GodotVariant): GodotGlobalError;
+    putData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotGlobalError;
+    putPartialData(pData: GodotVariant, pBytes: number, rSent: GodotVariant): GodotGlobalError;
     getAvailableBytes(): number;
 }
 export declare class SocketServer extends TypedGodotObject {
@@ -41737,7 +55455,7 @@ export declare class StreamPeerSocket extends TypedGodotObject {
         readonly STATUS_CONNECTED: 2;
         readonly STATUS_ERROR: 3;
     };
-    poll(): GodotVariant;
+    poll(): GodotGlobalError;
     getStatus(): StreamPeerSocketStatus;
     disconnectFromHost(): void;
 }
@@ -41747,7 +55465,7 @@ export declare class StreamPeer extends TypedGodotObject {
     private constructor();
     get bigEndian(): boolean;
     set bigEndian(value: boolean);
-    putData(data: PackedByteArray): GodotVariant;
+    putData(data: PackedByteArray): GodotGlobalError;
     putPartialData(data: PackedByteArray): GodotArray;
     getData(bytes: number): GodotArray;
     getPartialData(bytes: number): GodotArray;
@@ -41805,8 +55523,8 @@ export declare class InputEventMIDI extends TypedGodotObject {
     set controllerValue(value: number);
     setChannel(channel: number): void;
     getChannel(): number;
-    setMessage(message: GodotVariant): void;
-    getMessage(): GodotVariant;
+    setMessage(message: GodotGlobalMIDIMessage): void;
+    getMessage(): GodotGlobalMIDIMessage;
     setPitch(pitch: number): void;
     getPitch(): number;
     setVelocity(velocity: number): void;
@@ -41939,8 +55657,8 @@ export declare class InputEventJoypadMotion extends TypedGodotObject {
     set axis(value: number);
     get axisValue(): number;
     set axisValue(value: number);
-    setAxis(axis: GodotVariant): void;
-    getAxis(): GodotVariant;
+    setAxis(axis: GodotGlobalJoyAxis): void;
+    getAxis(): GodotGlobalJoyAxis;
     setAxisValue(axisValue: number): void;
     getAxisValue(): number;
 }
@@ -41954,8 +55672,8 @@ export declare class InputEventJoypadButton extends TypedGodotObject {
     set pressure(value: number);
     get pressed(): boolean;
     set pressed(value: boolean);
-    setButtonIndex(buttonIndex: GodotVariant): void;
-    getButtonIndex(): GodotVariant;
+    setButtonIndex(buttonIndex: GodotGlobalJoyButton): void;
+    getButtonIndex(): GodotGlobalJoyButton;
     setPressure(pressure: number): void;
     getPressure(): number;
     setPressed(pressed: boolean): void;
@@ -42009,8 +55727,8 @@ export declare class InputEventMouseButton extends TypedGodotObject {
     set doubleClick(value: boolean);
     setFactor(factor: number): void;
     getFactor(): number;
-    setButtonIndex(buttonIndex: GodotVariant): void;
-    getButtonIndex(): GodotVariant;
+    setButtonIndex(buttonIndex: GodotGlobalMouseButton): void;
+    getButtonIndex(): GodotGlobalMouseButton;
     setPressed(pressed: boolean): void;
     setCanceled(canceled: boolean): void;
     setDoubleClick(doubleClick: boolean): void;
@@ -42026,8 +55744,8 @@ export declare class InputEventMouse extends TypedGodotObject {
     set position(value: Vector2);
     get globalPosition(): Vector2;
     set globalPosition(value: Vector2);
-    setButtonMask(buttonMask: GodotVariant): void;
-    getButtonMask(): GodotVariant;
+    setButtonMask(buttonMask: GodotGlobalMouseButtonMask): void;
+    getButtonMask(): GodotGlobalMouseButtonMask;
     setPosition(position: Vector2): void;
     getPosition(): Vector2;
     setGlobalPosition(globalPosition: Vector2): void;
@@ -42061,20 +55779,20 @@ export declare class InputEventKey extends TypedGodotObject {
     get echo(): boolean;
     set echo(value: boolean);
     setPressed(pressed: boolean): void;
-    setKeycode(keycode: GodotVariant): void;
-    getKeycode(): GodotVariant;
-    setPhysicalKeycode(physicalKeycode: GodotVariant): void;
-    getPhysicalKeycode(): GodotVariant;
-    setKeyLabel(keyLabel: GodotVariant): void;
-    getKeyLabel(): GodotVariant;
+    setKeycode(keycode: GodotGlobalKey): void;
+    getKeycode(): GodotGlobalKey;
+    setPhysicalKeycode(physicalKeycode: GodotGlobalKey): void;
+    getPhysicalKeycode(): GodotGlobalKey;
+    setKeyLabel(keyLabel: GodotGlobalKey): void;
+    getKeyLabel(): GodotGlobalKey;
     setUnicode(unicode: number): void;
     getUnicode(): number;
-    setLocation(location: GodotVariant): void;
-    getLocation(): GodotVariant;
+    setLocation(location: GodotGlobalKeyLocation): void;
+    getLocation(): GodotGlobalKeyLocation;
     setEcho(echo: boolean): void;
-    getKeycodeWithModifiers(): GodotVariant;
-    getPhysicalKeycodeWithModifiers(): GodotVariant;
-    getKeyLabelWithModifiers(): GodotVariant;
+    getKeycodeWithModifiers(): GodotGlobalKey;
+    getPhysicalKeycodeWithModifiers(): GodotGlobalKey;
+    getKeyLabelWithModifiers(): GodotGlobalKey;
     asTextKeycode(): string;
     asTextPhysicalKeycode(): string;
     asTextKeyLabel(): string;
@@ -42105,7 +55823,7 @@ export declare class InputEventWithModifiers extends TypedGodotObject {
     isCtrlPressed(): boolean;
     setMetaPressed(pressed: boolean): void;
     isMetaPressed(): boolean;
-    getModifiersMask(): GodotVariant;
+    getModifiersMask(): GodotGlobalKeyModifierMask;
 }
 export declare class InputEventFromWindow extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -42262,33 +55980,33 @@ export declare class Image extends TypedGodotObject {
     crop(width: number, height: number): void;
     flipX(): void;
     flipY(): void;
-    generateMipmaps(renormalize: boolean): GodotVariant;
+    generateMipmaps(renormalize: boolean): GodotGlobalError;
     clearMipmaps(): void;
     create(width: number, height: number, useMipmaps: boolean, format: ImageFormat): Image;
     createEmpty(width: number, height: number, useMipmaps: boolean, format: ImageFormat): Image;
     createFromData(width: number, height: number, useMipmaps: boolean, format: ImageFormat, data: PackedByteArray): Image;
     setData(width: number, height: number, useMipmaps: boolean, format: ImageFormat, data: PackedByteArray): void;
     isEmpty(): boolean;
-    load(path: string): GodotVariant;
+    load(path: string): GodotGlobalError;
     loadFromFile(path: string): Image;
-    savePng(path: string): GodotVariant;
+    savePng(path: string): GodotGlobalError;
     savePngToBuffer(): PackedByteArray;
-    saveJpg(path: string, quality: number): GodotVariant;
+    saveJpg(path: string, quality: number): GodotGlobalError;
     saveJpgToBuffer(quality: number): PackedByteArray;
-    saveExr(path: string, grayscale: boolean): GodotVariant;
+    saveExr(path: string, grayscale: boolean): GodotGlobalError;
     saveExrToBuffer(grayscale: boolean): PackedByteArray;
-    saveDds(path: string): GodotVariant;
+    saveDds(path: string): GodotGlobalError;
     saveDdsToBuffer(): PackedByteArray;
-    saveWebp(path: string, lossy: boolean, quality: number): GodotVariant;
+    saveWebp(path: string, lossy: boolean, quality: number): GodotGlobalError;
     saveWebpToBuffer(lossy: boolean, quality: number): PackedByteArray;
     detectAlpha(): ImageAlphaMode;
     isInvisible(): boolean;
     detectUsedChannels(source: ImageCompressSource): ImageUsedChannels;
-    compress(mode: ImageCompressMode, source: ImageCompressSource, astcFormat: ImageASTCFormat): GodotVariant;
-    compressFromChannels(mode: ImageCompressMode, channels: ImageUsedChannels, astcFormat: ImageASTCFormat): GodotVariant;
-    decompress(): GodotVariant;
+    compress(mode: ImageCompressMode, source: ImageCompressSource, astcFormat: ImageASTCFormat): GodotGlobalError;
+    compressFromChannels(mode: ImageCompressMode, channels: ImageUsedChannels, astcFormat: ImageASTCFormat): GodotGlobalError;
+    decompress(): GodotGlobalError;
     isCompressed(): boolean;
-    rotate90(direction: GodotVariant): void;
+    rotate90(direction: GodotGlobalClockDirection): void;
     rotate180(): void;
     fixAlphaEdges(): void;
     premultiplyAlpha(): void;
@@ -42312,16 +56030,16 @@ export declare class Image extends TypedGodotObject {
     setPixelv(point: GodotVariant, color: Color): void;
     setPixel(x: number, y: number, color: Color): void;
     adjustBcs(brightness: number, contrast: number, saturation: number): void;
-    loadPngFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadJpgFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadWebpFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadTgaFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadBmpFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadKtxFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadDdsFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadExrFromBuffer(buffer: PackedByteArray): GodotVariant;
-    loadSvgFromBuffer(buffer: PackedByteArray, scale: number): GodotVariant;
-    loadSvgFromString(svgStr: string, scale: number): GodotVariant;
+    loadPngFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadJpgFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadWebpFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadTgaFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadBmpFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadKtxFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadDdsFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadExrFromBuffer(buffer: PackedByteArray): GodotGlobalError;
+    loadSvgFromBuffer(buffer: PackedByteArray, scale: number): GodotGlobalError;
+    loadSvgFromString(svgStr: string, scale: number): GodotGlobalError;
 }
 export declare class MissingResource extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -42396,7 +56114,7 @@ export declare class ScriptLanguageExtension extends TypedGodotObject {
     findFunction(function_: string, code: string): number;
     makeFunction(className: string, functionName: string, functionArgs: PackedStringArray): string;
     canMakeFunction(): boolean;
-    openInExternalEditor(script: Script, line: number, column: number): GodotVariant;
+    openInExternalEditor(script: Script, line: number, column: number): GodotGlobalError;
     overridesExternalEditor(): boolean;
     preferredFileNameCasing(): ScriptLanguageScriptNameCasing;
     completeCode(code: string, path: string, owner: Object): GodotDictionary;
@@ -42451,7 +56169,7 @@ export declare class ScriptExtension extends TypedGodotObject {
     hasSourceCode(): boolean;
     getSourceCode(): string;
     setSourceCode(code: string): void;
-    reload(keepState: boolean): GodotVariant;
+    reload(keepState: boolean): GodotGlobalError;
     getDocClassName(): string;
     getDocumentation(): GodotArray<GodotDictionary>;
     getClassIconPath(): string;
@@ -42520,7 +56238,7 @@ export declare class Script extends TypedGodotObject {
     hasSourceCode(): boolean;
     getSourceCode(): string;
     setSourceCode(source: string): void;
-    reload(keepState: boolean): GodotVariant;
+    reload(keepState: boolean): GodotGlobalError;
     getBaseScript(): Script;
     getInstanceBaseType(): string;
     getGlobalName(): string;
@@ -42538,8 +56256,8 @@ export declare class ResourceFormatSaver extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    save(resource: Resource, path: string, flags: number): GodotVariant;
-    setUid(path: string, uid: number): GodotVariant;
+    save(resource: Resource, path: string, flags: number): GodotGlobalError;
+    setUid(path: string, uid: number): GodotGlobalError;
     recognize(resource: Resource): boolean;
     getRecognizedExtensions(resource: Resource): PackedStringArray;
     recognizePath(resource: Resource, path: string): boolean;
@@ -42562,7 +56280,7 @@ export declare class ResourceFormatLoader extends TypedGodotObject {
     getResourceScriptClass(path: string): string;
     getResourceUid(path: string): number;
     getDependencies(path: string, addTypes: boolean): PackedStringArray;
-    renameDependencies(path: string, renames: GodotDictionary): GodotVariant;
+    renameDependencies(path: string, renames: GodotDictionary): GodotGlobalError;
     exists(path: string): boolean;
     getClassesUsed(path: string): PackedStringArray;
     load(path: string, originalPath: string, useSubThreads: boolean, cacheMode: number): GodotVariant;
@@ -42715,7 +56433,7 @@ export declare class Object extends TypedGodotObject {
     addUserSignal(signal: string, arguments_: GodotArray): void;
     hasUserSignal(signal: string): boolean;
     removeUserSignal(signal: string): void;
-    emitSignal(signal: string): GodotVariant;
+    emitSignal(signal: string): GodotGlobalError;
     call(method: string): GodotVariant;
     callDeferred(method: string): GodotVariant;
     setDeferred(property: string, value: GodotVariant): void;
@@ -42726,7 +56444,7 @@ export declare class Object extends TypedGodotObject {
     getSignalList(): GodotArray<GodotDictionary>;
     getSignalConnectionList(signal: string): GodotArray<GodotDictionary>;
     getIncomingConnections(): GodotArray<GodotDictionary>;
-    connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotVariant;
+    connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotGlobalError;
     disconnect(signal: string, callable: CallableVariant | GodotCallableFunction): void;
     isConnected(signal: string, callable: CallableVariant | GodotCallableFunction): boolean;
     hasConnections(signal: string): boolean;

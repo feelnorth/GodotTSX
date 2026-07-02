@@ -202,12 +202,36 @@ function constantKey(cls, constant) {
   return `${cls.name}.${constant.name}`;
 }
 
+function globalEnumKey(enumDef) {
+  return enumDef.name;
+}
+
+function globalConstantKey(constant) {
+  return constant.name;
+}
+
+function utilityFunctionKey(fn) {
+  return fn.name;
+}
+
+function builtinClassKey(cls) {
+  return cls.name;
+}
+
 function exportedEnumName(cls, enumDef) {
   return safeIdentifier(`${cls.name}${pascalExportName(enumDef.name)}`, "GodotEnum");
 }
 
+function exportedGlobalEnumName(enumDef) {
+  return safeIdentifier(`GodotGlobal${pascalExportName(enumDef.name)}`, "GodotGlobalEnum");
+}
+
 function exportedConstantName(cls, constant) {
   return safeIdentifier(`${cls.name}${pascalExportName(constant.name)}`, "GodotConstant");
+}
+
+function exportedGlobalConstantName(constant) {
+  return safeIdentifier(`GodotGlobal${pascalExportName(constant.name)}`, "GodotGlobalConstant");
 }
 
 function exportedSignalHandlerName(cls, signal) {
@@ -216,6 +240,10 @@ function exportedSignalHandlerName(cls, signal) {
 
 function createRegistryEnumTypeNames(registry) {
   const enumTypes = new Map();
+  for (const enumDef of registry.globalEnums || []) {
+    enumTypes.set(`enum::${enumDef.name}`, exportedGlobalEnumName(enumDef));
+    enumTypes.set(`bitfield::${enumDef.name}`, exportedGlobalEnumName(enumDef));
+  }
   for (const cls of registry.classes) {
     for (const enumDef of cls.enums || []) {
       enumTypes.set(`enum::${cls.name}.${enumDef.name}`, exportedEnumName(cls, enumDef));
@@ -241,11 +269,19 @@ function emitIds(registry) {
   const enumIds = {};
   const constantIds = {};
   const enumBitfieldFlags = {};
+  const globalEnumIds = {};
+  const globalConstantIds = {};
+  const utilityFunctionIds = {};
+  const builtinClassIds = {};
   let nextMethodId = 200000;
   let nextPropertyId = 300000;
   let nextSignalId = 400000;
   let nextEnumId = 500000;
   let nextConstantId = 600000;
+  let nextGlobalEnumId = 700000;
+  let nextGlobalConstantId = 710000;
+  let nextUtilityFunctionId = 720000;
+  let nextBuiltinClassId = 800000;
 
   for (const cls of registry.classes) {
     for (const method of cls.methods) methodIds[methodKey(cls, method)] = nextMethodId++;
@@ -253,10 +289,16 @@ function emitIds(registry) {
     for (const signal of cls.signals) signalIds[signalKey(cls, signal)] = nextSignalId++;
     for (const enumDef of cls.enums || []) {
       enumIds[enumKey(cls, enumDef)] = nextEnumId++;
-      enumBitfieldFlags[enumKey(cls, enumDef)] = enumDef.is_bitfield === true;
+      enumBitfieldFlags[enumKey(cls, enumDef)] = enumDef.isBitfield === true || enumDef.is_bitfield === true;
     }
     for (const constant of cls.constants || []) constantIds[constantKey(cls, constant)] = nextConstantId++;
   }
+  for (const enumDef of registry.globalEnums || []) globalEnumIds[globalEnumKey(enumDef)] = nextGlobalEnumId++;
+  for (const constant of registry.globalConstants || []) {
+    globalConstantIds[globalConstantKey(constant)] = nextGlobalConstantId++;
+  }
+  for (const fn of registry.utilityFunctions || []) utilityFunctionIds[utilityFunctionKey(fn)] = nextUtilityFunctionId++;
+  for (const cls of registry.builtinClasses || []) builtinClassIds[builtinClassKey(cls)] = nextBuiltinClassId++;
 
   write(
     "godot.full.ids.ts",
@@ -268,8 +310,42 @@ function emitIds(registry) {
       `export const GODOT_FULL_ENUM_IDS = ${JSON.stringify(enumIds, null, 2)} as const;`,
       `export const GODOT_FULL_CONSTANT_IDS = ${JSON.stringify(constantIds, null, 2)} as const;`,
       `export const GODOT_FULL_ENUM_BITFIELD_FLAGS = ${JSON.stringify(enumBitfieldFlags, null, 2)} as const;`,
+      `export const GODOT_FULL_GLOBAL_ENUM_IDS = ${JSON.stringify(globalEnumIds, null, 2)} as const;`,
+      `export const GODOT_FULL_GLOBAL_CONSTANT_IDS = ${JSON.stringify(globalConstantIds, null, 2)} as const;`,
+      `export const GODOT_FULL_UTILITY_FUNCTION_IDS = ${JSON.stringify(utilityFunctionIds, null, 2)} as const;`,
+      `export const GODOT_FULL_BUILTIN_CLASS_IDS = ${JSON.stringify(builtinClassIds, null, 2)} as const;`,
     ].join("\n\n"),
   );
+}
+
+function emitGlobalEnumExports(registry) {
+  return (registry.globalEnums || []).map((enumDef) => {
+    const name = exportedGlobalEnumName(enumDef);
+    const entries = enumDef.values.map((value) => `  ${safeIdentifier(value.name)}: ${JSON.stringify(value.value)},`).join("\n");
+    return [`export const ${name} = {`, entries, `} as const;`, `export type ${name} = (typeof ${name})[keyof typeof ${name}];`].join("\n");
+  });
+}
+
+function emitDeclarationGlobalEnumExports(registry) {
+  return (registry.globalEnums || []).map((enumDef) => {
+    const name = exportedGlobalEnumName(enumDef);
+    const entries = enumDef.values.map((value) => `  readonly ${safeIdentifier(value.name)}: ${JSON.stringify(value.value)};`).join("\n");
+    return [`export declare const ${name}: {`, entries, `};`, `export type ${name} = (typeof ${name})[keyof typeof ${name}];`].join("\n");
+  });
+}
+
+function emitGlobalConstantExports(registry) {
+  return (registry.globalConstants || []).map((constant) => {
+    const name = exportedGlobalConstantName(constant);
+    return [`export const ${name} = ${JSON.stringify(constant.value)} as const;`, `export type ${name} = typeof ${name};`].join("\n");
+  });
+}
+
+function emitDeclarationGlobalConstantExports(registry) {
+  return (registry.globalConstants || []).map((constant) => {
+    const name = exportedGlobalConstantName(constant);
+    return [`export declare const ${name}: ${JSON.stringify(constant.value)};`, `export type ${name} = typeof ${name};`].join("\n");
+  });
 }
 
 function emitEnumExports(cls) {
@@ -331,6 +407,76 @@ function emitDeclarationStaticMetadata(cls) {
     return `  static readonly ${name}: typeof ${name};`;
   });
   return [...enumLines, ...constantLines];
+}
+
+function utilityMethodArgs(fn) {
+  const argNames = uniqueArgumentNames(fn.arguments || []);
+  const args = (fn.arguments || []).map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`);
+  if (fn.isVararg) {
+    args.push("...varargs: readonly GodotVariant[]");
+  }
+  const argList = fn.isVararg ? `[${[...argNames, "...varargs"].join(", ")}]` : `[${argNames.join(", ")}]`;
+  return { args: args.join(", "), argList };
+}
+
+function emitUtilityFunctions(registry) {
+  const lines = ["export class GodotUtilityFunctions {"];
+  const usedNames = new Set();
+  for (const fn of registry.utilityFunctions || []) {
+    const publicName = safePublicName(fn.name, usedNames);
+    const { args, argList } = utilityMethodArgs(fn);
+    const returnType = tsType(fn.returnType);
+    const key = JSON.stringify(utilityFunctionKey(fn));
+    lines.push(`  static ${publicName}(${args}): ${returnType} {`);
+    lines.push(`    return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS[${key}], ${argList}) as ${returnType};`);
+    lines.push("  }");
+  }
+  lines.push("}");
+  return lines.join("\n");
+}
+
+function emitDeclarationUtilityFunctions(registry) {
+  const lines = ["export declare class GodotUtilityFunctions {"];
+  const usedNames = new Set();
+  for (const fn of registry.utilityFunctions || []) {
+    const publicName = safePublicName(fn.name, usedNames);
+    const { args } = utilityMethodArgs(fn);
+    lines.push(`  static ${publicName}(${args}): ${tsType(fn.returnType)};`);
+  }
+  lines.push("}");
+  return lines.join("\n");
+}
+
+function emitBuiltinClassMetadata(registry) {
+  const entries = (registry.builtinClasses || [])
+    .map((cls) => {
+      const key = JSON.stringify(cls.name);
+      return [
+        `  ${key}: {`,
+        `    id: GODOT_FULL_BUILTIN_CLASS_IDS[${key}],`,
+        `    name: ${key},`,
+        `    members: ${JSON.stringify(cls.members || [], null, 4).replace(/\n/g, "\n    ")},`,
+        `    constants: ${JSON.stringify(cls.constants || [], null, 4).replace(/\n/g, "\n    ")},`,
+        `    enums: ${JSON.stringify(cls.enums || [], null, 4).replace(/\n/g, "\n    ")},`,
+        `    methods: ${JSON.stringify(cls.methods || [], null, 4).replace(/\n/g, "\n    ")},`,
+        "  },",
+      ].join("\n");
+    })
+    .join("\n");
+  return [`export const GODOT_FULL_BUILTIN_CLASS_METADATA = {`, entries, `} as const;`].join("\n");
+}
+
+function emitDeclarationBuiltinClassMetadata() {
+  return [
+    "export declare const GODOT_FULL_BUILTIN_CLASS_METADATA: Record<string, {",
+    "  readonly id: string;",
+    "  readonly name: string;",
+    "  readonly members: readonly unknown[];",
+    "  readonly constants: readonly unknown[];",
+    "  readonly enums: readonly unknown[];",
+    "  readonly methods: readonly unknown[];",
+    "}>;",
+  ].join("\n");
 }
 
 function emitMethod(cls, method, publicName, singleton) {
@@ -481,7 +627,7 @@ function main() {
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
-    'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";',
+    'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS } from "./godot.full.ids.js";',
     "",
     "void GODOT_FULL_CLASS_IDS;",
     "void GODOT_FULL_METHOD_IDS;",
@@ -490,13 +636,30 @@ function main() {
     "void GODOT_FULL_ENUM_IDS;",
     "void GODOT_FULL_CONSTANT_IDS;",
     "void GODOT_FULL_ENUM_BITFIELD_FLAGS;",
+    "void GODOT_FULL_GLOBAL_ENUM_IDS;",
+    "void GODOT_FULL_GLOBAL_CONSTANT_IDS;",
+    "void GODOT_FULL_UTILITY_FUNCTION_IDS;",
+    "void GODOT_FULL_BUILTIN_CLASS_IDS;",
     "",
   ].join("\n");
-  const enumConstantExports = registry.classes.flatMap((cls) => [...emitEnumExports(cls), ...emitConstantExports(cls)]).join("\n\n");
+  const enumConstantExports = [
+    ...emitGlobalEnumExports(registry),
+    ...emitGlobalConstantExports(registry),
+    ...registry.classes.flatMap((cls) => [...emitEnumExports(cls), ...emitConstantExports(cls)]),
+  ].join("\n\n");
   const signalHandlerTypes = registry.classes.flatMap((cls) => (cls.signals || []).map((signal) => emitSignalHandlerType(cls, signal))).join("\n");
   write(
     "godot.full.generated.ts",
-    header + enumConstantExports + "\n\n" + signalHandlerTypes + "\n\n" + registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"),
+    header +
+      enumConstantExports +
+      "\n\n" +
+      emitUtilityFunctions(registry) +
+      "\n\n" +
+      emitBuiltinClassMetadata(registry) +
+      "\n\n" +
+      signalHandlerTypes +
+      "\n\n" +
+      registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"),
   );
 
   const declarationHeader = [
@@ -506,7 +669,12 @@ function main() {
     "",
   ].join("\n");
   const declarationEnumConstantExports = registry.classes
-    .flatMap((cls) => [...emitDeclarationEnumExports(cls), ...emitDeclarationConstantExports(cls)])
+    .flatMap((cls) => [...emitDeclarationEnumExports(cls), ...emitDeclarationConstantExports(cls)]);
+  const allDeclarationEnumConstantExports = [
+    ...emitDeclarationGlobalEnumExports(registry),
+    ...emitDeclarationGlobalConstantExports(registry),
+    ...declarationEnumConstantExports,
+  ]
     .join("\n\n");
   const declarationSignalHandlerTypes = registry.classes
     .flatMap((cls) => (cls.signals || []).map((signal) => emitSignalHandlerType(cls, signal)))
@@ -514,7 +682,11 @@ function main() {
   write(
     "godot.full.generated.d.ts",
     declarationHeader +
-      declarationEnumConstantExports +
+      allDeclarationEnumConstantExports +
+      "\n\n" +
+      emitDeclarationUtilityFunctions(registry) +
+      "\n\n" +
+      emitDeclarationBuiltinClassMetadata() +
       "\n\n" +
       declarationSignalHandlerTypes +
       "\n\n" +

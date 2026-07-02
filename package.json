@@ -325,7 +325,7 @@
     "test:godot-full-api-registry": "npm run generate:godot-full-api-registry && node tests/godot-full-api-registry-regression.cjs",
     "migrate:exposure-to-profile": "node tools/godot-full-api-registry/migrate-exposure-to-profile.cjs",
     "generate:godot-full-api": "npm run generate:godot-full-api-registry && node tools/generate-godot-full-api/generate-godot-full-api.cjs",
-    "test:godot-full-api-typescript-facade": "npm run generate:godot-full-api && node tests/godot-full-api-typescript-facade-regression.cjs && node tests/godot-full-api-enum-constant-regression.cjs && node tests/godot-full-api-complex-type-facade-regression.cjs && node tests/godot-full-api-signal-callback-facade-regression.cjs && npm run build",
+    "test:godot-full-api-typescript-facade": "npm run generate:godot-full-api && node tests/godot-full-api-typescript-facade-regression.cjs && node tests/godot-full-api-enum-constant-regression.cjs && node tests/godot-full-api-complex-type-facade-regression.cjs && node tests/godot-full-api-signal-callback-facade-regression.cjs && npm run build && node tests/godot-full-api-non-class-facade-regression.cjs",
     "test:exposure-profile-migration": "npm run migrate:exposure-to-profile && node tests/exposure-profile-migration-regression.cjs",
     "generate:godot-typed-fast-path": "npm run generate:godot-full-api-registry && node tools/godot-typed-fast-path/analyze-typed-fast-path.cjs",
     "test:godot-typed-fast-path-analyzer": "npm run generate:godot-typed-fast-path && node tests/godot-typed-fast-path-analyzer-regression.cjs",
