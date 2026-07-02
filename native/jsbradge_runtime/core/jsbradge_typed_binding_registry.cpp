@@ -3,6 +3,7 @@
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
 namespace godot {
 
@@ -27,6 +28,34 @@ GDExtensionMethodBindPtr resolve_godot_method_bind(
 
 String stable_text(const char *value) {
   return has_text(value) ? String(value) : String();
+}
+
+bool is_methodbind_dispatch_interface_available() {
+  return gdextension_interface::object_method_bind_ptrcall != nullptr;
+}
+
+JsBradgeTypedCallResult make_ptrcall_error(JsBradgeTypedError error, const String &message) {
+  JsBradgeTypedCallResult result;
+  result.error = error;
+  result.message = message;
+  return result;
+}
+
+bool is_vector3_property_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return stable_text(hotspot.kind) == "property" &&
+      stable_text(hotspot.return_kind) == "Vector3" &&
+      has_text(hotspot.getter_name) &&
+      has_text(hotspot.setter_name);
+}
+
+bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  if (!hotspot.methodbind_resolved || !is_methodbind_dispatch_interface_available()) {
+    return false;
+  }
+  if (is_vector3_property_hotspot(hotspot)) {
+    return hotspot.getter_method_bind != nullptr || hotspot.setter_method_bind != nullptr;
+  }
+  return false;
 }
 
 } // namespace
@@ -101,6 +130,14 @@ void JsBradgeTypedBindingRegistry::register_methodbind_ptrcall_hotspot(
   JsBradgeMethodBindPtrcallHotspot resolved_hotspot = hotspot;
   resolve_methodbind_ptrcall_hotspot(resolved_hotspot);
   methodbind_ptrcall_hotspots.insert(hotspot_key, resolved_hotspot);
+  const String kind = stable_text(hotspot.kind);
+  if (hotspot.member_id != 0) {
+    if (kind == "property") {
+      methodbind_property_hotspots_by_member_id.insert(hotspot.member_id, hotspot_key);
+    } else {
+      methodbind_method_hotspots_by_member_id.insert(hotspot.member_id, hotspot_key);
+    }
+  }
   ptrcall_candidates.insert(hotspot_key, true);
 }
 
@@ -157,9 +194,11 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
   Array hotspots;
   Array unresolved_hotspots;
   int64_t resolved_count = 0;
+  int64_t dispatch_ready_count = 0;
 
   for (const KeyValue<String, JsBradgeMethodBindPtrcallHotspot> &item : methodbind_ptrcall_hotspots) {
     const JsBradgeMethodBindPtrcallHotspot &hotspot = item.value;
+    const bool dispatch_ready = is_dispatch_ready_hotspot(hotspot);
     Dictionary entry;
     entry["member"] = item.key;
     entry["className"] = stable_text(hotspot.class_name);
@@ -179,12 +218,17 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
     entry["setterName"] = stable_text(hotspot.setter_name);
     entry["setterHash"] = int64_t(hotspot.setter_hash);
     entry["setterResolved"] = hotspot.setter_method_bind != nullptr;
+    entry["dispatchReady"] = dispatch_ready;
+    entry["dispatchCount"] = int64_t(hotspot.dispatch_count);
     entry["error"] = stable_text(hotspot.resolution_error);
     hotspots.push_back(entry);
     if (hotspot.methodbind_resolved) {
       resolved_count += 1;
     } else {
       unresolved_hotspots.push_back(entry);
+    }
+    if (dispatch_ready) {
+      dispatch_ready_count += 1;
     }
   }
 
@@ -196,7 +240,12 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
   report["unresolvedHotspots"] = unresolved_hotspots;
   report["resolverEntrypoint"] = "classdb_get_method_bind";
   report["dispatchEntrypoint"] = "object_method_bind_ptrcall";
-  report["dispatchInstalled"] = false;
+  report["dispatchInstalled"] = is_methodbind_dispatch_interface_available();
+  report["dispatchCoverageHotspotCount"] = dispatch_ready_count;
+  report["ptrcallDispatchCount"] = int64_t(method_ptrcall_dispatch_count + property_ptrcall_dispatch_count);
+  report["methodPtrcallDispatchCount"] = int64_t(method_ptrcall_dispatch_count);
+  report["propertyPtrcallDispatchCount"] = int64_t(property_ptrcall_dispatch_count);
+  report["ptrcallDispatchMissCount"] = int64_t(ptrcall_dispatch_miss_count);
   return report;
 }
 
@@ -240,6 +289,11 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method(
     uint64_t object_handle,
       const JsBradgeTypedValue *args,
       int arg_count) {
+  JsBradgeTypedCallResult ptrcall_result;
+  if (try_call_methodbind_ptrcall_method(class_id, method_id, object_handle, args, arg_count, ptrcall_result)) {
+    return ptrcall_result;
+  }
+
   JsBradgeTypedMethodThunk *thunk = methods.getptr(key(class_id, method_id));
   if (thunk == nullptr || *thunk == nullptr) {
     return make_not_bound_error();
@@ -252,6 +306,11 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_get(
     uint32_t class_id,
     uint32_t property_id,
     uint64_t object_handle) {
+  JsBradgeTypedCallResult ptrcall_result;
+  if (try_call_methodbind_ptrcall_property_get(class_id, property_id, object_handle, ptrcall_result)) {
+    return ptrcall_result;
+  }
+
   JsBradgeTypedMethodThunk *thunk = property_getters.getptr(key(class_id, property_id));
   if (thunk == nullptr || *thunk == nullptr) {
     return make_not_bound_error();
@@ -266,6 +325,11 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_set(
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count) {
+  JsBradgeTypedCallResult ptrcall_result;
+  if (try_call_methodbind_ptrcall_property_set(class_id, property_id, object_handle, args, arg_count, ptrcall_result)) {
+    return ptrcall_result;
+  }
+
   JsBradgeTypedMethodThunk *thunk = property_setters.getptr(key(class_id, property_id));
   if (thunk == nullptr || *thunk == nullptr) {
     return make_not_bound_error();
@@ -298,6 +362,131 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_utility_function(
   }
 
   return (*thunk)(args, arg_count);
+}
+
+bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count,
+    JsBradgeTypedCallResult &out_result) {
+  (void)class_id;
+  (void)object_handle;
+  (void)args;
+  (void)arg_count;
+
+  String *hotspot_key = methodbind_method_hotspots_by_member_id.getptr(method_id);
+  if (hotspot_key == nullptr) {
+    return false;
+  }
+
+  JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
+  if (hotspot == nullptr || !is_dispatch_ready_hotspot(*hotspot)) {
+    ptrcall_dispatch_miss_count += 1;
+    return false;
+  }
+
+  ptrcall_dispatch_miss_count += 1;
+  return false;
+}
+
+bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get(
+    uint32_t class_id,
+    uint32_t property_id,
+    uint64_t object_handle,
+    JsBradgeTypedCallResult &out_result) {
+  (void)class_id;
+
+  String *hotspot_key = methodbind_property_hotspots_by_member_id.getptr(property_id);
+  if (hotspot_key == nullptr) {
+    return false;
+  }
+
+  JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
+  if (hotspot == nullptr || !is_vector3_property_hotspot(*hotspot) || hotspot->getter_method_bind == nullptr) {
+    ptrcall_dispatch_miss_count += 1;
+    return false;
+  }
+  if (!is_methodbind_dispatch_interface_available()) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_ptrcall is unavailable.");
+    return true;
+  }
+
+  JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, 0);
+  if (handle == nullptr || handle->native_ptr == nullptr) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+    return true;
+  }
+
+  Vector3 value;
+  gdextension_interface::object_method_bind_ptrcall(
+      hotspot->getter_method_bind,
+      handle->native_ptr->_owner,
+      nullptr,
+      &value);
+
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(value);
+  out_result = JsBradgeTypedCallResult();
+  out_result.value = typed_return;
+  hotspot->dispatch_count += 1;
+  property_ptrcall_dispatch_count += 1;
+  return true;
+}
+
+bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_set(
+    uint32_t class_id,
+    uint32_t property_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count,
+    JsBradgeTypedCallResult &out_result) {
+  (void)class_id;
+
+  String *hotspot_key = methodbind_property_hotspots_by_member_id.getptr(property_id);
+  if (hotspot_key == nullptr) {
+    return false;
+  }
+
+  JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
+  if (hotspot == nullptr || !is_vector3_property_hotspot(*hotspot) || hotspot->setter_method_bind == nullptr) {
+    ptrcall_dispatch_miss_count += 1;
+    return false;
+  }
+  if (!is_methodbind_dispatch_interface_available()) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_ptrcall is unavailable.");
+    return true;
+  }
+  if (arg_count != 1 || args == nullptr) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+    return true;
+  }
+
+  Vector3 value;
+  if (!JsBradgeTypedValueCodec::decode_vector3(args[0], value)) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+    return true;
+  }
+
+  JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, 0);
+  if (handle == nullptr || handle->native_ptr == nullptr) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+    return true;
+  }
+
+  const GDExtensionConstTypePtr ptrcall_args[1] = { &value };
+  gdextension_interface::object_method_bind_ptrcall(
+      hotspot->setter_method_bind,
+      handle->native_ptr->_owner,
+      ptrcall_args,
+      nullptr);
+
+  out_result = JsBradgeTypedCallResult();
+  hotspot->dispatch_count += 1;
+  property_ptrcall_dispatch_count += 1;
+  return true;
 }
 
 uint64_t JsBradgeTypedBindingRegistry::key(uint32_t class_id, uint32_t method_id) const {

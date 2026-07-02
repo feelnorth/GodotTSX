@@ -50,6 +50,7 @@ struct JsBradgeMethodBindPtrcallHotspot {
   uint32_t setter_hash = 0;
   GDExtensionMethodBindPtr setter_method_bind = nullptr;
   const char *resolution_error = nullptr;
+  uint64_t dispatch_count = 0;
 };
 
 class JsBradgeTypedBindingRegistry {
@@ -104,8 +105,32 @@ private:
   HashMap<uint32_t, JsBradgeTypedConstructorThunk> constructors;
   HashMap<uint32_t, JsBradgeTypedUtilityThunk> utility_functions;
   HashMap<String, JsBradgeMethodBindPtrcallHotspot> methodbind_ptrcall_hotspots;
+  HashMap<uint32_t, String> methodbind_method_hotspots_by_member_id;
+  HashMap<uint32_t, String> methodbind_property_hotspots_by_member_id;
   HashMap<String, bool> ptrcall_candidates;
+  uint64_t method_ptrcall_dispatch_count = 0;
+  uint64_t property_ptrcall_dispatch_count = 0;
+  uint64_t ptrcall_dispatch_miss_count = 0;
   bool resolve_methodbind_ptrcall_hotspot(JsBradgeMethodBindPtrcallHotspot &hotspot) const;
+  bool try_call_methodbind_ptrcall_method(
+      uint32_t class_id,
+      uint32_t method_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count,
+      JsBradgeTypedCallResult &out_result);
+  bool try_call_methodbind_ptrcall_property_get(
+      uint32_t class_id,
+      uint32_t property_id,
+      uint64_t object_handle,
+      JsBradgeTypedCallResult &out_result);
+  bool try_call_methodbind_ptrcall_property_set(
+      uint32_t class_id,
+      uint32_t property_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count,
+      JsBradgeTypedCallResult &out_result);
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedCallResult make_not_bound_error() const;
 };

@@ -7,14 +7,16 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..", "..");
 const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
+const typedAbiManifestPath = path.join(root, ".generated/godot-typed-bindings/godot-typed-abi.manifest.json");
 const outDir = path.join(root, "native/jsbradge_runtime/generated");
 
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+const typedAbiManifest = JSON.parse(fs.readFileSync(typedAbiManifestPath, "utf8"));
 const candidates = Array.isArray(report.ptrcallCandidates) ? report.ptrcallCandidates : [];
 const utilityCandidates = Array.isArray(report.utilityPtrcallCandidates) ? report.utilityPtrcallCandidates : [];
-const classIds = Object.fromEntries((registry.classes || []).map((cls, index) => [cls.name, 1000 + index]));
 const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls]));
+const typedAbiClasses = typedAbiManifest.classes || {};
 const utilityFunctionIds = Object.fromEntries((registry.utilityFunctions || []).map((fn, index) => [fn.name, 720000 + index]));
 const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn) => [fn.name, fn]));
 const utilityCandidateFunctions = utilityCandidates
@@ -70,7 +72,15 @@ function methodBindHotspotMetadata(candidate) {
   const getter = property?.getter ? (cls.methods || []).find((item) => item.name === property.getter) : null;
   const setter = property?.setter ? (cls.methods || []).find((item) => item.name === property.setter) : null;
   const kind = method ? "method" : property ? "property" : String(candidate.kind || "member");
-  const memberId = method ? Number(method.hash || 0) : property ? 900000 + propertyIndex : 0;
+  const typedClass = typedAbiClasses[className] || {};
+  const memberId = method
+    ? Number(typedClass.methods?.[memberName]?.methodId || 0)
+    : property
+      ? Number(typedClass.properties?.[memberName]?.propertyId || 0)
+      : 0;
+  if (memberId === 0) {
+    return null;
+  }
   const argumentCount = method ? (method.arguments || []).length : 0;
   const returnKind = method ? method.returnType || "void" : property ? property.type || "Variant" : "Variant";
 
@@ -78,7 +88,7 @@ function methodBindHotspotMetadata(candidate) {
     className,
     memberName,
     kind,
-    classId: classIds[className] || 0,
+    classId: Number(typedClass.classId || 0),
     memberId,
     argumentCount,
     returnKind,
