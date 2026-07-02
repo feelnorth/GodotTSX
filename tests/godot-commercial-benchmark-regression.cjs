@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const reportPath = path.join(root, ".generated/godot-commercial-benchmark/comparison.json");
+const { createComparisonReport, writeFixtureSample } = require("../tools/godot-commercial-benchmark/write-comparison-report.cjs");
+
+assert.equal(
+  packageJson.scripts["generate:godot-commercial-benchmark"],
+  "node tools/godot-commercial-benchmark/write-comparison-report.cjs",
+);
+assert.equal(
+  packageJson.scripts["test:godot-commercial-benchmark"],
+  "npm run generate:godot-commercial-benchmark && node tests/godot-commercial-benchmark-regression.cjs",
+);
+
+assert.ok(fs.existsSync(path.join(root, "tools/godot-commercial-benchmark/run-jsbradge-benchmark.cjs")));
+assert.ok(fs.existsSync(path.join(root, "tools/godot-commercial-benchmark/run-godotjs-benchmark.cjs")));
+assert.ok(fs.existsSync(path.join(root, "tools/godot-commercial-benchmark/run-csharp-benchmark.cjs")));
+assert.ok(fs.existsSync(reportPath), "commercial benchmark comparison report must exist");
+
+const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+
+assert.equal(report.schemaVersion, 1);
+assert.equal(report.sampleSource, "same-device-benchmark");
+assert.equal(report.generatedBy, "tools/godot-commercial-benchmark/write-comparison-report.cjs");
+assert.equal(report.requiresRealSamples, true);
+assert.equal(
+  report.externalPerformanceClaimAllowed,
+  report.sameDevice === true &&
+    report.sameGodotVersion === true &&
+    report.hasFixtureSample === false &&
+    report.scenarios.every((item) => item.comparable === true),
+);
+
+for (const engine of ["jsbradge", "godotjs", "csharp"]) {
+  assert.equal(typeof report.inputs[engine].present, "boolean");
+}
+
+for (const scenario of ["object_create_free", "method_call", "property_get_set", "vector3_write", "signal_callback"]) {
+  const item = report.scenarios.find((candidate) => candidate.name === scenario);
+  assert.ok(item, `missing scenario ${scenario}`);
+  assert.ok(Number.isFinite(item.jsbradge.avgNs));
+  assert.ok(Number.isFinite(item.godotjs.avgNs));
+  assert.ok(Number.isFinite(item.csharp.avgNs));
+}
+
+if (!report.inputs.jsbradge.present || !report.inputs.godotjs.present || !report.inputs.csharp.present) {
+  assert.equal(report.externalPerformanceClaimAllowed, false);
+  assert.ok(report.blockers.some((item) => item.endsWith("-sample-missing")));
+}
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-commercial-benchmark-"));
+const fixturePaths = {
+  jsbradge: path.join(tmp, "jsbradge.json"),
+  godotjs: path.join(tmp, "godotjs.json"),
+  csharp: path.join(tmp, "csharp.json"),
+};
+writeFixtureSample("jsbradge", { outputPath: fixturePaths.jsbradge });
+writeFixtureSample("godotjs", { outputPath: fixturePaths.godotjs });
+writeFixtureSample("csharp", { outputPath: fixturePaths.csharp });
+const fixtureReport = createComparisonReport({
+  jsbradgeSamplePath: fixturePaths.jsbradge,
+  godotjsSamplePath: fixturePaths.godotjs,
+  csharpSamplePath: fixturePaths.csharp,
+});
+assert.equal(fixtureReport.sameDevice, true);
+assert.equal(fixtureReport.sameGodotVersion, true);
+assert.equal(fixtureReport.externalPerformanceClaimAllowed, false);
+assert.ok(fixtureReport.blockers.includes("fixture-sample-not-real"));
+
+for (const fixturePath of Object.values(fixturePaths)) {
+  const sample = JSON.parse(fs.readFileSync(fixturePath, "utf8"));
+  delete sample.fixture;
+  fs.writeFileSync(fixturePath, `${JSON.stringify(sample, null, 2)}\n`, "utf8");
+}
+const legacyFixtureReport = createComparisonReport({
+  jsbradgeSamplePath: fixturePaths.jsbradge,
+  godotjsSamplePath: fixturePaths.godotjs,
+  csharpSamplePath: fixturePaths.csharp,
+});
+assert.equal(legacyFixtureReport.sameDevice, true);
+assert.equal(legacyFixtureReport.sameGodotVersion, true);
+assert.equal(legacyFixtureReport.externalPerformanceClaimAllowed, false);
+assert.ok(legacyFixtureReport.blockers.includes("fixture-sample-not-real"));
+
+console.log("Godot commercial benchmark regression passed.");
