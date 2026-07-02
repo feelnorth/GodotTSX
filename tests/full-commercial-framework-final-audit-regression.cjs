@@ -38,11 +38,14 @@ assert.match(audit, /GODOT_FULL_CONSTANT_IDS/);
 assert.match(audit, /GODOT_FULL_ENUM_BITFIELD_FLAGS/);
 assert.match(audit, /complexFacadeEvidence=true/);
 assert.match(audit, /signalCallbackFacadeEvidence=true/);
+assert.match(audit, /signalPayloadNormalizerEvidence=true/);
 assert.match(audit, /Signal payload handler/);
 assert.match(audit, /connect 方法支持 handler 函数或 callbackId 字符串/);
 assert.match(audit, /函数对象自动注册到 callbackId 的运行时闭环：已完成/);
 assert.match(audit, /native 仍只接收 callbackId 字符串，函数对象只存在于 JS typed callback registry/);
-assert.match(audit, /当前不宣称任意 Callable 参数和所有复杂 payload 自动转换已完整闭合/);
+assert.match(audit, /signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade/);
+assert.match(audit, /当前仍不宣称任意 Callable 参数完整闭合/);
+assert.match(audit, /复杂嵌套容器 payload 自动转换仍是后续深化边界/);
 assert.match(audit, /TypedArray、Dictionary、Callable、Signal、PackedArray/);
 assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);
 

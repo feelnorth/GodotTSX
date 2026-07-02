@@ -360,12 +360,30 @@ function emitProperty(cls, property, publicName) {
   ].join("\n");
 }
 
+function signalArgumentNormalizer(arg) {
+  const normalized = String(arg.type || "Variant");
+  if (normalized === "Vector2") return "normalizeTypedSignalVector2";
+  if (normalized === "Vector3") return "normalizeTypedSignalVector3";
+  if (normalized === "Color") return "normalizeTypedSignalColor";
+  if (registryClassNames.has(normalized)) return `(value) => this.wrapTypedObject(${normalized}, value)`;
+  return undefined;
+}
+
+function emitSignalArgumentNormalizers(signal) {
+  const normalizers = (signal.arguments || []).map(signalArgumentNormalizer);
+  if (!normalizers.some(Boolean)) {
+    return "";
+  }
+  return `, [${normalizers.map((normalizer) => normalizer || "undefined").join(", ")}]`;
+}
+
 function emitSignal(cls, signal, publicName) {
   const key = JSON.stringify(signalKey(cls, signal));
   const handlerName = exportedSignalHandlerName(cls, signal);
+  const normalizerArgs = emitSignalArgumentNormalizers(signal);
   return [
     `  ${publicName}(callback: ${handlerName} | string): void {`,
-    `    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS[${key}], callback);`,
+    `    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS[${key}], callback${normalizerArgs});`,
     "  }",
   ].join("\n");
 }
@@ -453,7 +471,7 @@ function main() {
   emitIds(registry);
 
   const header = [
-    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3 } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
     'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";',

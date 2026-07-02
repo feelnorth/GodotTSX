@@ -23,6 +23,14 @@ for (const source of [ts, dts]) {
   assert.match(source, /connectBodyShapeEntered\(callback: Area3DBodyShapeEnteredHandler \| string\): void/);
 }
 
+assert.match(
+  ts,
+  /connectBodyShapeEntered\(callback: Area3DBodyShapeEnteredHandler \| string\): void \{\s*this\.connectTypedSignalById\(GODOT_FULL_SIGNAL_IDS\["Area3D\.body_shape_entered"\], callback, \[undefined, \(value\) => this\.wrapTypedObject\(Node3D, value\), undefined, undefined\]\);\s*\}/s,
+);
+assert.match(
+  ts,
+  /connectColorChanged\(callback: ColorPickerButtonColorChangedHandler \| string\): void \{\s*this\.connectTypedSignalById\(GODOT_FULL_SIGNAL_IDS\["ColorPickerButton\.color_changed"\], callback, \[normalizeTypedSignalColor\]\);\s*\}/s,
+);
 assert.doesNotMatch(ts, /connectWaypointReached\(callbackId: string\): void/);
 assert.doesNotMatch(dts, /connectWaypointReached\(callbackId: string\): void/);
 

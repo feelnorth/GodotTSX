@@ -9,7 +9,7 @@
     "generate:godot-typed-bindings": "npm run generate:godot-typed-fast-path && node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs .generated/godot-full-api-registry/godot-full-api-registry.json .generated/godot-typed-bindings tools/godot-full-api-registry/full-api.profile.json && node tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs .generated/godot-full-api-registry/godot-full-api-registry.json . tools/godot-full-api-registry/full-api.profile.json",
     "test:godot-typed-bindings-full-registry": "npm run generate:godot-typed-bindings && node tests/godot-typed-bindings-full-registry-regression.cjs",
     "test:godot-typed-binding-source": "npm run generate:godot-typed-bindings && node tests/godot-typed-binding-source-regression.cjs",
-    "test:godot-typed-api": "npm run build && node tests/godot-typed-api-regression.mjs && node tests/godot-typed-signal-callback-registry-regression.mjs",
+    "test:godot-typed-api": "npm run build && node tests/godot-typed-api-regression.mjs && node tests/godot-typed-signal-callback-registry-regression.mjs && node tests/godot-typed-signal-payload-normalizer-regression.mjs",
     "test:godot-typed-property-signal": "node tests/godot-typed-property-signal-regression.cjs",
     "generate:wx-api-methods": "node tools/generate-wx-api-methods/generate-wx-api-methods.cjs",
     "build": "tsc -p tsconfig.json",

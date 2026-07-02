@@ -1,4 +1,4 @@
-import { TypedGodotObject } from "../godot-typed-api.js";
+import { TypedGodotObject, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3 } from "../godot-typed-api.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";
 void GODOT_FULL_CLASS_IDS;
@@ -6951,7 +6951,7 @@ export class FoldableGroup extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["FoldableGroup.allow_folding_all"], value);
     }
     connectExpanded(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["FoldableGroup.expanded"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["FoldableGroup.expanded"], callback, [(value) => this.wrapTypedObject(FoldableContainer, value)]);
     }
     getExpandedContainer() {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FoldableGroup.get_expanded_container"], []);
@@ -7130,10 +7130,10 @@ export class GraphEdit extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.disconnection_request"], callback);
     }
     connectConnectionToEmpty(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.connection_to_empty"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.connection_to_empty"], callback, [undefined, undefined, normalizeTypedSignalVector2]);
     }
     connectConnectionFromEmpty(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.connection_from_empty"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.connection_from_empty"], callback, [undefined, undefined, normalizeTypedSignalVector2]);
     }
     connectConnectionDragStarted(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.connection_drag_started"], callback);
@@ -7157,16 +7157,16 @@ export class GraphEdit extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.delete_nodes_request"], callback);
     }
     connectNodeSelected(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.node_selected"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.node_selected"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectNodeDeselected(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.node_deselected"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.node_deselected"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectFrameRectChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback, [(value) => this.wrapTypedObject(GraphFrame, value), undefined]);
     }
     connectPopupRequest(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.popup_request"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.popup_request"], callback, [normalizeTypedSignalVector2]);
     }
     connectBeginNodeMove(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.begin_node_move"], callback);
@@ -7178,7 +7178,7 @@ export class GraphEdit extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.graph_elements_linked_to_frame_request"], callback);
     }
     connectScrollOffsetChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.scroll_offset_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.scroll_offset_changed"], callback, [normalizeTypedSignalVector2]);
     }
     isInInputHotzone(inNode, inPort, mousePosition) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit._is_in_input_hotzone"], [inNode, inPort, mousePosition]);
@@ -7562,13 +7562,13 @@ export class GraphElement extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.delete_request"], callback);
     }
     connectResizeRequest(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.resize_request"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.resize_request"], callback, [normalizeTypedSignalVector2]);
     }
     connectResizeEnd(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.resize_end"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.resize_end"], callback, [normalizeTypedSignalVector2]);
     }
     connectDragged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.dragged"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.dragged"], callback, [normalizeTypedSignalVector2, normalizeTypedSignalVector2]);
     }
     connectPositionOffsetChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphElement.position_offset_changed"], callback);
@@ -8033,7 +8033,7 @@ export class ColorPickerButton extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ColorPickerButton.edit_intensity"], value);
     }
     connectColorChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPickerButton.color_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPickerButton.color_changed"], callback, [normalizeTypedSignalColor]);
     }
     connectPopupClosed(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPickerButton.popup_closed"], callback);
@@ -8146,13 +8146,13 @@ export class ColorPicker extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ColorPicker.presets_visible"], value);
     }
     connectColorChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPicker.color_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPicker.color_changed"], callback, [normalizeTypedSignalColor]);
     }
     connectPresetAdded(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPicker.preset_added"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPicker.preset_added"], callback, [normalizeTypedSignalColor]);
     }
     connectPresetRemoved(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPicker.preset_removed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ColorPicker.preset_removed"], callback, [normalizeTypedSignalColor]);
     }
     setPickColor(color) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ColorPicker.set_pick_color"], [color]);
@@ -12137,7 +12137,7 @@ export class ButtonGroup extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ButtonGroup.allow_unpress"], value);
     }
     connectPressed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ButtonGroup.pressed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ButtonGroup.pressed"], callback, [(value) => this.wrapTypedObject(BaseButton, value)]);
     }
     getPressedButton() {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ButtonGroup.get_pressed_button"], []);
@@ -16260,28 +16260,28 @@ export class Area2D extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Area2D.audio_bus_name"], value);
     }
     connectBodyShapeEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_shape_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_shape_entered"], callback, [undefined, (value) => this.wrapTypedObject(Node2D, value), undefined, undefined]);
     }
     connectBodyShapeExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_shape_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_shape_exited"], callback, [undefined, (value) => this.wrapTypedObject(Node2D, value), undefined, undefined]);
     }
     connectBodyEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_entered"], callback, [(value) => this.wrapTypedObject(Node2D, value)]);
     }
     connectBodyExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.body_exited"], callback, [(value) => this.wrapTypedObject(Node2D, value)]);
     }
     connectAreaShapeEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_shape_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_shape_entered"], callback, [undefined, (value) => this.wrapTypedObject(Area2D, value), undefined, undefined]);
     }
     connectAreaShapeExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_shape_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_shape_exited"], callback, [undefined, (value) => this.wrapTypedObject(Area2D, value), undefined, undefined]);
     }
     connectAreaEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_entered"], callback, [(value) => this.wrapTypedObject(Area2D, value)]);
     }
     connectAreaExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area2D.area_exited"], callback, [(value) => this.wrapTypedObject(Area2D, value)]);
     }
     setGravitySpaceOverrideMode(spaceOverrideMode) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Area2D.set_gravity_space_override_mode"], [spaceOverrideMode]);
@@ -16785,7 +16785,7 @@ export class CollisionObject2D extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CollisionObject2D.input_pickable"], value);
     }
     connectInputEvent(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["CollisionObject2D.input_event"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["CollisionObject2D.input_event"], callback, [(value) => this.wrapTypedObject(Node, value), (value) => this.wrapTypedObject(InputEvent, value), undefined]);
     }
     connectMouseEntered(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["CollisionObject2D.mouse_entered"], callback);
@@ -21693,7 +21693,7 @@ export class NavigationAgent3D extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["NavigationAgent3D.navigation_finished"], callback);
     }
     connectVelocityComputed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["NavigationAgent3D.velocity_computed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["NavigationAgent3D.velocity_computed"], callback, [normalizeTypedSignalVector3]);
     }
     getRid() {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationAgent3D.get_rid"], []);
@@ -23983,28 +23983,28 @@ export class Area3D extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Area3D.reverb_bus_uniformity"], value);
     }
     connectBodyShapeEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_shape_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_shape_entered"], callback, [undefined, (value) => this.wrapTypedObject(Node3D, value), undefined, undefined]);
     }
     connectBodyShapeExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_shape_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_shape_exited"], callback, [undefined, (value) => this.wrapTypedObject(Node3D, value), undefined, undefined]);
     }
     connectBodyEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_entered"], callback, [(value) => this.wrapTypedObject(Node3D, value)]);
     }
     connectBodyExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.body_exited"], callback, [(value) => this.wrapTypedObject(Node3D, value)]);
     }
     connectAreaShapeEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_shape_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_shape_entered"], callback, [undefined, (value) => this.wrapTypedObject(Area3D, value), undefined, undefined]);
     }
     connectAreaShapeExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_shape_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_shape_exited"], callback, [undefined, (value) => this.wrapTypedObject(Area3D, value), undefined, undefined]);
     }
     connectAreaEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_entered"], callback, [(value) => this.wrapTypedObject(Area3D, value)]);
     }
     connectAreaExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Area3D.area_exited"], callback, [(value) => this.wrapTypedObject(Area3D, value)]);
     }
     setGravitySpaceOverrideMode(spaceOverrideMode) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Area3D.set_gravity_space_override_mode"], [spaceOverrideMode]);
@@ -25737,7 +25737,7 @@ export class CollisionObject3D extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CollisionObject3D.input_capture_on_drag"], value);
     }
     connectInputEvent(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["CollisionObject3D.input_event"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["CollisionObject3D.input_event"], callback, [(value) => this.wrapTypedObject(Node, value), (value) => this.wrapTypedObject(InputEvent, value), normalizeTypedSignalVector3, normalizeTypedSignalVector3, undefined]);
     }
     connectMouseEntered(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["CollisionObject3D.mouse_entered"], callback);
@@ -26026,7 +26026,7 @@ export class XRController3D extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRController3D.input_float_changed"], callback);
     }
     connectInputVector2Changed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRController3D.input_vector2_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRController3D.input_vector2_changed"], callback, [undefined, normalizeTypedSignalVector2]);
     }
     connectProfileChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRController3D.profile_changed"], callback);
@@ -37655,7 +37655,7 @@ export class NavigationAgent2D extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["NavigationAgent2D.navigation_finished"], callback);
     }
     connectVelocityComputed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["NavigationAgent2D.velocity_computed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["NavigationAgent2D.velocity_computed"], callback, [normalizeTypedSignalVector2]);
     }
     getRid() {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationAgent2D.get_rid"], []);
@@ -47586,10 +47586,10 @@ export class OpenXRRenderModelManager extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRRenderModelManager.make_local_to_pose"], value);
     }
     connectRenderModelAdded(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRRenderModelManager.render_model_added"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRRenderModelManager.render_model_added"], callback, [(value) => this.wrapTypedObject(OpenXRRenderModel, value)]);
     }
     connectRenderModelRemoved(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRRenderModelManager.render_model_removed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRRenderModelManager.render_model_removed"], callback, [(value) => this.wrapTypedObject(OpenXRRenderModel, value)]);
     }
     getTracker() {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelManager.get_tracker"], []);
@@ -49241,10 +49241,10 @@ export class MultiplayerSpawner extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiplayerSpawner.spawn_function"], value);
     }
     connectDespawned(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["MultiplayerSpawner.despawned"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["MultiplayerSpawner.despawned"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectSpawned(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["MultiplayerSpawner.spawned"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["MultiplayerSpawner.spawned"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     addSpawnableScene(path) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerSpawner.add_spawnable_scene"], [path]);
@@ -50766,7 +50766,7 @@ export class Viewport extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Viewport.size_changed"], callback);
     }
     connectGuiFocusChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Viewport.gui_focus_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Viewport.gui_focus_changed"], callback, [(value) => this.wrapTypedObject(Control, value)]);
     }
     setWorld2d(world2d) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.set_world_2d"], [world2d]);
@@ -51891,10 +51891,10 @@ export class XRPositionalTracker extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["XRPositionalTracker.hand"], value);
     }
     connectPoseChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.pose_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.pose_changed"], callback, [(value) => this.wrapTypedObject(XRPose, value)]);
     }
     connectPoseLostTracking(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.pose_lost_tracking"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.pose_lost_tracking"], callback, [(value) => this.wrapTypedObject(XRPose, value)]);
     }
     connectButtonPressed(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.button_pressed"], callback);
@@ -51906,7 +51906,7 @@ export class XRPositionalTracker extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.input_float_changed"], callback);
     }
     connectInputVector2Changed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.input_vector2_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.input_vector2_changed"], callback, [undefined, normalizeTypedSignalVector2]);
     }
     connectProfileChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["XRPositionalTracker.profile_changed"], callback);
@@ -59267,7 +59267,7 @@ export class OpenXRFutureResult extends TypedGodotObject {
         super(getGodotRuntimeBridge(), classId, objectHandle);
     }
     connectCompleted(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRFutureResult.completed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["OpenXRFutureResult.completed"], callback, [(value) => this.wrapTypedObject(OpenXRFutureResult, value)]);
     }
     getStatus() {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRFutureResult.get_status"], []);
@@ -60004,10 +60004,10 @@ export class Window extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.theme_type_variation"], value);
     }
     connectWindowInput(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Window.window_input"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Window.window_input"], callback, [(value) => this.wrapTypedObject(InputEvent, value)]);
     }
     connectNonclientWindowInput(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Window.nonclient_window_input"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Window.nonclient_window_input"], callback, [(value) => this.wrapTypedObject(InputEvent, value)]);
     }
     connectFilesDropped(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Window.files_dropped"], callback);
@@ -60684,7 +60684,7 @@ export class WebRTCPeerConnection extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["WebRTCPeerConnection.ice_candidate_created"], callback);
     }
     connectDataChannelReceived(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["WebRTCPeerConnection.data_channel_received"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["WebRTCPeerConnection.data_channel_received"], callback, [(value) => this.wrapTypedObject(WebRTCDataChannel, value)]);
     }
     setDefaultExtension(extensionClass) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WebRTCPeerConnection.set_default_extension"], [extensionClass]);
@@ -61484,13 +61484,13 @@ export class Tree extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.cell_selected"], callback);
     }
     connectMultiSelected(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.multi_selected"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.multi_selected"], callback, [(value) => this.wrapTypedObject(TreeItem, value), undefined, undefined]);
     }
     connectItemMouseSelected(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.item_mouse_selected"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.item_mouse_selected"], callback, [normalizeTypedSignalVector2, undefined]);
     }
     connectEmptyClicked(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.empty_clicked"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.empty_clicked"], callback, [normalizeTypedSignalVector2, undefined]);
     }
     connectItemEdited(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.item_edited"], callback);
@@ -61502,13 +61502,13 @@ export class Tree extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.item_icon_double_clicked"], callback);
     }
     connectItemCollapsed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.item_collapsed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.item_collapsed"], callback, [(value) => this.wrapTypedObject(TreeItem, value)]);
     }
     connectCheckPropagatedToItem(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.check_propagated_to_item"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.check_propagated_to_item"], callback, [(value) => this.wrapTypedObject(TreeItem, value), undefined]);
     }
     connectButtonClicked(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.button_clicked"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.button_clicked"], callback, [(value) => this.wrapTypedObject(TreeItem, value), undefined, undefined, undefined]);
     }
     connectCustomPopupEdited(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Tree.custom_popup_edited"], callback);
@@ -65734,16 +65734,16 @@ export class SceneTree extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.tree_process_mode_changed"], callback);
     }
     connectNodeAdded(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_added"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_added"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectNodeRemoved(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_removed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_removed"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectNodeRenamed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_renamed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_renamed"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectNodeConfigurationWarningChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_configuration_warning_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.node_configuration_warning_changed"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectProcessFrame(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["SceneTree.process_frame"], callback);
@@ -66219,16 +66219,16 @@ export class RigidBody3D extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RigidBody3D.constant_torque"], value);
     }
     connectBodyShapeEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_shape_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_shape_entered"], callback, [undefined, (value) => this.wrapTypedObject(Node, value), undefined, undefined]);
     }
     connectBodyShapeExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_shape_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_shape_exited"], callback, [undefined, (value) => this.wrapTypedObject(Node, value), undefined, undefined]);
     }
     connectBodyEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_entered"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectBodyExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.body_exited"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectSleepingStateChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody3D.sleeping_state_changed"], callback);
@@ -66563,16 +66563,16 @@ export class RigidBody2D extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RigidBody2D.constant_torque"], value);
     }
     connectBodyShapeEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_shape_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_shape_entered"], callback, [undefined, (value) => this.wrapTypedObject(Node, value), undefined, undefined]);
     }
     connectBodyShapeExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_shape_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_shape_exited"], callback, [undefined, (value) => this.wrapTypedObject(Node, value), undefined, undefined]);
     }
     connectBodyEntered(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_entered"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_entered"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectBodyExited(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_exited"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.body_exited"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectSleepingStateChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["RigidBody2D.sleeping_state_changed"], callback);
@@ -73130,19 +73130,19 @@ export class Node extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.tree_exited"], callback);
     }
     connectChildEnteredTree(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.child_entered_tree"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.child_entered_tree"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectChildExitingTree(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.child_exiting_tree"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.child_exiting_tree"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectChildOrderChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.child_order_changed"], callback);
     }
     connectReplacingBy(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.replacing_by"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.replacing_by"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectEditorDescriptionChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.editor_description_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.editor_description_changed"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectEditorStateChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node.editor_state_changed"], callback);
@@ -75145,10 +75145,10 @@ export class ItemList extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ItemList.item_selected"], callback);
     }
     connectEmptyClicked(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ItemList.empty_clicked"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ItemList.empty_clicked"], callback, [normalizeTypedSignalVector2, undefined]);
     }
     connectItemClicked(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ItemList.item_clicked"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ItemList.item_clicked"], callback, [undefined, normalizeTypedSignalVector2, undefined]);
     }
     connectMultiSelected(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["ItemList.multi_selected"], callback);
@@ -76006,7 +76006,7 @@ export class GridMap extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GridMap.bake_navigation"], value);
     }
     connectCellSizeChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GridMap.cell_size_changed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GridMap.cell_size_changed"], callback, [normalizeTypedSignalVector3]);
     }
     connectChanged(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GridMap.changed"], callback);
@@ -78710,7 +78710,7 @@ export class Control extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Control.resized"], callback);
     }
     connectGuiInput(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Control.gui_input"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Control.gui_input"], callback, [(value) => this.wrapTypedObject(InputEvent, value)]);
     }
     connectMouseEntered(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Control.mouse_entered"], callback);

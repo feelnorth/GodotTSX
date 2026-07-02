@@ -1,4 +1,7 @@
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
+function constructTypedGodotObject(ctor, objectHandle, classId) {
+    return new ctor(objectHandle, classId);
+}
 export class Vector3 {
     constructor(x, y, z) {
         this.x = x;
@@ -62,6 +65,45 @@ function isNativeTypedGodotObject(value) {
 export function isDirectNativeTypedGodotObject(value) {
     return isNativeTypedGodotObject(value) && typeof value.getInstanceId === "function";
 }
+function isGodotVariantRecord(value) {
+    return value !== null && typeof value === "object";
+}
+export function normalizeTypedSignalVector2(value) {
+    if (value instanceof Vector2) {
+        return value;
+    }
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector2") {
+        return value;
+    }
+    if (typeof value.x !== "number" || typeof value.y !== "number") {
+        return value;
+    }
+    return new Vector2(value.x, value.y);
+}
+export function normalizeTypedSignalVector3(value) {
+    if (value instanceof Vector3) {
+        return value;
+    }
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector3") {
+        return value;
+    }
+    if (typeof value.x !== "number" || typeof value.y !== "number" || typeof value.z !== "number") {
+        return value;
+    }
+    return new Vector3(value.x, value.y, value.z);
+}
+export function normalizeTypedSignalColor(value) {
+    if (value instanceof Color) {
+        return value;
+    }
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Color") {
+        return value;
+    }
+    if (typeof value.r !== "number" || typeof value.g !== "number" || typeof value.b !== "number") {
+        return value;
+    }
+    return new Color(value.r, value.g, value.b, typeof value.a === "number" ? value.a : 1);
+}
 function readTypedObjectHandle(value) {
     if (value === null || typeof value !== "object") {
         return undefined;
@@ -79,9 +121,21 @@ function readTypedObjectHandle(value) {
 }
 const typedSignalCallbacks = new Map();
 let nextTypedSignalCallbackId = 1;
-export function registerTypedSignalCallback(callback) {
+function wrapTypedSignalCallback(callback, argumentNormalizers) {
+    if (!argumentNormalizers?.some((normalizer) => typeof normalizer === "function")) {
+        return callback;
+    }
+    return (...args) => {
+        const normalizedArgs = args.map((arg, index) => {
+            const normalizer = argumentNormalizers[index];
+            return typeof normalizer === "function" ? normalizer(arg) : arg;
+        });
+        return callback(...normalizedArgs);
+    };
+}
+export function registerTypedSignalCallback(callback, argumentNormalizers) {
     const callbackId = `jsb_signal_cb_${nextTypedSignalCallbackId++}`;
-    typedSignalCallbacks.set(callbackId, callback);
+    typedSignalCallbacks.set(callbackId, wrapTypedSignalCallback(callback, argumentNormalizers));
     return callbackId;
 }
 export function unregisterTypedSignalCallback(callbackId) {
@@ -97,14 +151,14 @@ export function dispatchTypedSignalCallback(payload) {
     callback(...args);
     return true;
 }
-function toTypedSignalCallbackId(callback) {
+function toTypedSignalCallbackId(callback, argumentNormalizers) {
     if (typeof callback === "string") {
         return callback;
     }
     if (typeof callback !== "function") {
         throw new Error("JSB_TYPE_MISMATCH: typed signal callback requires a callbackId string or function.");
     }
-    return registerTypedSignalCallback(callback);
+    return registerTypedSignalCallback(callback, argumentNormalizers);
 }
 function normalizeTypedArgument(value) {
     if (value instanceof TypedGodotObject) {
@@ -229,8 +283,8 @@ export class TypedGodotObject {
         }
         return this.setTypedProperty(propertyId, typedValue);
     }
-    connectTypedSignalById(signalId, callback) {
-        const callbackId = toTypedSignalCallbackId(callback);
+    connectTypedSignalById(signalId, callback, argumentNormalizers) {
+        const callbackId = toTypedSignalCallbackId(callback, argumentNormalizers);
         if (this.nativeObject?.connectSignal) {
             return this.nativeObject.connectSignal(signalId, callbackId);
         }
@@ -238,18 +292,19 @@ export class TypedGodotObject {
     }
     wrapTypedObject(ctor, value) {
         setGodotRuntimeBridge(this.bridge);
-        if (value instanceof ctor) {
+        const runtimeCtor = ctor;
+        if (value instanceof runtimeCtor) {
             return value;
         }
         if (typeof value === "number") {
-            return new ctor(value);
+            return constructTypedGodotObject(ctor, value);
         }
         if (isNativeTypedGodotObject(value)) {
-            return new ctor(value);
+            return constructTypedGodotObject(ctor, value);
         }
         const handle = readTypedObjectHandle(value);
         if (handle !== undefined) {
-            return new ctor(handle);
+            return constructTypedGodotObject(ctor, handle);
         }
         throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
     }
@@ -510,6 +565,6 @@ export class GodotTypedApi {
     }
     wrapObject(ctor, objectHandle) {
         setGodotRuntimeBridge(this.bridge);
-        return new ctor(objectHandle);
+        return constructTypedGodotObject(ctor, objectHandle);
     }
 }

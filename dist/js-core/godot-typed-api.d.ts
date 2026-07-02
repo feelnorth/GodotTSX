@@ -1,6 +1,7 @@
 export type TypedObjectHandle = number | string;
 export type GodotVariant = unknown;
 export type TypedSignalCallback = (...args: any[]) => unknown;
+export type TypedSignalArgumentNormalizer = (value: GodotVariant) => GodotVariant;
 export interface TypedSignalEventPayload {
     readonly callbackId?: unknown;
     readonly signalName?: unknown;
@@ -62,7 +63,7 @@ export interface GodotBridgeTypedBindingOptions {
     readonly singletonTargets?: Readonly<Record<number, string>>;
 }
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
-    new (objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number): T;
+    readonly prototype: T;
     readonly typedClassId: number;
 }
 export declare class Vector3 {
@@ -111,7 +112,10 @@ export declare class Color {
     };
 }
 export declare function isDirectNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject;
-export declare function registerTypedSignalCallback(callback: TypedSignalCallback): string;
+export declare function normalizeTypedSignalVector2(value: GodotVariant): GodotVariant;
+export declare function normalizeTypedSignalVector3(value: GodotVariant): GodotVariant;
+export declare function normalizeTypedSignalColor(value: GodotVariant): GodotVariant;
+export declare function registerTypedSignalCallback(callback: TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): string;
 export declare function unregisterTypedSignalCallback(callbackId: string): boolean;
 export declare function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): boolean;
 export declare class TypedGodotObject {
@@ -128,7 +132,7 @@ export declare class TypedGodotObject {
     protected getDirectTypedProperty(propertyName: keyof NativeTypedGodotObject & string, propertyId: number): GodotVariant;
     protected setTypedProperty(propertyId: number, value: GodotTypedValue): GodotVariant;
     protected setDirectTypedProperty(propertyName: keyof NativeTypedGodotObject & string, propertyId: number, value: GodotTypedValue): GodotVariant;
-    protected connectTypedSignalById(signalId: number, callback: string | TypedSignalCallback): GodotVariant;
+    protected connectTypedSignalById(signalId: number, callback: string | TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): GodotVariant;
     protected wrapTypedObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: GodotVariant): T;
     toNativeTypedObject(): NativeTypedGodotObject;
     toVariant(): {
