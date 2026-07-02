@@ -1,10 +1,15 @@
 export type TypedObjectHandle = number | string;
 export type GodotVariant = unknown;
 export type TypedSignalCallback = (...args: any[]) => unknown;
+export type GodotCallableFunction = (...args: readonly GodotVariant[]) => GodotVariant | void;
 export type TypedSignalArgumentNormalizer = (value: GodotVariant) => GodotVariant;
 export interface TypedSignalEventPayload {
     readonly callbackId?: unknown;
     readonly signalName?: unknown;
+    readonly args?: readonly GodotVariant[] | unknown;
+}
+export interface TypedCallableEventPayload {
+    readonly callbackId?: unknown;
     readonly args?: readonly GodotVariant[] | unknown;
 }
 export type GodotTypedValue = null | undefined | boolean | number | string | Vector2 | Vector3 | Color | TypedGodotObject | NativeTypedGodotObject | GodotVariant;
@@ -118,6 +123,9 @@ export declare function normalizeTypedSignalColor(value: GodotVariant): GodotVar
 export declare function registerTypedSignalCallback(callback: TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): string;
 export declare function unregisterTypedSignalCallback(callbackId: string): boolean;
 export declare function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): boolean;
+export declare function registerTypedCallableCallback(callback: GodotCallableFunction): string;
+export declare function unregisterTypedCallableCallback(callbackId: string): boolean;
+export declare function dispatchTypedCallableCallback(payload: TypedCallableEventPayload): GodotVariant | false;
 export declare class TypedGodotObject {
     static readonly typedClassId: number;
     readonly typedClassId: number;

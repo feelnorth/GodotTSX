@@ -1,4 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3 } from "../godot-typed-api.js";
+import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";
@@ -8869,7 +8870,7 @@ export class PropertyTweener extends TypedGodotObject {
   setEase(ease: TweenEaseType): PropertyTweener {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PropertyTweener.set_ease"], [ease]) as PropertyTweener;
   }
-  setCustomInterpolator(interpolatorMethod: CallableVariant): PropertyTweener {
+  setCustomInterpolator(interpolatorMethod: CallableVariant | GodotCallableFunction): PropertyTweener {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PropertyTweener.set_custom_interpolator"], [interpolatorMethod]) as PropertyTweener;
   }
   setDelay(delay: number): PropertyTweener {
@@ -8914,10 +8915,10 @@ export class Tween extends TypedGodotObject {
   tweenInterval(time: number): IntervalTweener {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tween.tween_interval"], [time]) as IntervalTweener;
   }
-  tweenCallback(callback: CallableVariant): CallbackTweener {
+  tweenCallback(callback: CallableVariant | GodotCallableFunction): CallbackTweener {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tween.tween_callback"], [callback]) as CallbackTweener;
   }
-  tweenMethod(method: CallableVariant, from: GodotVariant, to: GodotVariant, duration: number): MethodTweener {
+  tweenMethod(method: CallableVariant | GodotCallableFunction, from: GodotVariant, to: GodotVariant, duration: number): MethodTweener {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tween.tween_method"], [method, from, to, duration]) as MethodTweener;
   }
   tweenSubtween(subtween: Tween): SubtweenTweener {
@@ -49642,7 +49643,7 @@ export class OpenXRSpatialAnchorCapability extends TypedGodotObject {
   isPersistenceScopeSupported(scope: OpenXRSpatialAnchorCapabilityPersistenceScope): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.is_persistence_scope_supported"], [scope]) as boolean;
   }
-  createPersistenceContext(scope: OpenXRSpatialAnchorCapabilityPersistenceScope, userCallback: CallableVariant): OpenXRFutureResult {
+  createPersistenceContext(scope: OpenXRSpatialAnchorCapabilityPersistenceScope, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.create_persistence_context"], [scope, userCallback]) as OpenXRFutureResult;
   }
   getPersistenceContextHandle(persistenceContext: RidVariant): number {
@@ -49657,10 +49658,10 @@ export class OpenXRSpatialAnchorCapability extends TypedGodotObject {
   removeAnchor(anchorTracker: OpenXRAnchorTracker): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.remove_anchor"], [anchorTracker]) as void;
   }
-  persistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant): OpenXRFutureResult {
+  persistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.persist_anchor"], [anchorTracker, persistenceContext, userCallback]) as OpenXRFutureResult;
   }
-  unpersistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant): OpenXRFutureResult {
+  unpersistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.unpersist_anchor"], [anchorTracker, persistenceContext, userCallback]) as OpenXRFutureResult;
   }
 }
@@ -50229,7 +50230,7 @@ export class OpenXRSpatialEntityExtension extends TypedGodotObject {
   supportsComponentType(capability: OpenXRSpatialEntityExtensionCapability, componentType: OpenXRSpatialEntityExtensionComponentType): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialEntityExtension.supports_component_type"], [capability, componentType]) as boolean;
   }
-  createSpatialContext(capabilityConfigurations: GodotArray<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase, userCallback: CallableVariant): OpenXRFutureResult {
+  createSpatialContext(capabilityConfigurations: GodotArray<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialEntityExtension.create_spatial_context"], [capabilityConfigurations, next, userCallback]) as OpenXRFutureResult;
   }
   getSpatialContextReady(spatialContext: RidVariant): boolean {
@@ -50241,7 +50242,7 @@ export class OpenXRSpatialEntityExtension extends TypedGodotObject {
   getSpatialContextHandle(spatialContext: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialEntityExtension.get_spatial_context_handle"], [spatialContext]) as number;
   }
-  discoverSpatialEntities(spatialContext: RidVariant, componentTypes: PackedInt64Array, next: OpenXRStructureBase, userCallback: CallableVariant): OpenXRFutureResult {
+  discoverSpatialEntities(spatialContext: RidVariant, componentTypes: PackedInt64Array, next: OpenXRStructureBase, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialEntityExtension.discover_spatial_entities"], [spatialContext, componentTypes, next, userCallback]) as OpenXRFutureResult;
   }
   updateSpatialEntities(spatialContext: RidVariant, entities: GodotArray<RidVariant>, componentTypes: PackedInt64Array, next: OpenXRStructureBase): RidVariant {
@@ -51962,10 +51963,10 @@ export class MultiplayerSynchronizer extends TypedGodotObject {
   isVisibilityPublic(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerSynchronizer.is_visibility_public"], []) as boolean;
   }
-  addVisibilityFilter(filter: CallableVariant): void {
+  addVisibilityFilter(filter: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerSynchronizer.add_visibility_filter"], [filter]) as void;
   }
-  removeVisibilityFilter(filter: CallableVariant): void {
+  removeVisibilityFilter(filter: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerSynchronizer.remove_visibility_filter"], [filter]) as void;
   }
   setVisibilityFor(peer: number, visible: boolean): void {
@@ -52037,7 +52038,7 @@ export class MultiplayerSpawner extends TypedGodotObject {
   getSpawnFunction(): CallableVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerSpawner.get_spawn_function"], []) as CallableVariant;
   }
-  setSpawnFunction(spawnFunction: CallableVariant): void {
+  setSpawnFunction(spawnFunction: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiplayerSpawner.set_spawn_function"], [spawnFunction]) as void;
   }
 }
@@ -52275,7 +52276,7 @@ export class JSONRPC extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "JSONRPC"));
   }
   static readonly JSONRPCErrorCode = JSONRPCErrorCode;
-  setMethod(name: string, callback: CallableVariant): void {
+  setMethod(name: string, callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.set_method"], [name, callback]) as void;
   }
   processAction(action: GodotVariant, recurse: boolean): GodotVariant {
@@ -55706,10 +55707,10 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   areaSetRayPickable(area: RidVariant, enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_ray_pickable"], [area, enable]) as void;
   }
-  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_monitor_callback"], [area, callback]) as void;
   }
-  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_area_monitor_callback"], [area, callback]) as void;
   }
   bodyCreate(): RidVariant {
@@ -55880,10 +55881,10 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   bodyIsOmittingForceIntegration(body: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_is_omitting_force_integration"], [body]) as boolean;
   }
-  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void {
+  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_set_state_sync_callback"], [body, callable]) as void;
   }
-  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void {
+  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_set_force_integration_callback"], [body, callable, userdata]) as void;
   }
   bodySetRayPickable(body: RidVariant, enable: boolean): void {
@@ -57125,10 +57126,10 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   areaSetPickable(area: RidVariant, pickable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_pickable"], [area, pickable]) as void;
   }
-  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_monitor_callback"], [area, callback]) as void;
   }
-  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_area_monitor_callback"], [area, callback]) as void;
   }
   bodyCreate(): RidVariant {
@@ -57296,10 +57297,10 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   bodyIsOmittingForceIntegration(body: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_is_omitting_force_integration"], [body]) as boolean;
   }
-  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void {
+  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_set_state_sync_callback"], [body, callable]) as void;
   }
-  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void {
+  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_set_force_integration_callback"], [body, callable, userdata]) as void;
   }
   bodyCollideShape(body: RidVariant, bodyShape: number, shape: RidVariant, shapeXform: GodotVariant, motion: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
@@ -61122,7 +61123,7 @@ export class NavigationServer3DManager extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.NavigationServer3DManager) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  static registerServer(name: string, createCallback: CallableVariant): void {
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3DManager, GODOT_FULL_METHOD_IDS["NavigationServer3DManager.register_server"], [name, createCallback]) as void;
   }
   static setDefaultServer(name: string, priority: number): void {
@@ -61136,7 +61137,7 @@ export class NavigationServer2DManager extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.NavigationServer2DManager) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  static registerServer(name: string, createCallback: CallableVariant): void {
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2DManager, GODOT_FULL_METHOD_IDS["NavigationServer2DManager.register_server"], [name, createCallback]) as void;
   }
   static setDefaultServer(name: string, priority: number): void {
@@ -61150,7 +61151,7 @@ export class PhysicsServer2DManager extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsServer2DManager) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  static registerServer(name: string, createCallback: CallableVariant): void {
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2DManager, GODOT_FULL_METHOD_IDS["PhysicsServer2DManager.register_server"], [name, createCallback]) as void;
   }
   static setDefaultServer(name: string, priority: number): void {
@@ -61164,7 +61165,7 @@ export class PhysicsServer3DManager extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsServer3DManager) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  static registerServer(name: string, createCallback: CallableVariant): void {
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3DManager, GODOT_FULL_METHOD_IDS["PhysicsServer3DManager.register_server"], [name, createCallback]) as void;
   }
   static setDefaultServer(name: string, priority: number): void {
@@ -62112,7 +62113,7 @@ export class OpenXRFutureExtension extends TypedGodotObject {
   isActive(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRFutureExtension.is_active"], []) as boolean;
   }
-  registerFuture(future: number, onSuccess: CallableVariant): OpenXRFutureResult {
+  registerFuture(future: number, onSuccess: CallableVariant | GodotCallableFunction): OpenXRFutureResult {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRFutureExtension.register_future"], [future, onSuccess]) as OpenXRFutureResult;
   }
   cancelFuture(future: number): void {
@@ -64063,7 +64064,7 @@ export class TreeItem extends TypedGodotObject {
   setCustomDraw(column: number, object: Object, callback: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.set_custom_draw"], [column, object, callback]) as void;
   }
-  setCustomDrawCallback(column: number, callback: CallableVariant): void {
+  setCustomDrawCallback(column: number, callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.set_custom_draw_callback"], [column, callback]) as void;
   }
   getCustomDrawCallback(column: number): CallableVariant {
@@ -67638,7 +67639,7 @@ export class TextEdit extends TypedGodotObject {
   search(text: string, flags: number, fromLine: number, fromColumn: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.search"], [text, flags, fromLine, fromColumn]) as GodotVariant;
   }
-  setTooltipRequestFunc(callback: CallableVariant): void {
+  setTooltipRequestFunc(callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.set_tooltip_request_func"], [callback]) as void;
   }
   getLocalMousePos(): Vector2 {
@@ -68046,7 +68047,7 @@ export class TextEdit extends TypedGodotObject {
   mergeGutters(fromLine: number, toLine: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.merge_gutters"], [fromLine, toLine]) as void;
   }
-  setGutterCustomDraw(column: number, drawCallback: CallableVariant): void {
+  setGutterCustomDraw(column: number, drawCallback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.set_gutter_custom_draw"], [column, drawCallback]) as void;
   }
   getTotalGutterWidth(): number {
@@ -68962,7 +68963,7 @@ export class SceneMultiplayer extends TypedGodotObject {
   completeAuth(id: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.complete_auth"], [id]) as GodotVariant;
   }
-  setAuthCallback(callback: CallableVariant): void {
+  setAuthCallback(callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SceneMultiplayer.set_auth_callback"], [callback]) as void;
   }
   getAuthCallback(): CallableVariant {
@@ -71204,7 +71205,7 @@ export class RenderingServer extends TypedGodotObject {
   static visibilityNotifierSetAabb(notifier: RidVariant, aabb: GodotVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.visibility_notifier_set_aabb"], [notifier, aabb]) as void;
   }
-  static visibilityNotifierSetCallbacks(notifier: RidVariant, enterCallable: CallableVariant, exitCallable: CallableVariant): void {
+  static visibilityNotifierSetCallbacks(notifier: RidVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.visibility_notifier_set_callbacks"], [notifier, enterCallable, exitCallable]) as void;
   }
   static occluderCreate(): RidVariant {
@@ -71423,7 +71424,7 @@ export class RenderingServer extends TypedGodotObject {
   static compositorEffectSetEnabled(effect: RidVariant, enabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.compositor_effect_set_enabled"], [effect, enabled]) as void;
   }
-  static compositorEffectSetCallback(effect: RidVariant, callbackType: RenderingServerCompositorEffectCallbackType, callback: CallableVariant): void {
+  static compositorEffectSetCallback(effect: RidVariant, callbackType: RenderingServerCompositorEffectCallbackType, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.compositor_effect_set_callback"], [effect, callbackType, callback]) as void;
   }
   static compositorEffectSetFlag(effect: RidVariant, flag: RenderingServerCompositorEffectFlags, set: boolean): void {
@@ -71849,7 +71850,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary> {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary>;
   }
-  static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: GodotVariant, enterCallable: CallableVariant, exitCallable: CallableVariant): void {
+  static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: GodotVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_visibility_notifier"], [item, enable, area, enterCallable, exitCallable]) as void;
   }
   static canvasItemSetCanvasGroupMode(item: RidVariant, mode: RenderingServerCanvasGroupMode, clearMargin: number, fitEmpty: boolean, fitMargin: number, blurMipmaps: boolean): void {
@@ -71993,7 +71994,7 @@ export class RenderingServer extends TypedGodotObject {
   static freeRid(rid: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.free_rid"], [rid]) as void;
   }
-  static requestFrameDrawnCallback(callable: CallableVariant): void {
+  static requestFrameDrawnCallback(callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.request_frame_drawn_callback"], [callable]) as void;
   }
   static hasChanged(): boolean {
@@ -72074,7 +72075,7 @@ export class RenderingServer extends TypedGodotObject {
   static isOnRenderThread(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.is_on_render_thread"], []) as boolean;
   }
-  static callOnRenderThread(callable: CallableVariant): void {
+  static callOnRenderThread(callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.call_on_render_thread"], [callable]) as void;
   }
   static hasFeature(feature: RenderingServerFeatures): boolean {
@@ -72144,7 +72145,7 @@ export class RenderingDevice extends TypedGodotObject {
   textureGetData(texture: RidVariant, layer: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_get_data"], [texture, layer]) as PackedByteArray;
   }
-  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant): GodotVariant {
+  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.texture_get_data_async"], [texture, layer, callback]) as GodotVariant;
   }
   textureIsFormatSupportedForUsage(format: RenderingDeviceDataFormat, usageFlags: RenderingDeviceTextureUsageBits): boolean {
@@ -72270,7 +72271,7 @@ export class RenderingDevice extends TypedGodotObject {
   bufferGetData(buffer: RidVariant, offsetBytes: number, sizeBytes: number): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_get_data"], [buffer, offsetBytes, sizeBytes]) as PackedByteArray;
   }
-  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant, offsetBytes: number, sizeBytes: number): GodotVariant {
+  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.buffer_get_data_async"], [buffer, callback, offsetBytes, sizeBytes]) as GodotVariant;
   }
   bufferGetDeviceAddress(buffer: RidVariant): number {
@@ -73188,10 +73189,10 @@ export class PhysicsServer3D extends TypedGodotObject {
   static areaGetObjectInstanceId(area: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_object_instance_id"], [area]) as number;
   }
-  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_set_monitor_callback"], [area, callback]) as void;
   }
-  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_set_area_monitor_callback"], [area, callback]) as void;
   }
   static areaSetMonitorable(area: RidVariant, monitorable: boolean): void {
@@ -73353,10 +73354,10 @@ export class PhysicsServer3D extends TypedGodotObject {
   static bodyIsOmittingForceIntegration(body: RidVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_is_omitting_force_integration"], [body]) as boolean;
   }
-  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void {
+  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_set_state_sync_callback"], [body, callable]) as void;
   }
-  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void {
+  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_set_force_integration_callback"], [body, callable, userdata]) as void;
   }
   static bodySetRayPickable(body: RidVariant, enable: boolean): void {
@@ -73731,10 +73732,10 @@ export class PhysicsServer2D extends TypedGodotObject {
   static areaGetCanvasInstanceId(area: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_canvas_instance_id"], [area]) as number;
   }
-  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_set_monitor_callback"], [area, callback]) as void;
   }
-  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void {
+  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_set_area_monitor_callback"], [area, callback]) as void;
   }
   static areaSetMonitorable(area: RidVariant, monitorable: boolean): void {
@@ -73896,10 +73897,10 @@ export class PhysicsServer2D extends TypedGodotObject {
   static bodyIsOmittingForceIntegration(body: RidVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_is_omitting_force_integration"], [body]) as boolean;
   }
-  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void {
+  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_set_state_sync_callback"], [body, callable]) as void;
   }
-  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void {
+  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_set_force_integration_callback"], [body, callable, userdata]) as void;
   }
   static bodyTestMotion(body: RidVariant, parameters: PhysicsTestMotionParameters2D, result: PhysicsTestMotionResult2D): boolean {
@@ -75039,7 +75040,7 @@ export class Performance extends TypedGodotObject {
   static getMonitor(monitor: PerformanceMonitor): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Performance, GODOT_FULL_METHOD_IDS["Performance.get_monitor"], [monitor]) as number;
   }
-  static addCustomMonitor(id: string, callable: CallableVariant, arguments_: GodotArray, type: PerformanceMonitorType): void {
+  static addCustomMonitor(id: string, callable: CallableVariant | GodotCallableFunction, arguments_: GodotArray, type: PerformanceMonitorType): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Performance, GODOT_FULL_METHOD_IDS["Performance.add_custom_monitor"], [id, callable, arguments_, type]) as void;
   }
   static removeCustomMonitor(id: string): void {
@@ -76669,7 +76670,7 @@ export class NavigationServer3D extends TypedGodotObject {
   static mapGetRandomPoint(map: RidVariant, navigationLayers: number, uniformly: boolean): Vector3 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.map_get_random_point"], [map, navigationLayers, uniformly]) as Vector3;
   }
-  static queryPath(parameters: NavigationPathQueryParameters3D, result: NavigationPathQueryResult3D, callback: CallableVariant): void {
+  static queryPath(parameters: NavigationPathQueryParameters3D, result: NavigationPathQueryResult3D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.query_path"], [parameters, result, callback]) as void;
   }
   static regionCreate(): RidVariant {
@@ -76912,7 +76913,7 @@ export class NavigationServer3D extends TypedGodotObject {
   static agentIsMapChanged(agent: RidVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.agent_is_map_changed"], [agent]) as boolean;
   }
-  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant): void {
+  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.agent_set_avoidance_callback"], [agent, callback]) as void;
   }
   static agentHasAvoidanceCallback(agent: RidVariant): boolean {
@@ -76999,13 +77000,13 @@ export class NavigationServer3D extends TypedGodotObject {
   static obstacleGetAvoidanceLayers(obstacle: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.obstacle_get_avoidance_layers"], [obstacle]) as number;
   }
-  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant): void {
+  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.parse_source_geometry_data"], [navigationMesh, sourceGeometryData, rootNode, callback]) as void;
   }
-  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant): void {
+  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.bake_from_source_geometry_data"], [navigationMesh, sourceGeometryData, callback]) as void;
   }
-  static bakeFromSourceGeometryDataAsync(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant): void {
+  static bakeFromSourceGeometryDataAsync(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.bake_from_source_geometry_data_async"], [navigationMesh, sourceGeometryData, callback]) as void;
   }
   static isBakingNavigationMesh(navigationMesh: NavigationMesh): boolean {
@@ -77014,7 +77015,7 @@ export class NavigationServer3D extends TypedGodotObject {
   static sourceGeometryParserCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.source_geometry_parser_create"], []) as RidVariant;
   }
-  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant): void {
+  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.source_geometry_parser_set_callback"], [parser, callback]) as void;
   }
   static simplifyPath(path: PackedVector3Array, epsilon: number): PackedVector3Array {
@@ -77122,7 +77123,7 @@ export class NavigationServer2D extends TypedGodotObject {
   static mapGetRandomPoint(map: RidVariant, navigationLayers: number, uniformly: boolean): Vector2 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.map_get_random_point"], [map, navigationLayers, uniformly]) as Vector2;
   }
-  static queryPath(parameters: NavigationPathQueryParameters2D, result: NavigationPathQueryResult2D, callback: CallableVariant): void {
+  static queryPath(parameters: NavigationPathQueryParameters2D, result: NavigationPathQueryResult2D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.query_path"], [parameters, result, callback]) as void;
   }
   static regionCreate(): RidVariant {
@@ -77344,7 +77345,7 @@ export class NavigationServer2D extends TypedGodotObject {
   static agentIsMapChanged(agent: RidVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.agent_is_map_changed"], [agent]) as boolean;
   }
-  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant): void {
+  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.agent_set_avoidance_callback"], [agent, callback]) as void;
   }
   static agentHasAvoidanceCallback(agent: RidVariant): boolean {
@@ -77419,13 +77420,13 @@ export class NavigationServer2D extends TypedGodotObject {
   static obstacleGetAvoidanceLayers(obstacle: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.obstacle_get_avoidance_layers"], [obstacle]) as number;
   }
-  static parseSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, rootNode: Node, callback: CallableVariant): void {
+  static parseSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, rootNode: Node, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.parse_source_geometry_data"], [navigationPolygon, sourceGeometryData, rootNode, callback]) as void;
   }
-  static bakeFromSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant): void {
+  static bakeFromSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.bake_from_source_geometry_data"], [navigationPolygon, sourceGeometryData, callback]) as void;
   }
-  static bakeFromSourceGeometryDataAsync(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant): void {
+  static bakeFromSourceGeometryDataAsync(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.bake_from_source_geometry_data_async"], [navigationPolygon, sourceGeometryData, callback]) as void;
   }
   static isBakingNavigationPolygon(navigationPolygon: NavigationPolygon): boolean {
@@ -77434,7 +77435,7 @@ export class NavigationServer2D extends TypedGodotObject {
   static sourceGeometryParserCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.source_geometry_parser_create"], []) as RidVariant;
   }
-  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant): void {
+  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.source_geometry_parser_set_callback"], [parser, callback]) as void;
   }
   static simplifyPath(path: PackedVector2Array, epsilon: number): PackedVector2Array {
@@ -77469,10 +77470,10 @@ export class NavigationMeshGenerator extends TypedGodotObject {
   static clear(navigationMesh: NavigationMesh): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationMeshGenerator, GODOT_FULL_METHOD_IDS["NavigationMeshGenerator.clear"], [navigationMesh]) as void;
   }
-  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant): void {
+  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationMeshGenerator, GODOT_FULL_METHOD_IDS["NavigationMeshGenerator.parse_source_geometry_data"], [navigationMesh, sourceGeometryData, rootNode, callback]) as void;
   }
-  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant): void {
+  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationMeshGenerator, GODOT_FULL_METHOD_IDS["NavigationMeshGenerator.bake_from_source_geometry_data"], [navigationMesh, sourceGeometryData, callback]) as void;
   }
 }
@@ -77521,13 +77522,13 @@ export class NativeMenu extends TypedGodotObject {
   static setInterfaceDirection(rid: RidVariant, isRtl: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_interface_direction"], [rid, isRtl]) as void;
   }
-  static setPopupOpenCallback(rid: RidVariant, callback: CallableVariant): void {
+  static setPopupOpenCallback(rid: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_popup_open_callback"], [rid, callback]) as void;
   }
   static getPopupOpenCallback(rid: RidVariant): CallableVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.get_popup_open_callback"], [rid]) as CallableVariant;
   }
-  static setPopupCloseCallback(rid: RidVariant, callback: CallableVariant): void {
+  static setPopupCloseCallback(rid: RidVariant, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_popup_close_callback"], [rid, callback]) as void;
   }
   static getPopupCloseCallback(rid: RidVariant): CallableVariant {
@@ -77545,25 +77546,25 @@ export class NativeMenu extends TypedGodotObject {
   static addSubmenuItem(rid: RidVariant, label: string, submenuRid: RidVariant, tag: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_submenu_item"], [rid, label, submenuRid, tag, index]) as number;
   }
-  static addItem(rid: RidVariant, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_item"], [rid, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_check_item"], [rid, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_icon_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_icon_check_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_radio_check_item"], [rid, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_icon_radio_check_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.add_multistate_item"], [rid, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index]) as number;
   }
   static addSeparator(rid: RidVariant, index: number): number {
@@ -77635,13 +77636,13 @@ export class NativeMenu extends TypedGodotObject {
   static setItemRadioCheckable(rid: RidVariant, idx: number, checkable: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_item_radio_checkable"], [rid, idx, checkable]) as void;
   }
-  static setItemCallback(rid: RidVariant, idx: number, callback: CallableVariant): void {
+  static setItemCallback(rid: RidVariant, idx: number, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_item_callback"], [rid, idx, callback]) as void;
   }
-  static setItemHoverCallbacks(rid: RidVariant, idx: number, callback: CallableVariant): void {
+  static setItemHoverCallbacks(rid: RidVariant, idx: number, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_item_hover_callbacks"], [rid, idx, callback]) as void;
   }
-  static setItemKeyCallback(rid: RidVariant, idx: number, keyCallback: CallableVariant): void {
+  static setItemKeyCallback(rid: RidVariant, idx: number, keyCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.set_item_key_callback"], [rid, idx, keyCallback]) as void;
   }
   static setItemTag(rid: RidVariant, idx: number, tag: GodotVariant): void {
@@ -77973,7 +77974,7 @@ export class JavaScriptBridge extends TypedGodotObject {
   static getInterface(interface_: string): JavaScriptObject {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.JavaScriptBridge, GODOT_FULL_METHOD_IDS["JavaScriptBridge.get_interface"], [interface_]) as JavaScriptObject;
   }
-  static createCallback(callable: CallableVariant): JavaScriptObject {
+  static createCallback(callable: CallableVariant | GodotCallableFunction): JavaScriptObject {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.JavaScriptBridge, GODOT_FULL_METHOD_IDS["JavaScriptBridge.create_callback"], [callable]) as JavaScriptObject;
   }
   static isJsBuffer(javascriptObject: JavaScriptObject): boolean {
@@ -79958,10 +79959,10 @@ export class FileDialog extends TypedGodotObject {
   getRecentList(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileDialog.get_recent_list"], []) as PackedStringArray;
   }
-  setGetIconCallback(callback: CallableVariant): void {
+  setGetIconCallback(callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileDialog.set_get_icon_callback"], [callback]) as void;
   }
-  setGetThumbnailCallback(callback: CallableVariant): void {
+  setGetThumbnailCallback(callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FileDialog.set_get_thumbnail_callback"], [callback]) as void;
   }
   popupFileDialog(): void {
@@ -80020,7 +80021,7 @@ export class EngineDebugger extends TypedGodotObject {
   static profilerEnable(name: string, enable: boolean, arguments_: GodotArray): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.EngineDebugger, GODOT_FULL_METHOD_IDS["EngineDebugger.profiler_enable"], [name, enable, arguments_]) as void;
   }
-  static registerMessageCapture(name: string, callable: CallableVariant): void {
+  static registerMessageCapture(name: string, callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.EngineDebugger, GODOT_FULL_METHOD_IDS["EngineDebugger.register_message_capture"], [name, callable]) as void;
   }
   static unregisterMessageCapture(name: string): void {
@@ -80212,34 +80213,34 @@ export class DisplayServer extends TypedGodotObject {
   static getName(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_name"], []) as string;
   }
-  static helpSetSearchCallbacks(searchCallback: CallableVariant, actionCallback: CallableVariant): void {
+  static helpSetSearchCallbacks(searchCallback: CallableVariant | GodotCallableFunction, actionCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.help_set_search_callbacks"], [searchCallback, actionCallback]) as void;
   }
-  static globalMenuSetPopupCallbacks(menuRoot: string, openCallback: CallableVariant, closeCallback: CallableVariant): void {
+  static globalMenuSetPopupCallbacks(menuRoot: string, openCallback: CallableVariant | GodotCallableFunction, closeCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_popup_callbacks"], [menuRoot, openCallback, closeCallback]) as void;
   }
   static globalMenuAddSubmenuItem(menuRoot: string, label: string, submenu: string, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_submenu_item"], [menuRoot, label, submenu, index]) as number;
   }
-  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_check_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_icon_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_icon_check_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_radio_check_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_icon_radio_check_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]) as number;
   }
-  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
+  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_add_multistate_item"], [menuRoot, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index]) as number;
   }
   static globalMenuAddSeparator(menuRoot: string, index: number): number {
@@ -80308,13 +80309,13 @@ export class DisplayServer extends TypedGodotObject {
   static globalMenuSetItemRadioCheckable(menuRoot: string, idx: number, checkable: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_item_radio_checkable"], [menuRoot, idx, checkable]) as void;
   }
-  static globalMenuSetItemCallback(menuRoot: string, idx: number, callback: CallableVariant): void {
+  static globalMenuSetItemCallback(menuRoot: string, idx: number, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_item_callback"], [menuRoot, idx, callback]) as void;
   }
-  static globalMenuSetItemHoverCallbacks(menuRoot: string, idx: number, callback: CallableVariant): void {
+  static globalMenuSetItemHoverCallbacks(menuRoot: string, idx: number, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_item_hover_callbacks"], [menuRoot, idx, callback]) as void;
   }
-  static globalMenuSetItemKeyCallback(menuRoot: string, idx: number, keyCallback: CallableVariant): void {
+  static globalMenuSetItemKeyCallback(menuRoot: string, idx: number, keyCallback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.global_menu_set_item_key_callback"], [menuRoot, idx, keyCallback]) as void;
   }
   static globalMenuSetItemTag(menuRoot: string, idx: number, tag: GodotVariant): void {
@@ -80386,7 +80387,7 @@ export class DisplayServer extends TypedGodotObject {
   static ttsStop(): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_stop"], []) as void;
   }
-  static ttsSetUtteranceCallback(event: DisplayServerTTSUtteranceEvent, callable: CallableVariant): void {
+  static ttsSetUtteranceCallback(event: DisplayServerTTSUtteranceEvent, callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_set_utterance_callback"], [event, callable]) as void;
   }
   static isDarkModeSupported(): boolean {
@@ -80401,7 +80402,7 @@ export class DisplayServer extends TypedGodotObject {
   static getBaseColor(): Color {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_base_color"], []) as Color;
   }
-  static setSystemThemeChangeCallback(callable: CallableVariant): void {
+  static setSystemThemeChangeCallback(callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.set_system_theme_change_callback"], [callable]) as void;
   }
   static mouseSetMode(mouseMode: DisplayServerMouseMode): void {
@@ -80551,19 +80552,19 @@ export class DisplayServer extends TypedGodotObject {
   static windowSetSize(size: GodotVariant, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_size"], [size, windowId]) as void;
   }
-  static windowSetRectChangedCallback(callback: CallableVariant, windowId: number): void {
+  static windowSetRectChangedCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_rect_changed_callback"], [callback, windowId]) as void;
   }
-  static windowSetWindowEventCallback(callback: CallableVariant, windowId: number): void {
+  static windowSetWindowEventCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_window_event_callback"], [callback, windowId]) as void;
   }
-  static windowSetInputEventCallback(callback: CallableVariant, windowId: number): void {
+  static windowSetInputEventCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_input_event_callback"], [callback, windowId]) as void;
   }
-  static windowSetInputTextCallback(callback: CallableVariant, windowId: number): void {
+  static windowSetInputTextCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_input_text_callback"], [callback, windowId]) as void;
   }
-  static windowSetDropFilesCallback(callback: CallableVariant, windowId: number): void {
+  static windowSetDropFilesCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_drop_files_callback"], [callback, windowId]) as void;
   }
   static windowGetAttachedInstanceId(windowId: number): number {
@@ -80761,7 +80762,7 @@ export class DisplayServer extends TypedGodotObject {
   static accessibilityUpdateSetLive(id: RidVariant, live: DisplayServerAccessibilityLiveMode): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_live"], [id, live]) as void;
   }
-  static accessibilityUpdateAddAction(id: RidVariant, action: DisplayServerAccessibilityAction, callable: CallableVariant): void {
+  static accessibilityUpdateAddAction(id: RidVariant, action: DisplayServerAccessibilityAction, callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_add_action"], [id, action, callable]) as void;
   }
   static accessibilityUpdateAddCustomAction(id: RidVariant, actionId: number, actionDescription: string): void {
@@ -80896,7 +80897,7 @@ export class DisplayServer extends TypedGodotObject {
   static hasHardwareKeyboard(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.has_hardware_keyboard"], []) as boolean;
   }
-  static setHardwareKeyboardConnectionChangeCallback(callable: CallableVariant): void {
+  static setHardwareKeyboardConnectionChangeCallback(callable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.set_hardware_keyboard_connection_change_callback"], [callable]) as void;
   }
   static cursorSetShape(shape: DisplayServerCursorShape): void {
@@ -80914,16 +80915,16 @@ export class DisplayServer extends TypedGodotObject {
   static enableForStealingFocus(processId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.enable_for_stealing_focus"], [processId]) as void;
   }
-  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant): GodotVariant {
+  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.dialog_show"], [title, description, buttons, callback]) as GodotVariant;
   }
-  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant): GodotVariant {
+  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.dialog_input_text"], [title, description, existingText, callback]) as GodotVariant;
   }
-  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant, parentWindowId: number): GodotVariant {
+  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_show"], [title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId]) as GodotVariant;
   }
-  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant, parentWindowId: number): GodotVariant {
+  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_with_options_show"], [title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId]) as GodotVariant;
   }
   static beep(): void {
@@ -80953,7 +80954,7 @@ export class DisplayServer extends TypedGodotObject {
   static showEmojiAndSymbolPicker(): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.show_emoji_and_symbol_picker"], []) as void;
   }
-  static colorPicker(callback: CallableVariant): boolean {
+  static colorPicker(callback: CallableVariant | GodotCallableFunction): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.color_picker"], [callback]) as boolean;
   }
   static processEvents(): void {
@@ -80968,7 +80969,7 @@ export class DisplayServer extends TypedGodotObject {
   static setIcon(image: Image): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.set_icon"], [image]) as void;
   }
-  static createStatusIndicator(icon: Texture2D, tooltip: string, callback: CallableVariant): number {
+  static createStatusIndicator(icon: Texture2D, tooltip: string, callback: CallableVariant | GodotCallableFunction): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.create_status_indicator"], [icon, tooltip, callback]) as number;
   }
   static statusIndicatorSetIcon(id: number, icon: Texture2D): void {
@@ -80980,7 +80981,7 @@ export class DisplayServer extends TypedGodotObject {
   static statusIndicatorSetMenu(id: number, menuRid: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.status_indicator_set_menu"], [id, menuRid]) as void;
   }
-  static statusIndicatorSetCallback(id: number, callback: CallableVariant): void {
+  static statusIndicatorSetCallback(id: number, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.status_indicator_set_callback"], [id, callback]) as void;
   }
   static statusIndicatorGetRect(id: number): GodotVariant {
@@ -82207,7 +82208,7 @@ export class Control extends TypedGodotObject {
   grabClickFocus(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.grab_click_focus"], []) as void;
   }
-  setDragForwarding(dragFunc: CallableVariant, canDropFunc: CallableVariant, dropFunc: CallableVariant): void {
+  setDragForwarding(dragFunc: CallableVariant | GodotCallableFunction, canDropFunc: CallableVariant | GodotCallableFunction, dropFunc: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_drag_forwarding"], [dragFunc, canDropFunc, dropFunc]) as void;
   }
   setDragPreview(control: Control): void {
@@ -86020,7 +86021,7 @@ export class Thread extends TypedGodotObject {
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Thread"));
   }
   static readonly ThreadPriority = ThreadPriority;
-  start(callable: CallableVariant, priority: ThreadPriority): GodotVariant {
+  start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Thread.start"], [callable, priority]) as GodotVariant;
   }
   getId(): string {
@@ -86454,10 +86455,10 @@ export class UndoRedo extends TypedGodotObject {
   isCommittingAction(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UndoRedo.is_committing_action"], []) as boolean;
   }
-  addDoMethod(callable: CallableVariant): void {
+  addDoMethod(callable: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UndoRedo.add_do_method"], [callable]) as void;
   }
-  addUndoMethod(callable: CallableVariant): void {
+  addUndoMethod(callable: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["UndoRedo.add_undo_method"], [callable]) as void;
   }
   addDoProperty(object: Object, property: string, value: GodotVariant): void {
@@ -87141,7 +87142,7 @@ export class WorkerThreadPool extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.WorkerThreadPool) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  static addTask(action: CallableVariant, highPriority: boolean, description: string): number {
+  static addTask(action: CallableVariant | GodotCallableFunction, highPriority: boolean, description: string): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.add_task"], [action, highPriority, description]) as number;
   }
   static isTaskCompleted(taskId: number): boolean {
@@ -87153,7 +87154,7 @@ export class WorkerThreadPool extends TypedGodotObject {
   static getCallerTaskId(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.get_caller_task_id"], []) as number;
   }
-  static addGroupTask(action: CallableVariant, elements: number, tasksNeeded: number, highPriority: boolean, description: string): number {
+  static addGroupTask(action: CallableVariant | GodotCallableFunction, elements: number, tasksNeeded: number, highPriority: boolean, description: string): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.WorkerThreadPool, GODOT_FULL_METHOD_IDS["WorkerThreadPool.add_group_task"], [action, elements, tasksNeeded, highPriority, description]) as number;
   }
   static isGroupTaskCompleted(groupId: number): boolean {
@@ -89810,13 +89811,13 @@ export class Object extends TypedGodotObject {
   getIncomingConnections(): GodotArray<GodotDictionary> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotDictionary>;
   }
-  connect(signal: string, callable: CallableVariant, flags: number): GodotVariant {
+  connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.connect"], [signal, callable, flags]) as GodotVariant;
   }
-  disconnect(signal: string, callable: CallableVariant): void {
+  disconnect(signal: string, callable: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.disconnect"], [signal, callable]) as void;
   }
-  isConnected(signal: string, callable: CallableVariant): boolean {
+  isConnected(signal: string, callable: CallableVariant | GodotCallableFunction): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.is_connected"], [signal, callable]) as boolean;
   }
   hasConnections(signal: string): boolean {

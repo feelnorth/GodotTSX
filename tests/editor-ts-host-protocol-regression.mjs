@@ -4,6 +4,8 @@ import {
   GodotJsBehaviourHost,
   GodotObjectRef,
   behaviourToGodotVariant,
+  dispatchTypedCallableCallback,
+  registerTypedCallableCallback,
   vector3,
 } from "../dist/js-core/index.js";
 import {
@@ -58,6 +60,9 @@ assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_result", { 
 assert.deepEqual(validateEditorTsHostMessage(createEditorTsHostMessage("runtime_log", { level: "info", event: "started" })), []);
 assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("runtime_log", { event: "started" })).includes("payload.level is required"));
 assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("runtime_log", { level: "info" })).includes("payload.event is required"));
+
+const callableMessage = createEditorTsHostMessage("godot.callable", { callbackId: "jsb_callable_cb_1", args: [1, 2] });
+assert.deepEqual(validateEditorTsHostMessage(callableMessage), []);
 
 assert.deepEqual(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { op: "papi.object.get", params: { target: "node" } })), []);
 assert.ok(validateEditorTsHostMessage(createEditorTsHostMessage("api_call", { params: {} })).includes("payload.op is required"));
@@ -117,5 +122,17 @@ assert.deepEqual(events.map(event => event.type), ["probe-started", "probe-updat
 assert.equal(calls[0].op, "typed.object.call");
 assert.equal(calls[0].params.method, "touch");
 assert.equal(new GodotObjectRef(bridge, "node", "Node").toVariant().handle, "node");
+
+let callableSum = 0;
+const callableCallbackId = registerTypedCallableCallback((left, right) => {
+  callableSum = Number(left) + Number(right);
+  return callableSum;
+});
+assert.equal(dispatchTypedCallableCallback({ callbackId: callableCallbackId, args: [2, 3] }), 5);
+assert.deepEqual(host.receiveEvent({ type: "godot.callable", payload: { callbackId: callableCallbackId, args: [4, 5] } }), {
+  status: "callable_dispatched",
+  callbackId: callableCallbackId,
+});
+assert.equal(callableSum, 9);
 
 console.log("Editor TS Host protocol regression passed.");

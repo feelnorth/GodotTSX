@@ -23,6 +23,14 @@ export class CallableVariant {
     constructor(target, method) {
         this.target = target;
         this.method = method;
+        this.__godotType = "Callable";
+    }
+    toGodotVariant() {
+        return {
+            __godotType: "Callable",
+            target: this.target,
+            method: this.method,
+        };
     }
 }
 export class SignalVariant {

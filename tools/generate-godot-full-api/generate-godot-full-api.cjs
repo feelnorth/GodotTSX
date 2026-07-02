@@ -157,6 +157,12 @@ function tsType(type) {
   return "GodotVariant";
 }
 
+function tsArgumentType(type) {
+  const normalized = String(type || "Variant");
+  if (normalized === "Callable") return "CallableVariant | GodotCallableFunction";
+  return tsType(type);
+}
+
 function typedArrayType(innerType) {
   return `GodotArray<${tsType(innerType)}>`;
 }
@@ -329,7 +335,7 @@ function emitDeclarationStaticMetadata(cls) {
 
 function emitMethod(cls, method, publicName, singleton) {
   const argNames = uniqueArgumentNames(method.arguments);
-  const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsType(arg.type)}`).join(", ");
+  const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`).join(", ");
   const argList = `[${argNames.join(", ")}]`;
   const returnType = tsType(method.returnType);
   const key = JSON.stringify(methodKey(cls, method));
@@ -452,7 +458,7 @@ function emitDeclarationClass(cls, singletonTypes) {
   for (const method of cls.methods) {
     const publicName = safePublicName(method.name, usedNames);
     const argNames = uniqueArgumentNames(method.arguments);
-    const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsType(arg.type)}`).join(", ");
+    const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`).join(", ");
     const prefix = singleton ? "static " : "";
     lines.push(`  ${prefix}${publicName}(${args}): ${tsType(method.returnType)};`);
   }
@@ -472,6 +478,7 @@ function main() {
 
   const header = [
     'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3 } from "../godot-typed-api.js";',
+    'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
     'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS } from "./godot.full.ids.js";',
@@ -494,6 +501,7 @@ function main() {
 
   const declarationHeader = [
     'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     "",
   ].join("\n");

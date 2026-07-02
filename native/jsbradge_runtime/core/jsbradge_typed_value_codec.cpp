@@ -66,6 +66,13 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_object(uint32_t class_id, uin
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_variant(const Variant &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::VARIANT;
+  encoded.variant_value = value;
+  return encoded;
+}
+
 bool JsBradgeTypedValueCodec::decode_bool(const JsBradgeTypedValue &value, bool &out_value) {
   if (value.kind != JsBradgeTypedValueKind::BOOL) {
     return false;
@@ -148,6 +155,8 @@ Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
       return Vector3(value.vector3.x, value.vector3.y, value.vector3.z);
     case JsBradgeTypedValueKind::COLOR:
       return Color(value.color.r, value.color.g, value.color.b, value.color.a);
+    case JsBradgeTypedValueKind::VARIANT:
+      return value.variant_value;
     case JsBradgeTypedValueKind::OBJECT:
     case JsBradgeTypedValueKind::NIL:
     default:
@@ -181,9 +190,11 @@ bool JsBradgeTypedValueCodec::from_variant(const Variant &value, JsBradgeTypedVa
       out_value = encode_color(Color(value));
       return true;
     case Variant::NIL:
-    default:
       out_value = JsBradgeTypedValue();
       return false;
+    default:
+      out_value = encode_variant(value);
+      return true;
   }
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "javascriptcore_runtime.h"
+#include "jsbradge_generic_binding_registry.h"
 #include "jsbradge_typed_binding_registry.h"
 #include "native_godot_object_store.h"
 #include "quickjs_runtime.h"
@@ -10,6 +11,7 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/java_script_object.hpp>
+#include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -72,11 +74,17 @@ public:
   void prepare_typed_abi_dispatcher(const Dictionary &options);
   Dictionary register_external_object(const String &handle, Object *object, const String &type_hint = String());
   void record_api_signal(const String &callback_id, const String &signal_name, const Array &args);
+  void record_api_callable(const String &callback_id, const Array &args);
   void _on_api_signal_0(const String &callback_id, const String &signal_name);
   void _on_api_signal_1(const Variant &arg0, const String &callback_id, const String &signal_name);
   void _on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name);
   void _on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name);
   void _on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name);
+  void _on_api_callable_0(const String &callback_id);
+  void _on_api_callable_1(const Variant &arg0, const String &callback_id);
+  void _on_api_callable_2(const Variant &arg0, const Variant &arg1, const String &callback_id);
+  void _on_api_callable_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id);
+  void _on_api_callable_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id);
   void _ready() override;
   void _input(const Ref<InputEvent> &event) override;
   String _on_web_typed_abi_dispatch_json(const Array &args);
@@ -110,7 +118,9 @@ private:
   JavaScriptCoreRuntime javascriptcore_backend;
   UnsupportedNativeRuntimeBackend nodejs_backend;
   NativeGodotObjectStore object_store;
+  JsBradgeGenericBindingRegistry generic_binding_registry;
   JsBradgeTypedBindingRegistry typed_binding_registry;
+  HashMap<uint64_t, StringName> typed_method_godot_names;
   Dictionary input_mouse_down_edges;
   Dictionary input_mouse_up_edges;
   Dictionary input_touches;
@@ -141,6 +151,11 @@ private:
   Dictionary make_dispatch_ok(const String &event_type, const Dictionary &payload, const Dictionary &js_result, uint64_t duration_usec) const;
   Dictionary make_dispatcher_stats() const;
   Dictionary dispatch_typed_object_call(const Dictionary &params);
+  Dictionary dispatch_generic_typed_object_call(
+      uint32_t class_id,
+      uint32_t method_id,
+      uint64_t typed_target_handle,
+      const Array &decoded_args);
   Dictionary dispatch_typed_object_set(const Dictionary &params);
   Dictionary dispatch_typed_object_get(const Dictionary &params);
   Dictionary dispatch_typed_input_call(const Dictionary &params);

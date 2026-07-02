@@ -20,6 +20,7 @@ enum class JsBradgeTypedValueKind {
   VECTOR3,
   COLOR,
   OBJECT,
+  VARIANT,
 };
 
 struct JsBradgeTypedVector2 {
@@ -51,6 +52,7 @@ struct JsBradgeTypedValue {
   JsBradgeTypedColor color;
   uint32_t object_class_id = 0;
   uint64_t object_handle = 0;
+  Variant variant_value;
 };
 
 class JsBradgeTypedValueCodec {
@@ -63,6 +65,7 @@ public:
   static JsBradgeTypedValue encode_vector3(const Vector3 &value);
   static JsBradgeTypedValue encode_color(const Color &value);
   static JsBradgeTypedValue encode_object(uint32_t class_id, uint64_t object_handle);
+  static JsBradgeTypedValue encode_variant(const Variant &value);
   static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value);
   static bool decode_int(const JsBradgeTypedValue &value, int64_t &out_value);
   static bool decode_float(const JsBradgeTypedValue &value, double &out_value);

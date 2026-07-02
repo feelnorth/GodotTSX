@@ -3,10 +3,15 @@ import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
 export type TypedObjectHandle = number | string;
 export type GodotVariant = unknown;
 export type TypedSignalCallback = (...args: any[]) => unknown;
+export type GodotCallableFunction = (...args: readonly GodotVariant[]) => GodotVariant | void;
 export type TypedSignalArgumentNormalizer = (value: GodotVariant) => GodotVariant;
 export interface TypedSignalEventPayload {
   readonly callbackId?: unknown;
   readonly signalName?: unknown;
+  readonly args?: readonly GodotVariant[] | unknown;
+}
+export interface TypedCallableEventPayload {
+  readonly callbackId?: unknown;
   readonly args?: readonly GodotVariant[] | unknown;
 }
 export type GodotTypedValue =
@@ -203,6 +208,10 @@ function isGodotVariantRecord(value: unknown): value is Record<string, unknown> 
   return value !== null && typeof value === "object";
 }
 
+function hasGodotVariantEncoder(value: unknown): value is { toGodotVariant(): GodotVariant } {
+  return value !== null && typeof value === "object" && typeof (value as { toGodotVariant?: unknown }).toGodotVariant === "function";
+}
+
 export function normalizeTypedSignalVector2(value: GodotVariant): GodotVariant {
   if (value instanceof Vector2) {
     return value;
@@ -260,6 +269,8 @@ function readTypedObjectHandle(value: unknown): TypedObjectHandle | undefined {
 
 const typedSignalCallbacks = new Map<string, TypedSignalCallback>();
 let nextTypedSignalCallbackId = 1;
+const typedCallableCallbacks = new Map<string, GodotCallableFunction>();
+let nextTypedCallableCallbackId = 1;
 
 function wrapTypedSignalCallback(
   callback: TypedSignalCallback,
@@ -301,6 +312,29 @@ export function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): b
   return true;
 }
 
+export function registerTypedCallableCallback(callback: GodotCallableFunction): string {
+  if (typeof callback !== "function") {
+    throw new Error("JSB_TYPE_MISMATCH: typed callable callback requires a function.");
+  }
+  const callbackId = `jsb_callable_cb_${nextTypedCallableCallbackId++}`;
+  typedCallableCallbacks.set(callbackId, callback);
+  return callbackId;
+}
+
+export function unregisterTypedCallableCallback(callbackId: string): boolean {
+  return typedCallableCallbacks.delete(callbackId);
+}
+
+export function dispatchTypedCallableCallback(payload: TypedCallableEventPayload): GodotVariant | false {
+  const callbackId = typeof payload.callbackId === "string" ? payload.callbackId : "";
+  const callback = typedCallableCallbacks.get(callbackId);
+  if (typeof callback !== "function") {
+    return false;
+  }
+  const args = Array.isArray(payload.args) ? payload.args : [];
+  return callback(...args);
+}
+
 function toTypedSignalCallbackId(
   callback: string | TypedSignalCallback,
   argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[],
@@ -318,15 +352,31 @@ function normalizeTypedArgument(value: GodotTypedValue): GodotTypedValue {
   if (value instanceof TypedGodotObject) {
     return value.toNativeTypedObject();
   }
+  if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color) {
+    return value;
+  }
+  if (typeof value === "function" || hasGodotVariantEncoder(value)) {
+    return normalizeBridgeArgument(value);
+  }
   return value;
 }
 
 function normalizeBridgeArgument(value: GodotTypedValue): GodotVariant {
+  if (typeof value === "function") {
+    return {
+      __godotType: "Callable",
+      callbackId: registerTypedCallableCallback(value as GodotCallableFunction),
+      argumentCount: Math.max(0, Math.min(4, value.length)),
+    };
+  }
   if (value instanceof TypedGodotObject) {
     return value.toVariant();
   }
   if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color) {
     return value.toGodotVariant();
+  }
+  if (hasGodotVariantEncoder(value)) {
+    return normalizeBridgeArgument(value.toGodotVariant() as GodotTypedValue);
   }
   if (isNativeTypedGodotObject(value)) {
     const handle = readTypedObjectHandle(value);

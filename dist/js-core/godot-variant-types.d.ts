@@ -32,7 +32,13 @@ export declare class Transform3D {
 export declare class CallableVariant {
     readonly target: unknown;
     readonly method: string;
+    readonly __godotType = "Callable";
     constructor(target: unknown, method: string);
+    toGodotVariant(): {
+        readonly __godotType: "Callable";
+        readonly target: GodotVariant;
+        readonly method: string;
+    };
 }
 export declare class SignalVariant {
     readonly target: unknown;

@@ -19,13 +19,14 @@ for (const token of ["PackedByteArray", "PackedInt64Array", "PackedStringArray"]
 for (const source of [ts, dts]) {
   assert.match(source, /import type \{[^}]*GodotArray/);
   assert.match(source, /import type \{[^}]*GodotDictionary/);
+  assert.match(source, /import type \{[^}]*GodotCallableFunction/);
   assert.match(source, /import type \{[^}]*PackedVector3Array/);
   assert.match(source, /import type \{[^}]*PackedStringArray/);
   assert.match(source, /import type \{[^}]*CallableVariant/);
   assert.match(source, /import type \{[^}]*SignalVariant/);
   assert.match(source, /getAnimationLibraryList\(\): GodotArray<string>/);
   assert.match(source, /setConnections\(connections: GodotArray<GodotDictionary>\): void/);
-  assert.match(source, /tweenCallback\(callback: CallableVariant\): CallbackTweener/);
+  assert.match(source, /tweenCallback\(callback: CallableVariant \| GodotCallableFunction\): CallbackTweener/);
   assert.match(source, /getCurrentNavigationPath\(\): PackedVector3Array/);
   assert.match(source, /connectWaypointReached\(callback: NavigationAgent3DWaypointReachedHandler \| string\): void/);
 }

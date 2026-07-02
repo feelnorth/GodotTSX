@@ -38,10 +38,24 @@ export class Transform3D {
 }
 
 export class CallableVariant {
+  readonly __godotType = "Callable";
+
   constructor(
     readonly target: unknown,
     readonly method: string,
   ) {}
+
+  toGodotVariant(): {
+    readonly __godotType: "Callable";
+    readonly target: GodotVariant;
+    readonly method: string;
+  } {
+    return {
+      __godotType: "Callable",
+      target: this.target as GodotVariant,
+      method: this.method,
+    };
+  }
 }
 
 export class SignalVariant {

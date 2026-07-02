@@ -7,8 +7,13 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/callable_custom.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -33,6 +38,8 @@ std::vector<QuickJsContextRegistry> g_quickjs_context_registries;
 
 void ensure_quickjs_typed_class(JSContext *ctx);
 JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst value);
+JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *registry, const Variant &value);
+bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value);
 
 void ensure_generated_bindings_registered(JsBradgeTypedBindingRegistry *registry) {
   if (registry == nullptr) {
@@ -139,6 +146,304 @@ bool read_quickjs_number(JSContext *ctx, JSValueConst value, double &out_value) 
   return JS_ToFloat64(ctx, &out_value, value) == 0;
 }
 
+String quickjs_value_to_godot_string(JSContext *ctx, JSValueConst value) {
+  const char *text = JS_ToCString(ctx, value);
+  String result = text == nullptr ? String() : String(text);
+  JS_FreeCString(ctx, text);
+  return result;
+}
+
+class QuickJsFunctionCallable : public CallableCustom {
+public:
+  QuickJsFunctionCallable(JSContext *p_ctx, JsBradgeTypedBindingRegistry *p_registry, JSValueConst p_function) :
+      ctx(p_ctx),
+      registry(p_registry),
+      function(JS_UNDEFINED) {
+    if (ctx != nullptr) {
+      function = JS_DupValue(ctx, p_function);
+    }
+  }
+
+  ~QuickJsFunctionCallable() override {
+    if (ctx != nullptr) {
+      JS_FreeValue(ctx, function);
+    }
+  }
+
+  uint32_t hash() const override {
+    return uint32_t(reinterpret_cast<uintptr_t>(this));
+  }
+
+  String get_as_text() const override {
+    return "JsBradge QuickJS JS Function Callable";
+  }
+
+  CompareEqualFunc get_compare_equal_func() const override {
+    return nullptr;
+  }
+
+  CompareLessFunc get_compare_less_func() const override {
+    return nullptr;
+  }
+
+  ObjectID get_object() const override {
+    return ObjectID();
+  }
+
+  void call(
+      const Variant **p_arguments,
+      int p_argcount,
+      Variant &r_return_value,
+      GDExtensionCallError &r_call_error) const override {
+    r_call_error.error = GDEXTENSION_CALL_OK;
+    r_call_error.argument = 0;
+    r_call_error.expected = 0;
+    r_return_value = Variant();
+
+    if (ctx == nullptr || JS_IsUndefined(function) || !JS_IsFunction(ctx, function)) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+
+    std::vector<JSValue> argv;
+    argv.reserve(p_argcount > 0 ? size_t(p_argcount) : 0);
+    for (int index = 0; index < p_argcount; index += 1) {
+      const Variant argument = p_arguments[index] == nullptr ? Variant() : *p_arguments[index];
+      argv.push_back(variant_to_quickjs_value(ctx, registry, argument));
+    }
+
+    JSValue global = JS_GetGlobalObject(ctx);
+    JSValue result = JS_Call(ctx, function, global, p_argcount, argv.empty() ? nullptr : argv.data());
+    JS_FreeValue(ctx, global);
+    for (JSValue &argument : argv) {
+      JS_FreeValue(ctx, argument);
+    }
+    if (JS_IsException(result)) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+
+    Variant converted_result;
+    if (quickjs_value_to_variant_slow_path(ctx, result, converted_result)) {
+      r_return_value = converted_result;
+    }
+    JS_FreeValue(ctx, result);
+  }
+
+private:
+  JSContext *ctx = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JSValue function;
+};
+
+bool quickjs_typed_object_to_variant(JSContext *ctx, JSValueConst value, Variant &out_value) {
+  QuickJsTypedGodotObjectOpaque *typed_object =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+  if (typed_object == nullptr || typed_object->registry == nullptr || typed_object->object_handle == 0) {
+    return false;
+  }
+  Object *object = typed_object->registry->resolve_object_ptr(typed_object->object_handle, typed_object->class_id);
+  if (object == nullptr) {
+    return false;
+  }
+  out_value = Variant(object);
+  (void)ctx;
+  return true;
+}
+
+bool read_quickjs_string_property(JSContext *ctx, JSValueConst object, const char *name, String &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  if (!JS_IsString(value)) {
+    JS_FreeValue(ctx, value);
+    return false;
+  }
+  out_value = quickjs_value_to_godot_string(ctx, value);
+  JS_FreeValue(ctx, value);
+  return true;
+}
+
+bool read_quickjs_int_property(JSContext *ctx, JSValueConst object, const char *name, int64_t &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  const bool ok = JS_ToInt64Ext(ctx, &out_value, value) == 0;
+  JS_FreeValue(ctx, value);
+  return ok;
+}
+
+bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value) {
+  if (JS_IsUndefined(value) || JS_IsNull(value)) {
+    out_value = Variant();
+    return true;
+  }
+  if (JS_IsBool(value)) {
+    out_value = Variant(bool(JS_ToBool(ctx, value)));
+    return true;
+  }
+  if (JS_IsNumber(value)) {
+    double float_value = 0.0;
+    int64_t int_value = 0;
+    if (JS_ToFloat64(ctx, &float_value, value) == 0 &&
+        JS_ToInt64Ext(ctx, &int_value, value) == 0 &&
+        double(int_value) == float_value) {
+      out_value = Variant(int_value);
+      return true;
+    }
+    out_value = Variant(float_value);
+    return true;
+  }
+  if (JS_IsString(value)) {
+    out_value = Variant(quickjs_value_to_godot_string(ctx, value));
+    return true;
+  }
+  if (JS_IsFunction(ctx, value)) {
+    out_value = Callable(memnew(QuickJsFunctionCallable(ctx, quickjs_registry_for_context(ctx), value)));
+    return true;
+  }
+  if (JS_IsArray(value)) {
+    int64_t length = 0;
+    if (JS_GetLength(ctx, value, &length) != 0 || length < 0) {
+      return false;
+    }
+    Array array;
+    for (int64_t index = 0; index < length; index += 1) {
+      JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+      Variant converted_item;
+      if (quickjs_value_to_variant_slow_path(ctx, item, converted_item)) {
+        array.push_back(converted_item);
+      } else {
+        array.push_back(Variant());
+      }
+      JS_FreeValue(ctx, item);
+    }
+    out_value = array;
+    return true;
+  }
+  if (!JS_IsObject(value)) {
+    return false;
+  }
+  if (quickjs_typed_object_to_variant(ctx, value, out_value)) {
+    return true;
+  }
+
+  String godot_type;
+  const bool has_godot_type = read_quickjs_string_property(ctx, value, "__godotType", godot_type);
+  if (has_godot_type && godot_type == "Vector3") {
+    JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
+    JSValue y_value = JS_GetPropertyStr(ctx, value, "y");
+    JSValue z_value = JS_GetPropertyStr(ctx, value, "z");
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    const bool ok = read_quickjs_number(ctx, x_value, x) &&
+        read_quickjs_number(ctx, y_value, y) &&
+        read_quickjs_number(ctx, z_value, z);
+    JS_FreeValue(ctx, x_value);
+    JS_FreeValue(ctx, y_value);
+    JS_FreeValue(ctx, z_value);
+    if (ok) {
+      out_value = Vector3(real_t(x), real_t(y), real_t(z));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "Vector2") {
+    JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
+    JSValue y_value = JS_GetPropertyStr(ctx, value, "y");
+    double x = 0.0;
+    double y = 0.0;
+    const bool ok = read_quickjs_number(ctx, x_value, x) &&
+        read_quickjs_number(ctx, y_value, y);
+    JS_FreeValue(ctx, x_value);
+    JS_FreeValue(ctx, y_value);
+    if (ok) {
+      out_value = Vector2(real_t(x), real_t(y));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "Color") {
+    JSValue r_value = JS_GetPropertyStr(ctx, value, "r");
+    JSValue g_value = JS_GetPropertyStr(ctx, value, "g");
+    JSValue b_value = JS_GetPropertyStr(ctx, value, "b");
+    JSValue a_value = JS_GetPropertyStr(ctx, value, "a");
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+    double a = 1.0;
+    const bool has_alpha = read_quickjs_number(ctx, a_value, a);
+    const bool ok = read_quickjs_number(ctx, r_value, r) &&
+        read_quickjs_number(ctx, g_value, g) &&
+        read_quickjs_number(ctx, b_value, b);
+    JS_FreeValue(ctx, r_value);
+    JS_FreeValue(ctx, g_value);
+    JS_FreeValue(ctx, b_value);
+    JS_FreeValue(ctx, a_value);
+    if (ok) {
+      out_value = Color(real_t(r), real_t(g), real_t(b), real_t(has_alpha ? a : 1.0));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "TypedObjectRef") {
+    int64_t handle = 0;
+    int64_t class_id = 0;
+    if ((!read_quickjs_int_property(ctx, value, "typedObjectHandle", handle) &&
+            !read_quickjs_int_property(ctx, value, "objectHandle", handle) &&
+            !read_quickjs_int_property(ctx, value, "handle", handle)) ||
+        handle <= 0) {
+      return false;
+    }
+    read_quickjs_int_property(ctx, value, "typedClassId", class_id);
+    if (class_id == 0) {
+      read_quickjs_int_property(ctx, value, "classId", class_id);
+    }
+    JsBradgeTypedBindingRegistry *registry = quickjs_registry_for_context(ctx);
+    Object *target = registry == nullptr ? nullptr : registry->resolve_object_ptr(uint64_t(handle), uint32_t(class_id));
+    if (target == nullptr) {
+      return false;
+    }
+    out_value = Variant(target);
+    return true;
+  }
+  if (has_godot_type && godot_type == "Callable") {
+    JSValue target_value = JS_GetPropertyStr(ctx, value, "target");
+    JSValue method_value = JS_GetPropertyStr(ctx, value, "method");
+    Variant target_variant;
+    const bool ok = JS_IsString(method_value) &&
+        quickjs_value_to_variant_slow_path(ctx, target_value, target_variant) &&
+        target_variant.get_type() == Variant::OBJECT;
+    if (ok) {
+      Object *target = target_variant;
+      if (target != nullptr) {
+        out_value = Callable(target, StringName(quickjs_value_to_godot_string(ctx, method_value)));
+        JS_FreeValue(ctx, target_value);
+        JS_FreeValue(ctx, method_value);
+        return true;
+      }
+    }
+    JS_FreeValue(ctx, target_value);
+    JS_FreeValue(ctx, method_value);
+    return false;
+  }
+
+  JSPropertyEnum *properties = nullptr;
+  uint32_t property_count = 0;
+  if (JS_GetOwnPropertyNames(ctx, &properties, &property_count, value, JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) != 0) {
+    return false;
+  }
+  Dictionary dictionary;
+  for (uint32_t index = 0; index < property_count; index += 1) {
+    JSValue key_value = JS_AtomToString(ctx, properties[index].atom);
+    JSValue item_value = JS_GetProperty(ctx, value, properties[index].atom);
+    Variant item_variant;
+    if (quickjs_value_to_variant_slow_path(ctx, item_value, item_variant)) {
+      dictionary[quickjs_value_to_godot_string(ctx, key_value)] = item_variant;
+    }
+    JS_FreeValue(ctx, key_value);
+    JS_FreeValue(ctx, item_value);
+    JS_FreeAtom(ctx, properties[index].atom);
+  }
+  js_free(ctx, properties);
+  out_value = dictionary;
+  return true;
+}
+
 JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst value) {
   if (JS_IsUndefined(value) || JS_IsNull(value)) {
     return JsBradgeTypedValue();
@@ -218,6 +523,11 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     JS_FreeValue(ctx, y_value);
     if (is_vector2) {
       return JsBradgeTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
+    }
+
+    Variant variant_value;
+    if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
+      return JsBradgeTypedValueCodec::encode_variant(variant_value);
     }
   }
 

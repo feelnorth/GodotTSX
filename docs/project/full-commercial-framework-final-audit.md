@@ -26,7 +26,10 @@ autoEvidenceClosed=true
 - Full API facade 强类型：complexFacadeEvidence=true，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。
 - Signal payload handler：signalCallbackFacadeEvidence=true，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法支持 handler 函数或 callbackId 字符串。
 - Signal payload 自动转换：signalPayloadNormalizerEvidence=true；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。
-- 运行时边界：函数对象自动注册到 callbackId 的运行时闭环：已完成；native 仍只接收 callbackId 字符串，函数对象只存在于 JS typed callback registry。当前仍不宣称任意 Callable 参数完整闭合；复杂嵌套容器 payload 自动转换仍是后续深化边界。
+- Native complex Variant slot：nativeComplexVariantSlotEvidence=true，typed ABI 已提供 `VARIANT` 参数槽，复杂参数不再降级为 nil。
+- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。
+- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。
+- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂嵌套 signal payload 自动转换、JSC/Node.js 运行目标仍是后续深化边界。
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`

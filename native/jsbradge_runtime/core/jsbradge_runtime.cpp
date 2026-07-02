@@ -39,6 +39,7 @@ constexpr int64_t JSB_TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
 constexpr int64_t JSB_TYPED_INPUT_GET_TOUCH_COUNT = 6004;
 
 HashMap<String, Callable> typed_signal_callable_cache;
+HashMap<String, Callable> typed_callable_cache;
 
 void jsbradge_native_trace(const char *message) {
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
@@ -89,6 +90,31 @@ uint32_t typed_class_id_for_runtime_object(Object *object) {
     return JSB_CLASS_NODE;
   }
   return JSB_CLASS_OBJECT;
+}
+
+uint64_t typed_binding_key(uint32_t class_id, uint32_t member_id) {
+  return (uint64_t(class_id) << 32) | uint64_t(member_id);
+}
+
+void record_generated_typed_method_name(const JsBradgeGeneratedTypedMethodInfo &info, void *user_data) {
+  HashMap<uint64_t, StringName> *method_names = static_cast<HashMap<uint64_t, StringName> *>(user_data);
+  if (method_names == nullptr || info.godot_name == nullptr || info.godot_name[0] == '\0') {
+    return;
+  }
+  method_names->insert(typed_binding_key(info.declaring_class_id, info.method_id), StringName(info.godot_name));
+}
+
+bool has_complex_typed_api_argument(const Variant &value) {
+  switch (value.get_type()) {
+    case Variant::ARRAY:
+    case Variant::DICTIONARY:
+    case Variant::CALLABLE:
+    case Variant::SIGNAL:
+    case Variant::RID:
+      return true;
+    default:
+      return false;
+  }
 }
 
 void increment_input_edge(Dictionary &edges, int64_t key) {
@@ -302,6 +328,58 @@ void clear_typed_signal_callable_cache_for_runtime(JsBradgeRuntime *runtime) {
   }
 }
 
+void clear_typed_callable_cache_for_runtime(JsBradgeRuntime *runtime) {
+  const String prefix = String::num_uint64(reinterpret_cast<uint64_t>(runtime)) + "|";
+  std::vector<String> keys_to_remove;
+  for (const KeyValue<String, Callable> &item : typed_callable_cache) {
+    if (item.key.begins_with(prefix)) {
+      keys_to_remove.push_back(item.key);
+    }
+  }
+  for (const String &key : keys_to_remove) {
+    typed_callable_cache.erase(key);
+  }
+}
+
+String typed_callable_cache_key(JsBradgeRuntime *runtime, const String &callback_id, int64_t argument_count) {
+  return String::num_uint64(reinterpret_cast<uint64_t>(runtime)) +
+      "|" +
+      callback_id +
+      "|" +
+      String::num_int64(argument_count);
+}
+
+Callable make_typed_callable_callback(JsBradgeRuntime *runtime, const String &callback_id, int64_t argument_count) {
+  if (runtime == nullptr || callback_id.is_empty()) {
+    return Callable();
+  }
+
+  const int64_t clamped_arg_count = argument_count < 0 ? 0 : (argument_count > 4 ? 4 : argument_count);
+  const String key = typed_callable_cache_key(runtime, callback_id, clamped_arg_count);
+  Callable *cached = typed_callable_cache.getptr(key);
+  if (cached != nullptr && !cached->is_null()) {
+    return *cached;
+  }
+
+  const StringName method_name = StringName(String("_on_api_callable_") + String::num_int64(clamped_arg_count));
+  const Callable callable = Callable(runtime, method_name).bind(callback_id);
+  typed_callable_cache.insert(key, callable);
+  return callable;
+}
+
+Variant decode_typed_api_argument(JsBradgeRuntime *runtime, NativeGodotVariantCodec &codec, const Variant &raw_arg) {
+  if (raw_arg.get_type() == Variant::DICTIONARY) {
+    const Dictionary dictionary = raw_arg;
+    if (String(dictionary.get("__godotType", "")) == "Callable") {
+      const String callback_id = String(dictionary.get("callbackId", ""));
+      if (!callback_id.is_empty()) {
+        return make_typed_callable_callback(runtime, callback_id, int64_t(dictionary.get("argumentCount", 0)));
+      }
+    }
+  }
+  return codec.decode_variant(raw_arg);
+}
+
 Callable make_typed_signal_callable(
     JsBradgeRuntime *runtime,
     Object *target,
@@ -362,6 +440,7 @@ JsBradgeRuntime::JsBradgeRuntime() :
   typed_binding_registry.set_signal_connector(connect_runtime_typed_signal, this);
   register_generated_godot_typed_bindings(typed_binding_registry);
   register_generated_godot_ptrcall_bindings(typed_binding_registry);
+  visit_generated_godot_typed_methods(record_generated_typed_method_name, &typed_method_godot_names);
 }
 JsBradgeRuntime::~JsBradgeRuntime() {
   dispose_runtime();
@@ -660,6 +739,11 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("_on_api_signal_2", "arg0", "arg1", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_2);
   ClassDB::bind_method(D_METHOD("_on_api_signal_3", "arg0", "arg1", "arg2", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_3);
   ClassDB::bind_method(D_METHOD("_on_api_signal_4", "arg0", "arg1", "arg2", "arg3", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_4);
+  ClassDB::bind_method(D_METHOD("_on_api_callable_0", "callback_id"), &JsBradgeRuntime::_on_api_callable_0);
+  ClassDB::bind_method(D_METHOD("_on_api_callable_1", "arg0", "callback_id"), &JsBradgeRuntime::_on_api_callable_1);
+  ClassDB::bind_method(D_METHOD("_on_api_callable_2", "arg0", "arg1", "callback_id"), &JsBradgeRuntime::_on_api_callable_2);
+  ClassDB::bind_method(D_METHOD("_on_api_callable_3", "arg0", "arg1", "arg2", "callback_id"), &JsBradgeRuntime::_on_api_callable_3);
+  ClassDB::bind_method(D_METHOD("_on_api_callable_4", "arg0", "arg1", "arg2", "arg3", "callback_id"), &JsBradgeRuntime::_on_api_callable_4);
   ClassDB::bind_method(D_METHOD("_on_web_typed_abi_dispatch_json", "args"), &JsBradgeRuntime::_on_web_typed_abi_dispatch_json);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
@@ -879,6 +963,26 @@ void JsBradgeRuntime::record_api_signal(const String &callback_id, const String 
   }
 }
 
+void JsBradgeRuntime::record_api_callable(const String &callback_id, const Array &args) {
+  Dictionary payload;
+  payload["callbackId"] = callback_id;
+  payload["args"] = args.duplicate(true);
+
+  Dictionary event;
+  event["type"] = "godot.callable";
+  event["payload"] = payload;
+  event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
+  recent_events.push_back(event.duplicate(true));
+  while (recent_events.size() > 200) {
+    recent_events.remove_at(0);
+  }
+
+  if (initialized && bundle_loaded) {
+    runtime_backend().call_function("__jsbradgeNativeReceiveGodotEvent", event);
+    collect_console_entries();
+  }
+}
+
 void JsBradgeRuntime::_on_api_signal_0(const String &callback_id, const String &signal_name) {
   record_api_signal(callback_id, signal_name, Array());
 }
@@ -911,6 +1015,40 @@ void JsBradgeRuntime::_on_api_signal_4(const Variant &arg0, const Variant &arg1,
   args.push_back(arg2);
   args.push_back(arg3);
   record_api_signal(callback_id, signal_name, args);
+}
+
+void JsBradgeRuntime::_on_api_callable_0(const String &callback_id) {
+  record_api_callable(callback_id, Array());
+}
+
+void JsBradgeRuntime::_on_api_callable_1(const Variant &arg0, const String &callback_id) {
+  Array args;
+  args.push_back(arg0);
+  record_api_callable(callback_id, args);
+}
+
+void JsBradgeRuntime::_on_api_callable_2(const Variant &arg0, const Variant &arg1, const String &callback_id) {
+  Array args;
+  args.push_back(arg0);
+  args.push_back(arg1);
+  record_api_callable(callback_id, args);
+}
+
+void JsBradgeRuntime::_on_api_callable_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id) {
+  Array args;
+  args.push_back(arg0);
+  args.push_back(arg1);
+  args.push_back(arg2);
+  record_api_callable(callback_id, args);
+}
+
+void JsBradgeRuntime::_on_api_callable_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id) {
+  Array args;
+  args.push_back(arg0);
+  args.push_back(arg1);
+  args.push_back(arg2);
+  args.push_back(arg3);
+  record_api_callable(callback_id, args);
 }
 
 void JsBradgeRuntime::_input(const Ref<InputEvent> &event) {
@@ -2104,6 +2242,7 @@ void JsBradgeRuntime::unregister_script_instance() {
 void JsBradgeRuntime::dispose_runtime() {
   dispose_typed_bindings_if_installed();
   clear_typed_signal_callable_cache_for_runtime(this);
+  clear_typed_callable_cache_for_runtime(this);
   runtime_backend().dispose();
   initialized = false;
   bundle_name = "";
@@ -2374,15 +2513,26 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_call(const Dictionary &params)
   }
   NativeGodotVariantCodec codec(&object_store);
   JsBradgeTypedCallFrame typed_args;
+  Array decoded_args;
+  bool has_complex_argument = false;
   for (int64_t index = 0; index < raw_args.size(); index += 1) {
     JsBradgeTypedValue typed_arg;
-    const Variant decoded_arg = codec.decode_variant(raw_args[index]);
+    const Variant decoded_arg = decode_typed_api_argument(this, codec, raw_args[index]);
+    decoded_args.push_back(decoded_arg);
     if (!encode_runtime_typed_value(object_store, typed_binding_registry, decoded_arg, typed_arg) && decoded_arg.get_type() != Variant::NIL) {
-      return make_typed_api_error("typed.object.call", "typed_arg_type_mismatch", "Typed argument is not supported by the commercial typed ABI.");
+      has_complex_argument = has_complex_typed_api_argument(decoded_arg);
+      if (!has_complex_argument) {
+        return make_typed_api_error("typed.object.call", "typed_arg_type_mismatch", "Typed argument is not supported by the commercial typed ABI.");
+      }
+      continue;
     }
     if (!typed_args.push(typed_arg)) {
       return make_typed_api_error("typed.object.call", "typed_arg_type_mismatch", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
     }
+  }
+
+  if (has_complex_argument) {
+    return dispatch_generic_typed_object_call(class_id, method_id, typed_target_handle, decoded_args);
   }
 
   const JsBradgeTypedCallResult call_result = typed_binding_registry.call_typed_method(
@@ -2392,6 +2542,30 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_call(const Dictionary &params)
       typed_args.data(),
       typed_args.size());
   return make_typed_registry_result("typed.object.call", call_result, "typed_method_not_bound");
+}
+
+Dictionary JsBradgeRuntime::dispatch_generic_typed_object_call(
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t typed_target_handle,
+    const Array &decoded_args) {
+  Object *target = typed_binding_registry.resolve_object_ptr(typed_target_handle, class_id);
+  if (target == nullptr) {
+    return make_typed_api_error("typed.object.call", "typed_object_not_found", "Typed object handle is not registered or no longer valid.");
+  }
+
+  StringName *method_name = typed_method_godot_names.getptr(typed_binding_key(class_id, method_id));
+  if (method_name == nullptr || String(*method_name).is_empty()) {
+    return make_typed_api_error("typed.object.call", "typed_method_not_bound", "Typed method metadata is missing for complex Variant fallback.");
+  }
+
+  const JsBradgeGenericCallResult generic_result = generic_binding_registry.call_method(target, *method_name, decoded_args);
+  if (!generic_result.ok) {
+    return make_typed_api_error("typed.object.call", generic_result.error_code, generic_result.message);
+  }
+
+  NativeGodotVariantCodec codec(&object_store);
+  return make_typed_api_ok("typed.object.call", codec.encode_variant(generic_result.value));
 }
 
 Dictionary JsBradgeRuntime::dispatch_typed_object_set(const Dictionary &params) {

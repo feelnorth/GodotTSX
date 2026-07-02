@@ -1,5 +1,6 @@
 import {
   createGodotBridgeTypedBindingBridge,
+  dispatchTypedCallableCallback,
   dispatchTypedSignalCallback,
   type NativeTypedBindingBridge,
 } from "./godot-typed-api.js";
@@ -250,6 +251,16 @@ export class GodotJsBehaviourHost {
   }
 
   receiveEvent(event: GodotBehaviourEvent): { readonly status: string; readonly callbackId?: string } {
+    if (event.type === "godot.callable") {
+      const callbackId = typeof event.payload?.callbackId === "string" ? event.payload.callbackId : "";
+      const dispatched = dispatchTypedCallableCallback({
+        callbackId,
+        args: Array.isArray(event.payload?.args) ? event.payload.args : [],
+      });
+      return dispatched !== false
+        ? { status: "callable_dispatched", callbackId }
+        : { status: "callable_callback_missing", callbackId };
+    }
     if (event.type !== "godot.signal") {
       return { status: "ignored" };
     }

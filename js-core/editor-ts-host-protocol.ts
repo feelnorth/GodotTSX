@@ -6,6 +6,7 @@ export type EditorTsHostMessageType =
   | "api_batch"
   | "api_result"
   | "godot.signal"
+  | "godot.callable"
   | "runtime_log"
   | "fatal";
 
@@ -178,6 +179,7 @@ function isMessageType(value: unknown): value is EditorTsHostMessageType {
     value === "api_batch" ||
     value === "api_result" ||
     value === "godot.signal" ||
+    value === "godot.callable" ||
     value === "runtime_log" ||
     value === "fatal"
   );

@@ -109,6 +109,7 @@ function isMessageType(value) {
         value === "api_batch" ||
         value === "api_result" ||
         value === "godot.signal" ||
+        value === "godot.callable" ||
         value === "runtime_log" ||
         value === "fatal");
 }

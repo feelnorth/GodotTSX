@@ -10,9 +10,14 @@
 #include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/callable_custom.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -23,6 +28,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -172,6 +178,17 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
     Object *native_ptr = nullptr,
     bool owns_native_object = false);
 bool ensure_v8_typed_object_handle(V8TypedGodotObjectOpaque *opaque);
+v8::Local<v8::Value> variant_to_v8_value(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    const Variant &value);
+bool v8_value_to_variant_slow_path(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value,
+    Variant &out_value);
 
 v8::Local<v8::String> make_v8_string(v8::Isolate *isolate, const String &value) {
   CharString utf8 = value.utf8();
@@ -346,6 +363,343 @@ bool read_v8_number(v8::Local<v8::Context> context, v8::Local<v8::Value> value, 
   return true;
 }
 
+class V8JsFunctionCallable : public CallableCustom {
+public:
+  V8JsFunctionCallable(
+      v8::Isolate *p_isolate,
+      v8::Local<v8::Context> p_context,
+      JsBradgeTypedBindingRegistry *p_registry,
+      v8::Local<v8::Function> p_function) :
+      isolate(p_isolate),
+      registry(p_registry) {
+    if (isolate != nullptr) {
+      context.Reset(isolate, p_context);
+      function.Reset(isolate, p_function);
+    }
+  }
+
+  ~V8JsFunctionCallable() override {
+    function.Reset();
+    context.Reset();
+  }
+
+  uint32_t hash() const override {
+    return uint32_t(reinterpret_cast<uintptr_t>(this));
+  }
+
+  String get_as_text() const override {
+    return "JsBradge V8 JS Function Callable";
+  }
+
+  CompareEqualFunc get_compare_equal_func() const override {
+    return nullptr;
+  }
+
+  CompareLessFunc get_compare_less_func() const override {
+    return nullptr;
+  }
+
+  ObjectID get_object() const override {
+    return ObjectID();
+  }
+
+  void call(
+      const Variant **p_arguments,
+      int p_argcount,
+      Variant &r_return_value,
+      GDExtensionCallError &r_call_error) const override {
+    r_call_error.error = GDEXTENSION_CALL_OK;
+    r_call_error.argument = 0;
+    r_call_error.expected = 0;
+    r_return_value = Variant();
+
+    if (isolate == nullptr || function.IsEmpty() || context.IsEmpty()) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+
+    v8::Locker locker(isolate);
+    v8::Isolate::Scope isolate_scope(isolate);
+    v8::HandleScope handle_scope(isolate);
+    v8::Local<v8::Context> local_context = context.Get(isolate);
+    v8::Context::Scope context_scope(local_context);
+    v8::Local<v8::Function> local_function = function.Get(isolate);
+
+    std::vector<v8::Local<v8::Value>> argv;
+    argv.reserve(p_argcount > 0 ? size_t(p_argcount) : 0);
+    for (int index = 0; index < p_argcount; index += 1) {
+      const Variant argument = p_arguments[index] == nullptr ? Variant() : *p_arguments[index];
+      argv.push_back(variant_to_v8_value(isolate, local_context, registry, argument));
+    }
+
+    v8::TryCatch try_catch(isolate);
+    v8::Local<v8::Value> result;
+    if (!local_function
+             ->Call(
+                 local_context,
+                 local_context->Global(),
+                 p_argcount,
+                 argv.empty() ? nullptr : argv.data())
+             .ToLocal(&result)) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+
+    Variant converted_result;
+    if (v8_value_to_variant_slow_path(isolate, local_context, registry, result, converted_result)) {
+      r_return_value = converted_result;
+    }
+  }
+
+private:
+  v8::Isolate *isolate = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  v8::Global<v8::Context> context;
+  v8::Global<v8::Function> function;
+};
+
+bool v8_object_has_internal_typed_object(
+    v8::Local<v8::Object> object,
+    JsBradgeTypedBindingRegistry *registry,
+    V8TypedGodotObjectOpaque *&out_typed_object) {
+  out_typed_object = nullptr;
+  if (object->InternalFieldCount() < 2 ||
+      object->GetAlignedPointerFromInternalField(1) != registry) {
+    return false;
+  }
+
+  out_typed_object = static_cast<V8TypedGodotObjectOpaque *>(object->GetAlignedPointerFromInternalField(0));
+  return out_typed_object != nullptr;
+}
+
+bool v8_typed_object_to_variant(
+    V8TypedGodotObjectOpaque *typed_object,
+    JsBradgeTypedBindingRegistry *registry,
+    Variant &out_value) {
+  if (typed_object == nullptr) {
+    return false;
+  }
+  if (typed_object->native_ptr != nullptr) {
+    out_value = Variant(typed_object->native_ptr);
+    return true;
+  }
+  if (typed_object->object_handle == 0) {
+    ensure_v8_typed_object_handle(typed_object);
+  }
+  if (registry == nullptr || typed_object->object_handle == 0) {
+    return false;
+  }
+  Object *object = registry->resolve_object_ptr(typed_object->object_handle, typed_object->class_id);
+  if (object == nullptr) {
+    return false;
+  }
+  out_value = Variant(object);
+  return true;
+}
+
+bool read_v8_string_property(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    const char *name,
+    String &out_value) {
+  v8::Local<v8::Value> value;
+  if (!object->Get(context, make_v8_ascii_string(isolate, name)).ToLocal(&value) ||
+      !value->IsString()) {
+    return false;
+  }
+  out_value = v8_value_to_godot(isolate, value);
+  return true;
+}
+
+bool read_v8_int_property(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    const char *name,
+    int64_t &out_value) {
+  v8::Local<v8::Value> value;
+  if (!object->Get(context, make_v8_ascii_string(isolate, name)).ToLocal(&value) ||
+      !value->IsNumber()) {
+    return false;
+  }
+  out_value = int64_t(value->IntegerValue(context).FromMaybe(0));
+  return true;
+}
+
+bool v8_value_to_variant_slow_path(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value,
+    Variant &out_value) {
+  if (value->IsUndefined() || value->IsNull()) {
+    out_value = Variant();
+    return true;
+  }
+  if (value->IsBoolean()) {
+    out_value = Variant(value->BooleanValue(isolate));
+    return true;
+  }
+  if (value->IsNumber()) {
+    const double number = value->NumberValue(context).FromMaybe(0.0);
+    const int64_t integer = int64_t(number);
+    out_value = double(integer) == number ? Variant(integer) : Variant(number);
+    return true;
+  }
+  if (value->IsString()) {
+    out_value = Variant(v8_value_to_godot(isolate, value));
+    return true;
+  }
+  if (value->IsFunction()) {
+    out_value = Callable(memnew(V8JsFunctionCallable(
+        isolate,
+        context,
+        registry,
+        value.As<v8::Function>())));
+    return true;
+  }
+  if (value->IsArray()) {
+    v8::Local<v8::Array> js_array = value.As<v8::Array>();
+    Array array;
+    const uint32_t length = js_array->Length();
+    for (uint32_t index = 0; index < length; index += 1) {
+      v8::Local<v8::Value> item;
+      Variant converted_item;
+      if (!js_array->Get(context, index).ToLocal(&item) ||
+          !v8_value_to_variant_slow_path(isolate, context, registry, item, converted_item)) {
+        array.push_back(Variant());
+        continue;
+      }
+      array.push_back(converted_item);
+    }
+    out_value = array;
+    return true;
+  }
+  if (!value->IsObject()) {
+    return false;
+  }
+
+  v8::Local<v8::Object> object = value.As<v8::Object>();
+  V8TypedGodotObjectOpaque *typed_object = nullptr;
+  if (v8_object_has_internal_typed_object(object, registry, typed_object) &&
+      v8_typed_object_to_variant(typed_object, registry, out_value)) {
+    return true;
+  }
+
+  String godot_type;
+  const bool has_godot_type = read_v8_string_property(isolate, context, object, "__godotType", godot_type);
+  if (has_godot_type && godot_type == "Vector3") {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    v8::Local<v8::Value> x_value;
+    v8::Local<v8::Value> y_value;
+    v8::Local<v8::Value> z_value;
+    if (object->Get(context, cached_v8_name_x(isolate)).ToLocal(&x_value) &&
+        object->Get(context, cached_v8_name_y(isolate)).ToLocal(&y_value) &&
+        object->Get(context, cached_v8_name_z(isolate)).ToLocal(&z_value) &&
+        read_v8_number(context, x_value, x) &&
+        read_v8_number(context, y_value, y) &&
+        read_v8_number(context, z_value, z)) {
+      out_value = Vector3(real_t(x), real_t(y), real_t(z));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "Vector2") {
+    double x = 0.0;
+    double y = 0.0;
+    v8::Local<v8::Value> x_value;
+    v8::Local<v8::Value> y_value;
+    if (object->Get(context, cached_v8_name_x(isolate)).ToLocal(&x_value) &&
+        object->Get(context, cached_v8_name_y(isolate)).ToLocal(&y_value) &&
+        read_v8_number(context, x_value, x) &&
+        read_v8_number(context, y_value, y)) {
+      out_value = Vector2(real_t(x), real_t(y));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "Color") {
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+    double a = 1.0;
+    v8::Local<v8::Value> r_value;
+    v8::Local<v8::Value> g_value;
+    v8::Local<v8::Value> b_value;
+    v8::Local<v8::Value> a_value;
+    if (object->Get(context, cached_v8_name_r(isolate)).ToLocal(&r_value) &&
+        object->Get(context, cached_v8_name_g(isolate)).ToLocal(&g_value) &&
+        object->Get(context, cached_v8_name_b(isolate)).ToLocal(&b_value) &&
+        read_v8_number(context, r_value, r) &&
+        read_v8_number(context, g_value, g) &&
+        read_v8_number(context, b_value, b)) {
+      if (object->Get(context, cached_v8_name_a(isolate)).ToLocal(&a_value)) {
+        read_v8_number(context, a_value, a);
+      }
+      out_value = Color(real_t(r), real_t(g), real_t(b), real_t(a));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "TypedObjectRef") {
+    int64_t handle = 0;
+    int64_t class_id = 0;
+    if ((!read_v8_int_property(isolate, context, object, "typedObjectHandle", handle) &&
+            !read_v8_int_property(isolate, context, object, "objectHandle", handle) &&
+            !read_v8_int_property(isolate, context, object, "handle", handle)) ||
+        handle <= 0) {
+      return false;
+    }
+    read_v8_int_property(isolate, context, object, "typedClassId", class_id);
+    if (class_id == 0) {
+      read_v8_int_property(isolate, context, object, "classId", class_id);
+    }
+    Object *target = registry == nullptr ? nullptr : registry->resolve_object_ptr(uint64_t(handle), uint32_t(class_id));
+    if (target == nullptr) {
+      return false;
+    }
+    out_value = Variant(target);
+    return true;
+  }
+  if (has_godot_type && godot_type == "Callable") {
+    v8::Local<v8::Value> target_value;
+    v8::Local<v8::Value> method_value;
+    Variant target_variant;
+    if (object->Get(context, make_v8_ascii_string(isolate, "target")).ToLocal(&target_value) &&
+        object->Get(context, make_v8_ascii_string(isolate, "method")).ToLocal(&method_value) &&
+        method_value->IsString() &&
+        v8_value_to_variant_slow_path(isolate, context, registry, target_value, target_variant) &&
+        target_variant.get_type() == Variant::OBJECT) {
+      Object *target = target_variant;
+      if (target != nullptr) {
+        out_value = Callable(target, StringName(v8_value_to_godot(isolate, method_value)));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Dictionary dictionary;
+  v8::Local<v8::Array> property_names;
+  if (!object->GetOwnPropertyNames(context).ToLocal(&property_names)) {
+    return false;
+  }
+  const uint32_t property_count = property_names->Length();
+  for (uint32_t index = 0; index < property_count; index += 1) {
+    v8::Local<v8::Value> key_value;
+    v8::Local<v8::Value> item_value;
+    Variant item_variant;
+    if (!property_names->Get(context, index).ToLocal(&key_value) ||
+        !object->Get(context, key_value).ToLocal(&item_value) ||
+        !v8_value_to_variant_slow_path(isolate, context, registry, item_value, item_variant)) {
+      continue;
+    }
+    dictionary[String(v8_value_to_godot(isolate, key_value))] = item_variant;
+  }
+  out_value = dictionary;
+  return true;
+}
+
 JsBradgeTypedValue v8_value_to_typed_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -425,6 +779,11 @@ JsBradgeTypedValue v8_value_to_typed_value(
       if (read_v8_number(context, x_value, x) && read_v8_number(context, y_value, y)) {
         return JsBradgeTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
       }
+    }
+
+    Variant variant_value;
+    if (v8_value_to_variant_slow_path(isolate, context, registry, value, variant_value)) {
+      return JsBradgeTypedValueCodec::encode_variant(variant_value);
     }
   }
 

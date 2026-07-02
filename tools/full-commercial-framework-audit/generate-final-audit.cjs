@@ -15,6 +15,10 @@ const checks = {
   typedFastPath: readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"),
   complexTypes: readText("js-core/godot-variant-types.ts"),
   ptrcall: readText("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"),
+  typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
+  typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
+  v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  quickjsTypedBindings: readText("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp"),
   minigameFullAbi: readJson("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json"),
   benchmark: readJson(".generated/godot-commercial-benchmark/comparison.json"),
   commercialJsBradgeRunner: readText("tools/godot-commercial-benchmark/run-jsbradge-benchmark.cjs"),
@@ -61,6 +65,29 @@ const signalPayloadNormalizerEvidence = [
   "normalizeTypedSignalColor",
   "this.wrapTypedObject(Node3D, value)",
 ].every((token) => checks.fullTsApi.value.includes(token));
+const nativeComplexVariantSlotEvidence = [
+  "VARIANT",
+  "Variant variant_value",
+  "encode_variant(const Variant &value)",
+  "case JsBradgeTypedValueKind::VARIANT",
+  "return value.variant_value",
+].every((token) => `${checks.typedValueCodec.value}\n${checks.typedValueCodecCpp.value}`.includes(token));
+const nativeV8ComplexArgumentEvidence = [
+  "class V8JsFunctionCallable",
+  "v8_value_to_variant_slow_path",
+  "value->IsFunction()",
+  "value->IsArray()",
+  "__godotType",
+  "JsBradgeTypedValueCodec::encode_variant",
+].every((token) => checks.v8TypedBindings.value.includes(token));
+const nativeQuickJsComplexArgumentEvidence = [
+  "class QuickJsFunctionCallable",
+  "quickjs_value_to_variant_slow_path",
+  "JS_IsFunction",
+  "JS_IsArray",
+  "__godotType",
+  "JsBradgeTypedValueCodec::encode_variant",
+].every((token) => checks.quickjsTypedBindings.value.includes(token));
 
 const lines = [
   "# JsBradge 全量 Godot API 与高性能 typed binding 最终审计",
@@ -91,7 +118,10 @@ const lines = [
   `- Full API facade 强类型：complexFacadeEvidence=${complexFacadeEvidence}，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。`,
   `- Signal payload handler：signalCallbackFacadeEvidence=${signalCallbackFacadeEvidence}，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法支持 handler 函数或 callbackId 字符串。`,
   `- Signal payload 自动转换：signalPayloadNormalizerEvidence=${signalPayloadNormalizerEvidence}；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。`,
-  "- 运行时边界：函数对象自动注册到 callbackId 的运行时闭环：已完成；native 仍只接收 callbackId 字符串，函数对象只存在于 JS typed callback registry。当前仍不宣称任意 Callable 参数完整闭合；复杂嵌套容器 payload 自动转换仍是后续深化边界。",
+  `- Native complex Variant slot：nativeComplexVariantSlotEvidence=${nativeComplexVariantSlotEvidence}，typed ABI 已提供 \`VARIANT\` 参数槽，复杂参数不再降级为 nil。`,
+  `- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=${nativeV8ComplexArgumentEvidence}，JS Function 通过 \`V8JsFunctionCallable\` 转 Godot \`CallableCustom\`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。`,
+  `- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=${nativeQuickJsComplexArgumentEvidence}，JS Function 通过 \`QuickJsFunctionCallable\` 转 Godot \`CallableCustom\`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。`,
+  "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂嵌套 signal payload 自动转换、JSC/Node.js 运行目标仍是后续深化边界。",
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,

@@ -1,4 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";
+import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 export declare const AnimationTreeAnimationProcessCallback: {
   readonly ANIMATION_PROCESS_PHYSICS: 0;
@@ -8637,7 +8638,7 @@ export declare class PropertyTweener extends TypedGodotObject {
   asRelative(): PropertyTweener;
   setTrans(trans: TweenTransitionType): PropertyTweener;
   setEase(ease: TweenEaseType): PropertyTweener;
-  setCustomInterpolator(interpolatorMethod: CallableVariant): PropertyTweener;
+  setCustomInterpolator(interpolatorMethod: CallableVariant | GodotCallableFunction): PropertyTweener;
   setDelay(delay: number): PropertyTweener;
 }
 
@@ -8661,8 +8662,8 @@ export declare class Tween extends TypedGodotObject {
   connectFinished(callback: TweenFinishedHandler | string): void;
   tweenProperty(object: Object, property: string, finalVal: GodotVariant, duration: number): PropertyTweener;
   tweenInterval(time: number): IntervalTweener;
-  tweenCallback(callback: CallableVariant): CallbackTweener;
-  tweenMethod(method: CallableVariant, from: GodotVariant, to: GodotVariant, duration: number): MethodTweener;
+  tweenCallback(callback: CallableVariant | GodotCallableFunction): CallbackTweener;
+  tweenMethod(method: CallableVariant | GodotCallableFunction, from: GodotVariant, to: GodotVariant, duration: number): MethodTweener;
   tweenSubtween(subtween: Tween): SubtweenTweener;
   customStep(delta: number): boolean;
   stop(): void;
@@ -21434,13 +21435,13 @@ export declare class OpenXRSpatialAnchorCapability extends TypedGodotObject {
   isSpatialAnchorSupported(): boolean;
   isSpatialPersistenceSupported(): boolean;
   isPersistenceScopeSupported(scope: OpenXRSpatialAnchorCapabilityPersistenceScope): boolean;
-  createPersistenceContext(scope: OpenXRSpatialAnchorCapabilityPersistenceScope, userCallback: CallableVariant): OpenXRFutureResult;
+  createPersistenceContext(scope: OpenXRSpatialAnchorCapabilityPersistenceScope, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult;
   getPersistenceContextHandle(persistenceContext: RidVariant): number;
   freePersistenceContext(persistenceContext: RidVariant): void;
   createNewAnchor(transform: GodotVariant, spatialContext: RidVariant): OpenXRAnchorTracker;
   removeAnchor(anchorTracker: OpenXRAnchorTracker): void;
-  persistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant): OpenXRFutureResult;
-  unpersistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant): OpenXRFutureResult;
+  persistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult;
+  unpersistAnchor(anchorTracker: OpenXRAnchorTracker, persistenceContext: RidVariant, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult;
 }
 
 export declare class OpenXRSpatialComponentPersistenceList extends TypedGodotObject {
@@ -21704,11 +21705,11 @@ export declare class OpenXRSpatialEntityExtension extends TypedGodotObject {
   connectSpatialDiscoveryRecommended(callback: OpenXRSpatialEntityExtensionSpatialDiscoveryRecommendedHandler | string): void;
   supportsCapability(capability: OpenXRSpatialEntityExtensionCapability): boolean;
   supportsComponentType(capability: OpenXRSpatialEntityExtensionCapability, componentType: OpenXRSpatialEntityExtensionComponentType): boolean;
-  createSpatialContext(capabilityConfigurations: GodotArray<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase, userCallback: CallableVariant): OpenXRFutureResult;
+  createSpatialContext(capabilityConfigurations: GodotArray<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult;
   getSpatialContextReady(spatialContext: RidVariant): boolean;
   freeSpatialContext(spatialContext: RidVariant): void;
   getSpatialContextHandle(spatialContext: RidVariant): number;
-  discoverSpatialEntities(spatialContext: RidVariant, componentTypes: PackedInt64Array, next: OpenXRStructureBase, userCallback: CallableVariant): OpenXRFutureResult;
+  discoverSpatialEntities(spatialContext: RidVariant, componentTypes: PackedInt64Array, next: OpenXRStructureBase, userCallback: CallableVariant | GodotCallableFunction): OpenXRFutureResult;
   updateSpatialEntities(spatialContext: RidVariant, entities: GodotArray<RidVariant>, componentTypes: PackedInt64Array, next: OpenXRStructureBase): RidVariant;
   freeSpatialSnapshot(spatialSnapshot: RidVariant): void;
   getSpatialSnapshotHandle(spatialSnapshot: RidVariant): number;
@@ -22277,8 +22278,8 @@ export declare class MultiplayerSynchronizer extends TypedGodotObject {
   updateVisibility(forPeer: number): void;
   setVisibilityPublic(visible: boolean): void;
   isVisibilityPublic(): boolean;
-  addVisibilityFilter(filter: CallableVariant): void;
-  removeVisibilityFilter(filter: CallableVariant): void;
+  addVisibilityFilter(filter: CallableVariant | GodotCallableFunction): void;
+  removeVisibilityFilter(filter: CallableVariant | GodotCallableFunction): void;
   setVisibilityFor(peer: number, visible: boolean): void;
   getVisibilityFor(peer: number): boolean;
 }
@@ -22302,7 +22303,7 @@ export declare class MultiplayerSpawner extends TypedGodotObject {
   getSpawnLimit(): number;
   setSpawnLimit(limit: number): void;
   getSpawnFunction(): CallableVariant;
-  setSpawnFunction(spawnFunction: CallableVariant): void;
+  setSpawnFunction(spawnFunction: CallableVariant | GodotCallableFunction): void;
 }
 
 export declare class AudioStreamMP3 extends TypedGodotObject {
@@ -22378,7 +22379,7 @@ export declare class JSONRPC extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly JSONRPCErrorCode: typeof JSONRPCErrorCode;
-  setMethod(name: string, callback: CallableVariant): void;
+  setMethod(name: string, callback: CallableVariant | GodotCallableFunction): void;
   processAction(action: GodotVariant, recurse: boolean): GodotVariant;
   processString(action: string): string;
   makeRequest(method: string, params: GodotVariant, id: GodotVariant): GodotDictionary;
@@ -23470,8 +23471,8 @@ export declare class PhysicsServer3DExtension extends TypedGodotObject {
   areaGetCollisionMask(area: RidVariant): number;
   areaSetMonitorable(area: RidVariant, monitorable: boolean): void;
   areaSetRayPickable(area: RidVariant, enable: boolean): void;
-  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void;
-  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void;
+  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
+  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   bodyCreate(): RidVariant;
   bodySetSpace(body: RidVariant, space: RidVariant): void;
   bodyGetSpace(body: RidVariant): RidVariant;
@@ -23528,8 +23529,8 @@ export declare class PhysicsServer3DExtension extends TypedGodotObject {
   bodyGetContactsReportedDepthThreshold(body: RidVariant): number;
   bodySetOmitForceIntegration(body: RidVariant, enable: boolean): void;
   bodyIsOmittingForceIntegration(body: RidVariant): boolean;
-  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void;
-  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void;
+  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void;
+  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void;
   bodySetRayPickable(body: RidVariant, enable: boolean): void;
   bodyTestMotion(body: RidVariant, from: GodotVariant, motion: Vector3, margin: number, maxCollisions: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean;
   bodyGetDirectState(body: RidVariant): PhysicsDirectBodyState3D;
@@ -23933,8 +23934,8 @@ export declare class PhysicsServer2DExtension extends TypedGodotObject {
   areaGetCollisionMask(area: RidVariant): number;
   areaSetMonitorable(area: RidVariant, monitorable: boolean): void;
   areaSetPickable(area: RidVariant, pickable: boolean): void;
-  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void;
-  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void;
+  areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
+  areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   bodyCreate(): RidVariant;
   bodySetSpace(body: RidVariant, space: RidVariant): void;
   bodyGetSpace(body: RidVariant): RidVariant;
@@ -23990,8 +23991,8 @@ export declare class PhysicsServer2DExtension extends TypedGodotObject {
   bodyGetContactsReportedDepthThreshold(body: RidVariant): number;
   bodySetOmitForceIntegration(body: RidVariant, enable: boolean): void;
   bodyIsOmittingForceIntegration(body: RidVariant): boolean;
-  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void;
-  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void;
+  bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void;
+  bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void;
   bodyCollideShape(body: RidVariant, bodyShape: number, shape: RidVariant, shapeXform: GodotVariant, motion: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean;
   bodySetPickable(body: RidVariant, pickable: boolean): void;
   bodyGetDirectState(body: RidVariant): PhysicsDirectBodyState2D;
@@ -25272,7 +25273,7 @@ export declare class NavigationServer3DManager extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  static registerServer(name: string, createCallback: CallableVariant): void;
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void;
   static setDefaultServer(name: string, priority: number): void;
 }
 
@@ -25280,7 +25281,7 @@ export declare class NavigationServer2DManager extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  static registerServer(name: string, createCallback: CallableVariant): void;
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void;
   static setDefaultServer(name: string, priority: number): void;
 }
 
@@ -25288,7 +25289,7 @@ export declare class PhysicsServer2DManager extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  static registerServer(name: string, createCallback: CallableVariant): void;
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void;
   static setDefaultServer(name: string, priority: number): void;
 }
 
@@ -25296,7 +25297,7 @@ export declare class PhysicsServer3DManager extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  static registerServer(name: string, createCallback: CallableVariant): void;
+  static registerServer(name: string, createCallback: CallableVariant | GodotCallableFunction): void;
   static setDefaultServer(name: string, priority: number): void;
 }
 
@@ -25634,7 +25635,7 @@ export declare class OpenXRFutureExtension extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   isActive(): boolean;
-  registerFuture(future: number, onSuccess: CallableVariant): OpenXRFutureResult;
+  registerFuture(future: number, onSuccess: CallableVariant | GodotCallableFunction): OpenXRFutureResult;
   cancelFuture(future: number): void;
 }
 
@@ -26286,7 +26287,7 @@ export declare class TreeItem extends TypedGodotObject {
   setMetadata(column: number, meta: GodotVariant): void;
   getMetadata(column: number): GodotVariant;
   setCustomDraw(column: number, object: Object, callback: string): void;
-  setCustomDrawCallback(column: number, callback: CallableVariant): void;
+  setCustomDrawCallback(column: number, callback: CallableVariant | GodotCallableFunction): void;
   getCustomDrawCallback(column: number): CallableVariant;
   setCustomStylebox(column: number, stylebox: StyleBox): void;
   getCustomStylebox(column: number): StyleBox;
@@ -27431,7 +27432,7 @@ export declare class TextEdit extends TypedGodotObject {
   setSearchText(searchText: string): void;
   setSearchFlags(flags: number): void;
   search(text: string, flags: number, fromLine: number, fromColumn: number): GodotVariant;
-  setTooltipRequestFunc(callback: CallableVariant): void;
+  setTooltipRequestFunc(callback: CallableVariant | GodotCallableFunction): void;
   getLocalMousePos(): Vector2;
   getWordAtPos(position: Vector2): string;
   getLineColumnAtPos(position: GodotVariant, clampLine: boolean, clampColumn: boolean): GodotVariant;
@@ -27567,7 +27568,7 @@ export declare class TextEdit extends TypedGodotObject {
   setGutterOverwritable(gutter: number, overwritable: boolean): void;
   isGutterOverwritable(gutter: number): boolean;
   mergeGutters(fromLine: number, toLine: number): void;
-  setGutterCustomDraw(column: number, drawCallback: CallableVariant): void;
+  setGutterCustomDraw(column: number, drawCallback: CallableVariant | GodotCallableFunction): void;
   getTotalGutterWidth(): number;
   setLineGutterMetadata(line: number, gutter: number, metadata: GodotVariant): void;
   getLineGutterMetadata(line: number, gutter: number): GodotVariant;
@@ -27873,7 +27874,7 @@ export declare class SceneMultiplayer extends TypedGodotObject {
   getAuthenticatingPeers(): PackedInt32Array;
   sendAuth(id: number, data: PackedByteArray): GodotVariant;
   completeAuth(id: number): GodotVariant;
-  setAuthCallback(callback: CallableVariant): void;
+  setAuthCallback(callback: CallableVariant | GodotCallableFunction): void;
   getAuthCallback(): CallableVariant;
   setAuthTimeout(timeout: number): void;
   getAuthTimeout(): number;
@@ -28640,7 +28641,7 @@ export declare class RenderingServer extends TypedGodotObject {
   static fogVolumeSetMaterial(fogVolume: RidVariant, material: RidVariant): void;
   static visibilityNotifierCreate(): RidVariant;
   static visibilityNotifierSetAabb(notifier: RidVariant, aabb: GodotVariant): void;
-  static visibilityNotifierSetCallbacks(notifier: RidVariant, enterCallable: CallableVariant, exitCallable: CallableVariant): void;
+  static visibilityNotifierSetCallbacks(notifier: RidVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void;
   static occluderCreate(): RidVariant;
   static occluderSetMesh(occluder: RidVariant, vertices: PackedVector3Array, indices: PackedInt32Array): void;
   static cameraCreate(): RidVariant;
@@ -28713,7 +28714,7 @@ export declare class RenderingServer extends TypedGodotObject {
   static skyBakePanorama(sky: RidVariant, energy: number, bakeIrradiance: boolean, size: GodotVariant): Image;
   static compositorEffectCreate(): RidVariant;
   static compositorEffectSetEnabled(effect: RidVariant, enabled: boolean): void;
-  static compositorEffectSetCallback(effect: RidVariant, callbackType: RenderingServerCompositorEffectCallbackType, callback: CallableVariant): void;
+  static compositorEffectSetCallback(effect: RidVariant, callbackType: RenderingServerCompositorEffectCallbackType, callback: CallableVariant | GodotCallableFunction): void;
   static compositorEffectSetFlag(effect: RidVariant, flag: RenderingServerCompositorEffectFlags, set: boolean): void;
   static compositorCreate(): RidVariant;
   static compositorSetCompositorEffects(compositor: RidVariant, effects: GodotArray<RidVariant>): void;
@@ -28855,7 +28856,7 @@ export declare class RenderingServer extends TypedGodotObject {
   static canvasItemGetInstanceShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
   static canvasItemGetInstanceShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
   static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary>;
-  static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: GodotVariant, enterCallable: CallableVariant, exitCallable: CallableVariant): void;
+  static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: GodotVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void;
   static canvasItemSetCanvasGroupMode(item: RidVariant, mode: RenderingServerCanvasGroupMode, clearMargin: number, fitEmpty: boolean, fitMargin: number, blurMipmaps: boolean): void;
   static debugCanvasItemGetRect(item: RidVariant): GodotVariant;
   static canvasLightCreate(): RidVariant;
@@ -28903,7 +28904,7 @@ export declare class RenderingServer extends TypedGodotObject {
   static globalShaderParameterGet(name: string): GodotVariant;
   static globalShaderParameterGetType(name: string): RenderingServerGlobalShaderParameterType;
   static freeRid(rid: RidVariant): void;
-  static requestFrameDrawnCallback(callable: CallableVariant): void;
+  static requestFrameDrawnCallback(callable: CallableVariant | GodotCallableFunction): void;
   static hasChanged(): boolean;
   static getRenderingInfo(info: RenderingServerRenderingInfo): number;
   static getVideoAdapterName(): string;
@@ -28930,7 +28931,7 @@ export declare class RenderingServer extends TypedGodotObject {
   static getRenderingDevice(): RenderingDevice;
   static createLocalRenderingDevice(): RenderingDevice;
   static isOnRenderThread(): boolean;
-  static callOnRenderThread(callable: CallableVariant): void;
+  static callOnRenderThread(callable: CallableVariant | GodotCallableFunction): void;
   static hasFeature(feature: RenderingServerFeatures): boolean;
 }
 
@@ -28982,7 +28983,7 @@ export declare class RenderingDevice extends TypedGodotObject {
   textureCreateFromExtension(type: RenderingDeviceTextureType, format: RenderingDeviceDataFormat, samples: RenderingDeviceTextureSamples, usageFlags: RenderingDeviceTextureUsageBits, image: number, width: number, height: number, depth: number, layers: number, mipmaps: number): RidVariant;
   textureUpdate(texture: RidVariant, layer: number, data: PackedByteArray): GodotVariant;
   textureGetData(texture: RidVariant, layer: number): PackedByteArray;
-  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant): GodotVariant;
+  textureGetDataAsync(texture: RidVariant, layer: number, callback: CallableVariant | GodotCallableFunction): GodotVariant;
   textureIsFormatSupportedForUsage(format: RenderingDeviceDataFormat, usageFlags: RenderingDeviceTextureUsageBits): boolean;
   textureIsShared(texture: RidVariant): boolean;
   textureIsValid(texture: RidVariant): boolean;
@@ -29024,7 +29025,7 @@ export declare class RenderingDevice extends TypedGodotObject {
   bufferUpdate(buffer: RidVariant, offset: number, sizeBytes: number, data: PackedByteArray): GodotVariant;
   bufferClear(buffer: RidVariant, offset: number, sizeBytes: number): GodotVariant;
   bufferGetData(buffer: RidVariant, offsetBytes: number, sizeBytes: number): PackedByteArray;
-  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant, offsetBytes: number, sizeBytes: number): GodotVariant;
+  bufferGetDataAsync(buffer: RidVariant, callback: CallableVariant | GodotCallableFunction, offsetBytes: number, sizeBytes: number): GodotVariant;
   bufferGetDeviceAddress(buffer: RidVariant): number;
   renderPipelineCreate(shader: RidVariant, framebufferFormat: number, vertexFormat: number, primitive: RenderingDeviceRenderPrimitive, rasterizationState: RDPipelineRasterizationState, multisampleState: RDPipelineMultisampleState, stencilState: RDPipelineDepthStencilState, colorBlendState: RDPipelineColorBlendState, dynamicStateFlags: RenderingDevicePipelineDynamicStateFlags, forRenderPass: number, specializationConstants: GodotArray<RDPipelineSpecializationConstant>): RidVariant;
   renderPipelineIsValid(renderPipeline: RidVariant): boolean;
@@ -29349,8 +29350,8 @@ export declare class PhysicsServer3D extends TypedGodotObject {
   static areaGetTransform(area: RidVariant): GodotVariant;
   static areaAttachObjectInstanceId(area: RidVariant, id: number): void;
   static areaGetObjectInstanceId(area: RidVariant): number;
-  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void;
-  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void;
+  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
+  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static areaSetMonitorable(area: RidVariant, monitorable: boolean): void;
   static areaSetRayPickable(area: RidVariant, enable: boolean): void;
   static bodyCreate(): RidVariant;
@@ -29404,8 +29405,8 @@ export declare class PhysicsServer3D extends TypedGodotObject {
   static bodyGetMaxContactsReported(body: RidVariant): number;
   static bodySetOmitForceIntegration(body: RidVariant, enable: boolean): void;
   static bodyIsOmittingForceIntegration(body: RidVariant): boolean;
-  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void;
-  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void;
+  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void;
+  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void;
   static bodySetRayPickable(body: RidVariant, enable: boolean): void;
   static bodyTestMotion(body: RidVariant, parameters: PhysicsTestMotionParameters3D, result: PhysicsTestMotionResult3D): boolean;
   static bodyGetDirectState(body: RidVariant): PhysicsDirectBodyState3D;
@@ -29544,8 +29545,8 @@ export declare class PhysicsServer2D extends TypedGodotObject {
   static areaGetObjectInstanceId(area: RidVariant): number;
   static areaAttachCanvasInstanceId(area: RidVariant, id: number): void;
   static areaGetCanvasInstanceId(area: RidVariant): number;
-  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant): void;
-  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant): void;
+  static areaSetMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
+  static areaSetAreaMonitorCallback(area: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static areaSetMonitorable(area: RidVariant, monitorable: boolean): void;
   static bodyCreate(): RidVariant;
   static bodySetSpace(body: RidVariant, space: RidVariant): void;
@@ -29599,8 +29600,8 @@ export declare class PhysicsServer2D extends TypedGodotObject {
   static bodyGetMaxContactsReported(body: RidVariant): number;
   static bodySetOmitForceIntegration(body: RidVariant, enable: boolean): void;
   static bodyIsOmittingForceIntegration(body: RidVariant): boolean;
-  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant): void;
-  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant, userdata: GodotVariant): void;
+  static bodySetStateSyncCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction): void;
+  static bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void;
   static bodyTestMotion(body: RidVariant, parameters: PhysicsTestMotionParameters2D, result: PhysicsTestMotionResult2D): boolean;
   static bodyGetDirectState(body: RidVariant): PhysicsDirectBodyState2D;
   static jointCreate(): RidVariant;
@@ -29948,7 +29949,7 @@ export declare class Performance extends TypedGodotObject {
   static readonly PerformanceMonitor: typeof PerformanceMonitor;
   static readonly PerformanceMonitorType: typeof PerformanceMonitorType;
   static getMonitor(monitor: PerformanceMonitor): number;
-  static addCustomMonitor(id: string, callable: CallableVariant, arguments_: GodotArray, type: PerformanceMonitorType): void;
+  static addCustomMonitor(id: string, callable: CallableVariant | GodotCallableFunction, arguments_: GodotArray, type: PerformanceMonitorType): void;
   static removeCustomMonitor(id: string): void;
   static hasCustomMonitor(id: string): boolean;
   static getCustomMonitor(id: string): GodotVariant;
@@ -30521,7 +30522,7 @@ export declare class NavigationServer3D extends TypedGodotObject {
   static mapSetUseAsyncIterations(map: RidVariant, enabled: boolean): void;
   static mapGetUseAsyncIterations(map: RidVariant): boolean;
   static mapGetRandomPoint(map: RidVariant, navigationLayers: number, uniformly: boolean): Vector3;
-  static queryPath(parameters: NavigationPathQueryParameters3D, result: NavigationPathQueryResult3D, callback: CallableVariant): void;
+  static queryPath(parameters: NavigationPathQueryParameters3D, result: NavigationPathQueryResult3D, callback: CallableVariant | GodotCallableFunction): void;
   static regionCreate(): RidVariant;
   static regionGetIterationId(region: RidVariant): number;
   static regionSetUseAsyncIterations(region: RidVariant, enabled: boolean): void;
@@ -30602,7 +30603,7 @@ export declare class NavigationServer3D extends TypedGodotObject {
   static agentSetPosition(agent: RidVariant, position: Vector3): void;
   static agentGetPosition(agent: RidVariant): Vector3;
   static agentIsMapChanged(agent: RidVariant): boolean;
-  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant): void;
+  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static agentHasAvoidanceCallback(agent: RidVariant): boolean;
   static agentSetAvoidanceLayers(agent: RidVariant, layers: number): void;
   static agentGetAvoidanceLayers(agent: RidVariant): number;
@@ -30631,12 +30632,12 @@ export declare class NavigationServer3D extends TypedGodotObject {
   static obstacleGetVertices(obstacle: RidVariant): PackedVector3Array;
   static obstacleSetAvoidanceLayers(obstacle: RidVariant, layers: number): void;
   static obstacleGetAvoidanceLayers(obstacle: RidVariant): number;
-  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant): void;
-  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant): void;
-  static bakeFromSourceGeometryDataAsync(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant): void;
+  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant | GodotCallableFunction): void;
+  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant | GodotCallableFunction): void;
+  static bakeFromSourceGeometryDataAsync(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant | GodotCallableFunction): void;
   static isBakingNavigationMesh(navigationMesh: NavigationMesh): boolean;
   static sourceGeometryParserCreate(): RidVariant;
-  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant): void;
+  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static simplifyPath(path: PackedVector3Array, epsilon: number): PackedVector3Array;
   static freeRid(rid: RidVariant): void;
   static setActive(active: boolean): void;
@@ -30676,7 +30677,7 @@ export declare class NavigationServer2D extends TypedGodotObject {
   static mapSetUseAsyncIterations(map: RidVariant, enabled: boolean): void;
   static mapGetUseAsyncIterations(map: RidVariant): boolean;
   static mapGetRandomPoint(map: RidVariant, navigationLayers: number, uniformly: boolean): Vector2;
-  static queryPath(parameters: NavigationPathQueryParameters2D, result: NavigationPathQueryResult2D, callback: CallableVariant): void;
+  static queryPath(parameters: NavigationPathQueryParameters2D, result: NavigationPathQueryResult2D, callback: CallableVariant | GodotCallableFunction): void;
   static regionCreate(): RidVariant;
   static regionGetIterationId(region: RidVariant): number;
   static regionSetUseAsyncIterations(region: RidVariant, enabled: boolean): void;
@@ -30750,7 +30751,7 @@ export declare class NavigationServer2D extends TypedGodotObject {
   static agentSetPosition(agent: RidVariant, position: Vector2): void;
   static agentGetPosition(agent: RidVariant): Vector2;
   static agentIsMapChanged(agent: RidVariant): boolean;
-  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant): void;
+  static agentSetAvoidanceCallback(agent: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static agentHasAvoidanceCallback(agent: RidVariant): boolean;
   static agentSetAvoidanceLayers(agent: RidVariant, layers: number): void;
   static agentGetAvoidanceLayers(agent: RidVariant): number;
@@ -30775,12 +30776,12 @@ export declare class NavigationServer2D extends TypedGodotObject {
   static obstacleGetVertices(obstacle: RidVariant): PackedVector2Array;
   static obstacleSetAvoidanceLayers(obstacle: RidVariant, layers: number): void;
   static obstacleGetAvoidanceLayers(obstacle: RidVariant): number;
-  static parseSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, rootNode: Node, callback: CallableVariant): void;
-  static bakeFromSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant): void;
-  static bakeFromSourceGeometryDataAsync(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant): void;
+  static parseSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, rootNode: Node, callback: CallableVariant | GodotCallableFunction): void;
+  static bakeFromSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant | GodotCallableFunction): void;
+  static bakeFromSourceGeometryDataAsync(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: CallableVariant | GodotCallableFunction): void;
   static isBakingNavigationPolygon(navigationPolygon: NavigationPolygon): boolean;
   static sourceGeometryParserCreate(): RidVariant;
-  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant): void;
+  static sourceGeometryParserSetCallback(parser: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static simplifyPath(path: PackedVector2Array, epsilon: number): PackedVector2Array;
   static freeRid(rid: RidVariant): void;
   static setActive(active: boolean): void;
@@ -30795,8 +30796,8 @@ export declare class NavigationMeshGenerator extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static bake(navigationMesh: NavigationMesh, rootNode: Node): void;
   static clear(navigationMesh: NavigationMesh): void;
-  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant): void;
-  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant): void;
+  static parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: CallableVariant | GodotCallableFunction): void;
+  static bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: CallableVariant | GodotCallableFunction): void;
 }
 
 export declare class NativeMenu extends TypedGodotObject {
@@ -30817,21 +30818,21 @@ export declare class NativeMenu extends TypedGodotObject {
   static getSize(rid: RidVariant): Vector2;
   static popup(rid: RidVariant, position: GodotVariant): void;
   static setInterfaceDirection(rid: RidVariant, isRtl: boolean): void;
-  static setPopupOpenCallback(rid: RidVariant, callback: CallableVariant): void;
+  static setPopupOpenCallback(rid: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static getPopupOpenCallback(rid: RidVariant): CallableVariant;
-  static setPopupCloseCallback(rid: RidVariant, callback: CallableVariant): void;
+  static setPopupCloseCallback(rid: RidVariant, callback: CallableVariant | GodotCallableFunction): void;
   static getPopupCloseCallback(rid: RidVariant): CallableVariant;
   static setMinimumWidth(rid: RidVariant, width: number): void;
   static getMinimumWidth(rid: RidVariant): number;
   static isOpened(rid: RidVariant): boolean;
   static addSubmenuItem(rid: RidVariant, label: string, submenuRid: RidVariant, tag: GodotVariant, index: number): number;
-  static addItem(rid: RidVariant, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addIconItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addIconCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addRadioCheckItem(rid: RidVariant, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addIconRadioCheckItem(rid: RidVariant, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static addMultistateItem(rid: RidVariant, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
   static addSeparator(rid: RidVariant, index: number): number;
   static findItemIndexWithText(rid: RidVariant, text: string): number;
   static findItemIndexWithTag(rid: RidVariant, tag: GodotVariant): number;
@@ -30855,9 +30856,9 @@ export declare class NativeMenu extends TypedGodotObject {
   static setItemChecked(rid: RidVariant, idx: number, checked: boolean): void;
   static setItemCheckable(rid: RidVariant, idx: number, checkable: boolean): void;
   static setItemRadioCheckable(rid: RidVariant, idx: number, checkable: boolean): void;
-  static setItemCallback(rid: RidVariant, idx: number, callback: CallableVariant): void;
-  static setItemHoverCallbacks(rid: RidVariant, idx: number, callback: CallableVariant): void;
-  static setItemKeyCallback(rid: RidVariant, idx: number, keyCallback: CallableVariant): void;
+  static setItemCallback(rid: RidVariant, idx: number, callback: CallableVariant | GodotCallableFunction): void;
+  static setItemHoverCallbacks(rid: RidVariant, idx: number, callback: CallableVariant | GodotCallableFunction): void;
+  static setItemKeyCallback(rid: RidVariant, idx: number, keyCallback: CallableVariant | GodotCallableFunction): void;
   static setItemTag(rid: RidVariant, idx: number, tag: GodotVariant): void;
   static setItemText(rid: RidVariant, idx: number, text: string): void;
   static setItemSubmenu(rid: RidVariant, idx: number, submenuRid: RidVariant): void;
@@ -30965,7 +30966,7 @@ export declare class JavaScriptBridge extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static eval_(code: string, useGlobalExecutionContext: boolean): GodotVariant;
   static getInterface(interface_: string): JavaScriptObject;
-  static createCallback(callable: CallableVariant): JavaScriptObject;
+  static createCallback(callable: CallableVariant | GodotCallableFunction): JavaScriptObject;
   static isJsBuffer(javascriptObject: JavaScriptObject): boolean;
   static jsBufferToPackedByteArray(javascriptBuffer: JavaScriptObject): PackedByteArray;
   static createObject(object: string): GodotVariant;
@@ -31615,8 +31616,8 @@ export declare class FileDialog extends TypedGodotObject {
   getFavoriteList(): PackedStringArray;
   setRecentList(recents: PackedStringArray): void;
   getRecentList(): PackedStringArray;
-  setGetIconCallback(callback: CallableVariant): void;
-  setGetThumbnailCallback(callback: CallableVariant): void;
+  setGetIconCallback(callback: CallableVariant | GodotCallableFunction): void;
+  setGetThumbnailCallback(callback: CallableVariant | GodotCallableFunction): void;
   popupFileDialog(): void;
   invalidate(): void;
 }
@@ -31642,7 +31643,7 @@ export declare class EngineDebugger extends TypedGodotObject {
   static hasProfiler(name: string): boolean;
   static profilerAddFrameData(name: string, data: GodotArray): void;
   static profilerEnable(name: string, enable: boolean, arguments_: GodotArray): void;
-  static registerMessageCapture(name: string, callable: CallableVariant): void;
+  static registerMessageCapture(name: string, callable: CallableVariant | GodotCallableFunction): void;
   static unregisterMessageCapture(name: string): void;
   static hasCapture(name: string): boolean;
   static linePoll(): void;
@@ -31735,16 +31736,16 @@ export declare class DisplayServer extends TypedGodotObject {
   static readonly DisplayServerInvalidIndicatorId: typeof DisplayServerInvalidIndicatorId;
   static hasFeature(feature: DisplayServerFeature): boolean;
   static getName(): string;
-  static helpSetSearchCallbacks(searchCallback: CallableVariant, actionCallback: CallableVariant): void;
-  static globalMenuSetPopupCallbacks(menuRoot: string, openCallback: CallableVariant, closeCallback: CallableVariant): void;
+  static helpSetSearchCallbacks(searchCallback: CallableVariant | GodotCallableFunction, actionCallback: CallableVariant | GodotCallableFunction): void;
+  static globalMenuSetPopupCallbacks(menuRoot: string, openCallback: CallableVariant | GodotCallableFunction, closeCallback: CallableVariant | GodotCallableFunction): void;
   static globalMenuAddSubmenuItem(menuRoot: string, label: string, submenu: string, index: number): number;
-  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
-  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant, keyCallback: CallableVariant, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddIconItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddIconCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddRadioCheckItem(menuRoot: string, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddIconRadioCheckItem(menuRoot: string, icon: Texture2D, label: string, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
+  static globalMenuAddMultistateItem(menuRoot: string, label: string, maxStates: number, defaultState: number, callback: CallableVariant | GodotCallableFunction, keyCallback: CallableVariant | GodotCallableFunction, tag: GodotVariant, accelerator: GodotVariant, index: number): number;
   static globalMenuAddSeparator(menuRoot: string, index: number): number;
   static globalMenuGetItemIndexFromText(menuRoot: string, text: string): number;
   static globalMenuGetItemIndexFromTag(menuRoot: string, tag: GodotVariant): number;
@@ -31767,9 +31768,9 @@ export declare class DisplayServer extends TypedGodotObject {
   static globalMenuSetItemChecked(menuRoot: string, idx: number, checked: boolean): void;
   static globalMenuSetItemCheckable(menuRoot: string, idx: number, checkable: boolean): void;
   static globalMenuSetItemRadioCheckable(menuRoot: string, idx: number, checkable: boolean): void;
-  static globalMenuSetItemCallback(menuRoot: string, idx: number, callback: CallableVariant): void;
-  static globalMenuSetItemHoverCallbacks(menuRoot: string, idx: number, callback: CallableVariant): void;
-  static globalMenuSetItemKeyCallback(menuRoot: string, idx: number, keyCallback: CallableVariant): void;
+  static globalMenuSetItemCallback(menuRoot: string, idx: number, callback: CallableVariant | GodotCallableFunction): void;
+  static globalMenuSetItemHoverCallbacks(menuRoot: string, idx: number, callback: CallableVariant | GodotCallableFunction): void;
+  static globalMenuSetItemKeyCallback(menuRoot: string, idx: number, keyCallback: CallableVariant | GodotCallableFunction): void;
   static globalMenuSetItemTag(menuRoot: string, idx: number, tag: GodotVariant): void;
   static globalMenuSetItemText(menuRoot: string, idx: number, text: string): void;
   static globalMenuSetItemSubmenu(menuRoot: string, idx: number, submenu: string): void;
@@ -31793,12 +31794,12 @@ export declare class DisplayServer extends TypedGodotObject {
   static ttsPause(): void;
   static ttsResume(): void;
   static ttsStop(): void;
-  static ttsSetUtteranceCallback(event: DisplayServerTTSUtteranceEvent, callable: CallableVariant): void;
+  static ttsSetUtteranceCallback(event: DisplayServerTTSUtteranceEvent, callable: CallableVariant | GodotCallableFunction): void;
   static isDarkModeSupported(): boolean;
   static isDarkMode(): boolean;
   static getAccentColor(): Color;
   static getBaseColor(): Color;
-  static setSystemThemeChangeCallback(callable: CallableVariant): void;
+  static setSystemThemeChangeCallback(callable: CallableVariant | GodotCallableFunction): void;
   static mouseSetMode(mouseMode: DisplayServerMouseMode): void;
   static mouseGetMode(): DisplayServerMouseMode;
   static warpMouse(position: GodotVariant): void;
@@ -31848,11 +31849,11 @@ export declare class DisplayServer extends TypedGodotObject {
   static windowSetPosition(position: GodotVariant, windowId: number): void;
   static windowGetSize(windowId: number): GodotVariant;
   static windowSetSize(size: GodotVariant, windowId: number): void;
-  static windowSetRectChangedCallback(callback: CallableVariant, windowId: number): void;
-  static windowSetWindowEventCallback(callback: CallableVariant, windowId: number): void;
-  static windowSetInputEventCallback(callback: CallableVariant, windowId: number): void;
-  static windowSetInputTextCallback(callback: CallableVariant, windowId: number): void;
-  static windowSetDropFilesCallback(callback: CallableVariant, windowId: number): void;
+  static windowSetRectChangedCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void;
+  static windowSetWindowEventCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void;
+  static windowSetInputEventCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void;
+  static windowSetInputTextCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void;
+  static windowSetDropFilesCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void;
   static windowGetAttachedInstanceId(windowId: number): number;
   static windowGetMaxSize(windowId: number): GodotVariant;
   static windowSetMaxSize(maxSize: GodotVariant, windowId: number): void;
@@ -31918,7 +31919,7 @@ export declare class DisplayServer extends TypedGodotObject {
   static accessibilityUpdateSetInPageLinkTarget(id: RidVariant, otherId: RidVariant): void;
   static accessibilityUpdateSetErrorMessage(id: RidVariant, otherId: RidVariant): void;
   static accessibilityUpdateSetLive(id: RidVariant, live: DisplayServerAccessibilityLiveMode): void;
-  static accessibilityUpdateAddAction(id: RidVariant, action: DisplayServerAccessibilityAction, callable: CallableVariant): void;
+  static accessibilityUpdateAddAction(id: RidVariant, action: DisplayServerAccessibilityAction, callable: CallableVariant | GodotCallableFunction): void;
   static accessibilityUpdateAddCustomAction(id: RidVariant, actionId: number, actionDescription: string): void;
   static accessibilityUpdateSetTableRowCount(id: RidVariant, count: number): void;
   static accessibilityUpdateSetTableColumnCount(id: RidVariant, count: number): void;
@@ -31963,16 +31964,16 @@ export declare class DisplayServer extends TypedGodotObject {
   static virtualKeyboardHide(): void;
   static virtualKeyboardGetHeight(): number;
   static hasHardwareKeyboard(): boolean;
-  static setHardwareKeyboardConnectionChangeCallback(callable: CallableVariant): void;
+  static setHardwareKeyboardConnectionChangeCallback(callable: CallableVariant | GodotCallableFunction): void;
   static cursorSetShape(shape: DisplayServerCursorShape): void;
   static cursorGetShape(): DisplayServerCursorShape;
   static cursorSetCustomImage(cursor: Resource, shape: DisplayServerCursorShape, hotspot: Vector2): void;
   static getSwapCancelOk(): boolean;
   static enableForStealingFocus(processId: number): void;
-  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant): GodotVariant;
-  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant): GodotVariant;
-  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant, parentWindowId: number): GodotVariant;
-  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant, parentWindowId: number): GodotVariant;
+  static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotVariant;
+  static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotVariant;
+  static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant;
+  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotVariant;
   static beep(): void;
   static keyboardGetLayoutCount(): number;
   static keyboardGetCurrentLayout(): number;
@@ -31982,16 +31983,16 @@ export declare class DisplayServer extends TypedGodotObject {
   static keyboardGetKeycodeFromPhysical(keycode: GodotVariant): GodotVariant;
   static keyboardGetLabelFromPhysical(keycode: GodotVariant): GodotVariant;
   static showEmojiAndSymbolPicker(): void;
-  static colorPicker(callback: CallableVariant): boolean;
+  static colorPicker(callback: CallableVariant | GodotCallableFunction): boolean;
   static processEvents(): void;
   static forceProcessAndDropEvents(): void;
   static setNativeIcon(filename: string): void;
   static setIcon(image: Image): void;
-  static createStatusIndicator(icon: Texture2D, tooltip: string, callback: CallableVariant): number;
+  static createStatusIndicator(icon: Texture2D, tooltip: string, callback: CallableVariant | GodotCallableFunction): number;
   static statusIndicatorSetIcon(id: number, icon: Texture2D): void;
   static statusIndicatorSetTooltip(id: number, tooltip: string): void;
   static statusIndicatorSetMenu(id: number, menuRid: RidVariant): void;
-  static statusIndicatorSetCallback(id: number, callback: CallableVariant): void;
+  static statusIndicatorSetCallback(id: number, callback: CallableVariant | GodotCallableFunction): void;
   static statusIndicatorGetRect(id: number): GodotVariant;
   static deleteStatusIndicator(id: number): void;
   static tabletGetDriverCount(): number;
@@ -32364,7 +32365,7 @@ export declare class Control extends TypedGodotObject {
   setClipContents(enable: boolean): void;
   isClippingContents(): boolean;
   grabClickFocus(): void;
-  setDragForwarding(dragFunc: CallableVariant, canDropFunc: CallableVariant, dropFunc: CallableVariant): void;
+  setDragForwarding(dragFunc: CallableVariant | GodotCallableFunction, canDropFunc: CallableVariant | GodotCallableFunction, dropFunc: CallableVariant | GodotCallableFunction): void;
   setDragPreview(control: Control): void;
   isDragSuccessful(): boolean;
   warpMouse(position: Vector2): void;
@@ -33676,7 +33677,7 @@ export declare class Thread extends TypedGodotObject {
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   static readonly ThreadPriority: typeof ThreadPriority;
-  start(callable: CallableVariant, priority: ThreadPriority): GodotVariant;
+  start(callable: CallableVariant | GodotCallableFunction, priority: ThreadPriority): GodotVariant;
   getId(): string;
   isStarted(): boolean;
   isAlive(): boolean;
@@ -33832,8 +33833,8 @@ export declare class UndoRedo extends TypedGodotObject {
   createAction(name: string, mergeMode: UndoRedoMergeMode, backwardUndoOps: boolean): void;
   commitAction(execute: boolean): void;
   isCommittingAction(): boolean;
-  addDoMethod(callable: CallableVariant): void;
-  addUndoMethod(callable: CallableVariant): void;
+  addDoMethod(callable: CallableVariant | GodotCallableFunction): void;
+  addUndoMethod(callable: CallableVariant | GodotCallableFunction): void;
   addDoProperty(object: Object, property: string, value: GodotVariant): void;
   addUndoProperty(object: Object, property: string, value: GodotVariant): void;
   addDoReference(object: Object): void;
@@ -34105,11 +34106,11 @@ export declare class WorkerThreadPool extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  static addTask(action: CallableVariant, highPriority: boolean, description: string): number;
+  static addTask(action: CallableVariant | GodotCallableFunction, highPriority: boolean, description: string): number;
   static isTaskCompleted(taskId: number): boolean;
   static waitForTaskCompletion(taskId: number): GodotVariant;
   static getCallerTaskId(): number;
-  static addGroupTask(action: CallableVariant, elements: number, tasksNeeded: number, highPriority: boolean, description: string): number;
+  static addGroupTask(action: CallableVariant | GodotCallableFunction, elements: number, tasksNeeded: number, highPriority: boolean, description: string): number;
   static isGroupTaskCompleted(groupId: number): boolean;
   static getGroupProcessedElementCount(groupId: number): number;
   static waitForGroupTaskCompletion(groupId: number): void;
@@ -35075,9 +35076,9 @@ export declare class Object extends TypedGodotObject {
   getSignalList(): GodotArray<GodotDictionary>;
   getSignalConnectionList(signal: string): GodotArray<GodotDictionary>;
   getIncomingConnections(): GodotArray<GodotDictionary>;
-  connect(signal: string, callable: CallableVariant, flags: number): GodotVariant;
-  disconnect(signal: string, callable: CallableVariant): void;
-  isConnected(signal: string, callable: CallableVariant): boolean;
+  connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotVariant;
+  disconnect(signal: string, callable: CallableVariant | GodotCallableFunction): void;
+  isConnected(signal: string, callable: CallableVariant | GodotCallableFunction): boolean;
   hasConnections(signal: string): boolean;
   setBlockSignals(enable: boolean): void;
   isBlockingSignals(): boolean;
