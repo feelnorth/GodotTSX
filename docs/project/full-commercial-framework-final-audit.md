@@ -45,8 +45,9 @@ autoEvidenceClosed=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
 - methodBindDispatchValidationScript=true
+- methodBindMethodDispatchValidationScript=true
 - MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。
-- 首批 MethodBind 热点已接入真实 `object_method_bind_ptrcall` dispatch；当前运行时门禁覆盖 `Node3D.position` getter/setter，并通过 `ptrcallDispatchCount` 与 `propertyPtrcallDispatchCount` 证明真实命中。
+- 首批 MethodBind 热点已接入真实 `object_method_bind_ptrcall` dispatch；当前运行时门禁覆盖 `Node3D.position` getter/setter、`Object.get_instance_id`、`RigidBody3D.apply_central_impulse`，并通过 `ptrcallDispatchCount`、`propertyPtrcallDispatchCount` 与 `methodPtrcallDispatchCount` 证明真实命中。
 - 非热点 typed API 仍走 generated typed native thunk；本阶段不声明所有 typed method/property 已整体切到 `object_method_bind_ptrcall`，所有性能外宣只能覆盖已实测 case。
 - profileCandidates=RigidBody3D.apply_central_impulse, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, Object.get_instance_id
 - utilityPtrcallCandidates=67

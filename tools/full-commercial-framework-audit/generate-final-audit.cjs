@@ -23,6 +23,8 @@ const checks = {
   methodBindResolverScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_resolver_validation.gd"),
   methodBindDispatchRunner: readText("tests/run-godot-methodbind-ptrcall-dispatch-validation.cjs"),
   methodBindDispatchScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_dispatch_validation.gd"),
+  methodBindMethodDispatchRunner: readText("tests/run-godot-methodbind-ptrcall-method-dispatch-validation.cjs"),
+  methodBindMethodDispatchScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_method_dispatch_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -90,6 +92,10 @@ const methodBindDispatchValidationScript = checks.methodBindDispatchRunner.exist
   checks.methodBindDispatchScript.exists &&
   checks.methodBindDispatchScript.value.includes("methodbind_ptrcall_dispatch_validation_passed") &&
   checks.methodBindDispatchScript.value.includes("propertyPtrcallDispatchCount");
+const methodBindMethodDispatchValidationScript = checks.methodBindMethodDispatchRunner.exists &&
+  checks.methodBindMethodDispatchScript.exists &&
+  checks.methodBindMethodDispatchScript.value.includes("methodbind_ptrcall_method_dispatch_validation_passed") &&
+  checks.methodBindMethodDispatchScript.value.includes("methodPtrcallDispatchCount");
 const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
 const enumCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.length : 0), 0);
 const bitfieldEnumCount = registryClasses.reduce(
@@ -196,8 +202,9 @@ const lines = [
   `- methodBindRuntimeValidationScript=${methodBindRuntimeValidationScript}`,
   `- methodBindDispatchEntrypoint=${methodBindDispatchEntrypoint}`,
   `- methodBindDispatchValidationScript=${methodBindDispatchValidationScript}`,
+  `- methodBindMethodDispatchValidationScript=${methodBindMethodDispatchValidationScript}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",
-  "- 首批 MethodBind 热点已接入真实 `object_method_bind_ptrcall` dispatch；当前运行时门禁覆盖 `Node3D.position` getter/setter，并通过 `ptrcallDispatchCount` 与 `propertyPtrcallDispatchCount` 证明真实命中。",
+  "- 首批 MethodBind 热点已接入真实 `object_method_bind_ptrcall` dispatch；当前运行时门禁覆盖 `Node3D.position` getter/setter、`Object.get_instance_id`、`RigidBody3D.apply_central_impulse`，并通过 `ptrcallDispatchCount`、`propertyPtrcallDispatchCount` 与 `methodPtrcallDispatchCount` 证明真实命中。",
   "- 非热点 typed API 仍走 generated typed native thunk；本阶段不声明所有 typed method/property 已整体切到 `object_method_bind_ptrcall`，所有性能外宣只能覆盖已实测 case。",
   `- profileCandidates=${formatList((fastPath.profilePtrcallCandidates || fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
   `- utilityPtrcallCandidates=${utilityPtrcallCandidates}`,
