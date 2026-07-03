@@ -39,18 +39,20 @@ autoEvidenceClosed=true
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=9287，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
-- profilePtrcallCandidates=8（热点 hot/profile 子集），ptrcallCandidates=8，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=8，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
+- methodBindPtrcallHotspots=11，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
 - methodBindDispatchValidationScript=true
 - methodBindMethodDispatchValidationScript=true
+- methodBindSignatureFamilyDispatch=true
+- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing
 - profilePtrcallDispatchClosed=true
 - MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。
-- 当前 8 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch：Node3D.position, Object.get_instance_id, RigidBody3D.apply_central_impulse, Node3D.look_at, RigidBody3D.linear_velocity, CharacterBody3D.velocity, Node.add_child, Node.get_node。运行时门禁通过 `ptrcallDispatchCount`、`propertyPtrcallDispatchCount`、`methodPtrcallDispatchCount` 和每个 hotspot `dispatchCount` 证明真实命中。
+- 当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch：CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, AnimationPlayer.is_playing, Object.get_class, Object.get_instance_id 等 11 项。运行时门禁通过 `ptrcallDispatchCount`、`propertyPtrcallDispatchCount`、`methodPtrcallDispatchCount` 和每个 hotspot `dispatchCount` 证明真实命中。
 - 非 profile typed API 仍走 generated typed native thunk 或 generic Variant path；本阶段不声明全量 MethodBind ptrcall 完成，不声明所有 typed method/property 已整体切到 `object_method_bind_ptrcall`。
-- profileCandidates=CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, Object.get_instance_id
+- profileCandidates=CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, AnimationPlayer.is_playing, Object.get_class, Object.get_instance_id 等 11 项
 - utilityPtrcallCandidates=67
 - utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 67 项
 

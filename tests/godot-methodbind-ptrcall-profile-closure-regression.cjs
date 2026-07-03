@@ -13,6 +13,7 @@ function read(relativePath) {
 
 const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
 const runtimeValidation = read("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_profile_closure_validation.gd");
+const signatureValidation = read("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_signature_family_validation.gd");
 const runner = read("tests/run-godot-methodbind-ptrcall-profile-closure-validation.cjs");
 const audit = read("docs/project/full-commercial-framework-final-audit.md");
 const packageJson = JSON.parse(read("package.json"));
@@ -25,6 +26,7 @@ for (const helper of [
   "is_void_vector3_vector3_bool_method_hotspot",
   "is_void_node_bool_int_method_hotspot",
   "is_object_nodepath_method_hotspot",
+  "is_basic_method_signature_hotspot",
 ]) {
   assert.match(registryCpp, new RegExp(helper));
 }
@@ -43,6 +45,15 @@ for (const member of [
   assert.match(audit, new RegExp(member.replace(".", "\\.")));
 }
 
+for (const member of [
+  "Object.get_class",
+  "Object.has_signal",
+  "AnimationPlayer.is_playing",
+]) {
+  assert.match(signatureValidation, new RegExp(member.replace(".", "\\.")));
+  assert.match(audit, new RegExp(member.replace(".", "\\.")));
+}
+
 assert.match(methodDispatchBody, /object_method_bind_ptrcall\(\s*hotspot->method_bind/);
 assert.match(methodDispatchBody, /PtrToArg<bool>::encode/);
 assert.match(methodDispatchBody, /GDExtensionObjectPtr\s+child_owner/);
@@ -56,6 +67,7 @@ assert.match(methodDispatchBody, /method_ptrcall_dispatch_count\s*\+=\s*1/);
 assert.match(runtimeValidation, /methodPtrcallDispatchCount/);
 assert.match(runtimeValidation, /propertyPtrcallDispatchCount/);
 assert.match(runtimeValidation, /profilePtrcallDispatchClosed/);
+assert.match(signatureValidation, /methodBindSignatureFamilyDispatch=true/);
 assert.match(runner, /headless_methodbind_ptrcall_profile_closure_validation\.gd/);
 
 assert.equal(
@@ -68,7 +80,7 @@ assert.match(
 );
 
 assert.match(audit, /profilePtrcallDispatchClosed=true/);
-assert.match(audit, /当前 8 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
+assert.match(audit, /当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
 assert.match(audit, /不声明全量 MethodBind ptrcall 完成/);
 
 console.log("godot_methodbind_ptrcall_profile_closure_regression_passed");

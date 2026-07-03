@@ -14,12 +14,15 @@
     "buffer": "typed-array-or-wasm-memory",
     "batch": true,
     "ptrcallCandidates": [
+      "AnimationPlayer.is_playing",
       "CharacterBody3D.velocity",
       "Node.add_child",
       "Node.get_node",
       "Node3D.look_at",
       "Node3D.position",
+      "Object.get_class",
       "Object.get_instance_id",
+      "Object.has_signal",
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],

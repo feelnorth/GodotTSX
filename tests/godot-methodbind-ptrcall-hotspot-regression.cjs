@@ -24,15 +24,19 @@ for (const member of [
   "Node.add_child",
   "Node.get_node",
   "Object.get_instance_id",
+  "Object.get_class",
+  "Object.has_signal",
+  "AnimationPlayer.is_playing",
 ]) {
   assert.match(generatedCpp, new RegExp(member.replace(/[.]/g, "\\.")));
 }
 
-assert.match(audit, /methodBindPtrcallHotspots=/);
-assert.match(audit, /methodBindStaticResolvedMarkers=/);
-assert.match(audit, /真实 resolved 证据来自 Godot headless 运行时验证/);
+assert.match(audit, /methodBindPtrcallHotspots=11/);
+assert.match(audit, /methodBindStaticResolvedMarkers=0/);
+assert.match(audit, /methodBindSignatureFamilyDispatch=true/);
+assert.match(audit, /methodBindSignatureFamilyMembers=Object\.get_class, Object\.has_signal, AnimationPlayer\.is_playing/);
 assert.match(audit, /profilePtrcallDispatchClosed=true/);
-assert.match(audit, /当前 8 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
+assert.match(audit, /当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
 assert.match(audit, /非 profile typed API 仍走 generated typed native thunk 或 generic Variant path/);
 assert.match(audit, /本阶段不声明全量 MethodBind ptrcall 完成/);
 

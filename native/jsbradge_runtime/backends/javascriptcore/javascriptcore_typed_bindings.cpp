@@ -1,6 +1,7 @@
 #include "javascriptcore_typed_bindings.h"
 
 #include "../../core/jsbradge_typed_call_frame.h"
+#include "../../core/jsbradge_typed_class_id.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -183,19 +184,6 @@ JsBradgeTypedValue jsc_value_to_typed_value(JSContextRef context, JSValueRef val
   return JsBradgeTypedValue();
 }
 
-uint32_t typed_class_id_for_object(Object *object) {
-  if (Object::cast_to<RigidBody3D>(object) != nullptr) {
-    return JSB_CLASS_RIGIDBODY3D;
-  }
-  if (Object::cast_to<Node3D>(object) != nullptr) {
-    return JSB_CLASS_NODE3D;
-  }
-  if (Object::cast_to<Node>(object) != nullptr) {
-    return JSB_CLASS_NODE;
-  }
-  return JSB_CLASS_OBJECT;
-}
-
 JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegistry *registry, const Variant &value) {
   switch (value.get_type()) {
     case Variant::NIL:
@@ -231,7 +219,7 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
       if (object == nullptr || registry == nullptr) {
         return JSValueMakeNull(context);
       }
-      const uint32_t class_id = typed_class_id_for_object(object);
+      const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
       return make_jsc_typed_godot_object(context, registry, class_id, object_handle, true);
     }

@@ -1,6 +1,7 @@
 #include "v8_typed_bindings.h"
 
 #include "../../core/jsbradge_typed_call_frame.h"
+#include "../../core/jsbradge_typed_class_id.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -1065,19 +1066,6 @@ bool direct_v8_typed_property_set_to_native(
   }
 }
 
-uint32_t typed_class_id_for_object(Object *object) {
-  if (Object::cast_to<RigidBody3D>(object) != nullptr) {
-    return JSB_CLASS_RIGIDBODY3D;
-  }
-  if (Object::cast_to<Node3D>(object) != nullptr) {
-    return JSB_CLASS_NODE3D;
-  }
-  if (Object::cast_to<Node>(object) != nullptr) {
-    return JSB_CLASS_NODE;
-  }
-  return JSB_CLASS_OBJECT;
-}
-
 v8::Local<v8::Value> make_v8_typed_godot_object(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -1148,7 +1136,7 @@ v8::Local<v8::Value> variant_to_v8_value(
       if (object == nullptr || registry == nullptr) {
         return v8::Null(isolate);
       }
-      const uint32_t class_id = typed_class_id_for_object(object);
+      const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
       return make_v8_typed_godot_object(isolate, context, registry, class_id, object_handle, true);
     }

@@ -2,6 +2,7 @@
 
 #include "native_godot_variant_codec.h"
 #include "jsbradge_typed_call_frame.h"
+#include "jsbradge_typed_class_id.h"
 #include "../generated/godot_typed_binding_ids.h"
 #include "../generated/godot_ptrcall_bindings.h"
 #include "../generated/godot_typed_bindings.h"
@@ -65,31 +66,6 @@ String lifecycle_event_type_for_method_id(uint32_t method_id) {
     default:
       return "godot.behaviour.unknown";
   }
-}
-
-uint32_t typed_class_id_for_runtime_object(Object *object) {
-  if (object == nullptr) {
-    return JSB_CLASS_OBJECT;
-  }
-  if (Object::cast_to<ResourceLoader>(object) != nullptr) {
-    return JSB_CLASS_RESOURCELOADER;
-  }
-  if (Object::cast_to<PackedScene>(object) != nullptr) {
-    return JSB_CLASS_PACKEDSCENE;
-  }
-  if (Object::cast_to<Resource>(object) != nullptr) {
-    return JSB_CLASS_RESOURCE;
-  }
-  if (Object::cast_to<RigidBody3D>(object) != nullptr) {
-    return JSB_CLASS_RIGIDBODY3D;
-  }
-  if (Object::cast_to<Node3D>(object) != nullptr) {
-    return JSB_CLASS_NODE3D;
-  }
-  if (Object::cast_to<Node>(object) != nullptr) {
-    return JSB_CLASS_NODE;
-  }
-  return JSB_CLASS_OBJECT;
 }
 
 uint64_t typed_binding_key(uint32_t class_id, uint32_t member_id) {
@@ -214,7 +190,7 @@ bool encode_runtime_typed_value(
       out_value = JsBradgeTypedValue();
       return false;
     }
-    const uint32_t class_id = typed_class_id_for_runtime_object(object);
+    const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
     const uint64_t object_handle = typed_registry.bind_object(object, class_id, false);
     out_value = JsBradgeTypedValueCodec::encode_object(class_id, object_handle);
     return true;
@@ -923,7 +899,7 @@ Dictionary JsBradgeRuntime::attach_typed_object_metadata(Dictionary ref, Object 
   if (object == nullptr) {
     return ref;
   }
-  const uint32_t class_id = typed_class_id_for_runtime_object(object);
+  const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
   const uint64_t object_handle = typed_binding_registry.bind_object(object, class_id, false);
   ref["typedClassId"] = static_cast<int64_t>(class_id);
   ref["typedObjectHandle"] = static_cast<int64_t>(object_handle);
@@ -2509,7 +2485,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_call(const Dictionary &params)
     if (target == nullptr) {
       return make_typed_api_error("typed.object.call", "typed_object_not_found", "Typed object handle is not registered or no longer valid.");
     }
-    class_id = typed_class_id_for_runtime_object(target);
+    class_id = jsbradge_typed_class_id_for_object(target);
     typed_target_handle = typed_binding_registry.bind_object(target, class_id, false);
   } else if (class_id == 0) {
     return make_typed_api_error("typed.object.call", "typed_class_id_required", "Numeric typed object handles require typedClassId.");
@@ -2591,7 +2567,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_set(const Dictionary &params) 
     if (target == nullptr) {
       return make_typed_api_error("typed.object.set", "typed_object_not_found", "Typed object handle is not registered or no longer valid.");
     }
-    class_id = typed_class_id_for_runtime_object(target);
+    class_id = jsbradge_typed_class_id_for_object(target);
     typed_target_handle = typed_binding_registry.bind_object(target, class_id, false);
   } else if (class_id == 0) {
     return make_typed_api_error("typed.object.set", "typed_class_id_required", "Numeric typed object handles require typedClassId.");
@@ -2628,7 +2604,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_get(const Dictionary &params) 
     if (target == nullptr) {
       return make_typed_api_error("typed.object.get", "typed_object_not_found", "Typed object handle is not registered or no longer valid.");
     }
-    class_id = typed_class_id_for_runtime_object(target);
+    class_id = jsbradge_typed_class_id_for_object(target);
     typed_target_handle = typed_binding_registry.bind_object(target, class_id, false);
   } else if (class_id == 0) {
     return make_typed_api_error("typed.object.get", "typed_class_id_required", "Numeric typed object handles require typedClassId.");

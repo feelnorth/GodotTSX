@@ -34,9 +34,10 @@ assert.match(generatedPtrcall, /"Node3D",\s*"position",\s*"property",\s*1002,\s*
 assert.doesNotMatch(generatedPtrcall, /"Node3D",\s*"position",\s*"property",\s*1002,\s*900002/s);
 
 assert.match(audit, /profilePtrcallDispatchClosed=true/);
-assert.match(audit, /当前 8 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
+assert.match(audit, /methodBindSignatureFamilyDispatch=true/);
+assert.match(audit, /当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
 assert.match(audit, /非 profile typed API 仍走 generated typed native thunk 或 generic Variant path/);
 assert.match(audit, /本阶段不声明全量 MethodBind ptrcall 完成/);
-assert.doesNotMatch(audit, /当前已完成真实 resolver，下一阶段进入 `object_method_bind_ptrcall` dispatch 替换/);
+assert.doesNotMatch(audit, /下一阶段进入 `object_method_bind_ptrcall` dispatch 替换/);
 
 console.log("Godot MethodBind ptrcall dispatch regression passed.");

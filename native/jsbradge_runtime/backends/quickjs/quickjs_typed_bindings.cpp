@@ -1,6 +1,7 @@
 #include "quickjs_typed_bindings.h"
 
 #include "../../core/jsbradge_typed_call_frame.h"
+#include "../../core/jsbradge_typed_class_id.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -534,19 +535,6 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
   return JsBradgeTypedValue();
 }
 
-uint32_t typed_class_id_for_object(Object *object) {
-  if (Object::cast_to<RigidBody3D>(object) != nullptr) {
-    return JSB_CLASS_RIGIDBODY3D;
-  }
-  if (Object::cast_to<Node3D>(object) != nullptr) {
-    return JSB_CLASS_NODE3D;
-  }
-  if (Object::cast_to<Node>(object) != nullptr) {
-    return JSB_CLASS_NODE;
-  }
-  return JSB_CLASS_OBJECT;
-}
-
 JSValue make_quickjs_typed_godot_object(
     JSContext *ctx,
     JsBradgeTypedBindingRegistry *registry,
@@ -614,7 +602,7 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
       if (object == nullptr || registry == nullptr) {
         return JS_NULL;
       }
-      const uint32_t class_id = typed_class_id_for_object(object);
+      const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
       return make_quickjs_typed_godot_object(ctx, registry, class_id, object_handle, true);
     }

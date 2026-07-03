@@ -7,10 +7,13 @@
     "preferPtrcallForHotMembers": true,
     "hotMembers": [
       "Object.get_instance_id",
+      "Object.get_class",
+      "Object.has_signal",
       "Node.add_child",
       "Node.get_node",
       "Node3D.position",
       "Node3D.look_at",
+      "AnimationPlayer.is_playing",
       "RigidBody3D.linear_velocity",
       "CharacterBody3D.velocity",
       "RigidBody3D.apply_central_impulse"

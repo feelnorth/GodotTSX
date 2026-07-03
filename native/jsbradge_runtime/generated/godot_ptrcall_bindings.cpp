@@ -1279,6 +1279,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       4009,
       0,
       "Vector3",
+      "property:Vector3",
       false,
       nullptr,
       "",
@@ -1300,6 +1301,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3001,
       1,
       "void",
+      "method:void(Vector3)",
       false,
       nullptr,
       "apply_central_impulse",
@@ -1321,6 +1323,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       4004,
       0,
       "Vector3",
+      "property:Vector3",
       false,
       nullptr,
       "",
@@ -1342,6 +1345,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3012,
       3,
       "void",
+      "method:void(Vector3,Vector3,bool)",
       false,
       nullptr,
       "look_at",
@@ -1363,6 +1367,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       4001,
       0,
       "Vector3",
+      "property:Vector3",
       false,
       nullptr,
       "",
@@ -1384,6 +1389,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3003,
       3,
       "void",
+      "method:void(Node,bool,enum::Node.InternalMode)",
       false,
       nullptr,
       "add_child",
@@ -1405,6 +1411,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3002,
       1,
       "Node",
+      "method:Node(NodePath)",
       false,
       nullptr,
       "get_node",
@@ -1418,6 +1425,50 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node_get_node);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AnimationPlayer_is_playing = {
+      "AnimationPlayer",
+      "is_playing",
+      "method",
+      1028,
+      3040,
+      0,
+      "bool",
+      "method:bool()",
+      false,
+      nullptr,
+      "is_playing",
+      36873697,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AnimationPlayer_is_playing);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Object_get_class = {
+      "Object",
+      "get_class",
+      "method",
+      1000,
+      3010,
+      0,
+      "String",
+      "method:String()",
+      false,
+      nullptr,
+      "get_class",
+      201670096,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Object_get_class);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Object_get_instance_id = {
       "Object",
       "get_instance_id",
@@ -1426,6 +1477,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       3000,
       0,
       "int",
+      "method:int()",
       false,
       nullptr,
       "get_instance_id",
@@ -1439,6 +1491,28 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Object_get_instance_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Object_has_signal = {
+      "Object",
+      "has_signal",
+      "method",
+      1000,
+      3009,
+      1,
+      "bool",
+      "method:bool(StringName)",
+      false,
+      nullptr,
+      "has_signal",
+      2619796661,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Object_has_signal);
   // generated direct_call / ptrcall candidate compatibility registrations
   registry.mark_ptrcall_candidate("CharacterBody3D.velocity");
   registry.mark_ptrcall_candidate("RigidBody3D.apply_central_impulse");
@@ -1447,7 +1521,10 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.mark_ptrcall_candidate("Node3D.position");
   registry.mark_ptrcall_candidate("Node.add_child");
   registry.mark_ptrcall_candidate("Node.get_node");
+  registry.mark_ptrcall_candidate("AnimationPlayer.is_playing");
+  registry.mark_ptrcall_candidate("Object.get_class");
   registry.mark_ptrcall_candidate("Object.get_instance_id");
+  registry.mark_ptrcall_candidate("Object.has_signal");
   // generated utility function native fast path registrations
   registry.register_utility_function(720000, jsb_utility_call_sin);
   registry.register_utility_function(720001, jsb_utility_call_cos);

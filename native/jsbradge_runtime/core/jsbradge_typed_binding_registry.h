@@ -39,6 +39,7 @@ struct JsBradgeMethodBindPtrcallHotspot {
   uint32_t member_id = 0;
   uint32_t argument_count = 0;
   const char *return_kind = nullptr;
+  const char *signature_key = nullptr;
   bool methodbind_resolved = false;
   GDExtensionMethodBindPtr method_bind = nullptr;
   const char *method_bind_name = nullptr;

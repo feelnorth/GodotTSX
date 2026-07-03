@@ -83,6 +83,12 @@ function methodBindHotspotMetadata(candidate) {
   }
   const argumentCount = method ? (method.arguments || []).length : 0;
   const returnKind = method ? method.returnType || "void" : property ? property.type || "Variant" : "Variant";
+  const argumentTypes = method ? (method.arguments || []).map((arg) => arg.type || "Variant") : [];
+  const signatureKey = method
+    ? `method:${returnKind}(${argumentTypes.join(",")})`
+    : property
+      ? `property:${returnKind}`
+      : "";
 
   return {
     className,
@@ -92,6 +98,7 @@ function methodBindHotspotMetadata(candidate) {
     memberId,
     argumentCount,
     returnKind,
+    signatureKey,
     methodbindResolved: false,
     methodBindName: method?.name || "",
     methodBindHash: Number(method?.hash || 0),
@@ -255,6 +262,7 @@ function emitMethodBindHotspotRegistration(hotspot) {
     `      ${hotspot.memberId},`,
     `      ${hotspot.argumentCount},`,
     `      ${cppStringLiteral(hotspot.returnKind)},`,
+    `      ${cppStringLiteral(hotspot.signatureKey)},`,
     `      ${hotspot.methodbindResolved ? "true" : "false"},`,
     "      nullptr,",
     `      ${cppStringLiteral(hotspot.methodBindName)},`,

@@ -25,6 +25,8 @@ const checks = {
   methodBindDispatchScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_dispatch_validation.gd"),
   methodBindMethodDispatchRunner: readText("tests/run-godot-methodbind-ptrcall-method-dispatch-validation.cjs"),
   methodBindMethodDispatchScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_method_dispatch_validation.gd"),
+  methodBindSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-signature-family-validation.cjs"),
+  methodBindSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_signature_family_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -96,16 +98,18 @@ const methodBindMethodDispatchValidationScript = checks.methodBindMethodDispatch
   checks.methodBindMethodDispatchScript.exists &&
   checks.methodBindMethodDispatchScript.value.includes("methodbind_ptrcall_method_dispatch_validation_passed") &&
   checks.methodBindMethodDispatchScript.value.includes("methodPtrcallDispatchCount");
-const profilePtrcallMembers = [
-  "Node3D.position",
-  "Object.get_instance_id",
-  "RigidBody3D.apply_central_impulse",
-  "Node3D.look_at",
-  "RigidBody3D.linear_velocity",
-  "CharacterBody3D.velocity",
-  "Node.add_child",
-  "Node.get_node",
-];
+const methodBindSignatureFamilyDispatch = checks.methodBindSignatureFamilyRunner.exists &&
+  checks.methodBindSignatureFamilyScript.exists &&
+  checks.methodBindSignatureFamilyScript.value.includes("methodbind_ptrcall_signature_family_validation_passed") &&
+  checks.methodBindSignatureFamilyScript.value.includes("methodBindSignatureFamilyDispatch=true") &&
+  checks.methodBindSignatureFamilyScript.value.includes("AnimationPlayer.is_playing") &&
+  checks.typedRegistryCpp.value.includes("is_basic_method_signature_hotspot") &&
+  checks.typedRegistryCpp.value.includes("method:bool(StringName)");
+const profilePtrcallMembers = (Array.isArray(fastPath.profilePtrcallCandidates) && fastPath.profilePtrcallCandidates.length > 0
+  ? fastPath.profilePtrcallCandidates
+  : fastPath.ptrcallCandidates || [])
+  .map((item) => item.member)
+  .filter(Boolean);
 const profilePtrcallDispatchClosed = profilePtrcallMembers.every((member) => checks.ptrcall.value.includes(member));
 const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
 const enumCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.length : 0), 0);
@@ -214,6 +218,8 @@ const lines = [
   `- methodBindDispatchEntrypoint=${methodBindDispatchEntrypoint}`,
   `- methodBindDispatchValidationScript=${methodBindDispatchValidationScript}`,
   `- methodBindMethodDispatchValidationScript=${methodBindMethodDispatchValidationScript}`,
+  `- methodBindSignatureFamilyDispatch=${methodBindSignatureFamilyDispatch}`,
+  "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",
   `- 当前 ${profilePtrcallMembers.length} 个 profile 热点已全部接入真实 \`object_method_bind_ptrcall\` dispatch：${formatList(profilePtrcallMembers)}。运行时门禁通过 \`ptrcallDispatchCount\`、\`propertyPtrcallDispatchCount\`、\`methodPtrcallDispatchCount\` 和每个 hotspot \`dispatchCount\` 证明真实命中。`,

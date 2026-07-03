@@ -100,12 +100,29 @@ bool is_object_nodepath_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &h
       has_text(hotspot.method_bind_name);
 }
 
+bool is_basic_method_signature_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  if (stable_text(hotspot.kind) != "method" || !has_text(hotspot.method_bind_name)) {
+    return false;
+  }
+
+  const String signature_key = stable_text(hotspot.signature_key);
+  return signature_key == "method:int()" ||
+      signature_key == "method:String()" ||
+      signature_key == "method:bool()" ||
+      signature_key == "method:bool(StringName)";
+}
+
+bool is_object_base_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return stable_text(hotspot.class_name) == "Object";
+}
+
 bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
   return is_int_no_arg_method_hotspot(hotspot) ||
       is_void_vector3_method_hotspot(hotspot) ||
       is_void_vector3_vector3_bool_method_hotspot(hotspot) ||
       is_void_node_bool_int_method_hotspot(hotspot) ||
-      is_object_nodepath_method_hotspot(hotspot);
+      is_object_nodepath_method_hotspot(hotspot) ||
+      is_basic_method_signature_hotspot(hotspot);
 }
 
 bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
@@ -271,6 +288,7 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
     entry["memberId"] = int64_t(hotspot.member_id);
     entry["argumentCount"] = int64_t(hotspot.argument_count);
     entry["returnKind"] = stable_text(hotspot.return_kind);
+    entry["signatureKey"] = stable_text(hotspot.signature_key);
     entry["resolved"] = hotspot.methodbind_resolved;
     entry["methodBindAvailable"] = hotspot.method_bind != nullptr;
     entry["methodBindName"] = stable_text(hotspot.method_bind_name);
@@ -452,7 +470,8 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  if (!is_int_no_arg_method_hotspot(*hotspot) && class_id != hotspot->class_id) {
+  const bool object_base_method = is_object_base_method_hotspot(*hotspot);
+  if (!object_base_method && class_id != hotspot->class_id) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
@@ -461,10 +480,111 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     return true;
   }
 
-  const uint32_t expected_class_id = is_int_no_arg_method_hotspot(*hotspot) ? 0 : hotspot->class_id;
+  const uint32_t expected_class_id = object_base_method ? 0 : hotspot->class_id;
   JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, expected_class_id);
   if (handle == nullptr || handle->native_ptr == nullptr) {
     out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+    return true;
+  }
+
+  const String signature_key = stable_text(hotspot->signature_key);
+  if (signature_key == "method:int()") {
+    if (arg_count != 0) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    int64_t value = 0;
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        handle->native_ptr->_owner,
+        nullptr,
+        &value);
+
+    JsBradgeTypedReturnValue typed_return;
+    typed_return.kind = JsBradgeTypedReturnKind::INT;
+    typed_return.typed = JsBradgeTypedValueCodec::encode_int(value);
+    out_result = JsBradgeTypedCallResult();
+    out_result.value = typed_return;
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
+    return true;
+  }
+
+  if (signature_key == "method:String()") {
+    if (arg_count != 0) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    String value;
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        handle->native_ptr->_owner,
+        nullptr,
+        &value);
+
+    JsBradgeTypedReturnValue typed_return;
+    typed_return.kind = JsBradgeTypedReturnKind::STRING;
+    typed_return.typed = JsBradgeTypedValueCodec::encode_string(value);
+    out_result = JsBradgeTypedCallResult();
+    out_result.value = typed_return;
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
+    return true;
+  }
+
+  if (signature_key == "method:bool()") {
+    if (arg_count != 0) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    PtrToArg<bool>::EncodeT value_encoded = 0;
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        handle->native_ptr->_owner,
+        nullptr,
+        &value_encoded);
+
+    JsBradgeTypedReturnValue typed_return;
+    typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+    typed_return.typed = JsBradgeTypedValueCodec::encode_bool(PtrToArg<bool>::convert(&value_encoded));
+    out_result = JsBradgeTypedCallResult();
+    out_result.value = typed_return;
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
+    return true;
+  }
+
+  if (signature_key == "method:bool(StringName)") {
+    if (arg_count != 1 || args == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    String signal_text;
+    if (!JsBradgeTypedValueCodec::decode_string(args[0], signal_text)) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    StringName signal_name(signal_text);
+    PtrToArg<bool>::EncodeT value_encoded = 0;
+    const GDExtensionConstTypePtr ptrcall_args[1] = { &signal_name };
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        handle->native_ptr->_owner,
+        ptrcall_args,
+        &value_encoded);
+
+    JsBradgeTypedReturnValue typed_return;
+    typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+    typed_return.typed = JsBradgeTypedValueCodec::encode_bool(PtrToArg<bool>::convert(&value_encoded));
+    out_result = JsBradgeTypedCallResult();
+    out_result.value = typed_return;
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
     return true;
   }
 
