@@ -556,19 +556,22 @@ npm.cmd run test:commercial-package-size-report
 Get-Content .generated-checks\commercial-package-size\commercial-package-size-report.json
 ```
 
-当前基线：
+当前基线以 `.generated-checks/commercial-package-size/commercial-package-size-report.json` 为准：
 
-| 包 | 体积 | 定位 |
-| --- | ---: | --- |
-| Android QuickJS APK | `33,986,472 bytes` | 默认小包路线 |
-| Android V8 APK | `55,921,970 bytes` | 可选高性能路线 |
-| QuickJS runtime so | `2,485,752 bytes` | 默认小包 runtime |
-| V8 runtime so | `24,493,648 bytes` | V8 runtime |
+| 字段 | 验收含义 |
+| --- | --- |
+| `android.quickjs.apkBytes` | Android QuickJS 默认 runtime APK 体积必须大于 0 |
+| `android.v8.apkBytes` | Android V8 可选 runtime APK 体积必须大于 0 |
+| `android.quickjs.nativeRuntimeBytes` | QuickJS runtime artifact 体积必须大于 0 |
+| `android.v8.nativeRuntimeBytes` | V8 runtime artifact 体积必须大于 0 |
+| `android.comparison.runtimeByteDelta` | 必须等于 `V8 runtime - QuickJS runtime` 的真实字节差值 |
+| `android.comparison.apkByteDelta` | 必须等于 `V8 APK - QuickJS APK` 的真实字节差值 |
 
 通过标准：
 
-- QuickJS 是默认小包策略。
+- QuickJS 是默认原生 runtime 策略。
 - V8 是可选高性能策略。
+- 包体积大小关系必须来自 `android.comparison`，不能假设 V8 或 QuickJS 必然更大。
 - 小游戏平台不打入 QuickJS/V8/JSC 原生 runtime。
 
 拒收条件：

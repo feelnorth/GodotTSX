@@ -340,10 +340,11 @@ function makeUniqueMemberName(baseName, usedNames, reservedNames = new Set()) {
 }
 
 function tsDefaultValue(arg) {
-  if (arg.default_value === undefined) {
+  const rawDefaultValue = arg.default_value ?? arg.defaultValue;
+  if (rawDefaultValue === undefined || rawDefaultValue === null) {
     return undefined;
   }
-  const value = String(arg.default_value);
+  const value = String(rawDefaultValue);
   if (value === "\"\"" || value === "String()" || value === "StringName()") {
     return "\"\"";
   }

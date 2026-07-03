@@ -7,7 +7,7 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..", "..");
-const defaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
+const fallbackDefaultProject = path.join(root, ".generated-checks", "native-runtime-variant", "android-v8-project");
 const defaultOutputDir = path.join(root, ".generated-checks", "native-runtime-variant");
 
 main();
@@ -15,13 +15,16 @@ main();
 function main() {
   try {
     const options = parseArgs(process.argv.slice(2));
-    const project = path.resolve(options.project || defaultProject);
     const outputDir = path.resolve(options.outputDir || defaultOutputDir);
     const v8TargetEvidenceReportPath = path.resolve(
       root,
       options.v8TargetEvidenceReport || ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json",
     );
-    const report = createReport(project, v8TargetEvidenceReportPath);
+    const v8TargetEvidenceReport = readJsonIfExists(v8TargetEvidenceReportPath);
+    const project = path.resolve(
+      options.project || inferAndroidV8StagingProject(v8TargetEvidenceReport) || fallbackDefaultProject,
+    );
+    const report = createReport(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath);
     const json = `${JSON.stringify(report, null, 2)}\n`;
     const markdown = renderMarkdown(report);
     const jsonPath = path.join(outputDir, "native-runtime-variant-staging-report.json");
@@ -45,8 +48,7 @@ function main() {
   }
 }
 
-function createReport(project, v8TargetEvidenceReportPath) {
-  const v8TargetEvidenceReport = readJsonIfExists(v8TargetEvidenceReportPath);
+function createReport(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath) {
   const android = inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath);
   const finalTargetLaunchClosed = Boolean(android.targetLaunchClosed);
   return {
@@ -58,6 +60,60 @@ function createReport(project, v8TargetEvidenceReportPath) {
       android,
     },
   };
+}
+
+function inferAndroidV8StagingProject(v8TargetEvidenceReport) {
+  const android = v8TargetEvidenceReport && v8TargetEvidenceReport.platforms && v8TargetEvidenceReport.platforms.android;
+  return inferProjectFromAndroidApk(android && android.apkRuntimeEntry && android.apkRuntimeEntry.apkPath) ||
+    inferProjectFromAndroidRuntimeArtifact(android && android.artifact && android.artifact.path);
+}
+
+function inferProjectFromAndroidApk(apkPath) {
+  if (typeof apkPath !== "string" || apkPath.length === 0) {
+    return null;
+  }
+  const resolved = path.resolve(apkPath);
+  if (path.basename(resolved) !== "JsBradge.apk") {
+    return null;
+  }
+  const androidExportDir = path.dirname(resolved);
+  if (path.basename(androidExportDir) !== "android-embedded-js") {
+    return null;
+  }
+  const buildDir = path.dirname(androidExportDir);
+  if (path.basename(buildDir) !== "build") {
+    return null;
+  }
+  return path.dirname(buildDir);
+}
+
+function inferProjectFromAndroidRuntimeArtifact(artifactPath) {
+  if (typeof artifactPath !== "string" || artifactPath.length === 0) {
+    return null;
+  }
+  const resolved = path.resolve(artifactPath);
+  if (path.basename(resolved) !== "libjsbradge_runtime.so") {
+    return null;
+  }
+  const runtimeArchDir = path.dirname(resolved);
+  if (path.basename(runtimeArchDir) !== "x86_64") {
+    return null;
+  }
+  const releaseDir = path.dirname(runtimeArchDir);
+  if (path.basename(releaseDir) !== "release") {
+    return null;
+  }
+  const androidDir = path.dirname(releaseDir);
+  if (path.basename(androidDir) !== "android") {
+    return null;
+  }
+  const binDir = path.dirname(androidDir);
+  const runtimeDir = path.dirname(binDir);
+  const addonsDir = path.dirname(runtimeDir);
+  if (path.basename(runtimeDir) !== "jsbradge_runtime" || path.basename(addonsDir) !== "addons") {
+    return null;
+  }
+  return path.dirname(addonsDir);
 }
 
 function inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath) {

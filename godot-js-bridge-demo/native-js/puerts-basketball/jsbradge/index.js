@@ -16,7 +16,10 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 globalThis.Object.defineProperty(exports, "__esModule", { value: true });
 exports.wrapGodotObject = exports.vector3 = exports.behaviourToGodotVariant = exports.createGodotBehaviourContext = exports.createDefaultGodotBehaviourContext = exports.GodotObjectRef = exports.GodotJsBehaviourHost = exports.GodotBehaviourRegistry = exports.GodotBehaviour = void 0;
 __exportStar(require("./godot-typed-api.js"), exports);
+__exportStar(require("./godot-variant-types.js"), exports);
 __exportStar(require("./godot-runtime-context.js"), exports);
+__exportStar(require("./worker-runtime.js"), exports);
+__exportStar(require("./async-module-loader.js"), exports);
 __exportStar(require("./generated/godot.typed.ids.js"), exports);
 __exportStar(require("./generated/godot.typed.generated.js"), exports);
 var behaviour_runtime_js_1 = require("./behaviour-runtime.js");

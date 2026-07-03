@@ -30,7 +30,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:commercial-final-android-v8-target-runner"],
-  "node tests/commercial-final-android-v8-target-runner-regression.cjs",
+  "npm run generate:commercial-final-android-v8-target-runner && node tools/commercial-final-acceptance-report/generate-android-v8-target-evidence-runner.cjs --check && node tests/commercial-final-android-v8-target-runner-regression.cjs",
 );
 assert.match(
   packageJson.scripts["test:commercial"],

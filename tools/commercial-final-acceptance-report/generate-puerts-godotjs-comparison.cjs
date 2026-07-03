@@ -62,9 +62,9 @@ function createPuertsGodotJsComparison(options = {}) {
       releaseManifest.schemaVersion === 1 &&
         releaseManifest.releaseType === "commercial-sdk" &&
         packageSizeReport.schemaVersion === 1 &&
-        packageSizeReport.strategy?.quickjsDefaultSmallPackage === true &&
+        packageSizeReport.strategy?.quickjsDefaultRuntime === true &&
         packageSizeReport.strategy?.v8OptionalPerformancePackage === true,
-      "发布包 manifest、产品文档、包体积策略和性能声明边界已纳入门禁。",
+      "发布包 manifest、产品文档、基于真实测量的包体积策略和性能声明边界已纳入门禁。",
     ),
   };
 

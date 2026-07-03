@@ -43,9 +43,19 @@ assert.match(clientSource, /"errorCode":\s*"bridge_runtime_missing"/, "api_resul
 assert.match(clientSource, /"details":\s*\{\}/, "api_result failure payload must include details.");
 
 assert.match(
+  clientSource,
+  /@export var auto_connect\s*:=\s*false/,
+  "EditorTsHostClient must default to auto_connect=false when used as a NodeDevBackend tool.",
+);
+assert.match(
   sceneSource,
-  /\[node name="EditorTsHostClient" type="Node" parent="\."\][\s\S]*?script = ExtResource\("7_editor_ts_host"\)[\s\S]*?auto_connect = false/,
-  "basketball scene must include EditorTsHostClient with auto_connect disabled.",
+  /\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*?script = ExtResource\("1_ts_game"\)/,
+  "basketball scene must use the commercial TS script slot.",
+);
+assert.doesNotMatch(
+  sceneSource,
+  /EditorTsHostClient|editor_ts_host_client\.gd|BridgeRuntime|js_behaviour_host\.gd|JSGameManagerHost/,
+  "basketball commercial scene must not reintroduce the legacy GDScript editor TS host path.",
 );
 assert.doesNotMatch(
   bridgeSource,

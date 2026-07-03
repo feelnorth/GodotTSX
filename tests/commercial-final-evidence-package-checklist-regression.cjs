@@ -19,7 +19,7 @@ assert.equal(
 );
 assert.equal(
   packageJson.scripts["test:commercial-final-evidence-package-checklist"],
-  "node tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs --check && node tests/commercial-final-evidence-package-checklist-regression.cjs",
+  "npm run generate:commercial-final-evidence-package-checklist && node tools/commercial-final-acceptance-report/generate-final-evidence-package-checklist.cjs --check && node tests/commercial-final-evidence-package-checklist-regression.cjs",
 );
 assert.ok(fs.existsSync(generator), "final evidence package checklist generator must exist.");
 assert.ok(

@@ -1,7 +1,14 @@
 #include "jsbradge_typed_binding_registry.h"
 
+#include "../generated/godot_typed_binding_ids.h"
+
+#include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/core/method_ptrcall.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
@@ -66,6 +73,41 @@ bool is_void_vector3_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hots
       has_text(hotspot.method_bind_name);
 }
 
+bool is_void_vector3_vector3_bool_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return stable_text(hotspot.kind) == "method" &&
+      stable_text(hotspot.class_name) == "Node3D" &&
+      stable_text(hotspot.member_name) == "look_at" &&
+      stable_text(hotspot.return_kind) == "void" &&
+      hotspot.argument_count == 3 &&
+      has_text(hotspot.method_bind_name);
+}
+
+bool is_void_node_bool_int_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return stable_text(hotspot.kind) == "method" &&
+      stable_text(hotspot.class_name) == "Node" &&
+      stable_text(hotspot.member_name) == "add_child" &&
+      stable_text(hotspot.return_kind) == "void" &&
+      hotspot.argument_count == 3 &&
+      has_text(hotspot.method_bind_name);
+}
+
+bool is_object_nodepath_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return stable_text(hotspot.kind) == "method" &&
+      stable_text(hotspot.class_name) == "Node" &&
+      stable_text(hotspot.member_name) == "get_node" &&
+      stable_text(hotspot.return_kind) == "Node" &&
+      hotspot.argument_count == 1 &&
+      has_text(hotspot.method_bind_name);
+}
+
+bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return is_int_no_arg_method_hotspot(hotspot) ||
+      is_void_vector3_method_hotspot(hotspot) ||
+      is_void_vector3_vector3_bool_method_hotspot(hotspot) ||
+      is_void_node_bool_int_method_hotspot(hotspot) ||
+      is_object_nodepath_method_hotspot(hotspot);
+}
+
 bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
   if (!hotspot.methodbind_resolved || !is_methodbind_dispatch_interface_available()) {
     return false;
@@ -73,7 +115,7 @@ bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) 
   if (is_vector3_property_hotspot(hotspot)) {
     return hotspot.getter_method_bind != nullptr || hotspot.setter_method_bind != nullptr;
   }
-  if (is_int_no_arg_method_hotspot(hotspot) || is_void_vector3_method_hotspot(hotspot)) {
+  if (is_profile_method_hotspot(hotspot)) {
     return hotspot.method_bind != nullptr;
   }
   return false;
@@ -402,7 +444,7 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  if (!is_int_no_arg_method_hotspot(*hotspot) && !is_void_vector3_method_hotspot(*hotspot)) {
+  if (!is_profile_method_hotspot(*hotspot)) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
@@ -410,7 +452,7 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  if (is_void_vector3_method_hotspot(*hotspot) && class_id != hotspot->class_id) {
+  if (!is_int_no_arg_method_hotspot(*hotspot) && class_id != hotspot->class_id) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
@@ -454,6 +496,11 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
       out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
       return true;
     }
+    RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
+    if (target == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
 
     Vector3 value;
     if (!JsBradgeTypedValueCodec::decode_vector3(args[0], value)) {
@@ -464,11 +511,124 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     const GDExtensionConstTypePtr ptrcall_args[1] = { &value };
     gdextension_interface::object_method_bind_ptrcall(
         hotspot->method_bind,
-        handle->native_ptr->_owner,
+        target->_owner,
         ptrcall_args,
         nullptr);
 
     out_result = JsBradgeTypedCallResult();
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
+    return true;
+  }
+
+  if (is_void_vector3_vector3_bool_method_hotspot(*hotspot)) {
+    if (arg_count != 3 || args == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+    Node3D *target = Object::cast_to<Node3D>(handle->native_ptr);
+    if (target == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    Vector3 look_target;
+    Vector3 up;
+    bool use_model_front = false;
+    if (!JsBradgeTypedValueCodec::decode_vector3(args[0], look_target) ||
+        !JsBradgeTypedValueCodec::decode_vector3(args[1], up) ||
+        !JsBradgeTypedValueCodec::decode_bool(args[2], use_model_front)) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    int8_t use_model_front_encoded = 0;
+    PtrToArg<bool>::encode(use_model_front, &use_model_front_encoded);
+    const GDExtensionConstTypePtr ptrcall_args[3] = { &look_target, &up, &use_model_front_encoded };
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        target->_owner,
+        ptrcall_args,
+        nullptr);
+
+    out_result = JsBradgeTypedCallResult();
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
+    return true;
+  }
+
+  if (is_void_node_bool_int_method_hotspot(*hotspot)) {
+    if (arg_count != 3 || args == nullptr || args[0].kind != JsBradgeTypedValueKind::OBJECT) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+    Node *target = Object::cast_to<Node>(handle->native_ptr);
+    if (target == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    JsBradgeTypedObjectHandle *child_handle = handle_store.resolve(args[0].object_handle, 0);
+    Node *child_node = child_handle == nullptr ? nullptr : Object::cast_to<Node>(child_handle->native_ptr);
+    bool force_readable_name = false;
+    int64_t internal_raw = 0;
+    if (child_node == nullptr ||
+        !JsBradgeTypedValueCodec::decode_bool(args[1], force_readable_name) ||
+        !JsBradgeTypedValueCodec::decode_int(args[2], internal_raw)) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    GDExtensionObjectPtr child_owner = child_node->_owner;
+    int8_t force_readable_name_encoded = 0;
+    PtrToArg<bool>::encode(force_readable_name, &force_readable_name_encoded);
+    const int64_t internal_encoded = internal_raw;
+    const GDExtensionConstTypePtr ptrcall_args[3] = { &child_owner, &force_readable_name_encoded, &internal_encoded };
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        target->_owner,
+        ptrcall_args,
+        nullptr);
+
+    out_result = JsBradgeTypedCallResult();
+    hotspot->dispatch_count += 1;
+    method_ptrcall_dispatch_count += 1;
+    return true;
+  }
+
+  if (is_object_nodepath_method_hotspot(*hotspot)) {
+    if (arg_count != 1 || args == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+    Node *target = Object::cast_to<Node>(handle->native_ptr);
+    if (target == nullptr) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    String path_text;
+    if (!JsBradgeTypedValueCodec::decode_string(args[0], path_text)) {
+      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+      return true;
+    }
+
+    NodePath path(path_text);
+    GodotObject *ret = nullptr;
+    const GDExtensionConstTypePtr ptrcall_args[1] = { &path };
+    gdextension_interface::object_method_bind_ptrcall(
+        hotspot->method_bind,
+        target->_owner,
+        ptrcall_args,
+        &ret);
+
+    Object *bound = ret == nullptr ? nullptr : reinterpret_cast<Object *>(internal::get_object_instance_binding(ret));
+    Node *typed_ret = Object::cast_to<Node>(bound);
+    JsBradgeTypedReturnValue typed_return;
+    typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+    typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, typed_ret == nullptr ? 0 : handle_store.bind_object(typed_ret, JSB_CLASS_NODE, false));
+    out_result = JsBradgeTypedCallResult();
+    out_result.value = typed_return;
     hotspot->dispatch_count += 1;
     method_ptrcall_dispatch_count += 1;
     return true;

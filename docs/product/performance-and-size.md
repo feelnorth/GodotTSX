@@ -1,12 +1,12 @@
 # JsBradge 性能与包体积说明
 
-## QuickJS-ng 默认小包策略
+## QuickJS-ng 默认运行时策略
 
-QuickJS-ng 是 Windows、Android 当前默认原生运行时。它的 Android runtime 体积小于 V8，适合作为常规商业项目默认包。包体积证据由 `.generated-checks/commercial-package-size/commercial-package-size-report.json` 记录。
+QuickJS-ng 是 Windows、Android 当前默认原生运行时。它承担默认发布链路的稳定性和包体积基线，但不再用“必然小于 V8”作为商业门禁。Android APK 和 runtime 的真实差值由 `.generated-checks/commercial-package-size/commercial-package-size-report.json` 的 `android.comparison` 记录。
 
 ## V8 可选高性能包策略
 
-V8 提供更强的高性能和 Inspector 调试能力，但 Android `.so` 和 APK 体积明显大于 QuickJS-ng。商业发布中 V8 应作为独立可选变体，必须通过目标设备证据证明 `runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke、typed binding smoke 和 APK/runtime artifact hash 匹配。
+V8 提供更强的高性能和 Inspector 调试能力。商业发布中 V8 应作为独立可选变体，必须通过目标设备证据证明 `runtimeBackend=v8`、`dispatcherBackend=native-typed-binding`、TS dispatch smoke、typed binding smoke 和 APK/runtime artifact hash 匹配。V8 是否比 QuickJS-ng 更大取决于架构、裁剪和当前构建产物，结论必须来自当前包体积报告，不能写死。
 
 ## JavaScriptCore Apple 系统运行时策略
 

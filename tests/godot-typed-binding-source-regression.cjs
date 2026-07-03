@@ -28,6 +28,14 @@ const nativeBindingsPath = path.join(
   "native/jsbradge_runtime/generated/godot_typed_bindings.cpp"
 );
 const nativeBindings = fs.readFileSync(nativeBindingsPath, "utf8");
+const generatedTsPath = path.join(
+  repoRoot,
+  "js-core/generated/godot.typed.generated.ts"
+);
+const generatedTs = fs.readFileSync(generatedTsPath, "utf8");
+if (!generatedTs.includes("static load(path: string, typeHint: string = \"\", cacheMode: GodotVariant = 1): Resource")) {
+  throw new Error("Expected ResourceLoader.load generated TypeScript facade to preserve default typeHint/cacheMode arguments.");
+}
 if (!nativeBindings.includes("target->apply_central_impulse")) {
   throw new Error("Expected native typed bindings to call Godot C++ wrappers directly.");
 }

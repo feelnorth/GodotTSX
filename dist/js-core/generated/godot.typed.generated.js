@@ -108,7 +108,7 @@ export class Object extends TypedGodotObject {
         }
         return this.callDirectTypedMethod("propertyGetRevert", GODOT_TYPED_METHOD_IDS["Object.property_get_revert"], [property]);
     }
-    notification(what, reversed) {
+    notification(what, reversed = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["notification"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -302,7 +302,7 @@ export class Object extends TypedGodotObject {
         }
         return this.callDirectTypedMethod("getIncomingConnections", GODOT_TYPED_METHOD_IDS["Object.get_incoming_connections"], []);
     }
-    connect(signal, callable, flags) {
+    connect(signal, callable, flags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -814,7 +814,7 @@ export class Resource extends RefCounted {
         }
         this.callDirectTypedMethod("emitChanged", GODOT_TYPED_METHOD_IDS["Resource.emit_changed"], []);
     }
-    duplicate(deep) {
+    duplicate(deep = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["duplicate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -822,7 +822,7 @@ export class Resource extends RefCounted {
         }
         return this.wrapTypedObject(Resource, this.callDirectTypedMethod("duplicate", GODOT_TYPED_METHOD_IDS["Resource.duplicate"], [deep]));
     }
-    duplicateDeep(deepSubresourcesMode) {
+    duplicateDeep(deepSubresourcesMode = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["duplicateDeep"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1079,7 +1079,7 @@ export class AnimationNode extends Resource {
         }
         return this.callDirectTypedMethod("isProcessTesting", GODOT_TYPED_METHOD_IDS["AnimationNode.is_process_testing"], []);
     }
-    blendAnimation(animation, time, delta, seeked, isExternalSeeking, blend, loopedFlag) {
+    blendAnimation(animation, time, delta, seeked, isExternalSeeking, blend, loopedFlag = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendAnimation"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1088,7 +1088,7 @@ export class AnimationNode extends Resource {
         }
         this.callDirectTypedMethod("blendAnimation", GODOT_TYPED_METHOD_IDS["AnimationNode.blend_animation"], [animation, time, delta, seeked, isExternalSeeking, blend, loopedFlag]);
     }
-    blendNode(name, node, time, seek, isExternalSeeking, blend, filter, sync, testOnly) {
+    blendNode(name, node, time, seek, isExternalSeeking, blend, filter = 0, sync = true, testOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendNode"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1096,7 +1096,7 @@ export class AnimationNode extends Resource {
         }
         return this.callDirectTypedMethod("blendNode", GODOT_TYPED_METHOD_IDS["AnimationNode.blend_node"], [name, node, time, seek, isExternalSeeking, blend, filter, sync, testOnly]);
     }
-    blendInput(inputIndex, time, seek, isExternalSeeking, blend, filter, sync, testOnly) {
+    blendInput(inputIndex, time, seek, isExternalSeeking, blend, filter = 0, sync = true, testOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendInput"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1727,7 +1727,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("getOrphanNodeIds", GODOT_TYPED_METHOD_IDS["Node.get_orphan_node_ids"], []);
     }
-    addSibling(sibling, forceReadableName) {
+    addSibling(sibling, forceReadableName = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSibling"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1753,7 +1753,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("getName2", GODOT_TYPED_METHOD_IDS["Node.get_name"], []);
     }
-    addChild(node, forceReadableName, internal) {
+    addChild(node, forceReadableName = false, internal = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addChild"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1771,7 +1771,7 @@ export class Node extends Object {
         }
         this.callDirectTypedMethod("removeChild", GODOT_TYPED_METHOD_IDS["Node.remove_child"], [node]);
     }
-    reparent(newParent, keepGlobalTransform) {
+    reparent(newParent, keepGlobalTransform = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["reparent"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1780,7 +1780,7 @@ export class Node extends Object {
         }
         this.callDirectTypedMethod("reparent", GODOT_TYPED_METHOD_IDS["Node.reparent"], [newParent, keepGlobalTransform]);
     }
-    getChildCount(includeInternal) {
+    getChildCount(includeInternal = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getChildCount"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1788,7 +1788,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("getChildCount", GODOT_TYPED_METHOD_IDS["Node.get_child_count"], [includeInternal]);
     }
-    getChildren(includeInternal) {
+    getChildren(includeInternal = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getChildren"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1796,7 +1796,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["Node.get_children"], [includeInternal]);
     }
-    getChild(idx, includeInternal) {
+    getChild(idx, includeInternal = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getChild"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1836,7 +1836,7 @@ export class Node extends Object {
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("getParent", GODOT_TYPED_METHOD_IDS["Node.get_parent"], []));
     }
-    findChild(pattern, recursive, owned) {
+    findChild(pattern, recursive = true, owned = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["findChild"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1844,7 +1844,7 @@ export class Node extends Object {
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("findChild", GODOT_TYPED_METHOD_IDS["Node.find_child"], [pattern, recursive, owned]));
     }
-    findChildren(pattern, type, recursive, owned) {
+    findChildren(pattern, type = "", recursive = true, owned = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["findChildren"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1916,7 +1916,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("getPath", GODOT_TYPED_METHOD_IDS["Node.get_path"], []);
     }
-    getPathTo(node, useUniquePath) {
+    getPathTo(node, useUniquePath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPathTo"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1924,7 +1924,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("getPathTo", GODOT_TYPED_METHOD_IDS["Node.get_path_to"], [node, useUniquePath]);
     }
-    addToGroup(group, persistent) {
+    addToGroup(group, persistent = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addToGroup"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -1984,7 +1984,7 @@ export class Node extends Object {
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("getOwner2", GODOT_TYPED_METHOD_IDS["Node.get_owner"], []));
     }
-    getIndex(includeInternal) {
+    getIndex(includeInternal = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIndex"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -2052,7 +2052,7 @@ export class Node extends Object {
         }
         this.callDirectTypedMethod("propagateNotification", GODOT_TYPED_METHOD_IDS["Node.propagate_notification"], [what]);
     }
-    propagateCall(method, args, parentFirst) {
+    propagateCall(method, args, parentFirst = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["propagateCall"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -2465,7 +2465,7 @@ export class Node extends Object {
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("createTween", GODOT_TYPED_METHOD_IDS["Node.create_tween"], []));
     }
-    duplicate(flags) {
+    duplicate(flags = 15) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["duplicate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -2473,7 +2473,7 @@ export class Node extends Object {
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("duplicate", GODOT_TYPED_METHOD_IDS["Node.duplicate"], [flags]));
     }
-    replaceBy(node, keepGroups) {
+    replaceBy(node, keepGroups = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["replaceBy"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -2550,7 +2550,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("isNodeReady", GODOT_TYPED_METHOD_IDS["Node.is_node_ready"], []);
     }
-    setMultiplayerAuthority(id, recursive) {
+    setMultiplayerAuthority(id, recursive = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setMultiplayerAuthority"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -2634,7 +2634,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("isUniqueNameInOwner", GODOT_TYPED_METHOD_IDS["Node.is_unique_name_in_owner"], []);
     }
-    atr(message, context) {
+    atr(message, context = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["atr"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -2642,7 +2642,7 @@ export class Node extends Object {
         }
         return this.callDirectTypedMethod("atr", GODOT_TYPED_METHOD_IDS["Node.atr"], [message, context]);
     }
-    atrN(message, pluralMessage, n, context) {
+    atrN(message, pluralMessage, n, context = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["atrN"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -3366,7 +3366,7 @@ export class AnimationMixer extends Node {
         }
         this.callDirectTypedMethod("advance", GODOT_TYPED_METHOD_IDS["AnimationMixer.advance"], [delta]);
     }
-    capture(name, duration, transType, easeType) {
+    capture(name, duration, transType = 0, easeType = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["capture"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -3930,7 +3930,7 @@ export class Tween extends RefCounted {
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setPauseMode", GODOT_TYPED_METHOD_IDS["Tween.set_pause_mode"], [mode]));
     }
-    setIgnoreTimeScale(ignore) {
+    setIgnoreTimeScale(ignore = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setIgnoreTimeScale"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -3938,7 +3938,7 @@ export class Tween extends RefCounted {
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setIgnoreTimeScale", GODOT_TYPED_METHOD_IDS["Tween.set_ignore_time_scale"], [ignore]));
     }
-    setParallel(parallel) {
+    setParallel(parallel = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setParallel"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -3946,7 +3946,7 @@ export class Tween extends RefCounted {
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setParallel", GODOT_TYPED_METHOD_IDS["Tween.set_parallel"], [parallel]));
     }
-    setLoops(loops) {
+    setLoops(loops = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLoops"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4703,7 +4703,7 @@ export class CanvasItem extends Node {
         }
         return this.callDirectTypedMethod("isDrawBehindParentEnabled", GODOT_TYPED_METHOD_IDS["CanvasItem.is_draw_behind_parent_enabled"], []);
     }
-    drawLine(from, to, color, width, antialiased) {
+    drawLine(from, to, color, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4712,7 +4712,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawLine", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_line"], [from, to, color, width, antialiased]);
     }
-    drawDashedLine(from, to, color, width, dash, aligned, antialiased) {
+    drawDashedLine(from, to, color, width = -1.0, dash = 2.0, aligned = true, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawDashedLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4721,7 +4721,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawDashedLine", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_dashed_line"], [from, to, color, width, dash, aligned, antialiased]);
     }
-    drawPolyline(points, color, width, antialiased) {
+    drawPolyline(points, color, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawPolyline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4730,7 +4730,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawPolyline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polyline"], [points, color, width, antialiased]);
     }
-    drawPolylineColors(points, colors, width, antialiased) {
+    drawPolylineColors(points, colors, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawPolylineColors"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4739,7 +4739,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawPolylineColors", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polyline_colors"], [points, colors, width, antialiased]);
     }
-    drawEllipseArc(center, major, minor, startAngle, endAngle, pointCount, color, width, antialiased) {
+    drawEllipseArc(center, major, minor, startAngle, endAngle, pointCount, color, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawEllipseArc"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4748,7 +4748,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawEllipseArc", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_ellipse_arc"], [center, major, minor, startAngle, endAngle, pointCount, color, width, antialiased]);
     }
-    drawArc(center, radius, startAngle, endAngle, pointCount, color, width, antialiased) {
+    drawArc(center, radius, startAngle, endAngle, pointCount, color, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawArc"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4757,7 +4757,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawArc", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_arc"], [center, radius, startAngle, endAngle, pointCount, color, width, antialiased]);
     }
-    drawMultiline(points, color, width, antialiased) {
+    drawMultiline(points, color, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultiline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4766,7 +4766,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawMultiline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline"], [points, color, width, antialiased]);
     }
-    drawMultilineColors(points, colors, width, antialiased) {
+    drawMultilineColors(points, colors, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineColors"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4775,7 +4775,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawMultilineColors", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline_colors"], [points, colors, width, antialiased]);
     }
-    drawRect(rect, color, filled, width, antialiased) {
+    drawRect(rect, color, filled = true, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawRect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4784,7 +4784,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawRect", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_rect"], [rect, color, filled, width, antialiased]);
     }
-    drawCircle(position, radius, color, filled, width, antialiased) {
+    drawCircle(position, radius, color, filled = true, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawCircle"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4793,7 +4793,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawCircle", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_circle"], [position, radius, color, filled, width, antialiased]);
     }
-    drawEllipse(position, major, minor, color, filled, width, antialiased) {
+    drawEllipse(position, major, minor, color, filled = true, width = -1.0, antialiased = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawEllipse"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4811,7 +4811,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawTexture", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_texture"], [texture, position, modulate]);
     }
-    drawTextureRect(texture, rect, tile, modulate, transpose) {
+    drawTextureRect(texture, rect, tile, modulate, transpose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawTextureRect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4820,7 +4820,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawTextureRect", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_texture_rect"], [texture, rect, tile, modulate, transpose]);
     }
-    drawTextureRectRegion(texture, rect, srcRect, modulate, transpose, clipUv) {
+    drawTextureRectRegion(texture, rect, srcRect, modulate, transpose = false, clipUv = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawTextureRectRegion"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4829,7 +4829,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawTextureRectRegion", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_texture_rect_region"], [texture, rect, srcRect, modulate, transpose, clipUv]);
     }
-    drawMsdfTextureRectRegion(texture, rect, srcRect, modulate, outline, pixelRange, scale) {
+    drawMsdfTextureRectRegion(texture, rect, srcRect, modulate, outline = 0.0, pixelRange = 4.0, scale = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMsdfTextureRectRegion"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4883,7 +4883,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawColoredPolygon", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_colored_polygon"], [points, color, uvs, texture]);
     }
-    drawString(font, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling) {
+    drawString(font, pos, text, alignment = 0, width = -1, fontSize = 16, modulate, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4892,7 +4892,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawString", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_string"], [font, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling]);
     }
-    drawMultilineString(font, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling) {
+    drawMultilineString(font, pos, text, alignment = 0, width = -1, fontSize = 16, maxLines = -1, modulate, brkFlags = 3, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4901,7 +4901,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawMultilineString", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline_string"], [font, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]);
     }
-    drawStringOutline(font, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling) {
+    drawStringOutline(font, pos, text, alignment = 0, width = -1, fontSize = 16, size = 1, modulate, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4910,7 +4910,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawStringOutline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_string_outline"], [font, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling]);
     }
-    drawMultilineStringOutline(font, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling) {
+    drawMultilineStringOutline(font, pos, text, alignment = 0, width = -1, fontSize = 16, maxLines = -1, size = 1, modulate, brkFlags = 3, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4919,7 +4919,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawMultilineStringOutline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline_string_outline"], [font, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]);
     }
-    drawChar(font, pos, char, fontSize, modulate, oversampling) {
+    drawChar(font, pos, char, fontSize = 16, modulate, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawChar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4928,7 +4928,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawChar", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_char"], [font, pos, char, fontSize, modulate, oversampling]);
     }
-    drawCharOutline(font, pos, char, fontSize, size, modulate, oversampling) {
+    drawCharOutline(font, pos, char, fontSize = 16, size = -1, modulate, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawCharOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4955,7 +4955,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawMultimesh", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multimesh"], [multimesh, texture]);
     }
-    drawSetTransform(position, rotation, scale) {
+    drawSetTransform(position, rotation = 0.0, scale) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawSetTransform"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -4973,7 +4973,7 @@ export class CanvasItem extends Node {
         }
         this.callDirectTypedMethod("drawSetTransformMatrix", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_set_transform_matrix"], [xform]);
     }
-    drawAnimationSlice(animationLength, sliceBegin, sliceEnd, offset) {
+    drawAnimationSlice(animationLength, sliceBegin, sliceEnd, offset = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawAnimationSlice"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7001,7 +7001,7 @@ export class Control extends CanvasItem {
         }
         return this.callDirectTypedMethod("getCombinedMinimumSize", GODOT_TYPED_METHOD_IDS["Control.get_combined_minimum_size"], []);
     }
-    setAnchorsPreset2(preset, keepOffsets) {
+    setAnchorsPreset2(preset, keepOffsets = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchorsPreset2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7010,7 +7010,7 @@ export class Control extends CanvasItem {
         }
         this.callDirectTypedMethod("setAnchorsPreset2", GODOT_TYPED_METHOD_IDS["Control.set_anchors_preset"], [preset, keepOffsets]);
     }
-    setOffsetsPreset(preset, resizeMode, margin) {
+    setOffsetsPreset(preset, resizeMode = 0, margin = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setOffsetsPreset"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7019,7 +7019,7 @@ export class Control extends CanvasItem {
         }
         this.callDirectTypedMethod("setOffsetsPreset", GODOT_TYPED_METHOD_IDS["Control.set_offsets_preset"], [preset, resizeMode, margin]);
     }
-    setAnchorsAndOffsetsPreset(preset, resizeMode, margin) {
+    setAnchorsAndOffsetsPreset(preset, resizeMode = 0, margin = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchorsAndOffsetsPreset"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7028,7 +7028,7 @@ export class Control extends CanvasItem {
         }
         this.callDirectTypedMethod("setAnchorsAndOffsetsPreset", GODOT_TYPED_METHOD_IDS["Control.set_anchors_and_offsets_preset"], [preset, resizeMode, margin]);
     }
-    setAnchor(side, anchor, keepOffset, pushOppositeAnchor) {
+    setAnchor(side, anchor, keepOffset = false, pushOppositeAnchor = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchor"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7062,7 +7062,7 @@ export class Control extends CanvasItem {
         }
         return this.callDirectTypedMethod("getOffset", GODOT_TYPED_METHOD_IDS["Control.get_offset"], [offset]);
     }
-    setAnchorAndOffset(side, anchor, offset, pushOppositeAnchor) {
+    setAnchorAndOffset(side, anchor, offset, pushOppositeAnchor = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchorAndOffset"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7089,7 +7089,7 @@ export class Control extends CanvasItem {
         }
         this.callDirectTypedMethod("setEnd", GODOT_TYPED_METHOD_IDS["Control.set_end"], [position]);
     }
-    setPosition2(position, keepOffsets) {
+    setPosition2(position, keepOffsets = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPosition2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7098,7 +7098,7 @@ export class Control extends CanvasItem {
         }
         this.callDirectTypedMethod("setPosition2", GODOT_TYPED_METHOD_IDS["Control.set_position"], [position, keepOffsets]);
     }
-    setSize2(size, keepOffsets) {
+    setSize2(size, keepOffsets = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSize2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7125,7 +7125,7 @@ export class Control extends CanvasItem {
         }
         this.callDirectTypedMethod("setCustomMinimumSize2", GODOT_TYPED_METHOD_IDS["Control.set_custom_minimum_size"], [size]);
     }
-    setGlobalPosition2(position, keepOffsets) {
+    setGlobalPosition2(position, keepOffsets = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setGlobalPosition2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7349,7 +7349,7 @@ export class Control extends CanvasItem {
         }
         return this.callDirectTypedMethod("getFocusBehaviorRecursive2", GODOT_TYPED_METHOD_IDS["Control.get_focus_behavior_recursive"], []);
     }
-    hasFocus(ignoreHiddenFocus) {
+    hasFocus(ignoreHiddenFocus = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasFocus"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -7357,7 +7357,7 @@ export class Control extends CanvasItem {
         }
         return this.callDirectTypedMethod("hasFocus", GODOT_TYPED_METHOD_IDS["Control.has_focus"], [ignoreHiddenFocus]);
     }
-    grabFocus(hideFocus) {
+    grabFocus(hideFocus = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["grabFocus"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -9717,7 +9717,7 @@ export class GraphEdit extends Control {
         }
         return this.callDirectTypedMethod("isNodeHoverValid", GODOT_TYPED_METHOD_IDS["GraphEdit._is_node_hover_valid"], [fromNode, fromPort, toNode, toPort]);
     }
-    connectNode(fromNode, fromPort, toNode, toPort, keepAlive) {
+    connectNode(fromNode, fromPort, toNode, toPort, keepAlive = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectNode"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -9776,7 +9776,7 @@ export class GraphEdit extends Control {
         }
         return this.callDirectTypedMethod("getConnectionCount", GODOT_TYPED_METHOD_IDS["GraphEdit.get_connection_count"], [fromNode, fromPort]);
     }
-    getClosestConnectionAtPoint(point, maxDistance) {
+    getClosestConnectionAtPoint(point, maxDistance = 4.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getClosestConnectionAtPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -11362,7 +11362,7 @@ export class SplitContainer extends Container {
         }
         return this.callDirectTypedMethod("getSplitOffsets2", GODOT_TYPED_METHOD_IDS["SplitContainer.get_split_offsets"], []);
     }
-    clampSplitOffset(priorityIndex) {
+    clampSplitOffset(priorityIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clampSplitOffset"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -16429,7 +16429,7 @@ export class CodeHighlighter extends SyntaxHighlighter {
         }
         return this.callDirectTypedMethod("getMemberKeywordColors2", GODOT_TYPED_METHOD_IDS["CodeHighlighter.get_member_keyword_colors"], []);
     }
-    addColorRegion(startKey, endKey, color, lineOnly) {
+    addColorRegion(startKey, endKey, color, lineOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addColorRegion"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -18442,7 +18442,7 @@ export class Viewport extends Node {
         }
         this.callDirectTypedMethod("pushTextInput", GODOT_TYPED_METHOD_IDS["Viewport.push_text_input"], [text]);
     }
-    pushInput(event, inLocalCoords) {
+    pushInput(event, inLocalCoords = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushInput"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -18451,7 +18451,7 @@ export class Viewport extends Node {
         }
         this.callDirectTypedMethod("pushInput", GODOT_TYPED_METHOD_IDS["Viewport.push_input"], [event, inLocalCoords]);
     }
-    pushUnhandledInput(event, inLocalCoords) {
+    pushUnhandledInput(event, inLocalCoords = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushUnhandledInput"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -21469,7 +21469,7 @@ export class Window extends Viewport {
         }
         this.callDirectTypedMethod("popupCentered", GODOT_TYPED_METHOD_IDS["Window.popup_centered"], [minsize]);
     }
-    popupCenteredRatio(ratio) {
+    popupCenteredRatio(ratio = 0.8) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupCenteredRatio"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -21478,7 +21478,7 @@ export class Window extends Viewport {
         }
         this.callDirectTypedMethod("popupCenteredRatio", GODOT_TYPED_METHOD_IDS["Window.popup_centered_ratio"], [ratio]);
     }
-    popupCenteredClamped(minsize, fallbackRatio) {
+    popupCenteredClamped(minsize, fallbackRatio = 0.75) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupCenteredClamped"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -21514,7 +21514,7 @@ export class Window extends Viewport {
         }
         this.callDirectTypedMethod("popupExclusiveCentered", GODOT_TYPED_METHOD_IDS["Window.popup_exclusive_centered"], [fromNode, minsize]);
     }
-    popupExclusiveCenteredRatio(fromNode, ratio) {
+    popupExclusiveCenteredRatio(fromNode, ratio = 0.8) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupExclusiveCenteredRatio"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -21523,7 +21523,7 @@ export class Window extends Viewport {
         }
         this.callDirectTypedMethod("popupExclusiveCenteredRatio", GODOT_TYPED_METHOD_IDS["Window.popup_exclusive_centered_ratio"], [fromNode, ratio]);
     }
-    popupExclusiveCenteredClamped(fromNode, minsize, fallbackRatio) {
+    popupExclusiveCenteredClamped(fromNode, minsize, fallbackRatio = 0.75) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupExclusiveCenteredClamped"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -21758,7 +21758,7 @@ export class AcceptDialog extends Window {
         }
         return this.callDirectTypedMethod("getCloseOnEscape", GODOT_TYPED_METHOD_IDS["AcceptDialog.get_close_on_escape"], []);
     }
-    addButton(text, right, action) {
+    addButton(text, right = false, action = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addButton"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -23767,7 +23767,7 @@ export class LineEdit extends Control {
         }
         return this.callDirectTypedMethod("getHorizontalAlignment", GODOT_TYPED_METHOD_IDS["LineEdit.get_horizontal_alignment"], []);
     }
-    edit(hideFocus) {
+    edit(hideFocus = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["edit"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -23819,7 +23819,7 @@ export class LineEdit extends Control {
         }
         this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["LineEdit.clear"], []);
     }
-    select(from, to) {
+    select(from = 0, to = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["select"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -27454,7 +27454,7 @@ export class TabBar extends Control {
         }
         this.callDirectTypedMethod("removeTab", GODOT_TYPED_METHOD_IDS["TabBar.remove_tab"], [tabIdx]);
     }
-    addTab(title, icon) {
+    addTab(title = "", icon) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTab"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -31269,7 +31269,7 @@ export class LabelSettings extends Resource {
         }
         this.callDirectTypedMethod("setStackedOutlineCount2", GODOT_TYPED_METHOD_IDS["LabelSettings.set_stacked_outline_count"], [count]);
     }
-    addStackedOutline(index) {
+    addStackedOutline(index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStackedOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -31347,7 +31347,7 @@ export class LabelSettings extends Resource {
         }
         this.callDirectTypedMethod("setStackedShadowCount2", GODOT_TYPED_METHOD_IDS["LabelSettings.set_stacked_shadow_count"], [count]);
     }
-    addStackedShadow(index) {
+    addStackedShadow(index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStackedShadow"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -32354,7 +32354,7 @@ export class Label extends Control {
         }
         return this.callDirectTypedMethod("isUppercase", GODOT_TYPED_METHOD_IDS["Label.is_uppercase"], []);
     }
-    getLineHeight(line) {
+    getLineHeight(line = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineHeight"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -34352,7 +34352,7 @@ export class Timer extends Node {
         }
         return this.callDirectTypedMethod("hasAutostart", GODOT_TYPED_METHOD_IDS["Timer.has_autostart"], []);
     }
-    start(timeSec) {
+    start(timeSec = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -34744,7 +34744,7 @@ export class PacketPeer extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PacketPeer.encode_buffer_max_size"], value);
     }
-    getVar(allowObjects) {
+    getVar(allowObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -34752,7 +34752,7 @@ export class PacketPeer extends RefCounted {
         }
         return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["PacketPeer.get_var"], [allowObjects]);
     }
-    putVar(var_, fullObjects) {
+    putVar(var_, fullObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["putVar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -35007,7 +35007,7 @@ export class MultiplayerPeer extends PacketPeer {
         }
         this.callDirectTypedMethod("close", GODOT_TYPED_METHOD_IDS["MultiplayerPeer.close"], []);
     }
-    disconnectPeer(peer, force) {
+    disconnectPeer(peer, force = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["disconnectPeer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -35741,7 +35741,7 @@ export class Texture2D extends Texture {
         }
         return this.callDirectTypedMethod("hasAlpha2", GODOT_TYPED_METHOD_IDS["Texture2D.has_alpha"], []);
     }
-    draw2(canvasItem, position, modulate, transpose) {
+    draw2(canvasItem, position, modulate, transpose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["draw2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -35750,7 +35750,7 @@ export class Texture2D extends Texture {
         }
         this.callDirectTypedMethod("draw2", GODOT_TYPED_METHOD_IDS["Texture2D.draw"], [canvasItem, position, modulate, transpose]);
     }
-    drawRect2(canvasItem, rect, tile, modulate, transpose) {
+    drawRect2(canvasItem, rect, tile, modulate, transpose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawRect2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -35759,7 +35759,7 @@ export class Texture2D extends Texture {
         }
         this.callDirectTypedMethod("drawRect2", GODOT_TYPED_METHOD_IDS["Texture2D.draw_rect"], [canvasItem, rect, tile, modulate, transpose]);
     }
-    drawRectRegion2(canvasItem, rect, srcRect, modulate, transpose, clipUv) {
+    drawRectRegion2(canvasItem, rect, srcRect, modulate, transpose = false, clipUv = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawRectRegion2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -38129,7 +38129,7 @@ export class Node2D extends CanvasItem {
         }
         this.callDirectTypedMethod("rotate", GODOT_TYPED_METHOD_IDS["Node2D.rotate"], [radians]);
     }
-    moveLocalX(delta, scaled) {
+    moveLocalX(delta, scaled = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveLocalX"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -38138,7 +38138,7 @@ export class Node2D extends CanvasItem {
         }
         this.callDirectTypedMethod("moveLocalX", GODOT_TYPED_METHOD_IDS["Node2D.move_local_x"], [delta, scaled]);
     }
-    moveLocalY(delta, scaled) {
+    moveLocalY(delta, scaled = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveLocalY"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -40041,7 +40041,7 @@ export class TileData extends Object {
         }
         this.callDirectTypedMethod("setOccluderPolygon", GODOT_TYPED_METHOD_IDS["TileData.set_occluder_polygon"], [layerId, polygonIndex, polygon]);
     }
-    getOccluderPolygon(layerId, polygonIndex, flipH, flipV, transpose) {
+    getOccluderPolygon(layerId, polygonIndex, flipH = false, flipV = false, transpose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getOccluderPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -40058,7 +40058,7 @@ export class TileData extends Object {
         }
         this.callDirectTypedMethod("setOccluder", GODOT_TYPED_METHOD_IDS["TileData.set_occluder"], [layerId, occluderPolygon]);
     }
-    getOccluder(layerId, flipH, flipV, transpose) {
+    getOccluder(layerId, flipH = false, flipV = false, transpose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getOccluder"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -40254,7 +40254,7 @@ export class TileData extends Object {
         }
         this.callDirectTypedMethod("setNavigationPolygon", GODOT_TYPED_METHOD_IDS["TileData.set_navigation_polygon"], [layerId, navigationPolygon]);
     }
-    getNavigationPolygon(layerId, flipH, flipV, transpose) {
+    getNavigationPolygon(layerId, flipH = false, flipV = false, transpose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNavigationPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -48743,7 +48743,7 @@ export class PhysicsBody2D extends CollisionObject2D {
         }
         super(nativeObject, classId);
     }
-    moveAndCollide(motion, testOnly, safeMargin, recoveryAsCollision) {
+    moveAndCollide(motion, testOnly = false, safeMargin = 0.08, recoveryAsCollision = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveAndCollide"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -48751,7 +48751,7 @@ export class PhysicsBody2D extends CollisionObject2D {
         }
         return this.wrapTypedObject(KinematicCollision2D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision]));
     }
-    testMove(from, motion, collision, safeMargin, recoveryAsCollision) {
+    testMove(from, motion, collision, safeMargin = 0.08, recoveryAsCollision = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["testMove"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -51888,7 +51888,7 @@ export class GPUParticles2D extends Node2D {
         }
         return this.callDirectTypedMethod("captureRect", GODOT_TYPED_METHOD_IDS["GPUParticles2D.capture_rect"], []);
     }
-    restart(keepSeed) {
+    restart(keepSeed = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -54422,7 +54422,7 @@ export class CPUParticles2D extends Node2D {
         }
         return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getTexture2", GODOT_TYPED_METHOD_IDS["CPUParticles2D.get_texture"], []));
     }
-    restart(keepSeed) {
+    restart(keepSeed = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -63579,7 +63579,7 @@ export class Shader extends Resource {
         }
         return this.callDirectTypedMethod("getCode2", GODOT_TYPED_METHOD_IDS["Shader.get_code"], []);
     }
-    setDefaultTextureParameter(name, texture, index) {
+    setDefaultTextureParameter(name, texture, index = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setDefaultTextureParameter"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -63588,7 +63588,7 @@ export class Shader extends Resource {
         }
         this.callDirectTypedMethod("setDefaultTextureParameter", GODOT_TYPED_METHOD_IDS["Shader.set_default_texture_parameter"], [name, texture, index]);
     }
-    getDefaultTextureParameter(name, index) {
+    getDefaultTextureParameter(name, index = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDefaultTextureParameter"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -63596,7 +63596,7 @@ export class Shader extends Resource {
         }
         return this.wrapTypedObject(Texture, this.callDirectTypedMethod("getDefaultTextureParameter", GODOT_TYPED_METHOD_IDS["Shader.get_default_texture_parameter"], [name, index]));
     }
-    getShaderUniformList(getGroups) {
+    getShaderUniformList(getGroups = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getShaderUniformList"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -64953,7 +64953,7 @@ export class Node3D extends Node {
         }
         this.callDirectTypedMethod("setIdentity", GODOT_TYPED_METHOD_IDS["Node3D.set_identity"], []);
     }
-    lookAt(target, up, useModelFront) {
+    lookAt(target, up, useModelFront = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["lookAt"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -64962,7 +64962,7 @@ export class Node3D extends Node {
         }
         this.callDirectTypedMethod("lookAt", GODOT_TYPED_METHOD_IDS["Node3D.look_at"], [target, up, useModelFront]);
     }
-    lookAtFromPosition(position, target, up, useModelFront) {
+    lookAtFromPosition(position, target, up, useModelFront = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["lookAtFromPosition"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -69279,7 +69279,7 @@ export class NavigationRegion3D extends Node3D {
         }
         return this.callDirectTypedMethod("getTravelCost2", GODOT_TYPED_METHOD_IDS["NavigationRegion3D.get_travel_cost"], []);
     }
-    bakeNavigationMesh(onThread) {
+    bakeNavigationMesh(onThread = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bakeNavigationMesh"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -77819,7 +77819,7 @@ export class PhysicsBody3D extends CollisionObject3D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsBody3D.axis_lock_angular_z"], value);
     }
-    moveAndCollide(motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions) {
+    moveAndCollide(motion, testOnly = false, safeMargin = 0.001, recoveryAsCollision = false, maxCollisions = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveAndCollide"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -77827,7 +77827,7 @@ export class PhysicsBody3D extends CollisionObject3D {
         }
         return this.wrapTypedObject(KinematicCollision3D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions]));
     }
-    testMove(from, motion, collision, safeMargin, recoveryAsCollision, maxCollisions) {
+    testMove(from, motion, collision, safeMargin = 0.001, recoveryAsCollision = false, maxCollisions = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["testMove"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -79918,7 +79918,7 @@ export class SkeletonIK3D extends SkeletonModifier3D {
         }
         return this.callDirectTypedMethod("getMaxIterations2", GODOT_TYPED_METHOD_IDS["SkeletonIK3D.get_max_iterations"], []);
     }
-    start(oneTime) {
+    start(oneTime = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -81872,7 +81872,7 @@ export class MeshInstance3D extends GeometryInstance3D {
         }
         this.callDirectTypedMethod("createTrimeshCollision", GODOT_TYPED_METHOD_IDS["MeshInstance3D.create_trimesh_collision"], []);
     }
-    createConvexCollision(clean, simplify) {
+    createConvexCollision(clean = true, simplify = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createConvexCollision"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -82621,7 +82621,7 @@ export class SoftBody3D extends MeshInstance3D {
         }
         this.callDirectTypedMethod("applyCentralForce", GODOT_TYPED_METHOD_IDS["SoftBody3D.apply_central_force"], [force]);
     }
-    setPointPinned(pointIndex, pinned, attachmentPath, insertAt) {
+    setPointPinned(pointIndex, pinned, attachmentPath, insertAt = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointPinned"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83867,7 +83867,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getCollisionCount", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collision_count"], []);
     }
-    getPosition(collisionIndex) {
+    getPosition(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPosition"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83875,7 +83875,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPosition", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_position"], [collisionIndex]);
     }
-    getNormal(collisionIndex) {
+    getNormal(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNormal"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83883,7 +83883,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getNormal", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_normal"], [collisionIndex]);
     }
-    getAngle(collisionIndex, upDirection) {
+    getAngle(collisionIndex = 0, upDirection) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getAngle"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83891,7 +83891,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getAngle", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_angle"], [collisionIndex, upDirection]);
     }
-    getLocalShape(collisionIndex) {
+    getLocalShape(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLocalShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83899,7 +83899,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getLocalShape", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_local_shape"], [collisionIndex]));
     }
-    getCollider(collisionIndex) {
+    getCollider(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83907,7 +83907,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider"], [collisionIndex]));
     }
-    getColliderId(collisionIndex) {
+    getColliderId(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderId"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83915,7 +83915,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderId", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_id"], [collisionIndex]);
     }
-    getColliderRid(collisionIndex) {
+    getColliderRid(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderRid"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83923,7 +83923,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderRid", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_rid"], [collisionIndex]);
     }
-    getColliderShape(collisionIndex) {
+    getColliderShape(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83931,7 +83931,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getColliderShape", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape"], [collisionIndex]));
     }
-    getColliderShapeIndex(collisionIndex) {
+    getColliderShapeIndex(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShapeIndex"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -83939,7 +83939,7 @@ export class KinematicCollision3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderShapeIndex", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape_index"], [collisionIndex]);
     }
-    getColliderVelocity(collisionIndex) {
+    getColliderVelocity(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderVelocity"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -85688,7 +85688,7 @@ export class Camera3D extends Node3D {
         }
         this.callDirectTypedMethod("makeCurrent", GODOT_TYPED_METHOD_IDS["Camera3D.make_current"], []);
     }
-    clearCurrent(enableNext) {
+    clearCurrent(enableNext = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clearCurrent"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -93724,7 +93724,7 @@ export class CPUParticles3D extends GeometryInstance3D {
         }
         return this.callDirectTypedMethod("getSeed2", GODOT_TYPED_METHOD_IDS["CPUParticles3D.get_seed"], []);
     }
-    restart(keepSeed) {
+    restart(keepSeed = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -96760,7 +96760,7 @@ export class GPUParticles3D extends GeometryInstance3D {
         }
         return this.wrapTypedObject(Skin, this.callDirectTypedMethod("getSkin", GODOT_TYPED_METHOD_IDS["GPUParticles3D.get_skin"], []));
     }
-    restart(keepSeed) {
+    restart(keepSeed = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -99174,7 +99174,7 @@ export class VoxelGI extends VisualInstance3D {
         }
         return this.wrapTypedObject(CameraAttributes, this.callDirectTypedMethod("getCameraAttributes2", GODOT_TYPED_METHOD_IDS["VoxelGI.get_camera_attributes"], []));
     }
-    bake(fromNode, createVisualDebug) {
+    bake(fromNode, createVisualDebug = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bake"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -105813,7 +105813,7 @@ export class Mesh extends Resource {
         }
         return this.wrapTypedObject(ConcavePolygonShape3D, this.callDirectTypedMethod("createTrimeshShape", GODOT_TYPED_METHOD_IDS["Mesh.create_trimesh_shape"], []));
     }
-    createConvexShape(clean, simplify) {
+    createConvexShape(clean = true, simplify = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createConvexShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -113091,7 +113091,7 @@ export class GLTFPhysicsShape extends Resource {
         }
         return this.wrapTypedObject(GLTFPhysicsShape, this.callDirectTypedMethod("fromNode", GODOT_TYPED_METHOD_IDS["GLTFPhysicsShape.from_node"], [shapeNode]));
     }
-    toNode(cacheShapes) {
+    toNode(cacheShapes = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["toNode"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -113107,7 +113107,7 @@ export class GLTFPhysicsShape extends Resource {
         }
         return this.wrapTypedObject(GLTFPhysicsShape, this.callDirectTypedMethod("fromResource", GODOT_TYPED_METHOD_IDS["GLTFPhysicsShape.from_resource"], [shapeResource]));
     }
-    toResource(cacheShapes) {
+    toResource(cacheShapes = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["toResource"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -116850,7 +116850,7 @@ export class GLTFNode extends Resource {
         }
         this.callDirectTypedMethod("setAdditionalData", GODOT_TYPED_METHOD_IDS["GLTFNode.set_additional_data"], [extensionName, additionalData]);
     }
-    getSceneNodePath(gltfState, handleSkeletons) {
+    getSceneNodePath(gltfState, handleSkeletons = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSceneNodePath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -118973,7 +118973,7 @@ export class GLTFDocument extends Resource {
         }
         return this.callDirectTypedMethod("getVisibilityMode2", GODOT_TYPED_METHOD_IDS["GLTFDocument.get_visibility_mode"], []);
     }
-    appendFromFile(path, state, flags, basePath) {
+    appendFromFile(path, state, flags = 0, basePath = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["appendFromFile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -118981,7 +118981,7 @@ export class GLTFDocument extends Resource {
         }
         return this.callDirectTypedMethod("appendFromFile", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_file"], [path, state, flags, basePath]);
     }
-    appendFromBuffer(bytes, basePath, state, flags) {
+    appendFromBuffer(bytes, basePath, state, flags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["appendFromBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -118989,7 +118989,7 @@ export class GLTFDocument extends Resource {
         }
         return this.callDirectTypedMethod("appendFromBuffer", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_buffer"], [bytes, basePath, state, flags]);
     }
-    appendFromScene(node, state, flags) {
+    appendFromScene(node, state, flags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["appendFromScene"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -118997,7 +118997,7 @@ export class GLTFDocument extends Resource {
         }
         return this.callDirectTypedMethod("appendFromScene", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_scene"], [node, state, flags]);
     }
-    generateScene(state, bakeFps, trimming, removeImmutableTracks) {
+    generateScene(state, bakeFps = 30, trimming = false, removeImmutableTracks = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateScene"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -119037,7 +119037,7 @@ export class GLTFDocument extends Resource {
         }
         return this.wrapTypedObject(GLTFObjectModelProperty, this.callDirectTypedMethod("exportObjectModelProperty", GODOT_TYPED_METHOD_IDS["GLTFDocument.export_object_model_property"], [state, nodePath, godotNode, gltfNodeIndex]));
     }
-    registerGltfDocumentExtension(extension, firstPriority) {
+    registerGltfDocumentExtension(extension, firstPriority = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["registerGltfDocumentExtension"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -119091,7 +119091,7 @@ export class ENetPacketPeer extends PacketPeer {
         }
         super(nativeObject, classId);
     }
-    peerDisconnect(data) {
+    peerDisconnect(data = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["peerDisconnect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -119100,7 +119100,7 @@ export class ENetPacketPeer extends PacketPeer {
         }
         this.callDirectTypedMethod("peerDisconnect", GODOT_TYPED_METHOD_IDS["ENetPacketPeer.peer_disconnect"], [data]);
     }
-    peerDisconnectLater(data) {
+    peerDisconnectLater(data = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["peerDisconnectLater"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -119109,7 +119109,7 @@ export class ENetPacketPeer extends PacketPeer {
         }
         this.callDirectTypedMethod("peerDisconnectLater", GODOT_TYPED_METHOD_IDS["ENetPacketPeer.peer_disconnect_later"], [data]);
     }
-    peerDisconnectNow(data) {
+    peerDisconnectNow(data = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["peerDisconnectNow"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -122277,7 +122277,7 @@ export class Noise extends Resource {
         }
         return this.callDirectTypedMethod("getNoise3dv", GODOT_TYPED_METHOD_IDS["Noise.get_noise_3dv"], [v]);
     }
-    getImage(width, height, invert, in3dSpace, normalize) {
+    getImage(width, height, invert = false, in3dSpace = false, normalize = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getImage"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -122285,7 +122285,7 @@ export class Noise extends Resource {
         }
         return this.wrapTypedObject(Image, this.callDirectTypedMethod("getImage", GODOT_TYPED_METHOD_IDS["Noise.get_image"], [width, height, invert, in3dSpace, normalize]));
     }
-    getSeamlessImage(width, height, invert, in3dSpace, skirt, normalize) {
+    getSeamlessImage(width, height, invert = false, in3dSpace = false, skirt = 0.1, normalize = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSeamlessImage"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -122293,7 +122293,7 @@ export class Noise extends Resource {
         }
         return this.wrapTypedObject(Image, this.callDirectTypedMethod("getSeamlessImage", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image"], [width, height, invert, in3dSpace, skirt, normalize]));
     }
-    getImage3d(width, height, depth, invert, normalize) {
+    getImage3d(width, height, depth, invert = false, normalize = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getImage3d"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -122301,7 +122301,7 @@ export class Noise extends Resource {
         }
         return this.callDirectTypedMethod("getImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_image_3d"], [width, height, depth, invert, normalize]);
     }
-    getSeamlessImage3d(width, height, depth, invert, skirt, normalize) {
+    getSeamlessImage3d(width, height, depth, invert = false, skirt = 0.1, normalize = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSeamlessImage3d"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -123399,7 +123399,7 @@ export class PackedScene extends Resource {
         }
         return this.callDirectTypedMethod("pack", GODOT_TYPED_METHOD_IDS["PackedScene.pack"], [path]);
     }
-    instantiate(editState) {
+    instantiate(editState = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["instantiate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -123477,7 +123477,7 @@ export class SceneState extends RefCounted {
         }
         return this.callDirectTypedMethod("getNodeName", GODOT_TYPED_METHOD_IDS["SceneState.get_node_name"], [idx]);
     }
-    getNodePath(idx, forParent) {
+    getNodePath(idx, forParent = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNodePath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -126500,7 +126500,7 @@ export class NavigationRegion2D extends Node2D {
         }
         return this.callDirectTypedMethod("getTravelCost2", GODOT_TYPED_METHOD_IDS["NavigationRegion2D.get_travel_cost"], []);
     }
-    bakeNavigationPolygon(onThread) {
+    bakeNavigationPolygon(onThread = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bakeNavigationPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -129251,7 +129251,7 @@ export class AudioStreamPlayer2D extends Node2D {
         }
         return this.callDirectTypedMethod("getPitchScale2", GODOT_TYPED_METHOD_IDS["AudioStreamPlayer2D.get_pitch_scale"], []);
     }
-    play(fromPosition) {
+    play(fromPosition = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -130358,7 +130358,7 @@ export class AudioStreamPlayer extends Node {
         }
         return this.callDirectTypedMethod("getPitchScale2", GODOT_TYPED_METHOD_IDS["AudioStreamPlayer.get_pitch_scale"], []);
     }
-    play(fromPosition) {
+    play(fromPosition = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132829,7 +132829,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getFallbacks2", GODOT_TYPED_METHOD_IDS["Font.get_fallbacks"], []);
     }
-    findVariation(variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset) {
+    findVariation(variationCoordinates, faceIndex = 0, strength = 0.0, transform, spacingTop = 0, spacingBottom = 0, spacingSpace = 0, spacingGlyph = 0, baselineOffset = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["findVariation"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132845,7 +132845,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getRids", GODOT_TYPED_METHOD_IDS["Font.get_rids"], []);
     }
-    getHeight(fontSize) {
+    getHeight(fontSize = 16) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getHeight"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132853,7 +132853,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getHeight", GODOT_TYPED_METHOD_IDS["Font.get_height"], [fontSize]);
     }
-    getAscent(fontSize) {
+    getAscent(fontSize = 16) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getAscent"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132861,7 +132861,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getAscent", GODOT_TYPED_METHOD_IDS["Font.get_ascent"], [fontSize]);
     }
-    getDescent(fontSize) {
+    getDescent(fontSize = 16) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDescent"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132869,7 +132869,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getDescent", GODOT_TYPED_METHOD_IDS["Font.get_descent"], [fontSize]);
     }
-    getUnderlinePosition(fontSize) {
+    getUnderlinePosition(fontSize = 16) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUnderlinePosition"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132877,7 +132877,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getUnderlinePosition", GODOT_TYPED_METHOD_IDS["Font.get_underline_position"], [fontSize]);
     }
-    getUnderlineThickness(fontSize) {
+    getUnderlineThickness(fontSize = 16) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUnderlineThickness"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132958,7 +132958,7 @@ export class Font extends Resource {
         }
         this.callDirectTypedMethod("setCacheCapacity", GODOT_TYPED_METHOD_IDS["Font.set_cache_capacity"], [singleLine, multiLine]);
     }
-    getStringSize(text, alignment, width, fontSize, justificationFlags, direction, orientation) {
+    getStringSize(text, alignment = 0, width = -1, fontSize = 16, justificationFlags = 3, direction = 0, orientation = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getStringSize"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132966,7 +132966,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getStringSize", GODOT_TYPED_METHOD_IDS["Font.get_string_size"], [text, alignment, width, fontSize, justificationFlags, direction, orientation]);
     }
-    getMultilineStringSize(text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation) {
+    getMultilineStringSize(text, alignment = 0, width = -1, fontSize = 16, maxLines = -1, brkFlags = 3, justificationFlags = 3, direction = 0, orientation = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMultilineStringSize"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132974,7 +132974,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getMultilineStringSize", GODOT_TYPED_METHOD_IDS["Font.get_multiline_string_size"], [text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation]);
     }
-    drawString(canvasItem, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling) {
+    drawString(canvasItem, pos, text, alignment = 0, width = -1, fontSize = 16, modulate, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132983,7 +132983,7 @@ export class Font extends Resource {
         }
         this.callDirectTypedMethod("drawString", GODOT_TYPED_METHOD_IDS["Font.draw_string"], [canvasItem, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling]);
     }
-    drawMultilineString(canvasItem, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling) {
+    drawMultilineString(canvasItem, pos, text, alignment = 0, width = -1, fontSize = 16, maxLines = -1, modulate, brkFlags = 3, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -132992,7 +132992,7 @@ export class Font extends Resource {
         }
         this.callDirectTypedMethod("drawMultilineString", GODOT_TYPED_METHOD_IDS["Font.draw_multiline_string"], [canvasItem, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling]);
     }
-    drawStringOutline(canvasItem, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling) {
+    drawStringOutline(canvasItem, pos, text, alignment = 0, width = -1, fontSize = 16, size = 1, modulate, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -133001,7 +133001,7 @@ export class Font extends Resource {
         }
         this.callDirectTypedMethod("drawStringOutline", GODOT_TYPED_METHOD_IDS["Font.draw_string_outline"], [canvasItem, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling]);
     }
-    drawMultilineStringOutline(canvasItem, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling) {
+    drawMultilineStringOutline(canvasItem, pos, text, alignment = 0, width = -1, fontSize = 16, maxLines = -1, size = 1, modulate, brkFlags = 3, justificationFlags = 3, direction = 0, orientation = 0, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -133018,7 +133018,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("getCharSize", GODOT_TYPED_METHOD_IDS["Font.get_char_size"], [char, fontSize]);
     }
-    drawChar(canvasItem, pos, char, fontSize, modulate, oversampling) {
+    drawChar(canvasItem, pos, char, fontSize, modulate, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawChar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -133026,7 +133026,7 @@ export class Font extends Resource {
         }
         return this.callDirectTypedMethod("drawChar", GODOT_TYPED_METHOD_IDS["Font.draw_char"], [canvasItem, pos, char, fontSize, modulate, oversampling]);
     }
-    drawCharOutline(canvasItem, pos, char, fontSize, size, modulate, oversampling) {
+    drawCharOutline(canvasItem, pos, char, fontSize, size = -1, modulate, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawCharOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -136580,7 +136580,7 @@ export class DPITexture extends Texture2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["DPITexture.color_map"], value);
     }
-    createFromString(source, scale, saturation, colorMap) {
+    createFromString(source, scale = 1.0, saturation = 1.0, colorMap) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -151581,7 +151581,7 @@ export class AudioStreamPlayer3D extends Node3D {
         }
         return this.callDirectTypedMethod("getPitchScale2", GODOT_TYPED_METHOD_IDS["AudioStreamPlayer3D.get_pitch_scale"], []);
     }
-    play(fromPosition) {
+    play(fromPosition = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -151935,7 +151935,7 @@ export class MeshDataTool extends RefCounted {
         }
         return this.callDirectTypedMethod("createFromSurface", GODOT_TYPED_METHOD_IDS["MeshDataTool.create_from_surface"], [mesh, surface]);
     }
-    commitToSurface(mesh, compressionFlags) {
+    commitToSurface(mesh, compressionFlags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["commitToSurface"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -161270,7 +161270,7 @@ export class AudioStreamPlayback extends RefCounted {
         }
         return this.callDirectTypedMethod("mixAudio", GODOT_TYPED_METHOD_IDS["AudioStreamPlayback.mix_audio"], [rateScale, frames]);
     }
-    start2(fromPos) {
+    start2(fromPos = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -161279,7 +161279,7 @@ export class AudioStreamPlayback extends RefCounted {
         }
         this.callDirectTypedMethod("start2", GODOT_TYPED_METHOD_IDS["AudioStreamPlayback.start"], [fromPos]);
     }
-    seek2(time) {
+    seek2(time = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["seek2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -161524,7 +161524,7 @@ export class RegExMatch extends RefCounted {
         }
         return this.callDirectTypedMethod("getStrings2", GODOT_TYPED_METHOD_IDS["RegExMatch.get_strings"], []);
     }
-    getString(name) {
+    getString(name = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -161532,7 +161532,7 @@ export class RegExMatch extends RefCounted {
         }
         return this.callDirectTypedMethod("getString", GODOT_TYPED_METHOD_IDS["RegExMatch.get_string"], [name]);
     }
-    getStart(name) {
+    getStart(name = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getStart"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -161540,7 +161540,7 @@ export class RegExMatch extends RefCounted {
         }
         return this.callDirectTypedMethod("getStart", GODOT_TYPED_METHOD_IDS["RegExMatch.get_start"], [name]);
     }
-    getEnd(name) {
+    getEnd(name = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getEnd"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -163734,7 +163734,7 @@ export class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
         }
         return this.wrapTypedObject(Mesh, this.callDirectTypedMethod("getMesh", GODOT_TYPED_METHOD_IDS["OpenXRPlaneTracker.get_mesh"], []));
     }
-    getShape(thickness) {
+    getShape(thickness = 0.01) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -169547,7 +169547,7 @@ export class MultiplayerSynchronizer extends Node {
         }
         return this.callDirectTypedMethod("getVisibilityUpdateMode2", GODOT_TYPED_METHOD_IDS["MultiplayerSynchronizer.get_visibility_update_mode"], []);
     }
-    updateVisibility(forPeer) {
+    updateVisibility(forPeer = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["updateVisibility"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -170626,7 +170626,7 @@ export class JSONRPC extends Object {
         }
         this.callDirectTypedMethod("setMethod", GODOT_TYPED_METHOD_IDS["JSONRPC.set_method"], [name, callback]);
     }
-    processAction(action, recurse) {
+    processAction(action, recurse = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["processAction"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -170999,7 +170999,7 @@ export class AudioStreamInteractive extends AudioStream {
         }
         return this.callDirectTypedMethod("getClipAutoAdvanceNextClip", GODOT_TYPED_METHOD_IDS["AudioStreamInteractive.get_clip_auto_advance_next_clip"], [clipIndex]);
     }
-    addTransition(fromClip, toClip, fromTime, toTime, fadeMode, fadeBeats, useFillerClip, fillerClip, holdPrevious) {
+    addTransition(fromClip, toClip, fromTime, toTime, fadeMode, fadeBeats, useFillerClip = false, fillerClip = -1, holdPrevious = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTransition"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -174439,7 +174439,7 @@ export class InstancePlaceholder extends Node {
         }
         super(nativeObject, classId);
     }
-    getStoredValues(withOrder) {
+    getStoredValues(withOrder = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getStoredValues"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -174447,7 +174447,7 @@ export class InstancePlaceholder extends Node {
         }
         return this.callDirectTypedMethod("getStoredValues", GODOT_TYPED_METHOD_IDS["InstancePlaceholder.get_stored_values"], [withOrder]);
     }
-    createInstance(replace, customScene) {
+    createInstance(replace = false, customScene) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createInstance"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -175905,7 +175905,7 @@ export class TextServer extends RefCounted {
         }
         this.callDirectTypedMethod("fontRenderGlyph", GODOT_TYPED_METHOD_IDS["TextServer.font_render_glyph"], [fontRid, size, index]);
     }
-    fontDrawGlyph(fontRid, canvas, size, pos, index, color, oversampling) {
+    fontDrawGlyph(fontRid, canvas, size, pos, index, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fontDrawGlyph"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -175914,7 +175914,7 @@ export class TextServer extends RefCounted {
         }
         this.callDirectTypedMethod("fontDrawGlyph", GODOT_TYPED_METHOD_IDS["TextServer.font_draw_glyph"], [fontRid, canvas, size, pos, index, color, oversampling]);
     }
-    fontDrawGlyphOutline(fontRid, canvas, size, outlineSize, pos, index, color, oversampling) {
+    fontDrawGlyphOutline(fontRid, canvas, size, outlineSize, pos, index, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fontDrawGlyphOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176074,7 +176074,7 @@ export class TextServer extends RefCounted {
         }
         this.callDirectTypedMethod("drawHexCodeBox", GODOT_TYPED_METHOD_IDS["TextServer.draw_hex_code_box"], [canvas, size, pos, index, color]);
     }
-    createShapedText(direction, orientation) {
+    createShapedText(direction = 0, orientation = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createShapedText"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176099,7 +176099,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextDuplicate", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_duplicate"], [rid]);
     }
-    shapedTextSetDirection(shaped, direction) {
+    shapedTextSetDirection(shaped, direction = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextSetDirection"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176167,7 +176167,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetCustomEllipsis", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_custom_ellipsis"], [shaped]);
     }
-    shapedTextSetOrientation(shaped, orientation) {
+    shapedTextSetOrientation(shaped, orientation = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextSetOrientation"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176235,7 +176235,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetSpacing", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_spacing"], [shaped, spacing]);
     }
-    shapedTextAddString(shaped, text, fonts, size, opentypeFeatures, language, meta) {
+    shapedTextAddString(shaped, text, fonts, size, opentypeFeatures, language = "", meta) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextAddString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176243,7 +176243,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextAddString", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_add_string"], [shaped, text, fonts, size, opentypeFeatures, language, meta]);
     }
-    shapedTextAddObject(shaped, key, size, inlineAlign, length, baseline) {
+    shapedTextAddObject(shaped, key, size, inlineAlign = 5, length = 1, baseline = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextAddObject"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176251,7 +176251,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextAddObject", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_add_object"], [shaped, key, size, inlineAlign, length, baseline]);
     }
-    shapedTextResizeObject(shaped, key, size, inlineAlign, baseline) {
+    shapedTextResizeObject(shaped, key, size, inlineAlign = 5, baseline = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextResizeObject"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176404,7 +176404,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetParent", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_parent"], [shaped]);
     }
-    shapedTextFitToWidth(shaped, width, justificationFlags) {
+    shapedTextFitToWidth(shaped, width, justificationFlags = 3) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextFitToWidth"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176476,7 +176476,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_range"], [shaped]);
     }
-    shapedTextGetLineBreaksAdv(shaped, width, start, once, breakFlags) {
+    shapedTextGetLineBreaksAdv(shaped, width, start = 0, once = true, breakFlags = 3) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextGetLineBreaksAdv"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176484,7 +176484,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetLineBreaksAdv", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_line_breaks_adv"], [shaped, width, start, once, breakFlags]);
     }
-    shapedTextGetLineBreaks(shaped, width, start, breakFlags) {
+    shapedTextGetLineBreaks(shaped, width, start = 0, breakFlags = 3) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextGetLineBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176492,7 +176492,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetLineBreaks", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_line_breaks"], [shaped, width, start, breakFlags]);
     }
-    shapedTextGetWordBreaks(shaped, graphemeFlags, skipGraphemeFlags) {
+    shapedTextGetWordBreaks(shaped, graphemeFlags = 264, skipGraphemeFlags = 4) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextGetWordBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176532,7 +176532,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetEllipsisGlyphCount", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_ellipsis_glyph_count"], [shaped]);
     }
-    shapedTextOverrunTrimToWidth(shaped, width, overrunTrimFlags) {
+    shapedTextOverrunTrimToWidth(shaped, width = 0, overrunTrimFlags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextOverrunTrimToWidth"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176709,7 +176709,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextClosestCharacterPos", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_closest_character_pos"], [shaped, pos]);
     }
-    shapedTextDraw(shaped, canvas, pos, clipL, clipR, color, oversampling) {
+    shapedTextDraw(shaped, canvas, pos, clipL = -1, clipR = -1, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextDraw"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176718,7 +176718,7 @@ export class TextServer extends RefCounted {
         }
         this.callDirectTypedMethod("shapedTextDraw", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_draw"], [shaped, canvas, pos, clipL, clipR, color, oversampling]);
     }
-    shapedTextDrawOutline(shaped, canvas, pos, clipL, clipR, outlineSize, color, oversampling) {
+    shapedTextDrawOutline(shaped, canvas, pos, clipL = -1, clipR = -1, outlineSize = 1, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextDrawOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176735,7 +176735,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("shapedTextGetDominantDirectionInRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_dominant_direction_in_range"], [shaped, start, end]);
     }
-    formatNumber(number, language) {
+    formatNumber(number, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["formatNumber"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176743,7 +176743,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("formatNumber", GODOT_TYPED_METHOD_IDS["TextServer.format_number"], [number, language]);
     }
-    parseNumber(number, language) {
+    parseNumber(number, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["parseNumber"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176751,7 +176751,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("parseNumber", GODOT_TYPED_METHOD_IDS["TextServer.parse_number"], [number, language]);
     }
-    percentSign(language) {
+    percentSign(language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["percentSign"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176759,7 +176759,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("percentSign", GODOT_TYPED_METHOD_IDS["TextServer.percent_sign"], [language]);
     }
-    stringGetWordBreaks(string, language, charsPerLine) {
+    stringGetWordBreaks(string, language = "", charsPerLine = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringGetWordBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176767,7 +176767,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("stringGetWordBreaks", GODOT_TYPED_METHOD_IDS["TextServer.string_get_word_breaks"], [string, language, charsPerLine]);
     }
-    stringGetCharacterBreaks(string, language) {
+    stringGetCharacterBreaks(string, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringGetCharacterBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176815,7 +176815,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("isValidLetter", GODOT_TYPED_METHOD_IDS["TextServer.is_valid_letter"], [unicode]);
     }
-    stringToUpper(string, language) {
+    stringToUpper(string, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringToUpper"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176823,7 +176823,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("stringToUpper", GODOT_TYPED_METHOD_IDS["TextServer.string_to_upper"], [string, language]);
     }
-    stringToLower(string, language) {
+    stringToLower(string, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringToLower"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -176831,7 +176831,7 @@ export class TextServer extends RefCounted {
         }
         return this.callDirectTypedMethod("stringToLower", GODOT_TYPED_METHOD_IDS["TextServer.string_to_lower"], [string, language]);
     }
-    stringToTitle(string, language) {
+    stringToTitle(string, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringToTitle"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -178967,7 +178967,7 @@ export class Script extends Resource {
         }
         this.callDirectTypedMethod("setSourceCode2", GODOT_TYPED_METHOD_IDS["Script.set_source_code"], [source]);
     }
-    reload(keepState) {
+    reload(keepState = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["reload"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180580,7 +180580,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getCollisionCount", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_count"], []);
     }
-    getCollisionPoint(collisionIndex) {
+    getCollisionPoint(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180588,7 +180588,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getCollisionPoint", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_point"], [collisionIndex]);
     }
-    getCollisionNormal(collisionIndex) {
+    getCollisionNormal(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionNormal"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180596,7 +180596,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getCollisionNormal", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_normal"], [collisionIndex]);
     }
-    getColliderVelocity(collisionIndex) {
+    getColliderVelocity(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderVelocity"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180604,7 +180604,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderVelocity", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_velocity"], [collisionIndex]);
     }
-    getColliderId(collisionIndex) {
+    getColliderId(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderId"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180612,7 +180612,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderId", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_id"], [collisionIndex]);
     }
-    getColliderRid(collisionIndex) {
+    getColliderRid(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderRid"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180620,7 +180620,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderRid", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_rid"], [collisionIndex]);
     }
-    getCollider(collisionIndex) {
+    getCollider(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180628,7 +180628,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider"], [collisionIndex]));
     }
-    getColliderShape(collisionIndex) {
+    getColliderShape(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180636,7 +180636,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getColliderShape", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_shape"], [collisionIndex]);
     }
-    getCollisionLocalShape(collisionIndex) {
+    getCollisionLocalShape(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionLocalShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -180644,7 +180644,7 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getCollisionLocalShape", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_local_shape"], [collisionIndex]);
     }
-    getCollisionDepth(collisionIndex) {
+    getCollisionDepth(collisionIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionDepth"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -181742,7 +181742,7 @@ export class PhysicsDirectSpaceState3D extends Object {
         }
         super(nativeObject, classId);
     }
-    intersectPoint(parameters, maxResults) {
+    intersectPoint(parameters, maxResults = 32) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -181758,7 +181758,7 @@ export class PhysicsDirectSpaceState3D extends Object {
         }
         return this.callDirectTypedMethod("intersectRay", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_ray"], [parameters]);
     }
-    intersectShape(parameters, maxResults) {
+    intersectShape(parameters, maxResults = 32) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -181774,7 +181774,7 @@ export class PhysicsDirectSpaceState3D extends Object {
         }
         return this.callDirectTypedMethod("castMotion", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.cast_motion"], [parameters]);
     }
-    collideShape(parameters, maxResults) {
+    collideShape(parameters, maxResults = 32) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["collideShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -183366,7 +183366,7 @@ export class PhysicsServer3D extends Object {
     static areaGetSpace(area) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.area_get_space"], [area]);
     }
-    static areaAddShape(area, shape, transform, disabled) {
+    static areaAddShape(area, shape, transform, disabled = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.area_add_shape"], [area, shape, transform, disabled]);
     }
     static areaSetShape(area, shapeIdx, shape) {
@@ -183468,7 +183468,7 @@ export class PhysicsServer3D extends Object {
     static bodyGetCollisionPriority(body) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.body_get_collision_priority"], [body]);
     }
-    static bodyAddShape(body, shape, transform, disabled) {
+    static bodyAddShape(body, shape, transform, disabled = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.body_add_shape"], [body, shape, transform, disabled]);
     }
     static bodySetShape(body, shapeIdx, shape) {
@@ -187696,7 +187696,7 @@ export class PhysicsDirectSpaceState2D extends Object {
         }
         super(nativeObject, classId);
     }
-    intersectPoint(parameters, maxResults) {
+    intersectPoint(parameters, maxResults = 32) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -187712,7 +187712,7 @@ export class PhysicsDirectSpaceState2D extends Object {
         }
         return this.callDirectTypedMethod("intersectRay", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_ray"], [parameters]);
     }
-    intersectShape(parameters, maxResults) {
+    intersectShape(parameters, maxResults = 32) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -187728,7 +187728,7 @@ export class PhysicsDirectSpaceState2D extends Object {
         }
         return this.callDirectTypedMethod("castMotion", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.cast_motion"], [parameters]);
     }
-    collideShape(parameters, maxResults) {
+    collideShape(parameters, maxResults = 32) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["collideShape"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -189140,7 +189140,7 @@ export class PhysicsServer2D extends Object {
     static areaGetSpace(area) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_space"], [area]);
     }
-    static areaAddShape(area, shape, transform, disabled) {
+    static areaAddShape(area, shape, transform, disabled = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_add_shape"], [area, shape, transform, disabled]);
     }
     static areaSetShape(area, shapeIdx, shape) {
@@ -189227,7 +189227,7 @@ export class PhysicsServer2D extends Object {
     static bodyGetMode(body) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_mode"], [body]);
     }
-    static bodyAddShape(body, shape, transform, disabled) {
+    static bodyAddShape(body, shape, transform, disabled = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_add_shape"], [body, shape, transform, disabled]);
     }
     static bodySetShape(body, shapeIdx, shape) {
@@ -192133,7 +192133,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         }
         this.callDirectTypedMethod("clearContext", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.clear_context"], [context]);
     }
-    getColorTexture(msaa) {
+    getColorTexture(msaa = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColorTexture"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -192141,7 +192141,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         }
         return this.callDirectTypedMethod("getColorTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_color_texture"], [msaa]);
     }
-    getColorLayer(layer, msaa) {
+    getColorLayer(layer, msaa = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColorLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -192149,7 +192149,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         }
         return this.callDirectTypedMethod("getColorLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_color_layer"], [layer, msaa]);
     }
-    getDepthTexture(msaa) {
+    getDepthTexture(msaa = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDepthTexture"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -192157,7 +192157,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         }
         return this.callDirectTypedMethod("getDepthTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_depth_texture"], [msaa]);
     }
-    getDepthLayer(layer, msaa) {
+    getDepthLayer(layer, msaa = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDepthLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -192165,7 +192165,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         }
         return this.callDirectTypedMethod("getDepthLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_depth_layer"], [layer, msaa]);
     }
-    getVelocityTexture(msaa) {
+    getVelocityTexture(msaa = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVelocityTexture"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -192173,7 +192173,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         }
         return this.callDirectTypedMethod("getVelocityTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_velocity_texture"], [msaa]);
     }
-    getVelocityLayer(layer, msaa) {
+    getVelocityLayer(layer, msaa = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVelocityLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -202947,7 +202947,7 @@ export class OpenXRAndroidThreadSettingsExtension extends OpenXRExtensionWrapper
         }
         super(nativeObject, classId);
     }
-    setApplicationThreadType(threadType, threadId) {
+    setApplicationThreadType(threadType, threadId = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setApplicationThreadType"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -203340,10 +203340,10 @@ export class Marshalls extends Object {
         }
         super(nativeObject, classId);
     }
-    static variantToBase64(variant, fullObjects) {
+    static variantToBase64(variant, fullObjects = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Marshalls, GODOT_TYPED_METHOD_IDS["Marshalls.variant_to_base64"], [variant, fullObjects]);
     }
-    static base64ToVariant(base64Str, allowObjects) {
+    static base64ToVariant(base64Str, allowObjects = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Marshalls, GODOT_TYPED_METHOD_IDS["Marshalls.base64_to_variant"], [base64Str, allowObjects]);
     }
     static rawToBase64(array) {
@@ -203402,10 +203402,10 @@ export class ClassDB extends Object {
     static classGetSignal(class_, signal) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_signal"], [class_, signal]);
     }
-    static classGetSignalList(class_, noInheritance) {
+    static classGetSignalList(class_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]);
     }
-    static classGetPropertyList(class_, noInheritance) {
+    static classGetPropertyList(class_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]);
     }
     static classGetPropertyGetter(class_, property) {
@@ -203423,19 +203423,19 @@ export class ClassDB extends Object {
     static classGetPropertyDefaultValue(class_, property) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_property_default_value"], [class_, property]);
     }
-    static classHasMethod(class_, method, noInheritance) {
+    static classHasMethod(class_, method, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_has_method"], [class_, method, noInheritance]);
     }
-    static classGetMethodArgumentCount(class_, method, noInheritance) {
+    static classGetMethodArgumentCount(class_, method, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_method_argument_count"], [class_, method, noInheritance]);
     }
-    static classGetMethodList(class_, noInheritance) {
+    static classGetMethodList(class_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]);
     }
     static classCallStatic(class_, method) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_call_static"], [class_, method]);
     }
-    static classGetIntegerConstantList(class_, noInheritance) {
+    static classGetIntegerConstantList(class_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_integer_constant_list"], [class_, noInheritance]);
     }
     static classHasIntegerConstant(class_, name) {
@@ -203444,19 +203444,19 @@ export class ClassDB extends Object {
     static classGetIntegerConstant(class_, name) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_integer_constant"], [class_, name]);
     }
-    static classHasEnum(class_, name, noInheritance) {
+    static classHasEnum(class_, name, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_has_enum"], [class_, name, noInheritance]);
     }
-    static classGetEnumList(class_, noInheritance) {
+    static classGetEnumList(class_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_enum_list"], [class_, noInheritance]);
     }
-    static classGetEnumConstants(class_, enum_, noInheritance) {
+    static classGetEnumConstants(class_, enum_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_enum_constants"], [class_, enum_, noInheritance]);
     }
-    static classGetIntegerConstantEnum(class_, name, noInheritance) {
+    static classGetIntegerConstantEnum(class_, name, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_integer_constant_enum"], [class_, name, noInheritance]);
     }
-    static isClassEnumBitfield(class_, enum_, noInheritance) {
+    static isClassEnumBitfield(class_, enum_, noInheritance = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.is_class_enum_bitfield"], [class_, enum_, noInheritance]);
     }
     static isClassEnabled(class_) {
@@ -203785,7 +203785,7 @@ export class Engine extends Object {
     static getScriptLanguage(index) {
         return new ScriptLanguage(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_script_language"], [index]));
     }
-    static captureScriptBacktraces(includeVariables) {
+    static captureScriptBacktraces(includeVariables = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.capture_script_backtraces"], [includeVariables]);
     }
     static isEditorHint() {
@@ -203847,7 +203847,7 @@ export class ZIPReader extends RefCounted {
         }
         return this.callDirectTypedMethod("getFiles", GODOT_TYPED_METHOD_IDS["ZIPReader.get_files"], []);
     }
-    readFile(path, caseSensitive) {
+    readFile(path, caseSensitive = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["readFile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -203855,7 +203855,7 @@ export class ZIPReader extends RefCounted {
         }
         return this.callDirectTypedMethod("readFile", GODOT_TYPED_METHOD_IDS["ZIPReader.read_file"], [path, caseSensitive]);
     }
-    fileExists(path, caseSensitive) {
+    fileExists(path, caseSensitive = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fileExists"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -203863,7 +203863,7 @@ export class ZIPReader extends RefCounted {
         }
         return this.callDirectTypedMethod("fileExists", GODOT_TYPED_METHOD_IDS["ZIPReader.file_exists"], [path, caseSensitive]);
     }
-    getCompressionLevel(path, caseSensitive) {
+    getCompressionLevel(path, caseSensitive = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCompressionLevel"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -203915,7 +203915,7 @@ export class ZIPPacker extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ZIPPacker.compression_level"], value);
     }
-    open(path, append) {
+    open(path, append = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["open"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -204182,7 +204182,7 @@ export class WebSocketPeer extends PacketPeer {
         }
         return this.callDirectTypedMethod("acceptStream", GODOT_TYPED_METHOD_IDS["WebSocketPeer.accept_stream"], [stream]);
     }
-    send(message, writeMode) {
+    send(message, writeMode = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["send"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -204215,7 +204215,7 @@ export class WebSocketPeer extends PacketPeer {
         }
         this.callDirectTypedMethod("poll", GODOT_TYPED_METHOD_IDS["WebSocketPeer.poll"], []);
     }
-    close(code, reason) {
+    close(code = 1000, reason = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["close"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -204773,7 +204773,7 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
         }
         return this.callDirectTypedMethod("createMesh", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_mesh"], [peerId, channelsConfig]);
     }
-    addPeer(peer, peerId, unreliableLifetime) {
+    addPeer(peer, peerId, unreliableLifetime = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPeer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -204938,7 +204938,7 @@ export class VideoStreamPlayback extends Resource {
         }
         return this.callDirectTypedMethod("getMixRate", GODOT_TYPED_METHOD_IDS["VideoStreamPlayback._get_mix_rate"], []);
     }
-    mixAudio(numFrames, buffer, offset) {
+    mixAudio(numFrames, buffer, offset = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["mixAudio"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -205156,7 +205156,7 @@ export class UPNPDevice extends RefCounted {
         }
         return this.callDirectTypedMethod("queryExternalAddress", GODOT_TYPED_METHOD_IDS["UPNPDevice.query_external_address"], []);
     }
-    addPortMapping(port, portInternal, desc, proto, duration) {
+    addPortMapping(port, portInternal = 0, desc = "", proto, duration = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPortMapping"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -205438,7 +205438,7 @@ export class UPNP extends RefCounted {
         }
         return this.wrapTypedObject(UPNPDevice, this.callDirectTypedMethod("getGateway", GODOT_TYPED_METHOD_IDS["UPNP.get_gateway"], []));
     }
-    discover(timeout, ttl, deviceFilter) {
+    discover(timeout = 2000, ttl = 2, deviceFilter) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["discover"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -205454,7 +205454,7 @@ export class UPNP extends RefCounted {
         }
         return this.callDirectTypedMethod("queryExternalAddress", GODOT_TYPED_METHOD_IDS["UPNP.query_external_address"], []);
     }
-    addPortMapping(port, portInternal, desc, proto, duration) {
+    addPortMapping(port, portInternal = 0, desc = "", proto, duration = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPortMapping"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -205740,7 +205740,7 @@ export class TreeItem extends Object {
         }
         return this.callDirectTypedMethod("isIndeterminate", GODOT_TYPED_METHOD_IDS["TreeItem.is_indeterminate"], [column]);
     }
-    propagateCheck(column, emitSignal) {
+    propagateCheck(column, emitSignal = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["propagateCheck"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206004,7 +206004,7 @@ export class TreeItem extends Object {
         }
         return this.callDirectTypedMethod("getRange", GODOT_TYPED_METHOD_IDS["TreeItem.get_range"], [column]);
     }
-    setRangeConfig(column, min, max, step, expr) {
+    setRangeConfig(column, min, max, step, expr = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setRangeConfig"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206107,7 +206107,7 @@ export class TreeItem extends Object {
         }
         this.callDirectTypedMethod("setCollapsedRecursive", GODOT_TYPED_METHOD_IDS["TreeItem.set_collapsed_recursive"], [enable]);
     }
-    isAnyCollapsed(onlyVisible) {
+    isAnyCollapsed(onlyVisible = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isAnyCollapsed"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206286,7 +206286,7 @@ export class TreeItem extends Object {
         }
         return this.callDirectTypedMethod("getCustomFontSize", GODOT_TYPED_METHOD_IDS["TreeItem.get_custom_font_size"], [column]);
     }
-    setCustomBgColor(column, color, justOutline) {
+    setCustomBgColor(column, color, justOutline = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCustomBgColor"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206338,7 +206338,7 @@ export class TreeItem extends Object {
         }
         this.callDirectTypedMethod("clearButtons", GODOT_TYPED_METHOD_IDS["TreeItem.clear_buttons"], []);
     }
-    addButton(column, button, id, disabled, tooltipText, description) {
+    addButton(column, button, id = -1, disabled = false, tooltipText = "", description = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addButton"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206525,7 +206525,7 @@ export class TreeItem extends Object {
         }
         return this.callDirectTypedMethod("isFoldingDisabled", GODOT_TYPED_METHOD_IDS["TreeItem.is_folding_disabled"], []);
     }
-    createChild(index) {
+    createChild(index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createChild"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206591,7 +206591,7 @@ export class TreeItem extends Object {
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getFirstChild", GODOT_TYPED_METHOD_IDS["TreeItem.get_first_child"], []));
     }
-    getNextInTree(wrap) {
+    getNextInTree(wrap = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNextInTree"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206599,7 +206599,7 @@ export class TreeItem extends Object {
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getNextInTree", GODOT_TYPED_METHOD_IDS["TreeItem.get_next_in_tree"], [wrap]));
     }
-    getPrevInTree(wrap) {
+    getPrevInTree(wrap = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPrevInTree"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206607,7 +206607,7 @@ export class TreeItem extends Object {
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getPrevInTree", GODOT_TYPED_METHOD_IDS["TreeItem.get_prev_in_tree"], [wrap]));
     }
-    getNextVisible(wrap) {
+    getNextVisible(wrap = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNextVisible"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -206615,7 +206615,7 @@ export class TreeItem extends Object {
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getNextVisible", GODOT_TYPED_METHOD_IDS["TreeItem.get_next_visible"], [wrap]));
     }
-    getPrevVisible(wrap) {
+    getPrevVisible(wrap = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPrevVisible"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -207233,7 +207233,7 @@ export class Tree extends Control {
         }
         this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["Tree.clear"], []);
     }
-    createItem(parent, index) {
+    createItem(parent, index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -207434,7 +207434,7 @@ export class Tree extends Control {
         }
         return this.callDirectTypedMethod("getEditedColumn", GODOT_TYPED_METHOD_IDS["Tree.get_edited_column"], []);
     }
-    editSelected(forceEdit) {
+    editSelected(forceEdit = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["editSelected"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -207450,7 +207450,7 @@ export class Tree extends Control {
         }
         return this.callDirectTypedMethod("getCustomPopupRect", GODOT_TYPED_METHOD_IDS["Tree.get_custom_popup_rect"], []);
     }
-    getItemAreaRect(item, column, buttonIndex) {
+    getItemAreaRect(item, column = -1, buttonIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getItemAreaRect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -207609,7 +207609,7 @@ export class Tree extends Control {
         }
         return this.callDirectTypedMethod("getScroll", GODOT_TYPED_METHOD_IDS["Tree.get_scroll"], []);
     }
-    scrollToItem(item, centerOnItem) {
+    scrollToItem(item, centerOnItem = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["scrollToItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -207878,7 +207878,7 @@ export class TranslationServer extends Object {
     static compareLocales(localeA, localeB) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.compare_locales"], [localeA, localeB]);
     }
-    static standardizeLocale(locale, addDefaults) {
+    static standardizeLocale(locale, addDefaults = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.standardize_locale"], [locale, addDefaults]);
     }
     static getAllLanguages() {
@@ -208006,7 +208006,7 @@ export class TileSetScenesCollectionSource extends TileSetSource {
         }
         return this.callDirectTypedMethod("hasSceneTileId", GODOT_TYPED_METHOD_IDS["TileSetScenesCollectionSource.has_scene_tile_id"], [id]);
     }
-    createSceneTile(packedScene, idOverride) {
+    createSceneTile(packedScene, idOverride = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createSceneTile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -208509,7 +208509,7 @@ export class TileSetAtlasSource extends TileSetSource {
         }
         return this.callDirectTypedMethod("getTileAnimationTotalDuration", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_total_duration"], [atlasCoords]);
     }
-    createAlternativeTile(atlasCoords, alternativeIdOverride) {
+    createAlternativeTile(atlasCoords, alternativeIdOverride = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createAlternativeTile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -208559,7 +208559,7 @@ export class TileSetAtlasSource extends TileSetSource {
         }
         return this.callDirectTypedMethod("getAtlasGridSize", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_atlas_grid_size"], []);
     }
-    getTileTextureRegion(atlasCoords, frame) {
+    getTileTextureRegion(atlasCoords, frame = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getTileTextureRegion"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -208755,7 +208755,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getNextSourceId", GODOT_TYPED_METHOD_IDS["TileSet.get_next_source_id"], []);
     }
-    addSource(source, atlasSourceIdOverride) {
+    addSource(source, atlasSourceIdOverride = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSource"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -208906,7 +208906,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getOcclusionLayersCount", GODOT_TYPED_METHOD_IDS["TileSet.get_occlusion_layers_count"], []);
     }
-    addOcclusionLayer(toPosition) {
+    addOcclusionLayer(toPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addOcclusionLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -208975,7 +208975,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getPhysicsLayersCount", GODOT_TYPED_METHOD_IDS["TileSet.get_physics_layers_count"], []);
     }
-    addPhysicsLayer(toPosition) {
+    addPhysicsLayer(toPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPhysicsLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209078,7 +209078,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getTerrainSetsCount", GODOT_TYPED_METHOD_IDS["TileSet.get_terrain_sets_count"], []);
     }
-    addTerrainSet(toPosition) {
+    addTerrainSet(toPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTerrainSet"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209130,7 +209130,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getTerrainsCount", GODOT_TYPED_METHOD_IDS["TileSet.get_terrains_count"], [terrainSet]);
     }
-    addTerrain(terrainSet, toPosition) {
+    addTerrain(terrainSet, toPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTerrain"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209199,7 +209199,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getNavigationLayersCount", GODOT_TYPED_METHOD_IDS["TileSet.get_navigation_layers_count"], []);
     }
-    addNavigationLayer(toPosition) {
+    addNavigationLayer(toPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addNavigationLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209268,7 +209268,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("getCustomDataLayersCount", GODOT_TYPED_METHOD_IDS["TileSet.get_custom_data_layers_count"], []);
     }
-    addCustomDataLayer(toPosition) {
+    addCustomDataLayer(toPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCustomDataLayer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209473,7 +209473,7 @@ export class TileSet extends Resource {
         }
         this.callDirectTypedMethod("clearTileProxies", GODOT_TYPED_METHOD_IDS["TileSet.clear_tile_proxies"], []);
     }
-    addPattern(pattern, index) {
+    addPattern(pattern, index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPattern"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209481,7 +209481,7 @@ export class TileSet extends Resource {
         }
         return this.callDirectTypedMethod("addPattern", GODOT_TYPED_METHOD_IDS["TileSet.add_pattern"], [pattern, index]);
     }
-    getPattern(index) {
+    getPattern(index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPattern"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -209520,7 +209520,7 @@ export class TileMapPattern extends Resource {
         }
         super(nativeObject, classId);
     }
-    setCell(coords, sourceId, atlasCoords, alternativeTile) {
+    setCell(coords, sourceId = -1, atlasCoords, alternativeTile = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCell"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210039,7 +210039,7 @@ export class TileMapLayer extends Node2D {
         }
         this.callDirectTypedMethod("updateCells", GODOT_TYPED_METHOD_IDS["TileMapLayer._update_cells"], [coords, forcedCleanup]);
     }
-    setCell(coords, sourceId, atlasCoords, alternativeTile) {
+    setCell(coords, sourceId = -1, atlasCoords, alternativeTile = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCell"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210139,7 +210139,7 @@ export class TileMapLayer extends Node2D {
         }
         return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells"], []);
     }
-    getUsedCellsById(sourceId, atlasCoords, alternativeTile) {
+    getUsedCellsById(sourceId = -1, atlasCoords, alternativeTile = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUsedCellsById"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210172,7 +210172,7 @@ export class TileMapLayer extends Node2D {
         }
         this.callDirectTypedMethod("setPattern", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_pattern"], [position, pattern]);
     }
-    setCellsTerrainConnect(cells, terrainSet, terrain, ignoreEmptyTerrains) {
+    setCellsTerrainConnect(cells, terrainSet, terrain, ignoreEmptyTerrains = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainConnect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210181,7 +210181,7 @@ export class TileMapLayer extends Node2D {
         }
         this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cells_terrain_connect"], [cells, terrainSet, terrain, ignoreEmptyTerrains]);
     }
-    setCellsTerrainPath(path, terrainSet, terrain, ignoreEmptyTerrains) {
+    setCellsTerrainPath(path, terrainSet, terrain, ignoreEmptyTerrains = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210706,7 +210706,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("getNavigationMap", GODOT_TYPED_METHOD_IDS["TileMap.get_navigation_map"], [layer]);
     }
-    forceUpdate(layer) {
+    forceUpdate(layer = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["forceUpdate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210971,7 +210971,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("getNavigationVisibilityMode2", GODOT_TYPED_METHOD_IDS["TileMap.get_navigation_visibility_mode"], []);
     }
-    setCell(layer, coords, sourceId, atlasCoords, alternativeTile) {
+    setCell(layer, coords, sourceId = -1, atlasCoords, alternativeTile = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCell"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210989,7 +210989,7 @@ export class TileMap extends Node2D {
         }
         this.callDirectTypedMethod("eraseCell", GODOT_TYPED_METHOD_IDS["TileMap.erase_cell"], [layer, coords]);
     }
-    getCellSourceId(layer, coords, useProxies) {
+    getCellSourceId(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellSourceId"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -210997,7 +210997,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("getCellSourceId", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_source_id"], [layer, coords, useProxies]);
     }
-    getCellAtlasCoords(layer, coords, useProxies) {
+    getCellAtlasCoords(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellAtlasCoords"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211005,7 +211005,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies]);
     }
-    getCellAlternativeTile(layer, coords, useProxies) {
+    getCellAlternativeTile(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellAlternativeTile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211013,7 +211013,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("getCellAlternativeTile", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_alternative_tile"], [layer, coords, useProxies]);
     }
-    getCellTileData(layer, coords, useProxies) {
+    getCellTileData(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellTileData"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211021,7 +211021,7 @@ export class TileMap extends Node2D {
         }
         return this.wrapTypedObject(TileData, this.callDirectTypedMethod("getCellTileData", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_tile_data"], [layer, coords, useProxies]));
     }
-    isCellFlippedH(layer, coords, useProxies) {
+    isCellFlippedH(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCellFlippedH"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211029,7 +211029,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("isCellFlippedH", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_h"], [layer, coords, useProxies]);
     }
-    isCellFlippedV(layer, coords, useProxies) {
+    isCellFlippedV(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCellFlippedV"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211037,7 +211037,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("isCellFlippedV", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_v"], [layer, coords, useProxies]);
     }
-    isCellTransposed(layer, coords, useProxies) {
+    isCellTransposed(layer, coords, useProxies = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCellTransposed"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211086,7 +211086,7 @@ export class TileMap extends Node2D {
         }
         this.callDirectTypedMethod("setPattern", GODOT_TYPED_METHOD_IDS["TileMap.set_pattern"], [layer, position, pattern]);
     }
-    setCellsTerrainConnect(layer, cells, terrainSet, terrain, ignoreEmptyTerrains) {
+    setCellsTerrainConnect(layer, cells, terrainSet, terrain, ignoreEmptyTerrains = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainConnect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211095,7 +211095,7 @@ export class TileMap extends Node2D {
         }
         this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMap.set_cells_terrain_connect"], [layer, cells, terrainSet, terrain, ignoreEmptyTerrains]);
     }
-    setCellsTerrainPath(layer, path, terrainSet, terrain, ignoreEmptyTerrains) {
+    setCellsTerrainPath(layer, path, terrainSet, terrain, ignoreEmptyTerrains = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211140,7 +211140,7 @@ export class TileMap extends Node2D {
         }
         this.callDirectTypedMethod("updateInternals", GODOT_TYPED_METHOD_IDS["TileMap.update_internals"], []);
     }
-    notifyRuntimeTileDataUpdate(layer) {
+    notifyRuntimeTileDataUpdate(layer = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["notifyRuntimeTileDataUpdate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211165,7 +211165,7 @@ export class TileMap extends Node2D {
         }
         return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells"], [layer]);
     }
-    getUsedCellsById(layer, sourceId, atlasCoords, alternativeTile) {
+    getUsedCellsById(layer, sourceId = -1, atlasCoords, alternativeTile = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUsedCellsById"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211728,7 +211728,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("setBidiOverride", GODOT_TYPED_METHOD_IDS["TextParagraph.set_bidi_override"], [override]);
     }
-    setDropcap(text, font, fontSize, dropcapMargins, language) {
+    setDropcap(text, font, fontSize, dropcapMargins, language = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setDropcap"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211745,7 +211745,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("clearDropcap", GODOT_TYPED_METHOD_IDS["TextParagraph.clear_dropcap"], []);
     }
-    addString(text, font, fontSize, language, meta) {
+    addString(text, font, fontSize, language = "", meta) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211753,7 +211753,7 @@ export class TextParagraph extends RefCounted {
         }
         return this.callDirectTypedMethod("addString", GODOT_TYPED_METHOD_IDS["TextParagraph.add_string"], [text, font, fontSize, language, meta]);
     }
-    addObject(key, size, inlineAlign, length, baseline) {
+    addObject(key, size, inlineAlign = 5, length = 1, baseline = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addObject"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -211761,7 +211761,7 @@ export class TextParagraph extends RefCounted {
         }
         return this.callDirectTypedMethod("addObject", GODOT_TYPED_METHOD_IDS["TextParagraph.add_object"], [key, size, inlineAlign, length, baseline]);
     }
-    resizeObject(key, size, inlineAlign, baseline) {
+    resizeObject(key, size, inlineAlign = 5, baseline = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resizeObject"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212066,7 +212066,7 @@ export class TextParagraph extends RefCounted {
         }
         return this.callDirectTypedMethod("getDropcapLines", GODOT_TYPED_METHOD_IDS["TextParagraph.get_dropcap_lines"], []);
     }
-    draw(canvas, pos, color, dcColor, oversampling) {
+    draw(canvas, pos, color, dcColor, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["draw"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212075,7 +212075,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("draw", GODOT_TYPED_METHOD_IDS["TextParagraph.draw"], [canvas, pos, color, dcColor, oversampling]);
     }
-    drawOutline(canvas, pos, outlineSize, color, dcColor, oversampling) {
+    drawOutline(canvas, pos, outlineSize = 1, color, dcColor, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212084,7 +212084,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("drawOutline", GODOT_TYPED_METHOD_IDS["TextParagraph.draw_outline"], [canvas, pos, outlineSize, color, dcColor, oversampling]);
     }
-    drawLine(canvas, pos, line, color, oversampling) {
+    drawLine(canvas, pos, line, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212093,7 +212093,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("drawLine", GODOT_TYPED_METHOD_IDS["TextParagraph.draw_line"], [canvas, pos, line, color, oversampling]);
     }
-    drawLineOutline(canvas, pos, line, outlineSize, color, oversampling) {
+    drawLineOutline(canvas, pos, line, outlineSize = 1, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLineOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212102,7 +212102,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("drawLineOutline", GODOT_TYPED_METHOD_IDS["TextParagraph.draw_line_outline"], [canvas, pos, line, outlineSize, color, oversampling]);
     }
-    drawDropcap(canvas, pos, color, oversampling) {
+    drawDropcap(canvas, pos, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawDropcap"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212111,7 +212111,7 @@ export class TextParagraph extends RefCounted {
         }
         this.callDirectTypedMethod("drawDropcap", GODOT_TYPED_METHOD_IDS["TextParagraph.draw_dropcap"], [canvas, pos, color, oversampling]);
     }
-    drawDropcapOutline(canvas, pos, outlineSize, color, oversampling) {
+    drawDropcapOutline(canvas, pos, outlineSize = 1, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawDropcapOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212514,7 +212514,7 @@ export class TextLine extends RefCounted {
         }
         this.callDirectTypedMethod("setBidiOverride", GODOT_TYPED_METHOD_IDS["TextLine.set_bidi_override"], [override]);
     }
-    addString(text, font, fontSize, language, meta) {
+    addString(text, font, fontSize, language = "", meta) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212522,7 +212522,7 @@ export class TextLine extends RefCounted {
         }
         return this.callDirectTypedMethod("addString", GODOT_TYPED_METHOD_IDS["TextLine.add_string"], [text, font, fontSize, language, meta]);
     }
-    addObject(key, size, inlineAlign, length, baseline) {
+    addObject(key, size, inlineAlign = 5, length = 1, baseline = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addObject"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212530,7 +212530,7 @@ export class TextLine extends RefCounted {
         }
         return this.callDirectTypedMethod("addObject", GODOT_TYPED_METHOD_IDS["TextLine.add_object"], [key, size, inlineAlign, length, baseline]);
     }
-    resizeObject(key, size, inlineAlign, baseline) {
+    resizeObject(key, size, inlineAlign = 5, baseline = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resizeObject"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212712,7 +212712,7 @@ export class TextLine extends RefCounted {
         }
         return this.callDirectTypedMethod("getLineUnderlineThickness", GODOT_TYPED_METHOD_IDS["TextLine.get_line_underline_thickness"], []);
     }
-    draw(canvas, pos, color, oversampling) {
+    draw(canvas, pos, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["draw"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -212721,7 +212721,7 @@ export class TextLine extends RefCounted {
         }
         this.callDirectTypedMethod("draw", GODOT_TYPED_METHOD_IDS["TextLine.draw"], [canvas, pos, color, oversampling]);
     }
-    drawOutline(canvas, pos, outlineSize, color, oversampling) {
+    drawOutline(canvas, pos, outlineSize = 1, color, oversampling = 0.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawOutline"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214631,7 +214631,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getLineWithIme", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_with_ime"], [line]);
     }
-    getLineWidth(line, wrapIndex) {
+    getLineWidth(line, wrapIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineWidth"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214681,7 +214681,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("insertLineAt", GODOT_TYPED_METHOD_IDS["TextEdit.insert_line_at"], [line, text]);
     }
-    removeLineAt(line, moveCaretsDown) {
+    removeLineAt(line, moveCaretsDown = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["removeLineAt"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214690,7 +214690,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("removeLineAt", GODOT_TYPED_METHOD_IDS["TextEdit.remove_line_at"], [line, moveCaretsDown]);
     }
-    insertTextAtCaret(text, caretIndex) {
+    insertTextAtCaret(text, caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["insertTextAtCaret"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214699,7 +214699,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("insertTextAtCaret", GODOT_TYPED_METHOD_IDS["TextEdit.insert_text_at_caret"], [text, caretIndex]);
     }
-    insertText(text, line, column, beforeSelectionBegin, beforeSelectionEnd) {
+    insertText(text, line, column, beforeSelectionBegin = true, beforeSelectionEnd = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["insertText"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214741,7 +214741,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getNextVisibleLineIndexOffsetFrom", GODOT_TYPED_METHOD_IDS["TextEdit.get_next_visible_line_index_offset_from"], [line, wrapIndex, visibleAmount]);
     }
-    backspace2(caretIndex) {
+    backspace2(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["backspace2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214750,7 +214750,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("backspace2", GODOT_TYPED_METHOD_IDS["TextEdit.backspace"], [caretIndex]);
     }
-    cut2(caretIndex) {
+    cut2(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["cut2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214759,7 +214759,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("cut2", GODOT_TYPED_METHOD_IDS["TextEdit.cut"], [caretIndex]);
     }
-    copy2(caretIndex) {
+    copy2(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["copy2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214768,7 +214768,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("copy2", GODOT_TYPED_METHOD_IDS["TextEdit.copy"], [caretIndex]);
     }
-    paste2(caretIndex) {
+    paste2(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["paste2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214777,7 +214777,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("paste2", GODOT_TYPED_METHOD_IDS["TextEdit.paste"], [caretIndex]);
     }
-    pastePrimaryClipboard2(caretIndex) {
+    pastePrimaryClipboard2(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pastePrimaryClipboard2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214941,7 +214941,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getWordAtPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_word_at_pos"], [position]);
     }
-    getLineColumnAtPos(position, clampLine, clampColumn) {
+    getLineColumnAtPos(position, clampLine = true, clampColumn = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineColumnAtPos"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -214981,7 +214981,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("isDraggingCursor", GODOT_TYPED_METHOD_IDS["TextEdit.is_dragging_cursor"], []);
     }
-    isMouseOverSelection(edges, caretIndex) {
+    isMouseOverSelection(edges, caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isMouseOverSelection"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215151,7 +215151,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("addCaretAtCarets", GODOT_TYPED_METHOD_IDS["TextEdit.add_caret_at_carets"], [below]);
     }
-    getSortedCarets(includeIgnoredCarets) {
+    getSortedCarets(includeIgnoredCarets = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSortedCarets"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215159,7 +215159,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSortedCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_sorted_carets"], [includeIgnoredCarets]);
     }
-    collapseCarets(fromLine, fromColumn, toLine, toColumn, inclusive) {
+    collapseCarets(fromLine, fromColumn, toLine, toColumn, inclusive = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["collapseCarets"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215211,7 +215211,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("multicaretEditIgnoreCaret", GODOT_TYPED_METHOD_IDS["TextEdit.multicaret_edit_ignore_caret"], [caretIndex]);
     }
-    isCaretVisible(caretIndex) {
+    isCaretVisible(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCaretVisible"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215219,7 +215219,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("isCaretVisible", GODOT_TYPED_METHOD_IDS["TextEdit.is_caret_visible"], [caretIndex]);
     }
-    getCaretDrawPos(caretIndex) {
+    getCaretDrawPos(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretDrawPos"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215227,7 +215227,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getCaretDrawPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_draw_pos"], [caretIndex]);
     }
-    setCaretLine(line, adjustViewport, canBeHidden, wrapIndex, caretIndex) {
+    setCaretLine(line, adjustViewport = true, canBeHidden = true, wrapIndex = 0, caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCaretLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215236,7 +215236,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("setCaretLine", GODOT_TYPED_METHOD_IDS["TextEdit.set_caret_line"], [line, adjustViewport, canBeHidden, wrapIndex, caretIndex]);
     }
-    getCaretLine(caretIndex) {
+    getCaretLine(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215244,7 +215244,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getCaretLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_line"], [caretIndex]);
     }
-    setCaretColumn(column, adjustViewport, caretIndex) {
+    setCaretColumn(column, adjustViewport = true, caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCaretColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215253,7 +215253,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("setCaretColumn", GODOT_TYPED_METHOD_IDS["TextEdit.set_caret_column"], [column, adjustViewport, caretIndex]);
     }
-    getCaretColumn(caretIndex) {
+    getCaretColumn(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215277,7 +215277,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getPreviousCompositeCharacterColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_previous_composite_character_column"], [line, column]);
     }
-    getCaretWrapIndex(caretIndex) {
+    getCaretWrapIndex(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretWrapIndex"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215285,7 +215285,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getCaretWrapIndex", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_wrap_index"], [caretIndex]);
     }
-    getWordUnderCaret(caretIndex) {
+    getWordUnderCaret(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getWordUnderCaret"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215421,7 +215421,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("selectAll", GODOT_TYPED_METHOD_IDS["TextEdit.select_all"], []);
     }
-    selectWordUnderCaret(caretIndex) {
+    selectWordUnderCaret(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["selectWordUnderCaret"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215448,7 +215448,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("skipSelectionForNextOccurrence", GODOT_TYPED_METHOD_IDS["TextEdit.skip_selection_for_next_occurrence"], []);
     }
-    select(originLine, originColumn, caretLine, caretColumn, caretIndex) {
+    select(originLine, originColumn, caretLine, caretColumn, caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["select"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215457,7 +215457,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("select", GODOT_TYPED_METHOD_IDS["TextEdit.select"], [originLine, originColumn, caretLine, caretColumn, caretIndex]);
     }
-    hasSelection(caretIndex) {
+    hasSelection(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasSelection"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215465,7 +215465,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("hasSelection", GODOT_TYPED_METHOD_IDS["TextEdit.has_selection"], [caretIndex]);
     }
-    getSelectedText(caretIndex) {
+    getSelectedText(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectedText"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215473,7 +215473,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectedText", GODOT_TYPED_METHOD_IDS["TextEdit.get_selected_text"], [caretIndex]);
     }
-    getSelectionAtLineColumn(line, column, includeEdges, onlySelections) {
+    getSelectionAtLineColumn(line, column, includeEdges = true, onlySelections = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionAtLineColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215481,7 +215481,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_at_line_column"], [line, column, includeEdges, onlySelections]);
     }
-    getLineRangesFromCarets(onlySelections, mergeAdjacent) {
+    getLineRangesFromCarets(onlySelections = false, mergeAdjacent = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineRangesFromCarets"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215489,7 +215489,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getLineRangesFromCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent]);
     }
-    getSelectionOriginLine(caretIndex) {
+    getSelectionOriginLine(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionOriginLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215497,7 +215497,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionOriginLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_origin_line"], [caretIndex]);
     }
-    getSelectionOriginColumn(caretIndex) {
+    getSelectionOriginColumn(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionOriginColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215505,7 +215505,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionOriginColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_origin_column"], [caretIndex]);
     }
-    setSelectionOriginLine(line, canBeHidden, wrapIndex, caretIndex) {
+    setSelectionOriginLine(line, canBeHidden = true, wrapIndex = -1, caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSelectionOriginLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215514,7 +215514,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("setSelectionOriginLine", GODOT_TYPED_METHOD_IDS["TextEdit.set_selection_origin_line"], [line, canBeHidden, wrapIndex, caretIndex]);
     }
-    setSelectionOriginColumn(column, caretIndex) {
+    setSelectionOriginColumn(column, caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSelectionOriginColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215523,7 +215523,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("setSelectionOriginColumn", GODOT_TYPED_METHOD_IDS["TextEdit.set_selection_origin_column"], [column, caretIndex]);
     }
-    getSelectionFromLine(caretIndex) {
+    getSelectionFromLine(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionFromLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215531,7 +215531,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionFromLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_from_line"], [caretIndex]);
     }
-    getSelectionFromColumn(caretIndex) {
+    getSelectionFromColumn(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionFromColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215539,7 +215539,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionFromColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_from_column"], [caretIndex]);
     }
-    getSelectionToLine(caretIndex) {
+    getSelectionToLine(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionToLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215547,7 +215547,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionToLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_to_line"], [caretIndex]);
     }
-    getSelectionToColumn(caretIndex) {
+    getSelectionToColumn(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionToColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215555,7 +215555,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionToColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_to_column"], [caretIndex]);
     }
-    isCaretAfterSelectionOrigin(caretIndex) {
+    isCaretAfterSelectionOrigin(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCaretAfterSelectionOrigin"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215563,7 +215563,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("isCaretAfterSelectionOrigin", GODOT_TYPED_METHOD_IDS["TextEdit.is_caret_after_selection_origin"], [caretIndex]);
     }
-    deselect(caretIndex) {
+    deselect(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["deselect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215572,7 +215572,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("deselect", GODOT_TYPED_METHOD_IDS["TextEdit.deselect"], [caretIndex]);
     }
-    deleteSelection(caretIndex) {
+    deleteSelection(caretIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["deleteSelection"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215782,7 +215782,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("isFitContentWidthEnabled", GODOT_TYPED_METHOD_IDS["TextEdit.is_fit_content_width_enabled"], []);
     }
-    getScrollPosForLine(line, wrapIndex) {
+    getScrollPosForLine(line, wrapIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getScrollPosForLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215790,7 +215790,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getScrollPosForLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_scroll_pos_for_line"], [line, wrapIndex]);
     }
-    setLineAsFirstVisible(line, wrapIndex) {
+    setLineAsFirstVisible(line, wrapIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLineAsFirstVisible"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215807,7 +215807,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getFirstVisibleLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_first_visible_line"], []);
     }
-    setLineAsCenterVisible(line, wrapIndex) {
+    setLineAsCenterVisible(line, wrapIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLineAsCenterVisible"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215816,7 +215816,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("setLineAsCenterVisible", GODOT_TYPED_METHOD_IDS["TextEdit.set_line_as_center_visible"], [line, wrapIndex]);
     }
-    setLineAsLastVisible(line, wrapIndex) {
+    setLineAsLastVisible(line, wrapIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLineAsLastVisible"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215865,7 +215865,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getTotalVisibleLineCount", GODOT_TYPED_METHOD_IDS["TextEdit.get_total_visible_line_count"], []);
     }
-    adjustViewportToCaret(caretIndex) {
+    adjustViewportToCaret(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["adjustViewportToCaret"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215874,7 +215874,7 @@ export class TextEdit extends Control {
         }
         this.callDirectTypedMethod("adjustViewportToCaret", GODOT_TYPED_METHOD_IDS["TextEdit.adjust_viewport_to_caret"], [caretIndex]);
     }
-    centerViewportToCaret(caretIndex) {
+    centerViewportToCaret(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["centerViewportToCaret"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -215925,7 +215925,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getMinimapVisibleLines", GODOT_TYPED_METHOD_IDS["TextEdit.get_minimap_visible_lines"], []);
     }
-    addGutter(at) {
+    addGutter(at = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addGutter"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216325,7 +216325,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getCaretIndexEditOrder", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_index_edit_order"], []);
     }
-    getSelectionLine(caretIndex) {
+    getSelectionLine(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionLine"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216333,7 +216333,7 @@ export class TextEdit extends Control {
         }
         return this.callDirectTypedMethod("getSelectionLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_line"], [caretIndex]);
     }
-    getSelectionColumn(caretIndex) {
+    getSelectionColumn(caretIndex = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionColumn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216524,7 +216524,7 @@ export class SurfaceTool extends RefCounted {
         }
         this.callDirectTypedMethod("deindex", GODOT_TYPED_METHOD_IDS["SurfaceTool.deindex"], []);
     }
-    generateNormals(flip) {
+    generateNormals(flip = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateNormals"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216559,7 +216559,7 @@ export class SurfaceTool extends RefCounted {
         }
         return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["SurfaceTool.get_aabb"], []);
     }
-    generateLod(ndThreshold, targetIndexCount) {
+    generateLod(ndThreshold, targetIndexCount = 3) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateLod"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216602,7 +216602,7 @@ export class SurfaceTool extends RefCounted {
         }
         this.callDirectTypedMethod("createFrom", GODOT_TYPED_METHOD_IDS["SurfaceTool.create_from"], [existing, surface]);
     }
-    createFromArrays(arrays, primitiveType) {
+    createFromArrays(arrays, primitiveType = 3) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromArrays"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216629,7 +216629,7 @@ export class SurfaceTool extends RefCounted {
         }
         this.callDirectTypedMethod("appendFrom", GODOT_TYPED_METHOD_IDS["SurfaceTool.append_from"], [existing, surface, transform]);
     }
-    commit(existing, flags) {
+    commit(existing, flags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["commit"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216775,7 +216775,7 @@ export class SpriteFrames extends Resource {
         }
         return this.callDirectTypedMethod("getAnimationLoop", GODOT_TYPED_METHOD_IDS["SpriteFrames.get_animation_loop"], [anim]);
     }
-    addFrame(anim, texture, duration, atPosition) {
+    addFrame(anim, texture, duration = 1.0, atPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addFrame"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -216784,7 +216784,7 @@ export class SpriteFrames extends Resource {
         }
         this.callDirectTypedMethod("addFrame", GODOT_TYPED_METHOD_IDS["SpriteFrames.add_frame"], [anim, texture, duration, atPosition]);
     }
-    setFrame(anim, idx, texture, duration) {
+    setFrame(anim, idx, texture, duration = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setFrame"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -217284,7 +217284,7 @@ export class Skeleton3D extends Node3D {
         }
         return this.callDirectTypedMethod("isBoneEnabled", GODOT_TYPED_METHOD_IDS["Skeleton3D.is_bone_enabled"], [boneIdx]);
     }
-    setBoneEnabled(boneIdx, enabled) {
+    setBoneEnabled(boneIdx, enabled = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setBoneEnabled"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -217397,7 +217397,7 @@ export class Skeleton3D extends Node3D {
         }
         this.callDirectTypedMethod("clearBonesGlobalPoseOverride", GODOT_TYPED_METHOD_IDS["Skeleton3D.clear_bones_global_pose_override"], []);
     }
-    setBoneGlobalPoseOverride(boneIdx, pose, amount, persistent) {
+    setBoneGlobalPoseOverride(boneIdx, pose, amount, persistent = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setBoneGlobalPoseOverride"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -218054,7 +218054,7 @@ export class SceneTree extends MainLoop {
         }
         return this.callDirectTypedMethod("isPaused", GODOT_TYPED_METHOD_IDS["SceneTree.is_paused"], []);
     }
-    createTimer(timeSec, processAlways, processInPhysics, ignoreTimeScale) {
+    createTimer(timeSec, processAlways = true, processInPhysics = false, ignoreTimeScale = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createTimer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -218094,7 +218094,7 @@ export class SceneTree extends MainLoop {
         }
         return this.callDirectTypedMethod("getFrame", GODOT_TYPED_METHOD_IDS["SceneTree.get_frame"], []);
     }
-    quit(exitCode) {
+    quit(exitCode = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["quit"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -218321,7 +218321,7 @@ export class SceneReplicationConfig extends Resource {
         }
         return this.callDirectTypedMethod("getProperties", GODOT_TYPED_METHOD_IDS["SceneReplicationConfig.get_properties"], []);
     }
-    addProperty(path, index) {
+    addProperty(path, index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addProperty"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -218833,7 +218833,7 @@ export class SceneMultiplayer extends MultiplayerAPI {
         }
         return this.callDirectTypedMethod("isServerRelayEnabled", GODOT_TYPED_METHOD_IDS["SceneMultiplayer.is_server_relay_enabled"], []);
     }
-    sendBytes(bytes, id, mode, channel) {
+    sendBytes(bytes, id = 0, mode = 2, channel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sendBytes"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219830,7 +219830,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("setText2", GODOT_TYPED_METHOD_IDS["RichTextLabel.set_text"], [text]);
     }
-    addHr(width, height, color, alignment, widthInPercent, heightInPercent) {
+    addHr(width = 90, height = 2, color, alignment = 1, widthInPercent = true, heightInPercent = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addHr"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219839,7 +219839,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("addHr", GODOT_TYPED_METHOD_IDS["RichTextLabel.add_hr"], [width, height, color, alignment, widthInPercent, heightInPercent]);
     }
-    addImage(image, width, height, color, inlineAlign, region, key, pad, tooltip, widthInPercent, heightInPercent, altText) {
+    addImage(image, width = 0, height = 0, color, inlineAlign = 5, region, key, pad = false, tooltip = "", widthInPercent = false, heightInPercent = false, altText = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addImage"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219848,7 +219848,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("addImage", GODOT_TYPED_METHOD_IDS["RichTextLabel.add_image"], [image, width, height, color, inlineAlign, region, key, pad, tooltip, widthInPercent, heightInPercent, altText]);
     }
-    updateImage(key, mask, image, width, height, color, inlineAlign, region, pad, tooltip, widthInPercent, heightInPercent) {
+    updateImage(key, mask, image, width = 0, height = 0, color, inlineAlign = 5, region, pad = false, tooltip = "", widthInPercent = false, heightInPercent = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["updateImage"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219866,7 +219866,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("newline", GODOT_TYPED_METHOD_IDS["RichTextLabel.newline"], []);
     }
-    removeParagraph(paragraph, noInvalidate) {
+    removeParagraph(paragraph, noInvalidate = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["removeParagraph"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219882,7 +219882,7 @@ export class RichTextLabel extends Control {
         }
         return this.callDirectTypedMethod("invalidateParagraph", GODOT_TYPED_METHOD_IDS["RichTextLabel.invalidate_paragraph"], [paragraph]);
     }
-    pushFont(font, fontSize) {
+    pushFont(font, fontSize = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushFont"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219972,7 +219972,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("pushOutlineColor", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_outline_color"], [color]);
     }
-    pushParagraph(alignment, baseDirection, language, stParser, justificationFlags, tabStops) {
+    pushParagraph(alignment, baseDirection = 0, language = "", stParser = 0, justificationFlags = 163, tabStops) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushParagraph"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -219999,7 +219999,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("pushList", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_list"], [level, type, capitalize, bullet]);
     }
-    pushMeta(data, underlineMode, tooltip) {
+    pushMeta(data, underlineMode = 1, tooltip = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushMeta"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -220044,7 +220044,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("pushStrikethrough", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_strikethrough"], [color]);
     }
-    pushTable(columns, inlineAlign, alignToRow, name) {
+    pushTable(columns, inlineAlign = 0, alignToRow = -1, name = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushTable"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -220053,7 +220053,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("pushTable", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_table"], [columns, inlineAlign, alignToRow, name]);
     }
-    pushDropcap(string, font, size, dropcapMargins, color, outlineSize, outlineColor) {
+    pushDropcap(string, font, size, dropcapMargins, color, outlineSize = 0, outlineColor) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushDropcap"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -220062,7 +220062,7 @@ export class RichTextLabel extends Control {
         }
         this.callDirectTypedMethod("pushDropcap", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_dropcap"], [string, font, size, dropcapMargins, color, outlineSize, outlineColor]);
     }
-    setTableColumnExpand(column, expand, ratio, shrink) {
+    setTableColumnExpand(column, expand, ratio = 1, shrink = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setTableColumnExpand"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -221002,7 +221002,7 @@ export class ResourceSaver extends Object {
         }
         super(nativeObject, classId);
     }
-    static save(resource, path, flags) {
+    static save(resource, path = "", flags = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceSaver, GODOT_TYPED_METHOD_IDS["ResourceSaver.save"], [resource, path, flags]);
     }
     static setUid(resource, uid) {
@@ -221011,13 +221011,13 @@ export class ResourceSaver extends Object {
     static getRecognizedExtensions(type) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceSaver, GODOT_TYPED_METHOD_IDS["ResourceSaver.get_recognized_extensions"], [type]);
     }
-    static addResourceFormatSaver(formatSaver, atFront) {
+    static addResourceFormatSaver(formatSaver, atFront = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceSaver, GODOT_TYPED_METHOD_IDS["ResourceSaver.add_resource_format_saver"], [formatSaver, atFront]);
     }
     static removeResourceFormatSaver(formatSaver) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceSaver, GODOT_TYPED_METHOD_IDS["ResourceSaver.remove_resource_format_saver"], [formatSaver]);
     }
-    static getResourceIdForPath(path, generate) {
+    static getResourceIdForPath(path, generate = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceSaver, GODOT_TYPED_METHOD_IDS["ResourceSaver.get_resource_id_for_path"], [path, generate]);
     }
 }
@@ -221034,7 +221034,7 @@ export class ResourceLoader extends Object {
         }
         super(nativeObject, classId);
     }
-    static loadThreadedRequest(path, typeHint, useSubThreads, cacheMode) {
+    static loadThreadedRequest(path, typeHint = "", useSubThreads = false, cacheMode = 1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load_threaded_request"], [path, typeHint, useSubThreads, cacheMode]);
     }
     static loadThreadedGetStatus(path, progress) {
@@ -221043,13 +221043,13 @@ export class ResourceLoader extends Object {
     static loadThreadedGet(path) {
         return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load_threaded_get"], [path]));
     }
-    static load(path, typeHint, cacheMode) {
+    static load(path, typeHint = "", cacheMode = 1) {
         return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint, cacheMode]));
     }
     static getRecognizedExtensionsForType(type) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.get_recognized_extensions_for_type"], [type]);
     }
-    static addResourceFormatLoader(formatLoader, atFront) {
+    static addResourceFormatLoader(formatLoader, atFront = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.add_resource_format_loader"], [formatLoader, atFront]);
     }
     static removeResourceFormatLoader(formatLoader) {
@@ -221067,7 +221067,7 @@ export class ResourceLoader extends Object {
     static getCachedRef(path) {
         return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.get_cached_ref"], [path]));
     }
-    static exists(path, typeHint) {
+    static exists(path, typeHint = "") {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.exists"], [path, typeHint]);
     }
     static getResourceUid(path) {
@@ -221141,7 +221141,7 @@ export class RenderingServer extends Object {
     static textureProxyCreate(base) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_proxy_create"], [base]);
     }
-    static textureCreateFromNativeHandle(type, format, nativeHandle, width, height, depth, layers, layeredType) {
+    static textureCreateFromNativeHandle(type, format, nativeHandle, width, height, depth, layers = 1, layeredType = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_create_from_native_handle"], [type, format, nativeHandle, width, height, depth, layers, layeredType]);
     }
     static texture2dUpdate(texture, image, layer) {
@@ -221189,13 +221189,13 @@ export class RenderingServer extends Object {
     static textureSetForceRedrawIfVisible(texture, enable) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_set_force_redraw_if_visible"], [texture, enable]);
     }
-    static textureRdCreate(rdTexture, layerType) {
+    static textureRdCreate(rdTexture, layerType = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_rd_create"], [rdTexture, layerType]);
     }
-    static textureGetRdTexture(texture, srgb) {
+    static textureGetRdTexture(texture, srgb = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_get_rd_texture"], [texture, srgb]);
     }
-    static textureGetNativeHandle(texture, srgb) {
+    static textureGetNativeHandle(texture, srgb = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_get_native_handle"], [texture, srgb]);
     }
     static shaderCreate() {
@@ -221216,10 +221216,10 @@ export class RenderingServer extends Object {
     static shaderGetParameterDefault(shader, name) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.shader_get_parameter_default"], [shader, name]);
     }
-    static shaderSetDefaultTextureParameter(shader, name, texture, index) {
+    static shaderSetDefaultTextureParameter(shader, name, texture, index = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.shader_set_default_texture_parameter"], [shader, name, texture, index]);
     }
-    static shaderGetDefaultTextureParameter(shader, name, index) {
+    static shaderGetDefaultTextureParameter(shader, name, index = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.shader_get_default_texture_parameter"], [shader, name, index]);
     }
     static materialCreate() {
@@ -221243,7 +221243,7 @@ export class RenderingServer extends Object {
     static materialSetUseDebanding(enable) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.material_set_use_debanding"], [enable]);
     }
-    static meshCreateFromSurfaces(surfaces, blendShapeCount) {
+    static meshCreateFromSurfaces(surfaces, blendShapeCount = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_create_from_surfaces"], [surfaces, blendShapeCount]);
     }
     static meshCreate() {
@@ -221270,7 +221270,7 @@ export class RenderingServer extends Object {
     static meshAddSurface(mesh, surface) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_add_surface"], [mesh, surface]);
     }
-    static meshAddSurfaceFromArrays(mesh, primitive, arrays, blendShapes, lods, compressFormat) {
+    static meshAddSurfaceFromArrays(mesh, primitive, arrays, blendShapes, lods, compressFormat = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_add_surface_from_arrays"], [mesh, primitive, arrays, blendShapes, lods, compressFormat]);
     }
     static meshGetBlendShapeCount(mesh) {
@@ -221330,7 +221330,7 @@ export class RenderingServer extends Object {
     static multimeshCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_create"], []);
     }
-    static multimeshAllocateData(multimesh, instances, transformFormat, colorFormat, customDataFormat, useIndirect) {
+    static multimeshAllocateData(multimesh, instances, transformFormat, colorFormat = false, customDataFormat = false, useIndirect = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_allocate_data"], [multimesh, instances, transformFormat, colorFormat, customDataFormat, useIndirect]);
     }
     static multimeshGetInstanceCount(multimesh) {
@@ -221411,7 +221411,7 @@ export class RenderingServer extends Object {
     static skeletonCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_create"], []);
     }
-    static skeletonAllocateData(skeleton, bones, is2dSkeleton) {
+    static skeletonAllocateData(skeleton, bones, is2dSkeleton = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_allocate_data"], [skeleton, bones, is2dSkeleton]);
     }
     static skeletonGetBoneCount(skeleton) {
@@ -221885,7 +221885,7 @@ export class RenderingServer extends Object {
     static viewportSetParentViewport(viewport, parentViewport) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_parent_viewport"], [viewport, parentViewport]);
     }
-    static viewportAttachToScreen(viewport, rect, screen) {
+    static viewportAttachToScreen(viewport, rect, screen = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_attach_to_screen"], [viewport, rect, screen]);
     }
     static viewportSetRenderDirectToScreen(viewport, enabled) {
@@ -221972,7 +221972,7 @@ export class RenderingServer extends Object {
     static viewportSetSdfOversizeAndScale(viewport, oversize, scale) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_sdf_oversize_and_scale"], [viewport, oversize, scale]);
     }
-    static viewportSetPositionalShadowAtlasSize(viewport, size, use16Bits) {
+    static viewportSetPositionalShadowAtlasSize(viewport, size, use16Bits = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_positional_shadow_atlas_size"], [viewport, size, use16Bits]);
     }
     static viewportSetPositionalShadowAtlasQuadrantSubdivision(viewport, quadrant, subdivision) {
@@ -222089,7 +222089,7 @@ export class RenderingServer extends Object {
     static environmentSetCanvasMaxLayer(env, maxLayer) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_set_canvas_max_layer"], [env, maxLayer]);
     }
-    static environmentSetAmbientLight(env, color, ambient, energy, skyContribution, reflectionSource) {
+    static environmentSetAmbientLight(env, color, ambient = 0, energy = 1.0, skyContribution = 0.0, reflectionSource = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_set_ambient_light"], [env, color, ambient, energy, skyContribution, reflectionSource]);
     }
     static environmentSetGlow(env, enable, levels, intensity, strength, mix, bloomThreshold, blendMode, hdrBleedThreshold, hdrBleedScale, hdrLuminanceCap, glowMapStrength, glowMap) {
@@ -222110,7 +222110,7 @@ export class RenderingServer extends Object {
     static environmentSetSsao(env, enable, radius, intensity, power, detail, horizon, sharpness, lightAffect, aoChannelAffect) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_set_ssao"], [env, enable, radius, intensity, power, detail, horizon, sharpness, lightAffect, aoChannelAffect]);
     }
-    static environmentSetFog(env, enable, lightColor, lightEnergy, sunScatter, density, height, heightDensity, aerialPerspective, skyAffect, fogMode) {
+    static environmentSetFog(env, enable, lightColor, lightEnergy, sunScatter, density, height, heightDensity, aerialPerspective, skyAffect, fogMode = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_set_fog"], [env, enable, lightColor, lightEnergy, sunScatter, density, height, heightDensity, aerialPerspective, skyAffect, fogMode]);
     }
     static environmentSetFogDepth(env, curve, begin, end) {
@@ -222377,37 +222377,37 @@ export class RenderingServer extends Object {
     static canvasItemTransformPhysicsInterpolation(item, transform) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_transform_physics_interpolation"], [item, transform]);
     }
-    static canvasItemAddLine(item, from, to, color, width, antialiased) {
+    static canvasItemAddLine(item, from, to, color, width = -1.0, antialiased = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_line"], [item, from, to, color, width, antialiased]);
     }
-    static canvasItemAddPolyline(item, points, colors, width, antialiased) {
+    static canvasItemAddPolyline(item, points, colors, width = -1.0, antialiased = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_polyline"], [item, points, colors, width, antialiased]);
     }
-    static canvasItemAddMultiline(item, points, colors, width, antialiased) {
+    static canvasItemAddMultiline(item, points, colors, width = -1.0, antialiased = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_multiline"], [item, points, colors, width, antialiased]);
     }
-    static canvasItemAddRect(item, rect, color, antialiased) {
+    static canvasItemAddRect(item, rect, color, antialiased = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_rect"], [item, rect, color, antialiased]);
     }
-    static canvasItemAddCircle(item, pos, radius, color, antialiased) {
+    static canvasItemAddCircle(item, pos, radius, color, antialiased = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_circle"], [item, pos, radius, color, antialiased]);
     }
-    static canvasItemAddEllipse(item, pos, major, minor, color, antialiased) {
+    static canvasItemAddEllipse(item, pos, major, minor, color, antialiased = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_ellipse"], [item, pos, major, minor, color, antialiased]);
     }
-    static canvasItemAddTextureRect(item, rect, texture, tile, modulate, transpose) {
+    static canvasItemAddTextureRect(item, rect, texture, tile = false, modulate, transpose = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_texture_rect"], [item, rect, texture, tile, modulate, transpose]);
     }
-    static canvasItemAddMsdfTextureRectRegion(item, rect, texture, srcRect, modulate, outlineSize, pxRange, scale) {
+    static canvasItemAddMsdfTextureRectRegion(item, rect, texture, srcRect, modulate, outlineSize = 0, pxRange = 1.0, scale = 1.0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_msdf_texture_rect_region"], [item, rect, texture, srcRect, modulate, outlineSize, pxRange, scale]);
     }
     static canvasItemAddLcdTextureRectRegion(item, rect, texture, srcRect, modulate) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_lcd_texture_rect_region"], [item, rect, texture, srcRect, modulate]);
     }
-    static canvasItemAddTextureRectRegion(item, rect, texture, srcRect, modulate, transpose, clipUv) {
+    static canvasItemAddTextureRectRegion(item, rect, texture, srcRect, modulate, transpose = false, clipUv = true) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_texture_rect_region"], [item, rect, texture, srcRect, modulate, transpose, clipUv]);
     }
-    static canvasItemAddNinePatch(item, rect, source, texture, topleft, bottomright, xAxisMode, yAxisMode, drawCenter, modulate) {
+    static canvasItemAddNinePatch(item, rect, source, texture, topleft, bottomright, xAxisMode = 0, yAxisMode = 0, drawCenter = true, modulate) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_nine_patch"], [item, rect, source, texture, topleft, bottomright, xAxisMode, yAxisMode, drawCenter, modulate]);
     }
     static canvasItemAddPrimitive(item, points, colors, uvs, texture) {
@@ -222416,7 +222416,7 @@ export class RenderingServer extends Object {
     static canvasItemAddPolygon(item, points, colors, uvs, texture) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_polygon"], [item, points, colors, uvs, texture]);
     }
-    static canvasItemAddTriangleArray(item, indices, points, colors, uvs, bones, weights, texture, count) {
+    static canvasItemAddTriangleArray(item, indices, points, colors, uvs, bones, weights, texture, count = -1) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_triangle_array"], [item, indices, points, colors, uvs, bones, weights, texture, count]);
     }
     static canvasItemAddMesh(item, mesh, transform, modulate, texture) {
@@ -222434,7 +222434,7 @@ export class RenderingServer extends Object {
     static canvasItemAddClipIgnore(item, ignore) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_clip_ignore"], [item, ignore]);
     }
-    static canvasItemAddAnimationSlice(item, animationLength, sliceBegin, sliceEnd, offset) {
+    static canvasItemAddAnimationSlice(item, animationLength, sliceBegin, sliceEnd, offset = 0.0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_animation_slice"], [item, animationLength, sliceBegin, sliceEnd, offset]);
     }
     static canvasItemSetSortChildrenByY(item, enabled) {
@@ -222479,7 +222479,7 @@ export class RenderingServer extends Object {
     static canvasItemSetVisibilityNotifier(item, enable, area, enterCallable, exitCallable) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_set_visibility_notifier"], [item, enable, area, enterCallable, exitCallable]);
     }
-    static canvasItemSetCanvasGroupMode(item, mode, clearMargin, fitEmpty, fitMargin, blurMipmaps) {
+    static canvasItemSetCanvasGroupMode(item, mode, clearMargin = 5.0, fitEmpty = false, fitMargin = 0.0, blurMipmaps = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_set_canvas_group_mode"], [item, mode, clearMargin, fitEmpty, fitMargin, blurMipmaps]);
     }
     static debugCanvasItemGetRect(item) {
@@ -222659,10 +222659,10 @@ export class RenderingServer extends Object {
     static getWhiteTexture() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.get_white_texture"], []);
     }
-    static setBootImageWithStretch(image, color, stretchMode, useFilter) {
+    static setBootImageWithStretch(image, color, stretchMode, useFilter = true) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.set_boot_image_with_stretch"], [image, color, stretchMode, useFilter]);
     }
-    static setBootImage(image, color, scale, useFilter) {
+    static setBootImage(image, color, scale, useFilter = true) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.set_boot_image"], [image, color, scale, useFilter]);
     }
     static getDefaultClearColor() {
@@ -222689,7 +222689,7 @@ export class RenderingServer extends Object {
     static forceSync() {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.force_sync"], []);
     }
-    static forceDraw(swapBuffers, frameStep) {
+    static forceDraw(swapBuffers = true, frameStep = 0.0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.force_draw"], [swapBuffers, frameStep]);
     }
     static getRenderingDevice() {
@@ -222737,7 +222737,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("textureCreateShared", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create_shared"], [view, withTexture]);
     }
-    textureCreateSharedFromSlice(view, withTexture, layer, mipmap, mipmaps, sliceType) {
+    textureCreateSharedFromSlice(view, withTexture, layer, mipmap, mipmaps = 1, sliceType = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["textureCreateSharedFromSlice"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222745,7 +222745,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("textureCreateSharedFromSlice", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create_shared_from_slice"], [view, withTexture, layer, mipmap, mipmaps, sliceType]);
     }
-    textureCreateFromExtension(type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps) {
+    textureCreateFromExtension(type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["textureCreateFromExtension"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222858,7 +222858,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("textureGetNativeHandle", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_get_native_handle"], [texture]);
     }
-    framebufferFormatCreate(attachments, viewCount) {
+    framebufferFormatCreate(attachments, viewCount = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222866,7 +222866,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("framebufferFormatCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create"], [attachments, viewCount]);
     }
-    framebufferFormatCreateMultipass(attachments, passes, viewCount) {
+    framebufferFormatCreateMultipass(attachments, passes, viewCount = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatCreateMultipass"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222874,7 +222874,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("framebufferFormatCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create_multipass"], [attachments, passes, viewCount]);
     }
-    framebufferFormatCreateEmpty(samples) {
+    framebufferFormatCreateEmpty(samples = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatCreateEmpty"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222882,7 +222882,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("framebufferFormatCreateEmpty", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create_empty"], [samples]);
     }
-    framebufferFormatGetTextureSamples(format, renderPass) {
+    framebufferFormatGetTextureSamples(format, renderPass = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatGetTextureSamples"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222890,7 +222890,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("framebufferFormatGetTextureSamples", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_get_texture_samples"], [format, renderPass]);
     }
-    framebufferCreate(textures, validateWithFormat, viewCount) {
+    framebufferCreate(textures, validateWithFormat = -1, viewCount = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222898,7 +222898,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("framebufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create"], [textures, validateWithFormat, viewCount]);
     }
-    framebufferCreateMultipass(textures, passes, validateWithFormat, viewCount) {
+    framebufferCreateMultipass(textures, passes, validateWithFormat = -1, viewCount = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferCreateMultipass"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222906,7 +222906,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("framebufferCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create_multipass"], [textures, passes, validateWithFormat, viewCount]);
     }
-    framebufferCreateEmpty(size, samples, validateWithFormat) {
+    framebufferCreateEmpty(size, samples = 0, validateWithFormat = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferCreateEmpty"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222946,7 +222946,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("samplerIsFormatSupportedForFilter", GODOT_TYPED_METHOD_IDS["RenderingDevice.sampler_is_format_supported_for_filter"], [format, samplerFilter]);
     }
-    vertexBufferCreate(sizeBytes, data, creationBits) {
+    vertexBufferCreate(sizeBytes, data, creationBits = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["vertexBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222970,7 +222970,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("vertexArrayCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_array_create"], [vertexCount, vertexFormat, srcBuffers, offsets]);
     }
-    indexBufferCreate(sizeIndices, format, data, useRestartIndices, creationBits) {
+    indexBufferCreate(sizeIndices, format, data, useRestartIndices = false, creationBits = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["indexBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222986,7 +222986,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("indexArrayCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.index_array_create"], [indexBuffer, indexOffset, indexCount]);
     }
-    shaderCompileSpirvFromSource(shaderSource, allowCache) {
+    shaderCompileSpirvFromSource(shaderSource, allowCache = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCompileSpirvFromSource"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -222994,7 +222994,7 @@ export class RenderingDevice extends Object {
         }
         return this.wrapTypedObject(RDShaderSPIRV, this.callDirectTypedMethod("shaderCompileSpirvFromSource", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_compile_spirv_from_source"], [shaderSource, allowCache]));
     }
-    shaderCompileBinaryFromSpirv(spirvData, name) {
+    shaderCompileBinaryFromSpirv(spirvData, name = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCompileBinaryFromSpirv"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223002,7 +223002,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("shaderCompileBinaryFromSpirv", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_compile_binary_from_spirv"], [spirvData, name]);
     }
-    shaderCreateFromSpirv(spirvData, name) {
+    shaderCreateFromSpirv(spirvData, name = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCreateFromSpirv"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223034,7 +223034,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("shaderGetVertexInputAttributeMask", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_get_vertex_input_attribute_mask"], [shader]);
     }
-    uniformBufferCreate(sizeBytes, data, creationBits) {
+    uniformBufferCreate(sizeBytes, data, creationBits = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["uniformBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223042,7 +223042,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("uniformBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.uniform_buffer_create"], [sizeBytes, data, creationBits]);
     }
-    storageBufferCreate(sizeBytes, data, usage, creationBits) {
+    storageBufferCreate(sizeBytes, data, usage = 0, creationBits = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["storageBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223098,7 +223098,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("bufferClear", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_clear"], [buffer, offset, sizeBytes]);
     }
-    bufferGetData(buffer, offsetBytes, sizeBytes) {
+    bufferGetData(buffer, offsetBytes = 0, sizeBytes = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bufferGetData"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223106,7 +223106,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("bufferGetData", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_data"], [buffer, offsetBytes, sizeBytes]);
     }
-    bufferGetDataAsync(buffer, callback, offsetBytes, sizeBytes) {
+    bufferGetDataAsync(buffer, callback, offsetBytes = 0, sizeBytes = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bufferGetDataAsync"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223122,7 +223122,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("bufferGetDeviceAddress", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_device_address"], [buffer]);
     }
-    renderPipelineCreate(shader, framebufferFormat, vertexFormat, primitive, rasterizationState, multisampleState, stencilState, colorBlendState, dynamicStateFlags, forRenderPass, specializationConstants) {
+    renderPipelineCreate(shader, framebufferFormat, vertexFormat, primitive, rasterizationState, multisampleState, stencilState, colorBlendState, dynamicStateFlags = 0, forRenderPass = 0, specializationConstants) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["renderPipelineCreate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223154,7 +223154,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("computePipelineIsValid", GODOT_TYPED_METHOD_IDS["RenderingDevice.compute_pipeline_is_valid"], [computePipeline]);
     }
-    screenGetWidth(screen) {
+    screenGetWidth(screen = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["screenGetWidth"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223162,7 +223162,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("screenGetWidth", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_width"], [screen]);
     }
-    screenGetHeight(screen) {
+    screenGetHeight(screen = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["screenGetHeight"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223170,7 +223170,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("screenGetHeight", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_height"], [screen]);
     }
-    screenGetFramebufferFormat(screen) {
+    screenGetFramebufferFormat(screen = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["screenGetFramebufferFormat"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223178,7 +223178,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("screenGetFramebufferFormat", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_framebuffer_format"], [screen]);
     }
-    drawListBeginForScreen(screen, clearColor) {
+    drawListBeginForScreen(screen = 0, clearColor) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBeginForScreen"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223186,7 +223186,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("drawListBeginForScreen", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin_for_screen"], [screen, clearColor]);
     }
-    drawListBegin(framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb) {
+    drawListBegin(framebuffer, drawFlags = 0, clearColorValues, clearDepthValue = 1.0, clearStencilValue = 0, region, breadcrumb = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBegin"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223194,7 +223194,7 @@ export class RenderingDevice extends Object {
         }
         return this.callDirectTypedMethod("drawListBegin", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin"], [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb]);
     }
-    drawListBeginSplit(framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, storageTextures) {
+    drawListBeginSplit(framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth = 1.0, clearStencil = 0, region, storageTextures) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBeginSplit"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223265,7 +223265,7 @@ export class RenderingDevice extends Object {
         }
         this.callDirectTypedMethod("drawListSetPushConstant", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_set_push_constant"], [drawList, buffer, sizeBytes]);
     }
-    drawListDraw(drawList, useIndices, instances, proceduralVertexCount) {
+    drawListDraw(drawList, useIndices, instances, proceduralVertexCount = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListDraw"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223274,7 +223274,7 @@ export class RenderingDevice extends Object {
         }
         this.callDirectTypedMethod("drawListDraw", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_draw"], [drawList, useIndices, instances, proceduralVertexCount]);
     }
-    drawListDrawIndirect(drawList, useIndices, buffer, offset, drawCount, stride) {
+    drawListDrawIndirect(drawList, useIndices, buffer, offset = 0, drawCount = 1, stride = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListDrawIndirect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223497,7 +223497,7 @@ export class RenderingDevice extends Object {
         }
         this.callDirectTypedMethod("sync", GODOT_TYPED_METHOD_IDS["RenderingDevice.sync"], []);
     }
-    barrier(from, to) {
+    barrier(from = 32767, to = 32767) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["barrier"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223709,7 +223709,7 @@ export class RegEx extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    createFromString(pattern, showError) {
+    createFromString(pattern, showError = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223726,7 +223726,7 @@ export class RegEx extends RefCounted {
         }
         this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["RegEx.clear"], []);
     }
-    compile(pattern, showError) {
+    compile(pattern, showError = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223734,7 +223734,7 @@ export class RegEx extends RefCounted {
         }
         return this.callDirectTypedMethod("compile", GODOT_TYPED_METHOD_IDS["RegEx.compile"], [pattern, showError]);
     }
-    search(subject, offset, end) {
+    search(subject, offset = 0, end = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["search"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223742,7 +223742,7 @@ export class RegEx extends RefCounted {
         }
         return this.wrapTypedObject(RegExMatch, this.callDirectTypedMethod("search", GODOT_TYPED_METHOD_IDS["RegEx.search"], [subject, offset, end]));
     }
-    searchAll(subject, offset, end) {
+    searchAll(subject, offset = 0, end = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["searchAll"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223750,7 +223750,7 @@ export class RegEx extends RefCounted {
         }
         return this.callDirectTypedMethod("searchAll", GODOT_TYPED_METHOD_IDS["RegEx.search_all"], [subject, offset, end]);
     }
-    sub(subject, replacement, all, offset, end) {
+    sub(subject, replacement, all = false, offset = 0, end = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sub"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -223947,7 +223947,7 @@ export class ProjectSettings extends Object {
     static save() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ProjectSettings, GODOT_TYPED_METHOD_IDS["ProjectSettings.save"], []);
     }
-    static loadResourcePack(pack, replaceFiles, offset) {
+    static loadResourcePack(pack, replaceFiles = true, offset = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ProjectSettings, GODOT_TYPED_METHOD_IDS["ProjectSettings.load_resource_pack"], [pack, replaceFiles, offset]);
     }
     static saveCustom(file) {
@@ -224033,7 +224033,7 @@ export class PortableCompressedTexture2D extends Texture2D {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PortableCompressedTexture2D.keep_compressed_buffer"], value);
     }
-    createFromImage(image, compressionMode, normalMap, lossyQuality) {
+    createFromImage(image, compressionMode, normalMap = false, lossyQuality = 0.8) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromImage"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224447,7 +224447,7 @@ export class PopupMenu extends Popup {
     connectMenuChanged(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["PopupMenu.menu_changed"], callback);
     }
-    activateItemByEvent(event, forGlobalOnly) {
+    activateItemByEvent(event, forGlobalOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["activateItemByEvent"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224480,7 +224480,7 @@ export class PopupMenu extends Popup {
         }
         return this.callDirectTypedMethod("isNativeMenu", GODOT_TYPED_METHOD_IDS["PopupMenu.is_native_menu"], []);
     }
-    addItem(label, id, accel) {
+    addItem(label, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224489,7 +224489,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_item"], [label, id, accel]);
     }
-    addIconItem(texture, label, id, accel) {
+    addIconItem(texture, label, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224498,7 +224498,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addIconItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_icon_item"], [texture, label, id, accel]);
     }
-    addCheckItem(label, id, accel) {
+    addCheckItem(label, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224507,7 +224507,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addCheckItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_check_item"], [label, id, accel]);
     }
-    addIconCheckItem(texture, label, id, accel) {
+    addIconCheckItem(texture, label, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224516,7 +224516,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addIconCheckItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_icon_check_item"], [texture, label, id, accel]);
     }
-    addRadioCheckItem(label, id, accel) {
+    addRadioCheckItem(label, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addRadioCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224525,7 +224525,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addRadioCheckItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_radio_check_item"], [label, id, accel]);
     }
-    addIconRadioCheckItem(texture, label, id, accel) {
+    addIconRadioCheckItem(texture, label, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconRadioCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224534,7 +224534,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addIconRadioCheckItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_icon_radio_check_item"], [texture, label, id, accel]);
     }
-    addMultistateItem(label, maxStates, defaultState, id, accel) {
+    addMultistateItem(label, maxStates, defaultState = 0, id = -1, accel = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addMultistateItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224543,7 +224543,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addMultistateItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_multistate_item"], [label, maxStates, defaultState, id, accel]);
     }
-    addShortcut(shortcut, id, global, allowEcho) {
+    addShortcut(shortcut, id = -1, global = false, allowEcho = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224552,7 +224552,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addShortcut", GODOT_TYPED_METHOD_IDS["PopupMenu.add_shortcut"], [shortcut, id, global, allowEcho]);
     }
-    addIconShortcut(texture, shortcut, id, global, allowEcho) {
+    addIconShortcut(texture, shortcut, id = -1, global = false, allowEcho = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224561,7 +224561,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addIconShortcut", GODOT_TYPED_METHOD_IDS["PopupMenu.add_icon_shortcut"], [texture, shortcut, id, global, allowEcho]);
     }
-    addCheckShortcut(shortcut, id, global) {
+    addCheckShortcut(shortcut, id = -1, global = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224570,7 +224570,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addCheckShortcut", GODOT_TYPED_METHOD_IDS["PopupMenu.add_check_shortcut"], [shortcut, id, global]);
     }
-    addIconCheckShortcut(texture, shortcut, id, global) {
+    addIconCheckShortcut(texture, shortcut, id = -1, global = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224579,7 +224579,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addIconCheckShortcut", GODOT_TYPED_METHOD_IDS["PopupMenu.add_icon_check_shortcut"], [texture, shortcut, id, global]);
     }
-    addRadioCheckShortcut(shortcut, id, global) {
+    addRadioCheckShortcut(shortcut, id = -1, global = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addRadioCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224588,7 +224588,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addRadioCheckShortcut", GODOT_TYPED_METHOD_IDS["PopupMenu.add_radio_check_shortcut"], [shortcut, id, global]);
     }
-    addIconRadioCheckShortcut(texture, shortcut, id, global) {
+    addIconRadioCheckShortcut(texture, shortcut, id = -1, global = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconRadioCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224597,7 +224597,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addIconRadioCheckShortcut", GODOT_TYPED_METHOD_IDS["PopupMenu.add_icon_radio_check_shortcut"], [texture, shortcut, id, global]);
     }
-    addSubmenuItem(label, submenu, id) {
+    addSubmenuItem(label, submenu, id = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSubmenuItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224606,7 +224606,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addSubmenuItem", GODOT_TYPED_METHOD_IDS["PopupMenu.add_submenu_item"], [label, submenu, id]);
     }
-    addSubmenuNodeItem(label, submenu, id) {
+    addSubmenuNodeItem(label, submenu, id = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSubmenuNodeItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -224777,7 +224777,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("setItemTooltip", GODOT_TYPED_METHOD_IDS["PopupMenu.set_item_tooltip"], [index, tooltip]);
     }
-    setItemShortcut(index, shortcut, global) {
+    setItemShortcut(index, shortcut, global = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setItemShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -225084,7 +225084,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("removeItem", GODOT_TYPED_METHOD_IDS["PopupMenu.remove_item"], [index]);
     }
-    addSeparator(label, id) {
+    addSeparator(label = "", id = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSeparator"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -225093,7 +225093,7 @@ export class PopupMenu extends Popup {
         }
         this.callDirectTypedMethod("addSeparator", GODOT_TYPED_METHOD_IDS["PopupMenu.add_separator"], [label, id]);
     }
-    clear(freeSubmenus) {
+    clear(freeSubmenus = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clear"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -225500,7 +225500,7 @@ export class PhysicsRayQueryParameters3D extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.hit_back_faces"], value);
     }
-    create(from, to, collisionMask, exclude) {
+    create(from, to, collisionMask = 4294967295, exclude) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["create"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -225868,7 +225868,7 @@ export class PhysicsRayQueryParameters2D extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.hit_from_inside"], value);
     }
-    create(from, to, collisionMask, exclude) {
+    create(from, to, collisionMask = 4294967295, exclude) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["create"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -226829,7 +226829,7 @@ export class Performance extends Object {
     static getMonitor(monitor) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Performance, GODOT_TYPED_METHOD_IDS["Performance.get_monitor"], [monitor]);
     }
-    static addCustomMonitor(id, callable, arguments_, type) {
+    static addCustomMonitor(id, callable, arguments_, type = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Performance, GODOT_TYPED_METHOD_IDS["Performance.add_custom_monitor"], [id, callable, arguments_, type]);
     }
     static removeCustomMonitor(id) {
@@ -226993,7 +226993,7 @@ export class OptionButton extends Button {
     connectItemFocused(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["OptionButton.item_focused"], callback);
     }
-    addItem(label, id) {
+    addItem(label, id = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -227002,7 +227002,7 @@ export class OptionButton extends Button {
         }
         this.callDirectTypedMethod("addItem", GODOT_TYPED_METHOD_IDS["OptionButton.add_item"], [label, id]);
     }
-    addIconItem(texture, label, id) {
+    addIconItem(texture, label, id = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -227146,7 +227146,7 @@ export class OptionButton extends Button {
         }
         return this.callDirectTypedMethod("isItemSeparator", GODOT_TYPED_METHOD_IDS["OptionButton.is_item_separator"], [idx]);
     }
-    addSeparator(text) {
+    addSeparator(text = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSeparator"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -227248,7 +227248,7 @@ export class OptionButton extends Button {
         }
         return this.callDirectTypedMethod("hasSelectableItems", GODOT_TYPED_METHOD_IDS["OptionButton.has_selectable_items"], []);
     }
-    getSelectableItem(fromLast) {
+    getSelectableItem(fromLast = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectableItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -227861,19 +227861,19 @@ export class OS extends Object {
     static getSystemFonts() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_system_fonts"], []);
     }
-    static getSystemFontPath(fontName, weight, stretch, italic) {
+    static getSystemFontPath(fontName, weight = 400, stretch = 100, italic = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_system_font_path"], [fontName, weight, stretch, italic]);
     }
-    static getSystemFontPathForText(fontName, text, locale, script, weight, stretch, italic) {
+    static getSystemFontPathForText(fontName, text, locale = "", script = "", weight = 400, stretch = 100, italic = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_system_font_path_for_text"], [fontName, text, locale, script, weight, stretch, italic]);
     }
     static getExecutablePath() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_executable_path"], []);
     }
-    static readStringFromStdin(bufferSize) {
+    static readStringFromStdin(bufferSize = 1024) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.read_string_from_stdin"], [bufferSize]);
     }
-    static readBufferFromStdin(bufferSize) {
+    static readBufferFromStdin(bufferSize = 1024) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.read_buffer_from_stdin"], [bufferSize]);
     }
     static getStdinType() {
@@ -227885,13 +227885,13 @@ export class OS extends Object {
     static getStderrType() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_stderr_type"], []);
     }
-    static execute(path, arguments_, output, readStderr, openConsole) {
+    static execute(path, arguments_, output, readStderr = false, openConsole = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.execute"], [path, arguments_, output, readStderr, openConsole]);
     }
-    static executeWithPipe(path, arguments_, blocking) {
+    static executeWithPipe(path, arguments_, blocking = true) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.execute_with_pipe"], [path, arguments_, blocking]);
     }
-    static createProcess(path, arguments_, openConsole) {
+    static createProcess(path, arguments_, openConsole = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.create_process"], [path, arguments_, openConsole]);
     }
     static createInstance(arguments_) {
@@ -227906,7 +227906,7 @@ export class OS extends Object {
     static shellOpen(uri) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.shell_open"], [uri]);
     }
-    static shellShowInFileManager(fileOrDirPath, openFolder) {
+    static shellShowInFileManager(fileOrDirPath, openFolder = true) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.shell_show_in_file_manager"], [fileOrDirPath, openFolder]);
     }
     static isProcessRunning(pid) {
@@ -227999,7 +227999,7 @@ export class OS extends Object {
     static getUserDataDir() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_user_data_dir"], []);
     }
-    static getSystemDir(dir, sharedStorage) {
+    static getSystemDir(dir, sharedStorage = true) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.OS, GODOT_TYPED_METHOD_IDS["OS.get_system_dir"], [dir, sharedStorage]);
     }
     static getConfigDir() {
@@ -228142,10 +228142,10 @@ export class NavigationServer3D extends Object {
     static mapGetLinkConnectionRadius(map) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_link_connection_radius"], [map]);
     }
-    static mapGetPath(map, origin, destination, optimize, navigationLayers) {
+    static mapGetPath(map, origin, destination, optimize, navigationLayers = 1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_path"], [map, origin, destination, optimize, navigationLayers]);
     }
-    static mapGetClosestPointToSegment(map, start, end, useCollision) {
+    static mapGetClosestPointToSegment(map, start, end, useCollision = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_closest_point_to_segment"], [map, start, end, useCollision]);
     }
     static mapGetClosestPoint(map, toPoint) {
@@ -228265,7 +228265,7 @@ export class NavigationServer3D extends Object {
     static regionGetConnectionPathwayEnd(region, connection) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.region_get_connection_pathway_end"], [region, connection]);
     }
-    static regionGetClosestPointToSegment(region, start, end, useCollision) {
+    static regionGetClosestPointToSegment(region, start, end, useCollision = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.region_get_closest_point_to_segment"], [region, start, end, useCollision]);
     }
     static regionGetClosestPoint(region, toPoint) {
@@ -228618,7 +228618,7 @@ export class NavigationServer2D extends Object {
     static mapGetLinkConnectionRadius(map) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_link_connection_radius"], [map]);
     }
-    static mapGetPath(map, origin, destination, optimize, navigationLayers) {
+    static mapGetPath(map, origin, destination, optimize, navigationLayers = 1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_path"], [map, origin, destination, optimize, navigationLayers]);
     }
     static mapGetClosestPoint(map, toPoint) {
@@ -229084,31 +229084,31 @@ export class NativeMenu extends Object {
     static isOpened(rid) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.is_opened"], [rid]);
     }
-    static addSubmenuItem(rid, label, submenuRid, tag, index) {
+    static addSubmenuItem(rid, label, submenuRid, tag, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_submenu_item"], [rid, label, submenuRid, tag, index]);
     }
-    static addItem(rid, label, callback, keyCallback, tag, accelerator, index) {
+    static addItem(rid, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_item"], [rid, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static addCheckItem(rid, label, callback, keyCallback, tag, accelerator, index) {
+    static addCheckItem(rid, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_check_item"], [rid, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static addIconItem(rid, icon, label, callback, keyCallback, tag, accelerator, index) {
+    static addIconItem(rid, icon, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_icon_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static addIconCheckItem(rid, icon, label, callback, keyCallback, tag, accelerator, index) {
+    static addIconCheckItem(rid, icon, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_icon_check_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static addRadioCheckItem(rid, label, callback, keyCallback, tag, accelerator, index) {
+    static addRadioCheckItem(rid, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_radio_check_item"], [rid, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static addIconRadioCheckItem(rid, icon, label, callback, keyCallback, tag, accelerator, index) {
+    static addIconRadioCheckItem(rid, icon, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_icon_radio_check_item"], [rid, icon, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static addMultistateItem(rid, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index) {
+    static addMultistateItem(rid, label, maxStates, defaultState, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_multistate_item"], [rid, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index]);
     }
-    static addSeparator(rid, index) {
+    static addSeparator(rid, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.add_separator"], [rid, index]);
     }
     static findItemIndexWithText(rid, text) {
@@ -229707,7 +229707,7 @@ export class Line2D extends Node2D {
         }
         return this.callDirectTypedMethod("getPointCount", GODOT_TYPED_METHOD_IDS["Line2D.get_point_count"], []);
     }
-    addPoint(position, index) {
+    addPoint(position, index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -229975,7 +229975,7 @@ export class JavaScriptBridge extends Object {
     connectPwaUpdateAvailable(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["JavaScriptBridge.pwa_update_available"], callback);
     }
-    static eval_(code, useGlobalExecutionContext) {
+    static eval_(code, useGlobalExecutionContext = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.eval"], [code, useGlobalExecutionContext]);
     }
     static getInterface(interface_) {
@@ -230577,7 +230577,7 @@ export class ItemList extends Control {
     connectItemActivated(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ItemList.item_activated"], callback);
     }
-    addItem(text, icon, selectable) {
+    addItem(text, icon, selectable = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -230585,7 +230585,7 @@ export class ItemList extends Control {
         }
         return this.callDirectTypedMethod("addItem", GODOT_TYPED_METHOD_IDS["ItemList.add_item"], [text, icon, selectable]);
     }
-    addIconItem(icon, selectable) {
+    addIconItem(icon, selectable = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -230814,7 +230814,7 @@ export class ItemList extends Control {
         }
         return this.callDirectTypedMethod("getItemCustomFgColor", GODOT_TYPED_METHOD_IDS["ItemList.get_item_custom_fg_color"], [idx]);
     }
-    getItemRect(idx, expand) {
+    getItemRect(idx, expand = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getItemRect"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -230856,7 +230856,7 @@ export class ItemList extends Control {
         }
         return this.callDirectTypedMethod("getItemTooltip", GODOT_TYPED_METHOD_IDS["ItemList.get_item_tooltip"], [idx]);
     }
-    select(idx, single) {
+    select(idx, single = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["select"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -231181,7 +231181,7 @@ export class ItemList extends Control {
         }
         return this.callDirectTypedMethod("isAnythingSelected", GODOT_TYPED_METHOD_IDS["ItemList.is_anything_selected"], []);
     }
-    getItemAtPosition(position, exact) {
+    getItemAtPosition(position, exact = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getItemAtPosition"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -231311,7 +231311,7 @@ export class InputMap extends Object {
     static getActions() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.get_actions"], []);
     }
-    static addAction(action, deadzone) {
+    static addAction(action, deadzone = 0.2) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.add_action"], [action, deadzone]);
     }
     static eraseAction(action) {
@@ -231341,7 +231341,7 @@ export class InputMap extends Object {
     static actionGetEvents(action) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.action_get_events"], [action]);
     }
-    static eventIsAction(event, action, exactMatch) {
+    static eventIsAction(event, action, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.event_is_action"], [event, action, exactMatch]);
     }
     static loadFromProjectSettings() {
@@ -231505,34 +231505,34 @@ export class Input extends Object {
     static isJoyButtonPressed(device, button) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_joy_button_pressed"], [device, button]);
     }
-    static isActionPressed(action, exactMatch) {
+    static isActionPressed(action, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_action_pressed"], [action, exactMatch]);
     }
-    static isActionJustPressed(action, exactMatch) {
+    static isActionJustPressed(action, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_action_just_pressed"], [action, exactMatch]);
     }
-    static isActionJustReleased(action, exactMatch) {
+    static isActionJustReleased(action, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_action_just_released"], [action, exactMatch]);
     }
-    static isActionJustPressedByEvent(action, event, exactMatch) {
+    static isActionJustPressedByEvent(action, event, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_action_just_pressed_by_event"], [action, event, exactMatch]);
     }
-    static isActionJustReleasedByEvent(action, event, exactMatch) {
+    static isActionJustReleasedByEvent(action, event, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.is_action_just_released_by_event"], [action, event, exactMatch]);
     }
-    static getActionStrength(action, exactMatch) {
+    static getActionStrength(action, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_action_strength"], [action, exactMatch]);
     }
-    static getActionRawStrength(action, exactMatch) {
+    static getActionRawStrength(action, exactMatch = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_action_raw_strength"], [action, exactMatch]);
     }
     static getAxis(negativeAction, positiveAction) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_axis"], [negativeAction, positiveAction]);
     }
-    static getVector(negativeX, positiveX, negativeY, positiveY, deadzone) {
+    static getVector(negativeX, positiveX, negativeY, positiveY, deadzone = -1.0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_vector"], [negativeX, positiveX, negativeY, positiveY, deadzone]);
     }
-    static addJoyMapping(mapping, updateExisting) {
+    static addJoyMapping(mapping, updateExisting = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.add_joy_mapping"], [mapping, updateExisting]);
     }
     static removeJoyMapping(guid) {
@@ -231565,13 +231565,13 @@ export class Input extends Object {
     static getJoyVibrationDuration(device) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_joy_vibration_duration"], [device]);
     }
-    static startJoyVibration(device, weakMagnitude, strongMagnitude, duration) {
+    static startJoyVibration(device, weakMagnitude, strongMagnitude, duration = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.start_joy_vibration"], [device, weakMagnitude, strongMagnitude, duration]);
     }
     static stopJoyVibration(device) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.stop_joy_vibration"], [device]);
     }
-    static vibrateHandheld(durationMs, amplitude) {
+    static vibrateHandheld(durationMs = 500, amplitude = -1.0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.vibrate_handheld"], [durationMs, amplitude]);
     }
     static getGravity() {
@@ -231622,19 +231622,19 @@ export class Input extends Object {
     static warpMouse(position) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.warp_mouse"], [position]);
     }
-    static actionPress(action, strength) {
+    static actionPress(action, strength = 1.0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.action_press"], [action, strength]);
     }
     static actionRelease(action) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.action_release"], [action]);
     }
-    static setDefaultCursorShape(shape) {
+    static setDefaultCursorShape(shape = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.set_default_cursor_shape"], [shape]);
     }
     static getCurrentCursorShape() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_current_cursor_shape"], []);
     }
-    static setCustomMouseCursor(image, shape, hotspot) {
+    static setCustomMouseCursor(image, shape = 0, hotspot) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.set_custom_mouse_cursor"], [image, shape, hotspot]);
     }
     static parseInputEvent(event) {
@@ -231717,7 +231717,7 @@ export class ImporterMesh extends Resource {
         }
         return this.callDirectTypedMethod("getBlendShapeMode", GODOT_TYPED_METHOD_IDS["ImporterMesh.get_blend_shape_mode"], []);
     }
-    addSurface(primitive, arrays, blendShapes, lods, material, name, flags) {
+    addSurface(primitive, arrays, blendShapes, lods, material, name = "", flags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSurface"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -231993,13 +231993,13 @@ export class IP extends Object {
         }
         super(nativeObject, classId);
     }
-    static resolveHostname(host, ipType) {
+    static resolveHostname(host, ipType = 3) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.IP, GODOT_TYPED_METHOD_IDS["IP.resolve_hostname"], [host, ipType]);
     }
-    static resolveHostnameAddresses(host, ipType) {
+    static resolveHostnameAddresses(host, ipType = 3) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.IP, GODOT_TYPED_METHOD_IDS["IP.resolve_hostname_addresses"], [host, ipType]);
     }
-    static resolveHostnameQueueItem(host, ipType) {
+    static resolveHostnameQueueItem(host, ipType = 3) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.IP, GODOT_TYPED_METHOD_IDS["IP.resolve_hostname_queue_item"], [host, ipType]);
     }
     static getResolveItemStatus(id) {
@@ -232020,7 +232020,7 @@ export class IP extends Object {
     static getLocalInterfaces() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.IP, GODOT_TYPED_METHOD_IDS["IP.get_local_interfaces"], []);
     }
-    static clearCache(hostname) {
+    static clearCache(hostname = "") {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.IP, GODOT_TYPED_METHOD_IDS["IP.clear_cache"], [hostname]);
     }
 }
@@ -232253,7 +232253,7 @@ export class HTTPRequest extends Node {
     connectRequestCompleted(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["HTTPRequest.request_completed"], callback);
     }
-    request(url, customHeaders, method, requestData) {
+    request(url, customHeaders, method = 0, requestData = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["request"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -232261,7 +232261,7 @@ export class HTTPRequest extends Node {
         }
         return this.callDirectTypedMethod("request", GODOT_TYPED_METHOD_IDS["HTTPRequest.request"], [url, customHeaders, method, requestData]);
     }
-    requestRaw(url, customHeaders, method, requestDataRaw) {
+    requestRaw(url, customHeaders, method = 0, requestDataRaw) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["requestRaw"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -233035,7 +233035,7 @@ export class GridMap extends Node3D {
         }
         return this.callDirectTypedMethod("getOctantSize", GODOT_TYPED_METHOD_IDS["GridMap.get_octant_size"], []);
     }
-    setCellItem(position, item, orientation) {
+    setCellItem(position, item, orientation = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellItem"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -233218,7 +233218,7 @@ export class GridMap extends Node3D {
         }
         this.callDirectTypedMethod("clearBakedMeshes", GODOT_TYPED_METHOD_IDS["GridMap.clear_baked_meshes"], []);
     }
-    makeBakedMeshes(genLightmapUv, lightmapUvTexelSize) {
+    makeBakedMeshes(genLightmapUv = false, lightmapUvTexelSize = 0.1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["makeBakedMeshes"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -233374,7 +233374,7 @@ export class GraphNode extends GraphElement {
         }
         return this.wrapTypedObject(HBoxContainer, this.callDirectTypedMethod("getTitlebarHbox", GODOT_TYPED_METHOD_IDS["GraphNode.get_titlebar_hbox"], []));
     }
-    setSlot(slotIndex, enableLeftPort, typeLeft, colorLeft, enableRightPort, typeRight, colorRight, customIconLeft, customIconRight, drawStylebox) {
+    setSlot(slotIndex, enableLeftPort, typeLeft, colorLeft, enableRightPort, typeRight, colorRight, customIconLeft, customIconRight, drawStylebox = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSlot"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -233722,10 +233722,10 @@ export class Geometry3D extends Object {
     static buildBoxPlanes(extents) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_box_planes"], [extents]);
     }
-    static buildCylinderPlanes(radius, height, sides, axis) {
+    static buildCylinderPlanes(radius, height, sides, axis = 2) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_cylinder_planes"], [radius, height, sides, axis]);
     }
-    static buildCapsulePlanes(radius, height, sides, lats, axis) {
+    static buildCapsulePlanes(radius, height, sides, lats, axis = 2) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_capsule_planes"], [radius, height, sides, lats, axis]);
     }
     static getClosestPointsBetweenSegments(p1, p2, q1, q2) {
@@ -233835,10 +233835,10 @@ export class Geometry2D extends Object {
     static intersectPolylineWithPolygon(polyline, polygon) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.intersect_polyline_with_polygon"], [polyline, polygon]);
     }
-    static offsetPolygon(polygon, delta, joinType) {
+    static offsetPolygon(polygon, delta, joinType = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.offset_polygon"], [polygon, delta, joinType]);
     }
-    static offsetPolyline(polyline, delta, joinType, endType) {
+    static offsetPolyline(polyline, delta, joinType = 0, endType = 3) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.offset_polyline"], [polyline, delta, joinType, endType]);
     }
     static makeAtlas(sizes) {
@@ -234545,7 +234545,7 @@ export class FileDialog extends ConfirmationDialog {
         }
         this.callDirectTypedMethod("clearFilters", GODOT_TYPED_METHOD_IDS["FileDialog.clear_filters"], []);
     }
-    addFilter(filter, description, mimeType) {
+    addFilter(filter, description = "", mimeType = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addFilter"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -234986,7 +234986,7 @@ export class Expression extends RefCounted {
         }
         return this.callDirectTypedMethod("parse", GODOT_TYPED_METHOD_IDS["Expression.parse"], [expression, inputNames]);
     }
-    execute(inputs, baseInstance, showError, constCallsOnly) {
+    execute(inputs, baseInstance, showError = true, constCallsOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["execute"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235060,10 +235060,10 @@ export class EngineDebugger extends Object {
     static sendMessage(message, data) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.EngineDebugger, GODOT_TYPED_METHOD_IDS["EngineDebugger.send_message"], [message, data]);
     }
-    static debug(canContinue, isErrorBreakpoint) {
+    static debug(canContinue = true, isErrorBreakpoint = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.EngineDebugger, GODOT_TYPED_METHOD_IDS["EngineDebugger.debug"], [canContinue, isErrorBreakpoint]);
     }
-    static scriptDebug(language, canContinue, isErrorBreakpoint) {
+    static scriptDebug(language, canContinue = true, isErrorBreakpoint = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.EngineDebugger, GODOT_TYPED_METHOD_IDS["EngineDebugger.script_debug"], [language, canContinue, isErrorBreakpoint]);
     }
     static setLinesLeft(lines) {
@@ -235137,7 +235137,7 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ENetMultiplayerPeer.host"], value);
     }
-    createServer(port, maxClients, maxChannels, inBandwidth, outBandwidth) {
+    createServer(port, maxClients = 32, maxChannels = 0, inBandwidth = 0, outBandwidth = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createServer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235145,7 +235145,7 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
         }
         return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["ENetMultiplayerPeer.create_server"], [port, maxClients, maxChannels, inBandwidth, outBandwidth]);
     }
-    createClient(address, port, channelCount, inBandwidth, outBandwidth, localPort) {
+    createClient(address, port, channelCount = 0, inBandwidth = 0, outBandwidth = 0, localPort = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createClient"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235208,7 +235208,7 @@ export class ENetConnection extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    createHostBound(bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth) {
+    createHostBound(bindAddress, bindPort, maxPeers = 32, maxChannels = 0, inBandwidth = 0, outBandwidth = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createHostBound"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235216,7 +235216,7 @@ export class ENetConnection extends RefCounted {
         }
         return this.callDirectTypedMethod("createHostBound", GODOT_TYPED_METHOD_IDS["ENetConnection.create_host_bound"], [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth]);
     }
-    createHost(maxPeers, maxChannels, inBandwidth, outBandwidth) {
+    createHost(maxPeers = 32, maxChannels = 0, inBandwidth = 0, outBandwidth = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createHost"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235233,7 +235233,7 @@ export class ENetConnection extends RefCounted {
         }
         this.callDirectTypedMethod("destroy", GODOT_TYPED_METHOD_IDS["ENetConnection.destroy"], []);
     }
-    connectToHost(address, port, channels, data) {
+    connectToHost(address, port, channels = 0, data = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToHost"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235241,7 +235241,7 @@ export class ENetConnection extends RefCounted {
         }
         return this.wrapTypedObject(ENetPacketPeer, this.callDirectTypedMethod("connectToHost", GODOT_TYPED_METHOD_IDS["ENetConnection.connect_to_host"], [address, port, channels, data]));
     }
-    service(timeout) {
+    service(timeout = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["service"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235258,7 +235258,7 @@ export class ENetConnection extends RefCounted {
         }
         this.callDirectTypedMethod("flush", GODOT_TYPED_METHOD_IDS["ENetConnection.flush"], []);
     }
-    bandwidthLimit(inBandwidth, outBandwidth) {
+    bandwidthLimit(inBandwidth = 0, outBandwidth = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bandwidthLimit"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -235386,31 +235386,31 @@ export class DisplayServer extends Object {
     static globalMenuSetPopupCallbacks(menuRoot, openCallback, closeCallback) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_set_popup_callbacks"], [menuRoot, openCallback, closeCallback]);
     }
-    static globalMenuAddSubmenuItem(menuRoot, label, submenu, index) {
+    static globalMenuAddSubmenuItem(menuRoot, label, submenu, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_submenu_item"], [menuRoot, label, submenu, index]);
     }
-    static globalMenuAddItem(menuRoot, label, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddItem(menuRoot, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddCheckItem(menuRoot, label, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddCheckItem(menuRoot, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_check_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddIconItem(menuRoot, icon, label, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddIconItem(menuRoot, icon, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_icon_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddIconCheckItem(menuRoot, icon, label, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddIconCheckItem(menuRoot, icon, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_icon_check_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddRadioCheckItem(menuRoot, label, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddRadioCheckItem(menuRoot, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_radio_check_item"], [menuRoot, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddIconRadioCheckItem(menuRoot, icon, label, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddIconRadioCheckItem(menuRoot, icon, label, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_icon_radio_check_item"], [menuRoot, icon, label, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddMultistateItem(menuRoot, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index) {
+    static globalMenuAddMultistateItem(menuRoot, label, maxStates, defaultState, callback, keyCallback, tag, accelerator = 0, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_multistate_item"], [menuRoot, label, maxStates, defaultState, callback, keyCallback, tag, accelerator, index]);
     }
-    static globalMenuAddSeparator(menuRoot, index) {
+    static globalMenuAddSeparator(menuRoot, index = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_add_separator"], [menuRoot, index]);
     }
     static globalMenuGetItemIndexFromText(menuRoot, text) {
@@ -235542,7 +235542,7 @@ export class DisplayServer extends Object {
     static ttsGetVoicesForLanguage(language) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.tts_get_voices_for_language"], [language]);
     }
-    static ttsSpeak(text, voice, volume, pitch, rate, utteranceId, interrupt) {
+    static ttsSpeak(text, voice, volume = 50, pitch = 1.0, rate = 1.0, utteranceId = 0, interrupt = false) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.tts_speak"], [text, voice, volume, pitch, rate, utteranceId, interrupt]);
     }
     static ttsPause() {
@@ -235626,19 +235626,19 @@ export class DisplayServer extends Object {
     static getScreenFromRect(rect) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_screen_from_rect"], [rect]);
     }
-    static screenGetPosition(screen) {
+    static screenGetPosition(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_position"], [screen]);
     }
-    static screenGetSize(screen) {
+    static screenGetSize(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_size"], [screen]);
     }
-    static screenGetUsableRect(screen) {
+    static screenGetUsableRect(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_usable_rect"], [screen]);
     }
-    static screenGetDpi(screen) {
+    static screenGetDpi(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_dpi"], [screen]);
     }
-    static screenGetScale(screen) {
+    static screenGetScale(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_scale"], [screen]);
     }
     static isTouchscreenAvailable() {
@@ -235647,22 +235647,22 @@ export class DisplayServer extends Object {
     static screenGetMaxScale() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_max_scale"], []);
     }
-    static screenGetRefreshRate(screen) {
+    static screenGetRefreshRate(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_refresh_rate"], [screen]);
     }
     static screenGetPixel(position) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_pixel"], [position]);
     }
-    static screenGetImage(screen) {
+    static screenGetImage(screen = -1) {
         return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image"], [screen]));
     }
     static screenGetImageRect(rect) {
         return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image_rect"], [rect]));
     }
-    static screenSetOrientation(orientation, screen) {
+    static screenSetOrientation(orientation, screen = -1) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_set_orientation"], [orientation, screen]);
     }
-    static screenGetOrientation(screen) {
+    static screenGetOrientation(screen = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_orientation"], [screen]);
     }
     static screenSetKeepOn(enable) {
@@ -235677,7 +235677,7 @@ export class DisplayServer extends Object {
     static getWindowAtScreenPosition(position) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_window_at_screen_position"], [position]);
     }
-    static windowGetNativeHandle(handleType, windowId) {
+    static windowGetNativeHandle(handleType, windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_native_handle"], [handleType, windowId]);
     }
     static windowGetActivePopup() {
@@ -235689,97 +235689,97 @@ export class DisplayServer extends Object {
     static windowGetPopupSafeRect(window) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_popup_safe_rect"], [window]);
     }
-    static windowSetTitle(title, windowId) {
+    static windowSetTitle(title, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_title"], [title, windowId]);
     }
-    static windowGetTitleSize(title, windowId) {
+    static windowGetTitleSize(title, windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_title_size"], [title, windowId]);
     }
-    static windowSetMousePassthrough(region, windowId) {
+    static windowSetMousePassthrough(region, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_mouse_passthrough"], [region, windowId]);
     }
-    static windowGetCurrentScreen(windowId) {
+    static windowGetCurrentScreen(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_current_screen"], [windowId]);
     }
-    static windowSetCurrentScreen(screen, windowId) {
+    static windowSetCurrentScreen(screen, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_current_screen"], [screen, windowId]);
     }
-    static windowGetPosition(windowId) {
+    static windowGetPosition(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_position"], [windowId]);
     }
-    static windowGetPositionWithDecorations(windowId) {
+    static windowGetPositionWithDecorations(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_position_with_decorations"], [windowId]);
     }
-    static windowSetPosition(position, windowId) {
+    static windowSetPosition(position, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_position"], [position, windowId]);
     }
-    static windowGetSize(windowId) {
+    static windowGetSize(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_size"], [windowId]);
     }
-    static windowSetSize(size, windowId) {
+    static windowSetSize(size, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_size"], [size, windowId]);
     }
-    static windowSetRectChangedCallback(callback, windowId) {
+    static windowSetRectChangedCallback(callback, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_rect_changed_callback"], [callback, windowId]);
     }
-    static windowSetWindowEventCallback(callback, windowId) {
+    static windowSetWindowEventCallback(callback, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_window_event_callback"], [callback, windowId]);
     }
-    static windowSetInputEventCallback(callback, windowId) {
+    static windowSetInputEventCallback(callback, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_input_event_callback"], [callback, windowId]);
     }
-    static windowSetInputTextCallback(callback, windowId) {
+    static windowSetInputTextCallback(callback, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_input_text_callback"], [callback, windowId]);
     }
-    static windowSetDropFilesCallback(callback, windowId) {
+    static windowSetDropFilesCallback(callback, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_drop_files_callback"], [callback, windowId]);
     }
-    static windowGetAttachedInstanceId(windowId) {
+    static windowGetAttachedInstanceId(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_attached_instance_id"], [windowId]);
     }
-    static windowGetMaxSize(windowId) {
+    static windowGetMaxSize(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_max_size"], [windowId]);
     }
-    static windowSetMaxSize(maxSize, windowId) {
+    static windowSetMaxSize(maxSize, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_max_size"], [maxSize, windowId]);
     }
-    static windowGetMinSize(windowId) {
+    static windowGetMinSize(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_min_size"], [windowId]);
     }
-    static windowSetMinSize(minSize, windowId) {
+    static windowSetMinSize(minSize, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_min_size"], [minSize, windowId]);
     }
-    static windowGetSizeWithDecorations(windowId) {
+    static windowGetSizeWithDecorations(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_size_with_decorations"], [windowId]);
     }
-    static windowGetMode(windowId) {
+    static windowGetMode(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_mode"], [windowId]);
     }
-    static windowSetMode(mode, windowId) {
+    static windowSetMode(mode, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_mode"], [mode, windowId]);
     }
-    static windowSetFlag(flag, enabled, windowId) {
+    static windowSetFlag(flag, enabled, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_flag"], [flag, enabled, windowId]);
     }
-    static windowGetFlag(flag, windowId) {
+    static windowGetFlag(flag, windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_flag"], [flag, windowId]);
     }
-    static windowSetWindowButtonsOffset(offset, windowId) {
+    static windowSetWindowButtonsOffset(offset, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_window_buttons_offset"], [offset, windowId]);
     }
-    static windowGetSafeTitleMargins(windowId) {
+    static windowGetSafeTitleMargins(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_safe_title_margins"], [windowId]);
     }
-    static windowRequestAttention(windowId) {
+    static windowRequestAttention(windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_request_attention"], [windowId]);
     }
-    static windowMoveToForeground(windowId) {
+    static windowMoveToForeground(windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_move_to_foreground"], [windowId]);
     }
-    static windowIsFocused(windowId) {
+    static windowIsFocused(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_is_focused"], [windowId]);
     }
-    static windowCanDraw(windowId) {
+    static windowCanDraw(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_can_draw"], [windowId]);
     }
     static windowSetTransient(windowId, parentWindowId) {
@@ -235788,19 +235788,19 @@ export class DisplayServer extends Object {
     static windowSetExclusive(windowId, exclusive) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_exclusive"], [windowId, exclusive]);
     }
-    static windowSetImeActive(active, windowId) {
+    static windowSetImeActive(active, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_ime_active"], [active, windowId]);
     }
-    static windowSetImePosition(position, windowId) {
+    static windowSetImePosition(position, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_ime_position"], [position, windowId]);
     }
-    static windowSetVsyncMode(vsyncMode, windowId) {
+    static windowSetVsyncMode(vsyncMode, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_vsync_mode"], [vsyncMode, windowId]);
     }
-    static windowGetVsyncMode(windowId) {
+    static windowGetVsyncMode(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_vsync_mode"], [windowId]);
     }
-    static windowIsMaximizeAllowed(windowId) {
+    static windowIsMaximizeAllowed(windowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_is_maximize_allowed"], [windowId]);
     }
     static windowMaximizeOnTitleDblClick() {
@@ -235809,10 +235809,10 @@ export class DisplayServer extends Object {
     static windowMinimizeOnTitleDblClick() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_minimize_on_title_dbl_click"], []);
     }
-    static windowStartDrag(windowId) {
+    static windowStartDrag(windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_start_drag"], [windowId]);
     }
-    static windowStartResize(edge, windowId) {
+    static windowStartResize(edge, windowId = 0) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_start_resize"], [edge, windowId]);
     }
     static windowSetColor(color) {
@@ -235833,10 +235833,10 @@ export class DisplayServer extends Object {
     static accessibilityCreateElement(windowId, role) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.accessibility_create_element"], [windowId, role]);
     }
-    static accessibilityCreateSubElement(parentRid, role, insertPos) {
+    static accessibilityCreateSubElement(parentRid, role, insertPos = -1) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.accessibility_create_sub_element"], [parentRid, role, insertPos]);
     }
-    static accessibilityCreateSubTextEditElements(parentRid, shapedText, minHeight, insertPos, isLastLine) {
+    static accessibilityCreateSubTextEditElements(parentRid, shapedText, minHeight, insertPos = -1, isLastLine = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.accessibility_create_sub_text_edit_elements"], [parentRid, shapedText, minHeight, insertPos, isLastLine]);
     }
     static accessibilityHasElement(id) {
@@ -236052,7 +236052,7 @@ export class DisplayServer extends Object {
     static imeGetText() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.ime_get_text"], []);
     }
-    static virtualKeyboardShow(existingText, position, type, maxLength, cursorStart, cursorEnd) {
+    static virtualKeyboardShow(existingText, position, type = 0, maxLength = -1, cursorStart = -1, cursorEnd = -1) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.virtual_keyboard_show"], [existingText, position, type, maxLength, cursorStart, cursorEnd]);
     }
     static virtualKeyboardHide() {
@@ -236073,7 +236073,7 @@ export class DisplayServer extends Object {
     static cursorGetShape() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.cursor_get_shape"], []);
     }
-    static cursorSetCustomImage(cursor, shape, hotspot) {
+    static cursorSetCustomImage(cursor, shape = 0, hotspot) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.cursor_set_custom_image"], [cursor, shape, hotspot]);
     }
     static getSwapCancelOk() {
@@ -236088,10 +236088,10 @@ export class DisplayServer extends Object {
     static dialogInputText(title, description, existingText, callback) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.dialog_input_text"], [title, description, existingText, callback]);
     }
-    static fileDialogShow(title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId) {
+    static fileDialogShow(title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.file_dialog_show"], [title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId]);
     }
-    static fileDialogWithOptionsShow(title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId) {
+    static fileDialogWithOptionsShow(title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId = 0) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.file_dialog_with_options_show"], [title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId]);
     }
     static beep() {
@@ -236332,7 +236332,7 @@ export class Curve3D extends Resource {
         }
         this.callDirectTypedMethod("setPointCount2", GODOT_TYPED_METHOD_IDS["Curve3D.set_point_count"], [count]);
     }
-    addPoint(position, in_, out, index) {
+    addPoint(position, in_, out, index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236502,7 +236502,7 @@ export class Curve3D extends Resource {
         }
         return this.callDirectTypedMethod("getBakedLength", GODOT_TYPED_METHOD_IDS["Curve3D.get_baked_length"], []);
     }
-    sampleBaked(offset, cubic) {
+    sampleBaked(offset = 0.0, cubic = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBaked"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236510,7 +236510,7 @@ export class Curve3D extends Resource {
         }
         return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked"], [offset, cubic]);
     }
-    sampleBakedWithRotation(offset, cubic, applyTilt) {
+    sampleBakedWithRotation(offset = 0.0, cubic = false, applyTilt = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBakedWithRotation"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236518,7 +236518,7 @@ export class Curve3D extends Resource {
         }
         return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked_with_rotation"], [offset, cubic, applyTilt]);
     }
-    sampleBakedUpVector(offset, applyTilt) {
+    sampleBakedUpVector(offset, applyTilt = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBakedUpVector"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236566,7 +236566,7 @@ export class Curve3D extends Resource {
         }
         return this.callDirectTypedMethod("getClosestOffset", GODOT_TYPED_METHOD_IDS["Curve3D.get_closest_offset"], [toPoint]);
     }
-    tessellate(maxStages, toleranceDegrees) {
+    tessellate(maxStages = 5, toleranceDegrees = 4) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236574,7 +236574,7 @@ export class Curve3D extends Resource {
         }
         return this.callDirectTypedMethod("tessellate", GODOT_TYPED_METHOD_IDS["Curve3D.tessellate"], [maxStages, toleranceDegrees]);
     }
-    tessellateEvenLength(maxStages, toleranceLength) {
+    tessellateEvenLength(maxStages = 5, toleranceLength = 0.2) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellateEvenLength"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236673,7 +236673,7 @@ export class Curve2D extends Resource {
         }
         this.callDirectTypedMethod("setPointCount2", GODOT_TYPED_METHOD_IDS["Curve2D.set_point_count"], [count]);
     }
-    addPoint(position, in_, out, index) {
+    addPoint(position, in_, out, index = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236792,7 +236792,7 @@ export class Curve2D extends Resource {
         }
         return this.callDirectTypedMethod("getBakedLength", GODOT_TYPED_METHOD_IDS["Curve2D.get_baked_length"], []);
     }
-    sampleBaked(offset, cubic) {
+    sampleBaked(offset = 0.0, cubic = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBaked"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236800,7 +236800,7 @@ export class Curve2D extends Resource {
         }
         return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked"], [offset, cubic]);
     }
-    sampleBakedWithRotation(offset, cubic) {
+    sampleBakedWithRotation(offset = 0.0, cubic = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBakedWithRotation"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236832,7 +236832,7 @@ export class Curve2D extends Resource {
         }
         return this.callDirectTypedMethod("getClosestOffset", GODOT_TYPED_METHOD_IDS["Curve2D.get_closest_offset"], [toPoint]);
     }
-    tessellate(maxStages, toleranceDegrees) {
+    tessellate(maxStages = 5, toleranceDegrees = 4) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -236840,7 +236840,7 @@ export class Curve2D extends Resource {
         }
         return this.callDirectTypedMethod("tessellate", GODOT_TYPED_METHOD_IDS["Curve2D.tessellate"], [maxStages, toleranceDegrees]);
     }
-    tessellateEvenLength(maxStages, toleranceLength) {
+    tessellateEvenLength(maxStages = 5, toleranceLength = 20.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellateEvenLength"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -237068,7 +237068,7 @@ export class Curve extends Resource {
         }
         this.callDirectTypedMethod("setPointCount2", GODOT_TYPED_METHOD_IDS["Curve.set_point_count"], [count]);
     }
-    addPoint(position, leftTangent, rightTangent, leftMode, rightMode) {
+    addPoint(position, leftTangent = 0, rightTangent = 0, leftMode = 0, rightMode = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238135,7 +238135,7 @@ export class CodeEdit extends TextEdit {
         }
         this.callDirectTypedMethod("unindentLines", GODOT_TYPED_METHOD_IDS["CodeEdit.unindent_lines"], []);
     }
-    convertIndent(fromLine, toLine) {
+    convertIndent(fromLine = -1, toLine = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["convertIndent"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238594,7 +238594,7 @@ export class CodeEdit extends TextEdit {
         }
         return this.callDirectTypedMethod("isLineCodeRegionEnd", GODOT_TYPED_METHOD_IDS["CodeEdit.is_line_code_region_end"], [line]);
     }
-    addStringDelimiter(startKey, endKey, lineOnly) {
+    addStringDelimiter(startKey, endKey, lineOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStringDelimiter"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238646,7 +238646,7 @@ export class CodeEdit extends TextEdit {
         }
         return this.callDirectTypedMethod("getStringDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.get_string_delimiters"], []);
     }
-    isInString(line, column) {
+    isInString(line, column = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isInString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238654,7 +238654,7 @@ export class CodeEdit extends TextEdit {
         }
         return this.callDirectTypedMethod("isInString", GODOT_TYPED_METHOD_IDS["CodeEdit.is_in_string"], [line, column]);
     }
-    addCommentDelimiter(startKey, endKey, lineOnly) {
+    addCommentDelimiter(startKey, endKey, lineOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCommentDelimiter"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238706,7 +238706,7 @@ export class CodeEdit extends TextEdit {
         }
         return this.callDirectTypedMethod("getCommentDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.get_comment_delimiters"], []);
     }
-    isInComment(line, column) {
+    isInComment(line, column = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isInComment"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238772,7 +238772,7 @@ export class CodeEdit extends TextEdit {
         }
         return this.callDirectTypedMethod("getTextForCodeCompletion", GODOT_TYPED_METHOD_IDS["CodeEdit.get_text_for_code_completion"], []);
     }
-    requestCodeCompletion2(force) {
+    requestCodeCompletion2(force = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["requestCodeCompletion2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238781,7 +238781,7 @@ export class CodeEdit extends TextEdit {
         }
         this.callDirectTypedMethod("requestCodeCompletion2", GODOT_TYPED_METHOD_IDS["CodeEdit.request_code_completion"], [force]);
     }
-    addCodeCompletionOption(type, displayText, insertText, textColor, icon, value, location) {
+    addCodeCompletionOption(type, displayText, insertText, textColor, icon, value, location = 1024) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCodeCompletionOption"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -238832,7 +238832,7 @@ export class CodeEdit extends TextEdit {
         }
         this.callDirectTypedMethod("setCodeCompletionSelectedIndex", GODOT_TYPED_METHOD_IDS["CodeEdit.set_code_completion_selected_index"], [index]);
     }
-    confirmCodeCompletion2(replace) {
+    confirmCodeCompletion2(replace = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["confirmCodeCompletion2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -239058,7 +239058,7 @@ export class BitMap extends Resource {
         }
         this.callDirectTypedMethod("create", GODOT_TYPED_METHOD_IDS["BitMap.create"], [size]);
     }
-    createFromImageAlpha(image, threshold) {
+    createFromImageAlpha(image, threshold = 0.1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromImageAlpha"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -239152,7 +239152,7 @@ export class BitMap extends Resource {
         }
         return this.wrapTypedObject(Image, this.callDirectTypedMethod("convertToImage", GODOT_TYPED_METHOD_IDS["BitMap.convert_to_image"], []));
     }
-    opaqueToPolygons(rect, epsilon) {
+    opaqueToPolygons(rect, epsilon = 2.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["opaqueToPolygons"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -239324,7 +239324,7 @@ export class AudioStreamRandomizer extends AudioStream {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamRandomizer.streams_count"], value);
     }
-    addStream(index, stream, weight) {
+    addStream(index, stream, weight = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStream"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -239484,7 +239484,7 @@ export class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
         }
         super(nativeObject, classId);
     }
-    playStream(stream, fromOffset, volumeDb, pitchScale, playbackType, bus) {
+    playStream(stream, fromOffset = 0, volumeDb = 0, pitchScale = 1.0, playbackType = 0, bus) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playStream"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -239679,7 +239679,7 @@ export class AudioServer extends Object {
     static removeBus(index) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.remove_bus"], [index]);
     }
-    static addBus(atPosition) {
+    static addBus(atPosition = -1) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.add_bus"], [atPosition]);
     }
     static moveBus(index, toIndex) {
@@ -239733,7 +239733,7 @@ export class AudioServer extends Object {
     static isBusBypassingEffects(busIdx) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.is_bus_bypassing_effects"], [busIdx]);
     }
-    static addBusEffect(busIdx, effect, atPosition) {
+    static addBusEffect(busIdx, effect, atPosition = -1) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.add_bus_effect"], [busIdx, effect, atPosition]);
     }
     static removeBusEffect(busIdx, effectIdx) {
@@ -239745,7 +239745,7 @@ export class AudioServer extends Object {
     static getBusEffect(busIdx, effectIdx) {
         return new AudioEffect(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect"], [busIdx, effectIdx]));
     }
-    static getBusEffectInstance(busIdx, effectIdx, channel) {
+    static getBusEffectInstance(busIdx, effectIdx, channel = 0) {
         return new AudioEffectInstance(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect_instance"], [busIdx, effectIdx, channel]));
     }
     static swapBusEffects(busIdx, effectIdx, byEffectIdx) {
@@ -239855,7 +239855,7 @@ export class AudioEffectSpectrumAnalyzerInstance extends AudioEffectInstance {
         }
         super(nativeObject, classId);
     }
-    getMagnitudeForFrequencyRange(fromHz, toHz, mode) {
+    getMagnitudeForFrequencyRange(fromHz, toHz, mode = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMagnitudeForFrequencyRange"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240027,7 +240027,7 @@ export class ArrayMesh extends Mesh {
         }
         return this.callDirectTypedMethod("getBlendShapeMode2", GODOT_TYPED_METHOD_IDS["ArrayMesh.get_blend_shape_mode"], []);
     }
-    addSurfaceFromArrays(primitive, arrays, blendShapes, lods, flags) {
+    addSurfaceFromArrays(primitive, arrays, blendShapes, lods, flags = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSurfaceFromArrays"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240694,7 +240694,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         return this.callDirectTypedMethod("getAutoCaptureEaseType", GODOT_TYPED_METHOD_IDS["AnimationPlayer.get_auto_capture_ease_type"], []);
     }
-    play(name, customBlend, customSpeed, fromEnd) {
+    play(name, customBlend = -1, customSpeed = 1.0, fromEnd = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240703,7 +240703,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("play", GODOT_TYPED_METHOD_IDS["AnimationPlayer.play"], [name, customBlend, customSpeed, fromEnd]);
     }
-    playSectionWithMarkers(name, startMarker, endMarker, customBlend, customSpeed, fromEnd) {
+    playSectionWithMarkers(name, startMarker, endMarker, customBlend = -1, customSpeed = 1.0, fromEnd = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSectionWithMarkers"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240712,7 +240712,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("playSectionWithMarkers", GODOT_TYPED_METHOD_IDS["AnimationPlayer.play_section_with_markers"], [name, startMarker, endMarker, customBlend, customSpeed, fromEnd]);
     }
-    playSection(name, startTime, endTime, customBlend, customSpeed, fromEnd) {
+    playSection(name, startTime = -1, endTime = -1, customBlend = -1, customSpeed = 1.0, fromEnd = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSection"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240721,7 +240721,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("playSection", GODOT_TYPED_METHOD_IDS["AnimationPlayer.play_section"], [name, startTime, endTime, customBlend, customSpeed, fromEnd]);
     }
-    playBackwards(name, customBlend) {
+    playBackwards(name, customBlend = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240730,7 +240730,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("playBackwards", GODOT_TYPED_METHOD_IDS["AnimationPlayer.play_backwards"], [name, customBlend]);
     }
-    playSectionWithMarkersBackwards(name, startMarker, endMarker, customBlend) {
+    playSectionWithMarkersBackwards(name, startMarker, endMarker, customBlend = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSectionWithMarkersBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240739,7 +240739,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("playSectionWithMarkersBackwards", GODOT_TYPED_METHOD_IDS["AnimationPlayer.play_section_with_markers_backwards"], [name, startMarker, endMarker, customBlend]);
     }
-    playSectionBackwards(name, startTime, endTime, customBlend) {
+    playSectionBackwards(name, startTime = -1, endTime = -1, customBlend = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSectionBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240748,7 +240748,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("playSectionBackwards", GODOT_TYPED_METHOD_IDS["AnimationPlayer.play_section_backwards"], [name, startTime, endTime, customBlend]);
     }
-    playWithCapture(name, duration, customBlend, customSpeed, fromEnd, transType, easeType) {
+    playWithCapture(name, duration = -1.0, customBlend = -1, customSpeed = 1.0, fromEnd = false, transType = 0, easeType = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playWithCapture"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240766,7 +240766,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("pause", GODOT_TYPED_METHOD_IDS["AnimationPlayer.pause"], []);
     }
-    stop(keepState) {
+    stop(keepState = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stop"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240935,7 +240935,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         this.callDirectTypedMethod("setSectionWithMarkers", GODOT_TYPED_METHOD_IDS["AnimationPlayer.set_section_with_markers"], [startMarker, endMarker]);
     }
-    setSection(startTime, endTime) {
+    setSection(startTime = -1, endTime = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSection"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -240977,7 +240977,7 @@ export class AnimationPlayer extends AnimationMixer {
         }
         return this.callDirectTypedMethod("hasSection", GODOT_TYPED_METHOD_IDS["AnimationPlayer.has_section"], []);
     }
-    seek(seconds, update, updateOnly) {
+    seek(seconds, update = false, updateOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["seek"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -241060,7 +241060,7 @@ export class AnimationNodeStateMachinePlayback extends Resource {
     connectStateFinished(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeStateMachinePlayback.state_finished"], callback);
     }
-    travel(toNode, resetOnTeleport) {
+    travel(toNode, resetOnTeleport = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["travel"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -241069,7 +241069,7 @@ export class AnimationNodeStateMachinePlayback extends Resource {
         }
         this.callDirectTypedMethod("travel", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachinePlayback.travel"], [toNode, resetOnTeleport]);
     }
-    start(node, reset) {
+    start(node, reset = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -241943,7 +241943,7 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
     connectTrianglesUpdated(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["AnimationNodeBlendSpace2D.triangles_updated"], callback);
     }
-    addBlendPoint(node, pos, atIndex) {
+    addBlendPoint(node, pos, atIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addBlendPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242003,7 +242003,7 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
         }
         return this.callDirectTypedMethod("getBlendPointCount", GODOT_TYPED_METHOD_IDS["AnimationNodeBlendSpace2D.get_blend_point_count"], []);
     }
-    addTriangle(x, y, z, atIndex) {
+    addTriangle(x, y, z, atIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTriangle"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242367,7 +242367,7 @@ export class AnimationNodeBlendSpace1D extends AnimationRootNode {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationNodeBlendSpace1D.sync"], value);
     }
-    addBlendPoint(node, pos, atIndex) {
+    addBlendPoint(node, pos, atIndex = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addBlendPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242663,7 +242663,7 @@ export class Animation extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Animation.capture_included"], value);
     }
-    addTrack(type, atPosition) {
+    addTrack(type, atPosition = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTrack"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242823,7 +242823,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("blendShapeTrackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.blend_shape_track_insert_key"], [trackIdx, time, amount]);
     }
-    positionTrackInterpolate(trackIdx, timeSec, backward) {
+    positionTrackInterpolate(trackIdx, timeSec, backward = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["positionTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242831,7 +242831,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("positionTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.position_track_interpolate"], [trackIdx, timeSec, backward]);
     }
-    rotationTrackInterpolate(trackIdx, timeSec, backward) {
+    rotationTrackInterpolate(trackIdx, timeSec, backward = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["rotationTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242839,7 +242839,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("rotationTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.rotation_track_interpolate"], [trackIdx, timeSec, backward]);
     }
-    scaleTrackInterpolate(trackIdx, timeSec, backward) {
+    scaleTrackInterpolate(trackIdx, timeSec, backward = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["scaleTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242847,7 +242847,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("scaleTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.scale_track_interpolate"], [trackIdx, timeSec, backward]);
     }
-    blendShapeTrackInterpolate(trackIdx, timeSec, backward) {
+    blendShapeTrackInterpolate(trackIdx, timeSec, backward = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendShapeTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242855,7 +242855,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("blendShapeTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.blend_shape_track_interpolate"], [trackIdx, timeSec, backward]);
     }
-    trackInsertKey(trackIdx, time, key, transition) {
+    trackInsertKey(trackIdx, time, key, transition = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["trackInsertKey"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -242940,7 +242940,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("trackGetKeyTime", GODOT_TYPED_METHOD_IDS["Animation.track_get_key_time"], [trackIdx, keyIdx]);
     }
-    trackFindKey(trackIdx, time, findMode, limit, backward) {
+    trackFindKey(trackIdx, time, findMode = 0, limit = false, backward = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["trackFindKey"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243007,7 +243007,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("valueTrackGetUpdateMode", GODOT_TYPED_METHOD_IDS["Animation.value_track_get_update_mode"], [trackIdx]);
     }
-    valueTrackInterpolate(trackIdx, timeSec, backward) {
+    valueTrackInterpolate(trackIdx, timeSec, backward = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["valueTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243048,7 +243048,7 @@ export class Animation extends Resource {
         }
         this.callDirectTypedMethod("bezierTrackSetKeyValue", GODOT_TYPED_METHOD_IDS["Animation.bezier_track_set_key_value"], [trackIdx, keyIdx, value]);
     }
-    bezierTrackSetKeyInHandle(trackIdx, keyIdx, inHandle, balancedValueTimeRatio) {
+    bezierTrackSetKeyInHandle(trackIdx, keyIdx, inHandle, balancedValueTimeRatio = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bezierTrackSetKeyInHandle"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243057,7 +243057,7 @@ export class Animation extends Resource {
         }
         this.callDirectTypedMethod("bezierTrackSetKeyInHandle", GODOT_TYPED_METHOD_IDS["Animation.bezier_track_set_key_in_handle"], [trackIdx, keyIdx, inHandle, balancedValueTimeRatio]);
     }
-    bezierTrackSetKeyOutHandle(trackIdx, keyIdx, outHandle, balancedValueTimeRatio) {
+    bezierTrackSetKeyOutHandle(trackIdx, keyIdx, outHandle, balancedValueTimeRatio = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bezierTrackSetKeyOutHandle"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243098,7 +243098,7 @@ export class Animation extends Resource {
         }
         return this.callDirectTypedMethod("bezierTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.bezier_track_interpolate"], [trackIdx, time]);
     }
-    audioTrackInsertKey(trackIdx, time, stream, startOffset, endOffset) {
+    audioTrackInsertKey(trackIdx, time, stream, startOffset = 0, endOffset = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["audioTrackInsertKey"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243351,7 +243351,7 @@ export class Animation extends Resource {
         }
         this.callDirectTypedMethod("copyTrack", GODOT_TYPED_METHOD_IDS["Animation.copy_track"], [trackIdx, toAnimation]);
     }
-    optimize(allowedVelocityErr, allowedAngularErr, precision) {
+    optimize(allowedVelocityErr = 0.01, allowedAngularErr = 0.01, precision = 3) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["optimize"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243360,7 +243360,7 @@ export class Animation extends Resource {
         }
         this.callDirectTypedMethod("optimize", GODOT_TYPED_METHOD_IDS["Animation.optimize"], [allowedVelocityErr, allowedAngularErr, precision]);
     }
-    compress(pageSize, fps, splitTolerance) {
+    compress(pageSize = 8192, fps = 120, splitTolerance = 4.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compress"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -243648,7 +243648,7 @@ export class AnimatedSprite3D extends SpriteBase3D {
         }
         return this.callDirectTypedMethod("isPlaying", GODOT_TYPED_METHOD_IDS["AnimatedSprite3D.is_playing"], []);
     }
-    play(name, customSpeed, fromEnd) {
+    play(name, customSpeed = 1.0, fromEnd = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -244143,7 +244143,7 @@ export class AnimatedSprite2D extends Node2D {
         }
         return this.callDirectTypedMethod("isPlaying", GODOT_TYPED_METHOD_IDS["AnimatedSprite2D.is_playing"], []);
     }
-    play(name, customSpeed, fromEnd) {
+    play(name, customSpeed = 1.0, fromEnd = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -244817,7 +244817,7 @@ export class RandomNumberGenerator extends RefCounted {
         }
         return this.callDirectTypedMethod("randf", GODOT_TYPED_METHOD_IDS["RandomNumberGenerator.randf"], []);
     }
-    randfn(mean, deviation) {
+    randfn(mean = 0.0, deviation = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["randfn"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245405,7 +245405,7 @@ export class AStarGrid2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getDefaultEstimateHeuristic2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_default_estimate_heuristic"], []);
     }
-    setPointSolid(id, solid) {
+    setPointSolid(id, solid = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointSolid"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245439,7 +245439,7 @@ export class AStarGrid2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPointWeightScale", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_weight_scale"], [id]);
     }
-    fillSolidRegion(region, solid) {
+    fillSolidRegion(region, solid = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fillSolidRegion"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245482,7 +245482,7 @@ export class AStarGrid2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPointDataInRegion", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_data_in_region"], [region]);
     }
-    getPointPath(fromId, toId, allowPartialPath) {
+    getPointPath(fromId, toId, allowPartialPath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPointPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245490,7 +245490,7 @@ export class AStarGrid2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath]);
     }
-    getIdPath(fromId, toId, allowPartialPath) {
+    getIdPath(fromId, toId, allowPartialPath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIdPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245574,7 +245574,7 @@ export class AStar2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getAvailablePointId", GODOT_TYPED_METHOD_IDS["AStar2D.get_available_point_id"], []);
     }
-    addPoint(id, position, weightScale) {
+    addPoint(id, position, weightScale = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245667,7 +245667,7 @@ export class AStar2D extends RefCounted {
         }
         return this.callDirectTypedMethod("isNeighborFilterEnabled", GODOT_TYPED_METHOD_IDS["AStar2D.is_neighbor_filter_enabled"], []);
     }
-    setPointDisabled(id, disabled) {
+    setPointDisabled(id, disabled = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointDisabled"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245684,7 +245684,7 @@ export class AStar2D extends RefCounted {
         }
         return this.callDirectTypedMethod("isPointDisabled", GODOT_TYPED_METHOD_IDS["AStar2D.is_point_disabled"], [id]);
     }
-    connectPoints(id, toId, bidirectional) {
+    connectPoints(id, toId, bidirectional = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245693,7 +245693,7 @@ export class AStar2D extends RefCounted {
         }
         this.callDirectTypedMethod("connectPoints", GODOT_TYPED_METHOD_IDS["AStar2D.connect_points"], [id, toId, bidirectional]);
     }
-    disconnectPoints(id, toId, bidirectional) {
+    disconnectPoints(id, toId, bidirectional = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["disconnectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245702,7 +245702,7 @@ export class AStar2D extends RefCounted {
         }
         this.callDirectTypedMethod("disconnectPoints", GODOT_TYPED_METHOD_IDS["AStar2D.disconnect_points"], [id, toId, bidirectional]);
     }
-    arePointsConnected(id, toId, bidirectional) {
+    arePointsConnected(id, toId, bidirectional = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["arePointsConnected"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245744,7 +245744,7 @@ export class AStar2D extends RefCounted {
         }
         this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["AStar2D.clear"], []);
     }
-    getClosestPoint(toPosition, includeDisabled) {
+    getClosestPoint(toPosition, includeDisabled = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getClosestPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245760,7 +245760,7 @@ export class AStar2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getClosestPositionInSegment", GODOT_TYPED_METHOD_IDS["AStar2D.get_closest_position_in_segment"], [toPosition]);
     }
-    getPointPath(fromId, toId, allowPartialPath) {
+    getPointPath(fromId, toId, allowPartialPath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPointPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245768,7 +245768,7 @@ export class AStar2D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStar2D.get_point_path"], [fromId, toId, allowPartialPath]);
     }
-    getIdPath(fromId, toId, allowPartialPath) {
+    getIdPath(fromId, toId, allowPartialPath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIdPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245852,7 +245852,7 @@ export class AStar3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getAvailablePointId", GODOT_TYPED_METHOD_IDS["AStar3D.get_available_point_id"], []);
     }
-    addPoint(id, position, weightScale) {
+    addPoint(id, position, weightScale = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245928,7 +245928,7 @@ export class AStar3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPointIds", GODOT_TYPED_METHOD_IDS["AStar3D.get_point_ids"], []);
     }
-    setPointDisabled(id, disabled) {
+    setPointDisabled(id, disabled = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointDisabled"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245962,7 +245962,7 @@ export class AStar3D extends RefCounted {
         }
         return this.callDirectTypedMethod("isNeighborFilterEnabled", GODOT_TYPED_METHOD_IDS["AStar3D.is_neighbor_filter_enabled"], []);
     }
-    connectPoints(id, toId, bidirectional) {
+    connectPoints(id, toId, bidirectional = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245971,7 +245971,7 @@ export class AStar3D extends RefCounted {
         }
         this.callDirectTypedMethod("connectPoints", GODOT_TYPED_METHOD_IDS["AStar3D.connect_points"], [id, toId, bidirectional]);
     }
-    disconnectPoints(id, toId, bidirectional) {
+    disconnectPoints(id, toId, bidirectional = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["disconnectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -245980,7 +245980,7 @@ export class AStar3D extends RefCounted {
         }
         this.callDirectTypedMethod("disconnectPoints", GODOT_TYPED_METHOD_IDS["AStar3D.disconnect_points"], [id, toId, bidirectional]);
     }
-    arePointsConnected(id, toId, bidirectional) {
+    arePointsConnected(id, toId, bidirectional = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["arePointsConnected"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246022,7 +246022,7 @@ export class AStar3D extends RefCounted {
         }
         this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["AStar3D.clear"], []);
     }
-    getClosestPoint(toPosition, includeDisabled) {
+    getClosestPoint(toPosition, includeDisabled = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getClosestPoint"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246038,7 +246038,7 @@ export class AStar3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getClosestPositionInSegment", GODOT_TYPED_METHOD_IDS["AStar3D.get_closest_position_in_segment"], [toPosition]);
     }
-    getPointPath(fromId, toId, allowPartialPath) {
+    getPointPath(fromId, toId, allowPartialPath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPointPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246046,7 +246046,7 @@ export class AStar3D extends RefCounted {
         }
         return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStar3D.get_point_path"], [fromId, toId, allowPartialPath]);
     }
-    getIdPath(fromId, toId, allowPartialPath) {
+    getIdPath(fromId, toId, allowPartialPath = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIdPath"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246068,7 +246068,7 @@ export class PCKPacker extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    pckStart(pckPath, alignment, key, encryptDirectory) {
+    pckStart(pckPath, alignment = 32, key, encryptDirectory = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pckStart"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246076,7 +246076,7 @@ export class PCKPacker extends RefCounted {
         }
         return this.callDirectTypedMethod("pckStart", GODOT_TYPED_METHOD_IDS["PCKPacker.pck_start"], [pckPath, alignment, key, encryptDirectory]);
     }
-    addFile(targetPath, sourcePath, encrypt) {
+    addFile(targetPath, sourcePath, encrypt = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addFile"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246092,7 +246092,7 @@ export class PCKPacker extends RefCounted {
         }
         return this.callDirectTypedMethod("addFileRemoval", GODOT_TYPED_METHOD_IDS["PCKPacker.add_file_removal"], [targetPath]);
     }
-    flush(verbose) {
+    flush(verbose = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["flush"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246298,7 +246298,7 @@ export class JSON extends Resource {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["JSON.data"], value);
     }
-    stringify(data, indent, sortKeys, fullPrecision) {
+    stringify(data, indent = "", sortKeys = true, fullPrecision = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringify"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246314,7 +246314,7 @@ export class JSON extends Resource {
         }
         return this.callDirectTypedMethod("parseString", GODOT_TYPED_METHOD_IDS["JSON.parse_string"], [jsonString]);
     }
-    parse(jsonText, keepText) {
+    parse(jsonText, keepText = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["parse"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246363,7 +246363,7 @@ export class JSON extends Resource {
         }
         return this.callDirectTypedMethod("getErrorMessage", GODOT_TYPED_METHOD_IDS["JSON.get_error_message"], []);
     }
-    fromNative(variant, fullObjects) {
+    fromNative(variant, fullObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fromNative"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246371,7 +246371,7 @@ export class JSON extends Resource {
         }
         return this.callDirectTypedMethod("fromNative", GODOT_TYPED_METHOD_IDS["JSON.from_native"], [variant, fullObjects]);
     }
-    toNative(json, allowObjects) {
+    toNative(json, allowObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["toNative"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246593,7 +246593,7 @@ export class Semaphore extends RefCounted {
         }
         return this.callDirectTypedMethod("tryWait", GODOT_TYPED_METHOD_IDS["Semaphore.try_wait"], []);
     }
-    post(count) {
+    post(count = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["post"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246656,7 +246656,7 @@ export class Thread extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    start(callable, priority) {
+    start(callable, priority = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246803,7 +246803,7 @@ export class DirAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("getOpenError", GODOT_TYPED_METHOD_IDS["DirAccess.get_open_error"], []);
     }
-    createTemp(prefix, keep) {
+    createTemp(prefix = "", keep = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createTemp"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246908,7 +246908,7 @@ export class DirAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("changeDir", GODOT_TYPED_METHOD_IDS["DirAccess.change_dir"], [toDir]);
     }
-    getCurrentDir(includeDrive) {
+    getCurrentDir(includeDrive = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCurrentDir"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246980,7 +246980,7 @@ export class DirAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("getSpaceLeft", GODOT_TYPED_METHOD_IDS["DirAccess.get_space_left"], []);
     }
-    copy(from, to, chmodFlags) {
+    copy(from, to, chmodFlags = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["copy"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -246988,7 +246988,7 @@ export class DirAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("copy", GODOT_TYPED_METHOD_IDS["DirAccess.copy"], [from, to, chmodFlags]);
     }
-    copyAbsolute(from, to, chmodFlags) {
+    copyAbsolute(from, to, chmodFlags = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["copyAbsolute"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247186,7 +247186,7 @@ export class FileAccess extends RefCounted {
         }
         return this.wrapTypedObject(FileAccess, this.callDirectTypedMethod("openEncryptedWithPass", GODOT_TYPED_METHOD_IDS["FileAccess.open_encrypted_with_pass"], [path, modeFlags, pass]));
     }
-    openCompressed(path, modeFlags, compressionMode) {
+    openCompressed(path, modeFlags, compressionMode = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["openCompressed"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247202,7 +247202,7 @@ export class FileAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("getOpenError", GODOT_TYPED_METHOD_IDS["FileAccess.get_open_error"], []);
     }
-    createTemp(modeFlags, prefix, extension, keep) {
+    createTemp(modeFlags, prefix = "", extension = "", keep = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createTemp"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247276,7 +247276,7 @@ export class FileAccess extends RefCounted {
         }
         this.callDirectTypedMethod("seek", GODOT_TYPED_METHOD_IDS["FileAccess.seek"], [position]);
     }
-    seekEnd(position) {
+    seekEnd(position = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["seekEnd"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247446,7 +247446,7 @@ export class FileAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("getError", GODOT_TYPED_METHOD_IDS["FileAccess.get_error"], []);
     }
-    getVar(allowObjects) {
+    getVar(allowObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247550,7 +247550,7 @@ export class FileAccess extends RefCounted {
         }
         return this.callDirectTypedMethod("storeString", GODOT_TYPED_METHOD_IDS["FileAccess.store_string"], [string]);
     }
-    storeVar(value, fullObjects) {
+    storeVar(value, fullObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["storeVar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247807,7 +247807,7 @@ export class UndoRedo extends Object {
     connectVersionChanged(callback) {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["UndoRedo.version_changed"], callback);
     }
-    createAction(name, mergeMode, backwardUndoOps) {
+    createAction(name, mergeMode = 0, backwardUndoOps = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createAction"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247816,7 +247816,7 @@ export class UndoRedo extends Object {
         }
         this.callDirectTypedMethod("createAction", GODOT_TYPED_METHOD_IDS["UndoRedo.create_action"], [name, mergeMode, backwardUndoOps]);
     }
-    commitAction(execute) {
+    commitAction(execute = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["commitAction"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -247929,7 +247929,7 @@ export class UndoRedo extends Object {
         }
         return this.callDirectTypedMethod("getActionName", GODOT_TYPED_METHOD_IDS["UndoRedo.get_action_name"], [id]);
     }
-    clearHistory(increaseVersion) {
+    clearHistory(increaseVersion = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clearHistory"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249135,7 +249135,7 @@ export class StreamPeer extends RefCounted {
         }
         this.callDirectTypedMethod("putUtf8String", GODOT_TYPED_METHOD_IDS["StreamPeer.put_utf8_string"], [value]);
     }
-    putVar(value, fullObjects) {
+    putVar(value, fullObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["putVar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249232,7 +249232,7 @@ export class StreamPeer extends RefCounted {
         }
         return this.callDirectTypedMethod("getDouble", GODOT_TYPED_METHOD_IDS["StreamPeer.get_double"], []);
     }
-    getString(bytes) {
+    getString(bytes = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249240,7 +249240,7 @@ export class StreamPeer extends RefCounted {
         }
         return this.callDirectTypedMethod("getString", GODOT_TYPED_METHOD_IDS["StreamPeer.get_string"], [bytes]);
     }
-    getUtf8String(bytes) {
+    getUtf8String(bytes = -1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUtf8String"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249248,7 +249248,7 @@ export class StreamPeer extends RefCounted {
         }
         return this.callDirectTypedMethod("getUtf8String", GODOT_TYPED_METHOD_IDS["StreamPeer.get_utf8_string"], [bytes]);
     }
-    getVar(allowObjects) {
+    getVar(allowObjects = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVar"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249458,7 +249458,7 @@ export class TLSOptions extends RefCounted {
         }
         super(nativeObject, classId);
     }
-    client(trustedChain, commonNameOverride) {
+    client(trustedChain, commonNameOverride = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["client"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249544,7 +249544,7 @@ export class CryptoKey extends Resource {
         }
         super(nativeObject, classId);
     }
-    save(path, publicOnly) {
+    save(path, publicOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["save"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249552,7 +249552,7 @@ export class CryptoKey extends Resource {
         }
         return this.callDirectTypedMethod("save", GODOT_TYPED_METHOD_IDS["CryptoKey.save"], [path, publicOnly]);
     }
-    load(path, publicOnly) {
+    load(path, publicOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["load"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249568,7 +249568,7 @@ export class CryptoKey extends Resource {
         }
         return this.callDirectTypedMethod("isPublicOnly", GODOT_TYPED_METHOD_IDS["CryptoKey.is_public_only"], []);
     }
-    saveToString(publicOnly) {
+    saveToString(publicOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveToString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249576,7 +249576,7 @@ export class CryptoKey extends Resource {
         }
         return this.callDirectTypedMethod("saveToString", GODOT_TYPED_METHOD_IDS["CryptoKey.save_to_string"], [publicOnly]);
     }
-    loadFromString(stringKey, publicOnly) {
+    loadFromString(stringKey, publicOnly = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["loadFromString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249819,7 +249819,7 @@ export class HTTPClient extends RefCounted {
         }
         this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["HTTPClient.read_chunk_size"], value);
     }
-    connectToHost(host, port, tlsOptions) {
+    connectToHost(host, port = -1, tlsOptions) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToHost"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -249852,7 +249852,7 @@ export class HTTPClient extends RefCounted {
         }
         return this.callDirectTypedMethod("requestRaw", GODOT_TYPED_METHOD_IDS["HTTPClient.request_raw"], [method, url, headers, body]);
     }
-    request(method, url, headers, body) {
+    request(method, url, headers, body = "") {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["request"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -250015,7 +250015,7 @@ export class WorkerThreadPool extends Object {
         }
         super(nativeObject, classId);
     }
-    static addTask(action, highPriority, description) {
+    static addTask(action, highPriority = false, description = "") {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.WorkerThreadPool, GODOT_TYPED_METHOD_IDS["WorkerThreadPool.add_task"], [action, highPriority, description]);
     }
     static isTaskCompleted(taskId) {
@@ -250027,7 +250027,7 @@ export class WorkerThreadPool extends Object {
     static getCallerTaskId() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.WorkerThreadPool, GODOT_TYPED_METHOD_IDS["WorkerThreadPool.get_caller_task_id"], []);
     }
-    static addGroupTask(action, elements, tasksNeeded, highPriority, description) {
+    static addGroupTask(action, elements, tasksNeeded = -1, highPriority = false, description = "") {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.WorkerThreadPool, GODOT_TYPED_METHOD_IDS["WorkerThreadPool.add_group_task"], [action, elements, tasksNeeded, highPriority, description]);
     }
     static isGroupTaskCompleted(groupId) {
@@ -250174,7 +250174,7 @@ export class PacketPeerUDP extends PacketPeer {
         }
         super(nativeObject, classId);
     }
-    bind(port, bindAddress, recvBufSize) {
+    bind(port, bindAddress, recvBufSize = 65536) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bind"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -250750,7 +250750,7 @@ export class StreamPeerGZIP extends StreamPeer {
         }
         super(nativeObject, classId);
     }
-    startCompression(useDeflate, bufferSize) {
+    startCompression(useDeflate = false, bufferSize = 65535) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["startCompression"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -250758,7 +250758,7 @@ export class StreamPeerGZIP extends StreamPeer {
         }
         return this.callDirectTypedMethod("startCompression", GODOT_TYPED_METHOD_IDS["StreamPeerGZIP.start_compression"], [useDeflate, bufferSize]);
     }
-    startDecompression(useDeflate, bufferSize) {
+    startDecompression(useDeflate = false, bufferSize = 65535) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["startDecompression"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -251010,7 +251010,7 @@ export class InputEvent extends Resource {
         }
         return this.callDirectTypedMethod("getDevice2", GODOT_TYPED_METHOD_IDS["InputEvent.get_device"], []);
     }
-    isAction(action, exactMatch) {
+    isAction(action, exactMatch = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isAction"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -251018,7 +251018,7 @@ export class InputEvent extends Resource {
         }
         return this.callDirectTypedMethod("isAction", GODOT_TYPED_METHOD_IDS["InputEvent.is_action"], [action, exactMatch]);
     }
-    isActionPressed(action, allowEcho, exactMatch) {
+    isActionPressed(action, allowEcho = false, exactMatch = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isActionPressed"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -251026,7 +251026,7 @@ export class InputEvent extends Resource {
         }
         return this.callDirectTypedMethod("isActionPressed", GODOT_TYPED_METHOD_IDS["InputEvent.is_action_pressed"], [action, allowEcho, exactMatch]);
     }
-    isActionReleased(action, exactMatch) {
+    isActionReleased(action, exactMatch = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isActionReleased"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -251034,7 +251034,7 @@ export class InputEvent extends Resource {
         }
         return this.callDirectTypedMethod("isActionReleased", GODOT_TYPED_METHOD_IDS["InputEvent.is_action_released"], [action, exactMatch]);
     }
-    getActionStrength(action, exactMatch) {
+    getActionStrength(action, exactMatch = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getActionStrength"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -251082,7 +251082,7 @@ export class InputEvent extends Resource {
         }
         return this.callDirectTypedMethod("asText", GODOT_TYPED_METHOD_IDS["InputEvent.as_text"], []);
     }
-    isMatch(event, exactMatch) {
+    isMatch(event, exactMatch = true) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isMatch"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254517,7 +254517,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("getMipmapOffset", GODOT_TYPED_METHOD_IDS["Image.get_mipmap_offset"], [mipmap]);
     }
-    resizeToPo2(square, interpolation) {
+    resizeToPo2(square = false, interpolation = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resizeToPo2"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254526,7 +254526,7 @@ export class Image extends Resource {
         }
         this.callDirectTypedMethod("resizeToPo2", GODOT_TYPED_METHOD_IDS["Image.resize_to_po2"], [square, interpolation]);
     }
-    resize(width, height, interpolation) {
+    resize(width, height, interpolation = 1) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resize"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254571,7 +254571,7 @@ export class Image extends Resource {
         }
         this.callDirectTypedMethod("flipY", GODOT_TYPED_METHOD_IDS["Image.flip_y"], []);
     }
-    generateMipmaps(renormalize) {
+    generateMipmaps(renormalize = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateMipmaps"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254661,7 +254661,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("savePngToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_png_to_buffer"], []);
     }
-    saveJpg(path, quality) {
+    saveJpg(path, quality = 0.75) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveJpg"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254669,7 +254669,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("saveJpg", GODOT_TYPED_METHOD_IDS["Image.save_jpg"], [path, quality]);
     }
-    saveJpgToBuffer(quality) {
+    saveJpgToBuffer(quality = 0.75) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveJpgToBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254677,7 +254677,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("saveJpgToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_jpg_to_buffer"], [quality]);
     }
-    saveExr(path, grayscale) {
+    saveExr(path, grayscale = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveExr"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254685,7 +254685,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("saveExr", GODOT_TYPED_METHOD_IDS["Image.save_exr"], [path, grayscale]);
     }
-    saveExrToBuffer(grayscale) {
+    saveExrToBuffer(grayscale = false) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveExrToBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254709,7 +254709,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("saveDdsToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_dds_to_buffer"], []);
     }
-    saveWebp(path, lossy, quality) {
+    saveWebp(path, lossy = false, quality = 0.75) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveWebp"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254717,7 +254717,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("saveWebp", GODOT_TYPED_METHOD_IDS["Image.save_webp"], [path, lossy, quality]);
     }
-    saveWebpToBuffer(lossy, quality) {
+    saveWebpToBuffer(lossy = false, quality = 0.75) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveWebpToBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254741,7 +254741,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("isInvisible", GODOT_TYPED_METHOD_IDS["Image.is_invisible"], []);
     }
-    detectUsedChannels(source) {
+    detectUsedChannels(source = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["detectUsedChannels"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254749,7 +254749,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("detectUsedChannels", GODOT_TYPED_METHOD_IDS["Image.detect_used_channels"], [source]);
     }
-    compress(mode, source, astcFormat) {
+    compress(mode, source = 0, astcFormat = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compress"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254757,7 +254757,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("compress", GODOT_TYPED_METHOD_IDS["Image.compress"], [mode, source, astcFormat]);
     }
-    compressFromChannels(mode, channels, astcFormat) {
+    compressFromChannels(mode, channels, astcFormat = 0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compressFromChannels"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -254852,7 +254852,7 @@ export class Image extends Resource {
         }
         return this.wrapTypedObject(Image, this.callDirectTypedMethod("rgbeToSrgb", GODOT_TYPED_METHOD_IDS["Image.rgbe_to_srgb"], []));
     }
-    bumpMapToNormalMap(bumpScale) {
+    bumpMapToNormalMap(bumpScale = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bumpMapToNormalMap"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -255055,7 +255055,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("loadExrFromBuffer", GODOT_TYPED_METHOD_IDS["Image.load_exr_from_buffer"], [buffer]);
     }
-    loadSvgFromBuffer(buffer, scale) {
+    loadSvgFromBuffer(buffer, scale = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["loadSvgFromBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -255063,7 +255063,7 @@ export class Image extends Resource {
         }
         return this.callDirectTypedMethod("loadSvgFromBuffer", GODOT_TYPED_METHOD_IDS["Image.load_svg_from_buffer"], [buffer, scale]);
     }
-    loadSvgFromString(svgStr, scale) {
+    loadSvgFromString(svgStr, scale = 1.0) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["loadSvgFromString"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -256148,7 +256148,7 @@ export class ScriptBacktrace extends RefCounted {
         }
         return this.callDirectTypedMethod("getMemberVariableValue", GODOT_TYPED_METHOD_IDS["ScriptBacktrace.get_member_variable_value"], [frameIndex, variableIndex]);
     }
-    format(indentAll, indentFrames) {
+    format(indentAll = 0, indentFrames = 4) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["format"] : undefined;
         if (typeof nativeMethod === "function") {
@@ -256335,7 +256335,7 @@ export class Time extends Object {
     static getTimeDictFromUnixTime(unixTimeVal) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_time_dict_from_unix_time"], [unixTimeVal]);
     }
-    static getDatetimeStringFromUnixTime(unixTimeVal, useSpace) {
+    static getDatetimeStringFromUnixTime(unixTimeVal, useSpace = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_datetime_string_from_unix_time"], [unixTimeVal, useSpace]);
     }
     static getDateStringFromUnixTime(unixTimeVal) {
@@ -256359,22 +256359,22 @@ export class Time extends Object {
     static getOffsetStringFromOffsetMinutes(offsetMinutes) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_offset_string_from_offset_minutes"], [offsetMinutes]);
     }
-    static getDatetimeDictFromSystem(utc) {
+    static getDatetimeDictFromSystem(utc = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_datetime_dict_from_system"], [utc]);
     }
-    static getDateDictFromSystem(utc) {
+    static getDateDictFromSystem(utc = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_date_dict_from_system"], [utc]);
     }
-    static getTimeDictFromSystem(utc) {
+    static getTimeDictFromSystem(utc = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_time_dict_from_system"], [utc]);
     }
-    static getDatetimeStringFromSystem(utc, useSpace) {
+    static getDatetimeStringFromSystem(utc = false, useSpace = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_datetime_string_from_system"], [utc, useSpace]);
     }
-    static getDateStringFromSystem(utc) {
+    static getDateStringFromSystem(utc = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_date_string_from_system"], [utc]);
     }
-    static getTimeStringFromSystem(utc) {
+    static getTimeStringFromSystem(utc = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Time, GODOT_TYPED_METHOD_IDS["Time.get_time_string_from_system"], [utc]);
     }
     static getTimeZoneFromSystem() {

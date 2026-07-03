@@ -11,6 +11,12 @@ const root = path.resolve(__dirname, "..", "..");
 const outputDir = path.join(root, ".generated-checks", "v8-inspector-target-evidence");
 const jsonPath = path.join(outputDir, "v8-inspector-target-evidence-report.json");
 const markdownPath = path.join(outputDir, "v8-inspector-target-evidence-report.md");
+const nativeV8WindowsEvidenceReportDir = path.join(outputDir, "native-v8-windows-target-evidence");
+const nativeV8WindowsEvidenceInput = path.join(root, ".generated-checks", "native-v8-target-evidence", "input", "windows.json");
+const nativeV8WindowsEvidenceReportPath = path.join(
+  nativeV8WindowsEvidenceReportDir,
+  "native-v8-target-evidence-report.json",
+);
 
 main();
 
@@ -29,7 +35,7 @@ function createReport() {
   const headerPath = "native/jsbradge_runtime/backends/v8/v8_runtime.h";
   const source = read(sourcePath);
   const header = read(headerPath);
-  const targetReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
+  const targetReportPath = relative(nativeV8WindowsEvidenceReportPath);
   const targetReport = readJson(targetReportPath);
   const windowsTarget = targetReport.platforms && targetReport.platforms.windows
     ? targetReport.platforms.windows
@@ -104,9 +110,14 @@ function createReport() {
 function refreshNativeV8TargetEvidenceReport() {
   const result = childProcess.spawnSync(process.execPath, [
     path.join(root, "tools", "native-v8-target-evidence", "validate-evidence.cjs"),
+    nativeV8WindowsEvidenceInput,
   ], {
     cwd: root,
     encoding: "utf8",
+    env: {
+      ...process.env,
+      JSBRADGE_NATIVE_V8_TARGET_EVIDENCE_REPORT_DIR: nativeV8WindowsEvidenceReportDir,
+    },
     windowsHide: true,
   });
   if (result.stdout) process.stdout.write(result.stdout);

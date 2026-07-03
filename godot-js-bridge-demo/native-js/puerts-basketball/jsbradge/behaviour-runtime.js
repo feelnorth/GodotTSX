@@ -137,6 +137,28 @@ class GodotJsBehaviourHost {
         }
         return { status: "ignored" };
     }
+    receiveEvent(event) {
+        if (event.type === "godot.callable") {
+            const callbackId = typeof event.payload?.callbackId === "string" ? event.payload.callbackId : "";
+            const dispatched = (0, godot_typed_api_js_1.dispatchTypedCallableCallback)({
+                callbackId,
+                args: Array.isArray(event.payload?.args) ? event.payload.args : [],
+            });
+            return dispatched !== false
+                ? { status: "callable_dispatched", callbackId }
+                : { status: "callable_callback_missing", callbackId };
+        }
+        if (event.type !== "godot.signal") {
+            return { status: "ignored" };
+        }
+        const callbackId = typeof event.payload?.callbackId === "string" ? event.payload.callbackId : "";
+        const dispatched = (0, godot_typed_api_js_1.dispatchTypedSignalCallback)({
+            callbackId,
+            signalName: event.payload?.signalName,
+            args: Array.isArray(event.payload?.args) ? event.payload.args : [],
+        });
+        return dispatched ? { status: "signal_dispatched", callbackId } : { status: "signal_callback_missing", callbackId };
+    }
     async dispatchTypedLifecycle(handle, methodId, args = [], metadata = {}) {
         if (methodId === 1) {
             return this.startBehaviour({

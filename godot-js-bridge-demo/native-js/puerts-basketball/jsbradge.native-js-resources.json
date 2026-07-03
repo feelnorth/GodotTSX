@@ -11,15 +11,18 @@
     "entry.js",
     "entry.mjs.js",
     "JSBallBehaviour.js",
+    "jsbradge/async-module-loader.js",
     "jsbradge/behaviour-runtime.js",
     "jsbradge/generated/godot.typed.generated.js",
     "jsbradge/generated/godot.typed.ids.js",
     "jsbradge/godot-runtime-context.js",
     "jsbradge/godot-typed-api.js",
+    "jsbradge/godot-variant-types.js",
     "jsbradge/godot.js",
     "jsbradge/index.js",
+    "jsbradge/worker-runtime.js",
     "JSGameManager.js"
   ],
   "sourceManifestSha256": "b9d63bb56bceab5c004fccdfa658ce2a4c50f0539feaad4cf6f46d7e4fe73b35",
-  "bundleManifestSha256": "8a8e136a762490f5e87a4c8dd2add436102021551b4c78064bffcaa9fdd843bf"
+  "bundleManifestSha256": "df23bbb33dcfa646cb32e8c1bf7b899f521937d2f6b77739a05a7c2a0d847a6d"
 }

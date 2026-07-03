@@ -94,7 +94,7 @@ tags: ["project", "api", "overview"]
 
 ## 商业示例
 
-- `sample-game/commercial-mini-game.mjs`：用生成 API 创建 Label、Button、ColorRect，设置文本、颜色、位置、尺寸，连接 `pressed` 与 `gui_input` 信号，并覆盖资源、单例和场景实例化。
+- `sample-game/commercial-mini-game.mjs`：用 generated typed binding 创建 `RigidBody3D` 和 `Node3D`，通过 `Node.add_child` 挂到根节点，设置 `Node3D.position`，调用 `RigidBody3D.apply_central_impulse`，并连接 `Node.ready` typed signal。
 - `tests/commercial-validation.mjs`：验证商业示例产生的 Godot API 操作能通过 typed facade 到达桥接层。
 - `tests/wechat-wasm-transport-regression.mjs`：验证 ready/pending replay、direct module、`ccall`、异步返回、timeout 和 Godot event 回灌。
 - `tests/export-interface-regression.mjs` / `tests/export-interface-types.ts`：验证每一个运行时导出接口和类型/interface 导出。

@@ -11,6 +11,7 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 
 const root = path.resolve(__dirname, "..");
 const tool = path.join(root, "tools", "native-runtime-variant", "generate-staging-report.cjs");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-runtime-variant-report-"));
 const stagingProject = path.join(tmpRoot, "android-v8-project");
 const outputDir = path.join(tmpRoot, "report");
@@ -18,6 +19,11 @@ const v8TargetEvidenceReportPath = path.join(tmpRoot, "native-v8-target-evidence
 const runtimeArtifact = path.join(stagingProject, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
 const apk = path.join(stagingProject, "build", "android-embedded-js", "JsBradge.apk");
 const selectionManifest = path.join(stagingProject, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+
+assert.equal(
+  packageJson.scripts["test:native-runtime-variant-staging-report"],
+  "node tools/native-runtime-variant/generate-staging-report.cjs && node tools/native-runtime-variant/generate-staging-report.cjs --check && node tests/native-runtime-variant-staging-report-regression.cjs",
+);
 
 fs.mkdirSync(path.dirname(runtimeArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(apk), { recursive: true });
@@ -118,6 +124,24 @@ assert.match(markdown, /最终目标启动闭合：是/);
 assert.match(markdown, /仍缺：无/);
 assert.doesNotMatch(markdown, createVisibleMojibakePattern(), "原生运行时变体暂存报告必须保持可读中文。");
 
+const evidenceDefaultOutputDir = path.join(tmpRoot, "report-from-evidence-default-project");
+const evidenceDefaultProjectResult = childProcess.spawnSync(process.execPath, [
+  tool,
+  "--output-dir", evidenceDefaultOutputDir,
+  "--v8-target-evidence-report", v8TargetEvidenceReportPath,
+], { cwd: root, encoding: "utf8" });
+assert.equal(evidenceDefaultProjectResult.status, 0, evidenceDefaultProjectResult.stderr || evidenceDefaultProjectResult.stdout);
+const evidenceDefaultProjectReport = JSON.parse(fs.readFileSync(
+  path.join(evidenceDefaultOutputDir, "native-runtime-variant-staging-report.json"),
+  "utf8",
+));
+assert.equal(
+  evidenceDefaultProjectReport.platforms.android.project,
+  reportPathValue(stagingProject),
+  "default Android V8 staging project must be derived from target evidence when available.",
+);
+assert.equal(evidenceDefaultProjectReport.platforms.android.targetLaunchClosed, true);
+
 console.log("Native runtime variant staging report regression passed.");
 
 function sha256File(filePath) {
@@ -180,6 +204,12 @@ function writeZipWithStoredEntry(filePath, entryName, content) {
     name,
     endOfCentralDirectory,
   ]));
+}
+
+function reportPathValue(filePath) {
+  const resolved = path.resolve(filePath);
+  const relativePath = path.relative(root, resolved);
+  return (!relativePath.startsWith("..") && !path.isAbsolute(relativePath) ? relativePath : resolved).replace(/\\/g, "/");
 }
 
 function crc32(buffer) {

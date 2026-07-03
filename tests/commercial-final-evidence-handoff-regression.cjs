@@ -45,6 +45,8 @@ for (const requiredText of [
   "Android V8 装配项目就绪=",
   "APK 运行时入口：",
   "Puerts backend-v8：就绪=",
+  "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES",
+  "JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_AUTO_ROOTS",
 ]) {
   assert.match(generatorSource, new RegExp(escapeRegExp(requiredText)), `generator source must contain readable Chinese text: ${requiredText}`);
 }

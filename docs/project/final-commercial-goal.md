@@ -15,6 +15,12 @@ JsBradge 的最终目标是成为可用于新 Godot 项目的 TypeScript 商业�
 - 微信、抖音使用宿主 JSVM，并通过 Godot Web/WASM typed ABI 调用同一套 Godot API 表面。
 - 平台 adapter 只做宿主适配、资源装载、生命周期转发、输入转发和诊断，不承接游戏业务。
 
+## 商业主路径
+
+- 原生/编辑器商业链路：`TS -> Native JS Runtime -> native-typed-binding -> Godot MethodBind/ptrcall`。
+- 微信/抖音小游戏商业链路：`TS -> 宿主 JSVM -> web-wasm-typed-abi -> Godot WebGL direct`。
+- `PAPI 不属于商业热路径`；旧 PAPI、字符串 op 分发和 GDScript 对照路径只能作为历史兼容、诊断或基准对照，不能作为发布主路径。
+
 ## 当前真实状态
 
 - 微信、抖音、Windows、Android 的篮球样例已有历史运行和人工体验证据。

@@ -9,6 +9,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
 const reportPath = ".generated-checks/v8-inspector-target-evidence/v8-inspector-target-evidence-report.json";
+const aggregateNativeV8ReportPath = ".generated-checks/native-v8-target-evidence/native-v8-target-evidence-report.json";
 
 assert.equal(
   packageJson.scripts["generate:v8-inspector-target-evidence"],
@@ -26,16 +27,35 @@ assert.match(
 
 assert.ok(fs.existsSync(path.join(root, "tools/v8-inspector-target-evidence/validate-evidence.cjs")));
 
-const result = childProcess.spawnSync(process.execPath, [
-  path.join(root, "tools", "v8-inspector-target-evidence", "validate-evidence.cjs"),
-], {
-  cwd: root,
-  encoding: "utf8",
-});
-if (result.stdout) process.stdout.write(result.stdout);
-if (result.stderr) process.stderr.write(result.stderr);
-if (result.error) throw result.error;
-assert.equal(result.status, 0, result.stderr || result.stdout);
+const aggregateNativeV8ReportAbsolutePath = path.join(root, aggregateNativeV8ReportPath);
+const previousAggregateNativeV8Report = fs.existsSync(aggregateNativeV8ReportAbsolutePath)
+  ? fs.readFileSync(aggregateNativeV8ReportAbsolutePath, "utf8")
+  : null;
+const aggregateSentinel = {
+  schemaVersion: 1,
+  generatedBy: "tests/v8-inspector-target-evidence-regression.cjs",
+  sentinel: "v8-inspector-must-not-overwrite-final-native-v8-aggregate-report",
+};
+writeJson(aggregateNativeV8ReportPath, aggregateSentinel);
+try {
+  const result = childProcess.spawnSync(process.execPath, [
+    path.join(root, "tools", "v8-inspector-target-evidence", "validate-evidence.cjs"),
+  ], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(
+    readJson(aggregateNativeV8ReportPath),
+    aggregateSentinel,
+    "V8 inspector evidence must not overwrite the final native V8 aggregate report used by commercial closure boundaries.",
+  );
+} finally {
+  restoreOptionalFile(aggregateNativeV8ReportAbsolutePath, previousAggregateNativeV8Report);
+}
 
 const scriptLanguageReportResult = childProcess.spawnSync(process.execPath, [
   path.join(root, "tools", "native-script-language-commercial-report", "generate-report.cjs"),
@@ -80,4 +100,18 @@ function readJson(relativePath) {
 
 function readText(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8").replace(/^\uFEFF/, "");
+}
+
+function writeJson(relativePath, value) {
+  const absolutePath = path.join(root, relativePath);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+  fs.writeFileSync(absolutePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function restoreOptionalFile(absolutePath, content) {
+  if (content === null) {
+    fs.rmSync(absolutePath, { force: true });
+    return;
+  }
+  fs.writeFileSync(absolutePath, content, "utf8");
 }

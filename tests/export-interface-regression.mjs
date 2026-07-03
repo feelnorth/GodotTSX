@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import * as sdk from "../dist/js-core/index.js";
 
-const EXPECTED_RUNTIME_EXPORTS = [
+const REQUIRED_RUNTIME_EXPORTS = [
   "GODOT_TYPED_CLASS_IDS",
   "GODOT_TYPED_METHOD_IDS",
   "GODOT_TYPED_PROPERTY_IDS",
@@ -34,6 +34,15 @@ const EXPECTED_RUNTIME_EXPORTS = [
   "wrapGodotObject",
 ].sort();
 
+const REPRESENTATIVE_GENERATED_GODOT_EXPORTS = [
+  "Button",
+  "Camera3D",
+  "Input",
+  "SceneTree",
+  "Transform3D",
+  "Viewport",
+];
+
 const LEGACY_PAPI_EXPORTS = [
   "AnimationPlayerApi",
   "BridgeTransport",
@@ -56,7 +65,12 @@ const LEGACY_PAPI_EXPORTS = [
   "wrapGeneratedPapiObject",
 ];
 
-assert.deepEqual(Object.keys(sdk).sort(), EXPECTED_RUNTIME_EXPORTS);
+for (const exportName of REQUIRED_RUNTIME_EXPORTS) {
+  assert.equal(exportName in sdk, true, `${exportName} must be exported by the default commercial SDK entry.`);
+}
+for (const exportName of REPRESENTATIVE_GENERATED_GODOT_EXPORTS) {
+  assert.equal(exportName in sdk, true, `${exportName} must be exported as part of the generated Godot typed binding surface.`);
+}
 assert.equal("DemoRuntime" in sdk, false);
 assert.equal("createDemoRuntime" in sdk, false);
 assert.equal("NodeDevBackend" in sdk, false);

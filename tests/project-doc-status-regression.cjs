@@ -53,8 +53,12 @@ assert.match(statusReport, /no-old-final-claim/);
 assert.match(statusReport, /no-native-gameplay-service/);
 
 const readme = read("README.md");
-assert.match(readme, /商业化可用 SDK 工程/);
+assert.match(readme, /商业化 TypeScript 运行时/);
+assert.match(readme, /generated typed binding API/);
+assert.match(readme, /native-typed-binding/);
+assert.match(readme, /web-wasm-typed-abi/);
 assert.doesNotMatch(readme, /窄业务命令 demo|demo 已能/);
+assert.doesNotMatch(readme, /GodotPapiRuntime|GeneratedGodotApi/);
 
 console.log("Project doc status regression passed.");
 

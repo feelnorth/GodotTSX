@@ -35,7 +35,6 @@ function collectManifestPaths(model) {
       ...(project.includes || []),
       ...(project.excludes || []),
     ])),
-    ...Object.values(model.legacyExcluded || {}).flat(),
     ...Object.values(model.docs || {}),
   ].filter(Boolean);
 }

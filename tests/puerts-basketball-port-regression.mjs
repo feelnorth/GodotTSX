@@ -100,7 +100,7 @@ const bridge = {
     }
     if (op === "typed.object.call") {
       if (params.target === "ResourceLoader" && params.methodId === METHOD.load) {
-        assert.deepEqual(params.args, ["res://scenes/basketball/basketball_ball.tscn", "PackedScene"]);
+        assert.deepEqual(params.args, ["res://scenes/basketball/basketball_ball.tscn", "PackedScene", 1]);
         return objectRef("basketball_ball_scene", "PackedScene", 1005);
       }
       if (params.target === "basketball_ball_scene" && params.methodId === METHOD.instantiate) {

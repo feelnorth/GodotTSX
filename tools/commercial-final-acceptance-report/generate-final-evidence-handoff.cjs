@@ -70,6 +70,9 @@ function refreshBootstrapEnvironment() {
   const result = childProcess.spawnSync(process.execPath, [bootstrapGenerator], {
     cwd: root,
     encoding: "utf8",
+    env: createBootstrapRefreshEnv(),
+    timeout: 120000,
+    maxBuffer: 16 * 1024 * 1024,
   });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
@@ -77,6 +80,21 @@ function refreshBootstrapEnvironment() {
   if (result.status !== 0) {
     throw new Error("最终商业证据启动环境生成失败。");
   }
+}
+
+function createBootstrapRefreshEnv() {
+  const env = { ...process.env };
+  if (!env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_SEARCH_ROOTS &&
+      !env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_AUTO_ROOTS) {
+    env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_AUTO_ROOTS = root;
+  }
+  if (!env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES) {
+    env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_ENTRIES = "1200";
+  }
+  if (!env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH) {
+    env.JSBRADGE_COMMERCIAL_FINAL_EVIDENCE_BOOTSTRAP_MAX_DEPTH = "4";
+  }
+  return env;
 }
 
 function refreshPreflightReport() {
