@@ -30,9 +30,10 @@ assert.match(registryCpp, /stable_text\(hotspot\.member_name\)\s*==\s*"apply_cen
 assert.match(methodDispatchBody, /object_method_bind_ptrcall\(\s*hotspot->method_bind/);
 assert.match(registryCpp, /method_ptrcall_dispatch_count\s*\+=\s*1/);
 assert.match(registryCpp, /methodPtrcallDispatchCount/);
-assert.match(methodDispatchBody, /is_int_no_arg_method_hotspot\(\*hotspot\)/);
+assert.match(methodDispatchBody, /is_basic_method_signature_hotspot\(\*hotspot\)/);
+assert.match(methodDispatchBody, /dispatch_signature_family_methodbind_ptrcall\(\*hotspot/);
 assert.match(methodDispatchBody, /is_void_vector3_method_hotspot\(\*hotspot\)/);
-assert.match(methodDispatchBody, /JsBradgeTypedReturnKind::INT/);
+assert.match(registryCpp, /JsBradgeTypedReturnKind::INT/);
 assert.match(methodDispatchBody, /decode_vector3\(args\[0\]/);
 assert.match(methodDispatchBody, /const bool object_base_method\s*=\s*is_object_base_method_hotspot\(\*hotspot\)/);
 assert.match(methodDispatchBody, /if\s*\(!object_base_method\s*&&\s*class_id\s*!=\s*hotspot->class_id\)/);

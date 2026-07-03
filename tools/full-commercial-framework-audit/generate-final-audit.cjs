@@ -64,6 +64,12 @@ const nativeDirectPropertyMembers = Array.isArray(fastPath.nativeDirectPropertyM
 const profilePtrcallCandidates = Array.isArray(fastPath.profilePtrcallCandidates)
   ? fastPath.profilePtrcallCandidates.length
   : ptrcallCount;
+const methodBindSignatureFamilyCandidates = Array.isArray(fastPath.methodBindSignatureFamilyCandidates)
+  ? fastPath.methodBindSignatureFamilyCandidates
+  : [];
+const methodBindSignatureFamilyCandidateSignatures = Array.from(
+  new Set(methodBindSignatureFamilyCandidates.map((item) => item.signatureKey).filter(Boolean)),
+).sort();
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -219,6 +225,10 @@ const lines = [
   `- methodBindDispatchValidationScript=${methodBindDispatchValidationScript}`,
   `- methodBindMethodDispatchValidationScript=${methodBindMethodDispatchValidationScript}`,
   `- methodBindSignatureFamilyDispatch=${methodBindSignatureFamilyDispatch}`,
+  `- methodBindSignatureFamilyCandidates=${methodBindSignatureFamilyCandidates.length}`,
+  `- methodBindSignatureFamilyCandidateSignatures=${formatList(methodBindSignatureFamilyCandidateSignatures)}`,
+  `- methodBindSignatureFamilyExpansion=${methodBindSignatureFamilyCandidates.length > profilePtrcallCandidates}`,
+  "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",

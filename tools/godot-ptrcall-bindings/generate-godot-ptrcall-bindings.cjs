@@ -14,6 +14,10 @@ const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const typedAbiManifest = JSON.parse(fs.readFileSync(typedAbiManifestPath, "utf8"));
 const candidates = Array.isArray(report.ptrcallCandidates) ? report.ptrcallCandidates : [];
+const signatureFamilyCandidates = Array.isArray(report.methodBindSignatureFamilyCandidates)
+  ? report.methodBindSignatureFamilyCandidates
+  : [];
+const methodBindCandidates = mergeMethodBindCandidates(candidates, signatureFamilyCandidates);
 const utilityCandidates = Array.isArray(report.utilityPtrcallCandidates) ? report.utilityPtrcallCandidates : [];
 const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls]));
 const typedAbiClasses = typedAbiManifest.classes || {};
@@ -22,7 +26,7 @@ const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn
 const utilityCandidateFunctions = utilityCandidates
   .map((item) => utilityFunctionsByName.get(item.function))
   .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
-const methodBindHotspots = candidates.map(methodBindHotspotMetadata).filter(Boolean);
+const methodBindHotspots = methodBindCandidates.map(methodBindHotspotMetadata).filter(Boolean);
 
 function writeIfChanged(filePath, content) {
   if (fs.existsSync(filePath) && fs.readFileSync(filePath, "utf8") === content) {
@@ -42,6 +46,20 @@ function cppIdentifier(value, fallback = "value") {
     identifier = `${identifier}_`;
   }
   return identifier;
+}
+
+function mergeMethodBindCandidates(profileCandidates, generatedCandidates) {
+  const merged = [];
+  const seen = new Set();
+  for (const candidate of [...profileCandidates, ...generatedCandidates]) {
+    const key = `${candidate.member || ""}:${candidate.kind || ""}`;
+    if (!candidate.member || seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    merged.push(candidate);
+  }
+  return merged;
 }
 
 function utilityThunkName(fn) {

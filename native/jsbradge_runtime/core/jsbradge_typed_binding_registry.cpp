@@ -8,8 +8,10 @@
 #include <godot_cpp/core/method_ptrcall.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 namespace godot {
@@ -46,6 +48,324 @@ JsBradgeTypedCallResult make_ptrcall_error(JsBradgeTypedError error, const Strin
   result.error = error;
   result.message = message;
   return result;
+}
+
+JsBradgeTypedCallResult make_ptrcall_type_mismatch() {
+  return make_ptrcall_error(
+      JsBradgeTypedError::JSB_TYPE_MISMATCH,
+      JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
+}
+
+struct PtrcallArgSlot {
+  PtrToArg<bool>::EncodeT bool_value = 0;
+  int64_t int_value = 0;
+  double float_value = 0.0;
+  String string_value;
+  StringName string_name_value;
+  NodePath node_path_value;
+  Vector2 vector2_value;
+  Vector3 vector3_value;
+  Color color_value;
+  GDExtensionConstTypePtr ptr = nullptr;
+};
+
+struct PtrcallReturnSlot {
+  PtrToArg<bool>::EncodeT bool_value = 0;
+  int64_t int_value = 0;
+  double float_value = 0.0;
+  String string_value;
+  StringName string_name_value;
+  NodePath node_path_value;
+  Vector2 vector2_value;
+  Vector3 vector3_value;
+  Color color_value;
+  GDExtensionTypePtr ptr = nullptr;
+};
+
+String method_signature_return_type(const String &signature_key) {
+  static const String prefix = "method:";
+  const int open = signature_key.find("(");
+  if (!signature_key.begins_with(prefix) || open <= prefix.length()) {
+    return String();
+  }
+  return signature_key.substr(prefix.length(), open - prefix.length());
+}
+
+String method_signature_single_argument_type(const String &signature_key) {
+  const int open = signature_key.find("(");
+  const int close = signature_key.find(")");
+  if (open < 0 || close < open) {
+    return String();
+  }
+  const String args = signature_key.substr(open + 1, close - open - 1);
+  if (args.is_empty() || args.find(",") >= 0) {
+    return args;
+  }
+  return args;
+}
+
+bool is_signature_family_key_supported(const String &signature_key) {
+  return signature_key == "method:void()" ||
+      signature_key == "method:void(bool)" ||
+      signature_key == "method:void(int)" ||
+      signature_key == "method:void(float)" ||
+      signature_key == "method:void(String)" ||
+      signature_key == "method:void(StringName)" ||
+      signature_key == "method:void(NodePath)" ||
+      signature_key == "method:void(Vector2)" ||
+      signature_key == "method:void(Vector3)" ||
+      signature_key == "method:void(Color)" ||
+      signature_key == "method:bool()" ||
+      signature_key == "method:bool(int)" ||
+      signature_key == "method:bool(String)" ||
+      signature_key == "method:bool(StringName)" ||
+      signature_key == "method:int()" ||
+      signature_key == "method:int(int)" ||
+      signature_key == "method:int(String)" ||
+      signature_key == "method:float()" ||
+      signature_key == "method:float(int)" ||
+      signature_key == "method:String()" ||
+      signature_key == "method:String(int)" ||
+      signature_key == "method:String(String)" ||
+      signature_key == "method:StringName()" ||
+      signature_key == "method:StringName(int)" ||
+      signature_key == "method:NodePath()" ||
+      signature_key == "method:NodePath(int)" ||
+      signature_key == "method:Vector2()" ||
+      signature_key == "method:Vector2(int)" ||
+      signature_key == "method:Vector3()" ||
+      signature_key == "method:Vector3(int)" ||
+      signature_key == "method:Color()" ||
+      signature_key == "method:Color(int)";
+}
+
+bool decode_ptrcall_arg(const JsBradgeTypedValue &value, const String &type, PtrcallArgSlot &slot) {
+  if (type == "bool") {
+    bool decoded = false;
+    if (!JsBradgeTypedValueCodec::decode_bool(value, decoded)) {
+      return false;
+    }
+    PtrToArg<bool>::encode(decoded, &slot.bool_value);
+    slot.ptr = &slot.bool_value;
+    return true;
+  }
+  if (type == "int") {
+    if (!JsBradgeTypedValueCodec::decode_int(value, slot.int_value)) {
+      return false;
+    }
+    slot.ptr = &slot.int_value;
+    return true;
+  }
+  if (type == "float") {
+    if (!JsBradgeTypedValueCodec::decode_float(value, slot.float_value)) {
+      return false;
+    }
+    slot.ptr = &slot.float_value;
+    return true;
+  }
+  if (type == "String") {
+    if (!JsBradgeTypedValueCodec::decode_string(value, slot.string_value)) {
+      return false;
+    }
+    slot.ptr = &slot.string_value;
+    return true;
+  }
+  if (type == "StringName") {
+    String text;
+    if (!JsBradgeTypedValueCodec::decode_string(value, text)) {
+      return false;
+    }
+    slot.string_name_value = StringName(text);
+    slot.ptr = &slot.string_name_value;
+    return true;
+  }
+  if (type == "NodePath") {
+    String text;
+    if (!JsBradgeTypedValueCodec::decode_string(value, text)) {
+      return false;
+    }
+    slot.node_path_value = NodePath(text);
+    slot.ptr = &slot.node_path_value;
+    return true;
+  }
+  if (type == "Vector2") {
+    if (!JsBradgeTypedValueCodec::decode_vector2(value, slot.vector2_value)) {
+      return false;
+    }
+    slot.ptr = &slot.vector2_value;
+    return true;
+  }
+  if (type == "Vector3") {
+    if (!JsBradgeTypedValueCodec::decode_vector3(value, slot.vector3_value)) {
+      return false;
+    }
+    slot.ptr = &slot.vector3_value;
+    return true;
+  }
+  if (type == "Color") {
+    if (!JsBradgeTypedValueCodec::decode_color(value, slot.color_value)) {
+      return false;
+    }
+    slot.ptr = &slot.color_value;
+    return true;
+  }
+  return false;
+}
+
+bool prepare_ptrcall_return_slot(const String &type, PtrcallReturnSlot &slot) {
+  if (type == "void" || type == "Nil") {
+    slot.ptr = nullptr;
+    return true;
+  }
+  if (type == "bool") {
+    slot.bool_value = 0;
+    slot.ptr = &slot.bool_value;
+    return true;
+  }
+  if (type == "int") {
+    slot.int_value = 0;
+    slot.ptr = &slot.int_value;
+    return true;
+  }
+  if (type == "float") {
+    slot.float_value = 0.0;
+    slot.ptr = &slot.float_value;
+    return true;
+  }
+  if (type == "String") {
+    slot.string_value = String();
+    slot.ptr = &slot.string_value;
+    return true;
+  }
+  if (type == "StringName") {
+    slot.string_name_value = StringName();
+    slot.ptr = &slot.string_name_value;
+    return true;
+  }
+  if (type == "NodePath") {
+    slot.node_path_value = NodePath();
+    slot.ptr = &slot.node_path_value;
+    return true;
+  }
+  if (type == "Vector2") {
+    slot.vector2_value = Vector2();
+    slot.ptr = &slot.vector2_value;
+    return true;
+  }
+  if (type == "Vector3") {
+    slot.vector3_value = Vector3();
+    slot.ptr = &slot.vector3_value;
+    return true;
+  }
+  if (type == "Color") {
+    slot.color_value = Color();
+    slot.ptr = &slot.color_value;
+    return true;
+  }
+  return false;
+}
+
+bool encode_ptrcall_return(const String &type, const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
+  if (type == "void" || type == "Nil") {
+    out_return = JsBradgeTypedReturnValue();
+    return true;
+  }
+  if (type == "bool") {
+    out_return.kind = JsBradgeTypedReturnKind::BOOL;
+    out_return.typed = JsBradgeTypedValueCodec::encode_bool(PtrToArg<bool>::convert(&slot.bool_value));
+    return true;
+  }
+  if (type == "int") {
+    out_return.kind = JsBradgeTypedReturnKind::INT;
+    out_return.typed = JsBradgeTypedValueCodec::encode_int(slot.int_value);
+    return true;
+  }
+  if (type == "float") {
+    out_return.kind = JsBradgeTypedReturnKind::FLOAT;
+    out_return.typed = JsBradgeTypedValueCodec::encode_float(slot.float_value);
+    return true;
+  }
+  if (type == "String") {
+    out_return.kind = JsBradgeTypedReturnKind::STRING;
+    out_return.typed = JsBradgeTypedValueCodec::encode_string(slot.string_value);
+    return true;
+  }
+  if (type == "StringName") {
+    out_return.kind = JsBradgeTypedReturnKind::STRING;
+    out_return.typed = JsBradgeTypedValueCodec::encode_string(String(slot.string_name_value));
+    return true;
+  }
+  if (type == "NodePath") {
+    out_return.kind = JsBradgeTypedReturnKind::STRING;
+    out_return.typed = JsBradgeTypedValueCodec::encode_string(String(slot.node_path_value));
+    return true;
+  }
+  if (type == "Vector2") {
+    out_return.kind = JsBradgeTypedReturnKind::VECTOR2;
+    out_return.typed = JsBradgeTypedValueCodec::encode_vector2(slot.vector2_value);
+    return true;
+  }
+  if (type == "Vector3") {
+    out_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+    out_return.typed = JsBradgeTypedValueCodec::encode_vector3(slot.vector3_value);
+    return true;
+  }
+  if (type == "Color") {
+    out_return.kind = JsBradgeTypedReturnKind::COLOR;
+    out_return.typed = JsBradgeTypedValueCodec::encode_color(slot.color_value);
+    return true;
+  }
+  return false;
+}
+
+bool dispatch_signature_family_methodbind_ptrcall(
+    const JsBradgeMethodBindPtrcallHotspot &hotspot,
+    Object *target,
+    const JsBradgeTypedValue *args,
+    int arg_count,
+    JsBradgeTypedCallResult &out_result) {
+  const String signature_key = stable_text(hotspot.signature_key);
+  if (!is_signature_family_key_supported(signature_key) || target == nullptr) {
+    return false;
+  }
+
+  const String return_type = method_signature_return_type(signature_key);
+  const String argument_type = method_signature_single_argument_type(signature_key);
+  const int expected_arg_count = argument_type.is_empty() ? 0 : 1;
+  if (arg_count != expected_arg_count || int(hotspot.argument_count) != expected_arg_count || (expected_arg_count > 0 && args == nullptr)) {
+    out_result = make_ptrcall_type_mismatch();
+    return true;
+  }
+
+  PtrcallArgSlot arg_slot;
+  GDExtensionConstTypePtr active_args[1] = { nullptr };
+  if (expected_arg_count == 1) {
+    if (!decode_ptrcall_arg(args[0], argument_type, arg_slot)) {
+      out_result = make_ptrcall_type_mismatch();
+      return true;
+    }
+    active_args[0] = arg_slot.ptr;
+  }
+
+  PtrcallReturnSlot return_slot;
+  if (!prepare_ptrcall_return_slot(return_type, return_slot)) {
+    return false;
+  }
+
+  gdextension_interface::object_method_bind_ptrcall(
+      hotspot.method_bind,
+      target->_owner,
+      expected_arg_count == 0 ? nullptr : active_args,
+      return_slot.ptr);
+
+  JsBradgeTypedReturnValue typed_return;
+  if (!encode_ptrcall_return(return_type, return_slot, typed_return)) {
+    return false;
+  }
+
+  out_result = JsBradgeTypedCallResult();
+  out_result.value = typed_return;
+  return true;
 }
 
 bool is_vector3_property_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
@@ -105,11 +425,7 @@ bool is_basic_method_signature_hotspot(const JsBradgeMethodBindPtrcallHotspot &h
     return false;
   }
 
-  const String signature_key = stable_text(hotspot.signature_key);
-  return signature_key == "method:int()" ||
-      signature_key == "method:String()" ||
-      signature_key == "method:bool()" ||
-      signature_key == "method:bool(StringName)";
+  return is_signature_family_key_supported(stable_text(hotspot.signature_key));
 }
 
 bool is_object_base_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
@@ -487,127 +803,15 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     return true;
   }
 
-  const String signature_key = stable_text(hotspot->signature_key);
-  if (signature_key == "method:int()") {
-    if (arg_count != 0) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
+  if (is_basic_method_signature_hotspot(*hotspot)) {
+    if (!dispatch_signature_family_methodbind_ptrcall(*hotspot, handle->native_ptr, args, arg_count, out_result)) {
+      ptrcall_dispatch_miss_count += 1;
+      return false;
     }
-
-    int64_t value = 0;
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        handle->native_ptr->_owner,
-        nullptr,
-        &value);
-
-    JsBradgeTypedReturnValue typed_return;
-    typed_return.kind = JsBradgeTypedReturnKind::INT;
-    typed_return.typed = JsBradgeTypedValueCodec::encode_int(value);
-    out_result = JsBradgeTypedCallResult();
-    out_result.value = typed_return;
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (signature_key == "method:String()") {
-    if (arg_count != 0) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
+    if (out_result.error == JsBradgeTypedError::OK) {
+      hotspot->dispatch_count += 1;
+      method_ptrcall_dispatch_count += 1;
     }
-
-    String value;
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        handle->native_ptr->_owner,
-        nullptr,
-        &value);
-
-    JsBradgeTypedReturnValue typed_return;
-    typed_return.kind = JsBradgeTypedReturnKind::STRING;
-    typed_return.typed = JsBradgeTypedValueCodec::encode_string(value);
-    out_result = JsBradgeTypedCallResult();
-    out_result.value = typed_return;
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (signature_key == "method:bool()") {
-    if (arg_count != 0) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    PtrToArg<bool>::EncodeT value_encoded = 0;
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        handle->native_ptr->_owner,
-        nullptr,
-        &value_encoded);
-
-    JsBradgeTypedReturnValue typed_return;
-    typed_return.kind = JsBradgeTypedReturnKind::BOOL;
-    typed_return.typed = JsBradgeTypedValueCodec::encode_bool(PtrToArg<bool>::convert(&value_encoded));
-    out_result = JsBradgeTypedCallResult();
-    out_result.value = typed_return;
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (signature_key == "method:bool(StringName)") {
-    if (arg_count != 1 || args == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    String signal_text;
-    if (!JsBradgeTypedValueCodec::decode_string(args[0], signal_text)) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    StringName signal_name(signal_text);
-    PtrToArg<bool>::EncodeT value_encoded = 0;
-    const GDExtensionConstTypePtr ptrcall_args[1] = { &signal_name };
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        handle->native_ptr->_owner,
-        ptrcall_args,
-        &value_encoded);
-
-    JsBradgeTypedReturnValue typed_return;
-    typed_return.kind = JsBradgeTypedReturnKind::BOOL;
-    typed_return.typed = JsBradgeTypedValueCodec::encode_bool(PtrToArg<bool>::convert(&value_encoded));
-    out_result = JsBradgeTypedCallResult();
-    out_result.value = typed_return;
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (is_int_no_arg_method_hotspot(*hotspot)) {
-    if (arg_count != 0) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    int64_t value = 0;
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        handle->native_ptr->_owner,
-        nullptr,
-        &value);
-
-    JsBradgeTypedReturnValue typed_return;
-    typed_return.kind = JsBradgeTypedReturnKind::INT;
-    typed_return.typed = JsBradgeTypedValueCodec::encode_int(value);
-    out_result = JsBradgeTypedCallResult();
-    out_result.value = typed_return;
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
     return true;
   }
 

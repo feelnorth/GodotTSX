@@ -10,6 +10,7 @@ const registryHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/
 const registryCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"), "utf8");
 const generatedCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"), "utf8");
 const audit = fs.readFileSync(path.join(root, "docs/project/full-commercial-framework-final-audit.md"), "utf8");
+const fastPath = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"), "utf8"));
 
 assert.match(registryHeader, /struct JsBradgeMethodBindPtrcallHotspot/);
 assert.match(registryHeader, /register_methodbind_ptrcall_hotspot/);
@@ -31,7 +32,20 @@ for (const member of [
   assert.match(generatedCpp, new RegExp(member.replace(/[.]/g, "\\.")));
 }
 
-assert.match(audit, /methodBindPtrcallHotspots=11/);
+const profilePtrcallCount = Array.isArray(fastPath.profilePtrcallCandidates) ? fastPath.profilePtrcallCandidates.length : 0;
+const signatureFamilyCandidateCount = Array.isArray(fastPath.methodBindSignatureFamilyCandidates)
+  ? fastPath.methodBindSignatureFamilyCandidates.length
+  : 0;
+const methodBindPtrcallHotspotsMatch = audit.match(/methodBindPtrcallHotspots=(\d+)/);
+assert.ok(methodBindPtrcallHotspotsMatch, "audit must report methodBindPtrcallHotspots.");
+assert.ok(
+  Number(methodBindPtrcallHotspotsMatch[1]) > profilePtrcallCount,
+  "methodBindPtrcallHotspots must describe generated signature-family registrations, not only the profile subset.",
+);
+assert.match(audit, new RegExp(`profilePtrcallCandidates=${profilePtrcallCount}`));
+assert.match(audit, new RegExp(`methodBindSignatureFamilyCandidates=${signatureFamilyCandidateCount}`));
+assert.match(audit, /methodBindSignatureFamilyCandidateSignatures=/);
+assert.match(audit, /methodBindSignatureFamilyExpansion=true/);
 assert.match(audit, /methodBindStaticResolvedMarkers=0/);
 assert.match(audit, /methodBindSignatureFamilyDispatch=true/);
 assert.match(audit, /methodBindSignatureFamilyMembers=Object\.get_class, Object\.has_signal, AnimationPlayer\.is_playing/);

@@ -36,7 +36,9 @@ assert.match(registryCpp, /method:String\(\)/);
 assert.match(registryCpp, /method:bool\(\)/);
 assert.match(registryCpp, /method:bool\(StringName\)/);
 assert.match(registryCpp, /PtrToArg<bool>::convert/);
-assert.match(registryCpp, /StringName signal_name/);
+assert.match(registryCpp, /decode_ptrcall_arg/);
+assert.match(registryCpp, /slot\.string_name_value\s*=\s*StringName\(text\)/);
+assert.match(registryCpp, /method_signature_single_argument_type/);
 
 assert.match(typedClassIdHeader, /jsbradge_typed_class_id_for_object/);
 assert.match(typedClassIdCpp, /visit_generated_godot_typed_classes/);

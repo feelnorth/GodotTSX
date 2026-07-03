@@ -24,7 +24,9 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include <cstdio>
@@ -205,6 +207,13 @@ Variant encode_typed_return_value(const JsBradgeTypedReturnValue &value) {
     case JsBradgeTypedReturnKind::FLOAT:
     case JsBradgeTypedReturnKind::STRING:
       return JsBradgeTypedValueCodec::to_variant(value.typed);
+    case JsBradgeTypedReturnKind::VECTOR2: {
+      Dictionary vector;
+      vector["__godotType"] = "Vector2";
+      vector["x"] = value.typed.vector2.x;
+      vector["y"] = value.typed.vector2.y;
+      return vector;
+    }
     case JsBradgeTypedReturnKind::VECTOR3: {
       Dictionary vector;
       vector["__godotType"] = "Vector3";
@@ -212,6 +221,15 @@ Variant encode_typed_return_value(const JsBradgeTypedReturnValue &value) {
       vector["y"] = value.typed.vector3.y;
       vector["z"] = value.typed.vector3.z;
       return vector;
+    }
+    case JsBradgeTypedReturnKind::COLOR: {
+      Dictionary color;
+      color["__godotType"] = "Color";
+      color["r"] = value.typed.color.r;
+      color["g"] = value.typed.color.g;
+      color["b"] = value.typed.color.b;
+      color["a"] = value.typed.color.a;
+      return color;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE: {
       Dictionary object_ref;
