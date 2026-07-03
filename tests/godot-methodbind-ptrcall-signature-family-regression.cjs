@@ -31,14 +31,16 @@ assert.match(generatedCpp, /"method:bool\(\)"/);
 assert.match(generatedCpp, /"method:bool\(StringName\)"/);
 
 assert.match(registryCpp, /is_basic_method_signature_hotspot/);
-assert.match(registryCpp, /method:int\(\)/);
-assert.match(registryCpp, /method:String\(\)/);
-assert.match(registryCpp, /method:bool\(\)/);
-assert.match(registryCpp, /method:bool\(StringName\)/);
+assert.match(generatedCpp, /method:int\(\)/);
+assert.match(generatedCpp, /method:String\(\)/);
+assert.match(generatedCpp, /method:bool\(\)/);
+assert.match(generatedCpp, /method:bool\(StringName\)/);
 assert.match(registryCpp, /PtrToArg<bool>::convert/);
 assert.match(registryCpp, /decode_ptrcall_arg/);
 assert.match(registryCpp, /slot\.string_name_value\s*=\s*StringName\(text\)/);
-assert.match(registryCpp, /method_signature_single_argument_type/);
+assert.match(registryCpp, /parse_method_signature/);
+assert.match(registryCpp, /PtrcallMethodSignature/);
+assert.doesNotMatch(registryCpp, /method_signature_single_argument_type/);
 
 assert.match(typedClassIdHeader, /jsbradge_typed_class_id_for_object/);
 assert.match(typedClassIdCpp, /visit_generated_godot_typed_classes/);

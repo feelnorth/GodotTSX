@@ -18,6 +18,8 @@ namespace godot {
 
 namespace {
 
+constexpr int kMaxMethodBindPtrcallArgs = 3;
+
 bool has_text(const char *value) {
   return value != nullptr && value[0] != '\0';
 }
@@ -82,6 +84,12 @@ struct PtrcallReturnSlot {
   GDExtensionTypePtr ptr = nullptr;
 };
 
+struct PtrcallMethodSignature {
+  String return_type;
+  String argument_types[kMaxMethodBindPtrcallArgs];
+  int argument_count = 0;
+};
+
 String method_signature_return_type(const String &signature_key) {
   static const String prefix = "method:";
   const int open = signature_key.find("(");
@@ -91,52 +99,77 @@ String method_signature_return_type(const String &signature_key) {
   return signature_key.substr(prefix.length(), open - prefix.length());
 }
 
-String method_signature_single_argument_type(const String &signature_key) {
+bool is_ptrcall_value_type(const String &type) {
+  return type == "bool" ||
+      type == "int" ||
+      type == "float" ||
+      type == "String" ||
+      type == "StringName" ||
+      type == "NodePath" ||
+      type == "Vector2" ||
+      type == "Vector3" ||
+      type == "Color";
+}
+
+bool is_ptrcall_return_type(const String &type) {
+  return type == "void" || type == "Nil" || is_ptrcall_value_type(type);
+}
+
+bool parse_method_signature(const String &signature_key, PtrcallMethodSignature &out_signature) {
+  static const String prefix = "method:";
+  out_signature = PtrcallMethodSignature();
   const int open = signature_key.find("(");
   const int close = signature_key.find(")");
-  if (open < 0 || close < open) {
-    return String();
+  if (!signature_key.begins_with(prefix) || open <= prefix.length() || close < open) {
+    return false;
   }
+
+  out_signature.return_type = signature_key.substr(prefix.length(), open - prefix.length());
+  if (out_signature.return_type.is_empty()) {
+    return false;
+  }
+
   const String args = signature_key.substr(open + 1, close - open - 1);
-  if (args.is_empty() || args.find(",") >= 0) {
-    return args;
+  if (args.is_empty()) {
+    return true;
   }
-  return args;
+
+  int start = 0;
+  while (start <= args.length()) {
+    if (out_signature.argument_count >= kMaxMethodBindPtrcallArgs) {
+      return false;
+    }
+    const int comma = args.find(",", start);
+    const int end = comma < 0 ? args.length() : comma;
+    const String type = args.substr(start, end - start).strip_edges();
+    if (type.is_empty()) {
+      return false;
+    }
+    out_signature.argument_types[out_signature.argument_count] = type;
+    out_signature.argument_count += 1;
+    if (comma < 0) {
+      break;
+    }
+    start = comma + 1;
+    if (start > args.length()) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 bool is_signature_family_key_supported(const String &signature_key) {
-  return signature_key == "method:void()" ||
-      signature_key == "method:void(bool)" ||
-      signature_key == "method:void(int)" ||
-      signature_key == "method:void(float)" ||
-      signature_key == "method:void(String)" ||
-      signature_key == "method:void(StringName)" ||
-      signature_key == "method:void(NodePath)" ||
-      signature_key == "method:void(Vector2)" ||
-      signature_key == "method:void(Vector3)" ||
-      signature_key == "method:void(Color)" ||
-      signature_key == "method:bool()" ||
-      signature_key == "method:bool(int)" ||
-      signature_key == "method:bool(String)" ||
-      signature_key == "method:bool(StringName)" ||
-      signature_key == "method:int()" ||
-      signature_key == "method:int(int)" ||
-      signature_key == "method:int(String)" ||
-      signature_key == "method:float()" ||
-      signature_key == "method:float(int)" ||
-      signature_key == "method:String()" ||
-      signature_key == "method:String(int)" ||
-      signature_key == "method:String(String)" ||
-      signature_key == "method:StringName()" ||
-      signature_key == "method:StringName(int)" ||
-      signature_key == "method:NodePath()" ||
-      signature_key == "method:NodePath(int)" ||
-      signature_key == "method:Vector2()" ||
-      signature_key == "method:Vector2(int)" ||
-      signature_key == "method:Vector3()" ||
-      signature_key == "method:Vector3(int)" ||
-      signature_key == "method:Color()" ||
-      signature_key == "method:Color(int)";
+  PtrcallMethodSignature signature;
+  if (!parse_method_signature(signature_key, signature) || !is_ptrcall_return_type(signature.return_type)) {
+    return false;
+  }
+  for (int index = 0; index < signature.argument_count; index += 1) {
+    if (!is_ptrcall_value_type(signature.argument_types[index])) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool decode_ptrcall_arg(const JsBradgeTypedValue &value, const String &type, PtrcallArgSlot &slot) {
@@ -329,26 +362,29 @@ bool dispatch_signature_family_methodbind_ptrcall(
     return false;
   }
 
-  const String return_type = method_signature_return_type(signature_key);
-  const String argument_type = method_signature_single_argument_type(signature_key);
-  const int expected_arg_count = argument_type.is_empty() ? 0 : 1;
+  PtrcallMethodSignature signature;
+  if (!parse_method_signature(signature_key, signature)) {
+    return false;
+  }
+
+  const int expected_arg_count = signature.argument_count;
   if (arg_count != expected_arg_count || int(hotspot.argument_count) != expected_arg_count || (expected_arg_count > 0 && args == nullptr)) {
     out_result = make_ptrcall_type_mismatch();
     return true;
   }
 
-  PtrcallArgSlot arg_slot;
-  GDExtensionConstTypePtr active_args[1] = { nullptr };
-  if (expected_arg_count == 1) {
-    if (!decode_ptrcall_arg(args[0], argument_type, arg_slot)) {
+  PtrcallArgSlot arg_slots[kMaxMethodBindPtrcallArgs];
+  GDExtensionConstTypePtr active_args[kMaxMethodBindPtrcallArgs] = { nullptr, nullptr, nullptr };
+  for (int index = 0; index < expected_arg_count; index += 1) {
+    if (!decode_ptrcall_arg(args[index], signature.argument_types[index], arg_slots[index])) {
       out_result = make_ptrcall_type_mismatch();
       return true;
     }
-    active_args[0] = arg_slot.ptr;
+    active_args[index] = arg_slots[index].ptr;
   }
 
   PtrcallReturnSlot return_slot;
-  if (!prepare_ptrcall_return_slot(return_type, return_slot)) {
+  if (!prepare_ptrcall_return_slot(signature.return_type, return_slot)) {
     return false;
   }
 
@@ -359,7 +395,7 @@ bool dispatch_signature_family_methodbind_ptrcall(
       return_slot.ptr);
 
   JsBradgeTypedReturnValue typed_return;
-  if (!encode_ptrcall_return(return_type, return_slot, typed_return)) {
+  if (!encode_ptrcall_return(signature.return_type, return_slot, typed_return)) {
     return false;
   }
 
@@ -390,15 +426,6 @@ bool is_void_vector3_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hots
       stable_text(hotspot.member_name) == "apply_central_impulse" &&
       stable_text(hotspot.return_kind) == "void" &&
       hotspot.argument_count == 1 &&
-      has_text(hotspot.method_bind_name);
-}
-
-bool is_void_vector3_vector3_bool_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "method" &&
-      stable_text(hotspot.class_name) == "Node3D" &&
-      stable_text(hotspot.member_name) == "look_at" &&
-      stable_text(hotspot.return_kind) == "void" &&
-      hotspot.argument_count == 3 &&
       has_text(hotspot.method_bind_name);
 }
 
@@ -435,7 +462,6 @@ bool is_object_base_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotsp
 bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
   return is_int_no_arg_method_hotspot(hotspot) ||
       is_void_vector3_method_hotspot(hotspot) ||
-      is_void_vector3_vector3_bool_method_hotspot(hotspot) ||
       is_void_node_bool_int_method_hotspot(hotspot) ||
       is_object_nodepath_method_hotspot(hotspot) ||
       is_basic_method_signature_hotspot(hotspot);
@@ -833,42 +859,6 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     }
 
     const GDExtensionConstTypePtr ptrcall_args[1] = { &value };
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        target->_owner,
-        ptrcall_args,
-        nullptr);
-
-    out_result = JsBradgeTypedCallResult();
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (is_void_vector3_vector3_bool_method_hotspot(*hotspot)) {
-    if (arg_count != 3 || args == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-    Node3D *target = Object::cast_to<Node3D>(handle->native_ptr);
-    if (target == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    Vector3 look_target;
-    Vector3 up;
-    bool use_model_front = false;
-    if (!JsBradgeTypedValueCodec::decode_vector3(args[0], look_target) ||
-        !JsBradgeTypedValueCodec::decode_vector3(args[1], up) ||
-        !JsBradgeTypedValueCodec::decode_bool(args[2], use_model_front)) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    int8_t use_model_front_encoded = 0;
-    PtrToArg<bool>::encode(use_model_front, &use_model_front_encoded);
-    const GDExtensionConstTypePtr ptrcall_args[3] = { &look_target, &up, &use_model_front_encoded };
     gdextension_interface::object_method_bind_ptrcall(
         hotspot->method_bind,
         target->_owner,

@@ -47,10 +47,9 @@ assert.match(runtimeValidation, /methodPtrcallDispatchCount/);
 assert.match(runtimeValidation, /methodbind_ptrcall_method_wrong_object_accepted/);
 assert.match(runner, /headless_methodbind_ptrcall_method_dispatch_validation\.gd/);
 
-assert.equal(
-  packageJson.scripts["test:godot-methodbind-ptrcall-method-dispatch"],
-  "node tests/godot-methodbind-ptrcall-method-dispatch-regression.cjs && node tests/run-godot-methodbind-ptrcall-method-dispatch-validation.cjs",
-);
+assert.match(packageJson.scripts["test:godot-methodbind-ptrcall-method-dispatch"], /build:native-runtime-windows-debug/);
+assert.match(packageJson.scripts["test:godot-methodbind-ptrcall-method-dispatch"], /godot-methodbind-ptrcall-method-dispatch-regression\.cjs/);
+assert.match(packageJson.scripts["test:godot-methodbind-ptrcall-method-dispatch"], /run-godot-methodbind-ptrcall-method-dispatch-validation\.cjs/);
 assert.match(
   packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
   /test:godot-methodbind-ptrcall-method-dispatch/,

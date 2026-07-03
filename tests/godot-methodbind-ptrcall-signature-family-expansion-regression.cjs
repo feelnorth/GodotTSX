@@ -112,8 +112,8 @@ for (const token of [
 ]) {
   assert.match(methodDispatchBody, new RegExp(token.replace(/[()]/g, "\\$&")), `${token} must be part of generic signature-family dispatch.`);
 }
-for (const signatureKey of ["method:void(Vector3)", "method:Color()"]) {
-  assert.match(registryCpp, new RegExp(signatureKey.replace(/[()]/g, "\\$&")), `${signatureKey} must be supported by generic signature-family dispatch.`);
+for (const token of ["is_ptrcall_value_type", "is_ptrcall_return_type", "parse_method_signature"]) {
+  assert.match(registryCpp, new RegExp(token), `${token} must support generic signature-family dispatch.`);
 }
 
 for (const forbidden of [

@@ -27,6 +27,8 @@ const checks = {
   methodBindMethodDispatchScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_method_dispatch_validation.gd"),
   methodBindSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-signature-family-validation.cjs"),
   methodBindSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_signature_family_validation.gd"),
+  methodBindMultiArgSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-multi-arg-signature-family-validation.cjs"),
+  methodBindMultiArgSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_multi_arg_signature_family_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -70,6 +72,12 @@ const methodBindSignatureFamilyCandidates = Array.isArray(fastPath.methodBindSig
 const methodBindSignatureFamilyCandidateSignatures = Array.from(
   new Set(methodBindSignatureFamilyCandidates.map((item) => item.signatureKey).filter(Boolean)),
 ).sort();
+const methodBindMultiArgSignatureFamilyCandidates = methodBindSignatureFamilyCandidates.filter((item) => {
+  return signatureArgumentCount(item.signatureKey) >= 2;
+});
+const methodBindMultiArgSignatureFamilyMaxArgs = methodBindSignatureFamilyCandidates.reduce((max, item) => {
+  return Math.max(max, signatureArgumentCount(item.signatureKey));
+}, 0);
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -110,7 +118,15 @@ const methodBindSignatureFamilyDispatch = checks.methodBindSignatureFamilyRunner
   checks.methodBindSignatureFamilyScript.value.includes("methodBindSignatureFamilyDispatch=true") &&
   checks.methodBindSignatureFamilyScript.value.includes("AnimationPlayer.is_playing") &&
   checks.typedRegistryCpp.value.includes("is_basic_method_signature_hotspot") &&
-  checks.typedRegistryCpp.value.includes("method:bool(StringName)");
+  checks.typedRegistryCpp.value.includes("parse_method_signature");
+const methodBindMultiArgSignatureFamilyDispatch = checks.methodBindMultiArgSignatureFamilyRunner.exists &&
+  checks.methodBindMultiArgSignatureFamilyScript.exists &&
+  checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodbind_ptrcall_multi_arg_signature_family_validation_passed") &&
+  checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodBindMultiArgSignatureFamilyExpansion=true") &&
+  checks.methodBindMultiArgSignatureFamilyScript.value.includes("Node3D.look_at") &&
+  checks.typedRegistryCpp.value.includes("kMaxMethodBindPtrcallArgs = 3") &&
+  checks.typedRegistryCpp.value.includes("parse_method_signature") &&
+  !checks.typedRegistryCpp.value.includes("is_void_vector3_vector3_bool_method_hotspot");
 const profilePtrcallMembers = (Array.isArray(fastPath.profilePtrcallCandidates) && fastPath.profilePtrcallCandidates.length > 0
   ? fastPath.profilePtrcallCandidates
   : fastPath.ptrcallCandidates || [])
@@ -228,6 +244,11 @@ const lines = [
   `- methodBindSignatureFamilyCandidates=${methodBindSignatureFamilyCandidates.length}`,
   `- methodBindSignatureFamilyCandidateSignatures=${formatList(methodBindSignatureFamilyCandidateSignatures)}`,
   `- methodBindSignatureFamilyExpansion=${methodBindSignatureFamilyCandidates.length > profilePtrcallCandidates}`,
+  `- methodBindMultiArgSignatureFamilyDispatch=${methodBindMultiArgSignatureFamilyDispatch}`,
+  `- methodBindMultiArgSignatureFamilyExpansion=${methodBindMultiArgSignatureFamilyCandidates.length > 0 && methodBindMultiArgSignatureFamilyMaxArgs >= 3}`,
+  `- methodBindMultiArgSignatureFamilyCandidates=${methodBindMultiArgSignatureFamilyCandidates.length}`,
+  `- methodBindMultiArgSignatureFamilyMaxArgs=${methodBindMultiArgSignatureFamilyMaxArgs}`,
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型的 2/3 参数方法；Object 参数/返回值、Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走 Object handle 子阶段或 generic Variant path。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
@@ -289,6 +310,16 @@ function status(item) {
 function formatList(items) {
   if (!Array.isArray(items) || items.length === 0) return "无";
   return items.slice(0, 10).join(", ") + (items.length > 10 ? ` 等 ${items.length} 项` : "");
+}
+
+function signatureArgumentCount(signatureKey) {
+  const signature = String(signatureKey || "");
+  const open = signature.indexOf("(");
+  const close = signature.lastIndexOf(")");
+  if (open < 0 || close < open) return 0;
+  const args = signature.slice(open + 1, close).trim();
+  if (!args) return 0;
+  return args.split(",").length;
 }
 
 function readJson(file) {

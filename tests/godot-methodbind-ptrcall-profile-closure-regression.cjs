@@ -12,6 +12,7 @@ function read(relativePath) {
 }
 
 const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
 const runtimeValidation = read("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_profile_closure_validation.gd");
 const signatureValidation = read("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_signature_family_validation.gd");
 const runner = read("tests/run-godot-methodbind-ptrcall-profile-closure-validation.cjs");
@@ -23,13 +24,15 @@ const methodDispatchBody = registryCpp.slice(
 );
 
 for (const helper of [
-  "is_void_vector3_vector3_bool_method_hotspot",
   "is_void_node_bool_int_method_hotspot",
   "is_object_nodepath_method_hotspot",
   "is_basic_method_signature_hotspot",
 ]) {
   assert.match(registryCpp, new RegExp(helper));
 }
+assert.match(registryCpp, /parse_method_signature/);
+assert.match(generatedPtrcall, /method:void\(Vector3,Vector3,bool\)/);
+assert.doesNotMatch(registryCpp, /is_void_vector3_vector3_bool_method_hotspot/);
 
 for (const member of [
   "Node3D.look_at",
@@ -70,10 +73,9 @@ assert.match(runtimeValidation, /profilePtrcallDispatchClosed/);
 assert.match(signatureValidation, /methodBindSignatureFamilyDispatch=true/);
 assert.match(runner, /headless_methodbind_ptrcall_profile_closure_validation\.gd/);
 
-assert.equal(
-  packageJson.scripts["test:godot-methodbind-ptrcall-profile-closure"],
-  "node tests/godot-methodbind-ptrcall-profile-closure-regression.cjs && node tests/run-godot-methodbind-ptrcall-profile-closure-validation.cjs",
-);
+assert.match(packageJson.scripts["test:godot-methodbind-ptrcall-profile-closure"], /build:native-runtime-windows-debug/);
+assert.match(packageJson.scripts["test:godot-methodbind-ptrcall-profile-closure"], /godot-methodbind-ptrcall-profile-closure-regression\.cjs/);
+assert.match(packageJson.scripts["test:godot-methodbind-ptrcall-profile-closure"], /run-godot-methodbind-ptrcall-profile-closure-validation\.cjs/);
 assert.match(
   packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
   /test:godot-methodbind-ptrcall-profile-closure/,

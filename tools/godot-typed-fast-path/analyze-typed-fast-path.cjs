@@ -65,39 +65,16 @@ const nativeDirectPropertyAllowlist = new Set([
 ]);
 const nativeDirectValueTypes = new Set(["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector3", "Color"]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
-const methodBindSignatureFamilyAllowlist = new Set([
-  "method:void()",
-  "method:void(bool)",
-  "method:void(int)",
-  "method:void(float)",
-  "method:void(String)",
-  "method:void(StringName)",
-  "method:void(NodePath)",
-  "method:void(Vector2)",
-  "method:void(Vector3)",
-  "method:void(Color)",
-  "method:bool()",
-  "method:bool(int)",
-  "method:bool(String)",
-  "method:bool(StringName)",
-  "method:int()",
-  "method:int(int)",
-  "method:int(String)",
-  "method:float()",
-  "method:float(int)",
-  "method:String()",
-  "method:String(int)",
-  "method:String(String)",
-  "method:StringName()",
-  "method:StringName(int)",
-  "method:NodePath()",
-  "method:NodePath(int)",
-  "method:Vector2()",
-  "method:Vector2(int)",
-  "method:Vector3()",
-  "method:Vector3(int)",
-  "method:Color()",
-  "method:Color(int)",
+const methodBindPtrcallValueTypes = new Set([
+  "bool",
+  "int",
+  "float",
+  "String",
+  "StringName",
+  "NodePath",
+  "Vector2",
+  "Vector3",
+  "Color",
 ]);
 const nativeUtilityPtrcallAllowlist = new Set([
   "sin",
@@ -261,6 +238,29 @@ function nativeDirectRejectionReason(method) {
   return genericReason("requires-native-direct-safety-proof", memberSignatureTypes(method));
 }
 
+function isMethodBindPtrcallReturnType(type) {
+  const normalized = String(type || "void");
+  return normalized === "void" || normalized === "Nil" || methodBindPtrcallValueTypes.has(normalized);
+}
+
+function isMethodBindPtrcallArgumentType(type) {
+  return methodBindPtrcallValueTypes.has(String(type || ""));
+}
+
+function isMethodBindSignatureFamilyCandidate(method) {
+  const args = method.arguments || [];
+  return (
+    !method.name.startsWith("_") &&
+    !method.isVararg &&
+    !method.is_vararg &&
+    !method.isVirtual &&
+    !method.is_virtual &&
+    args.length <= 3 &&
+    isMethodBindPtrcallReturnType(method.returnType) &&
+    args.every((arg) => isMethodBindPtrcallArgumentType(arg.type))
+  );
+}
+
 const typedFastPathMembers = [];
 const genericVariantMembers = [];
 const nativeDirectCallMembers = [];
@@ -281,20 +281,20 @@ for (const cls of registry.classes) {
       typedFastPathMembers.push({ member, kind: "method", reason: "all-argument-and-return-types-are-static" });
       nativeDirectCallMembers.push({ member, kind: "method", reason: "native-direct-method-call" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });
-      const signatureKey = methodSignatureKey(method);
-      if (methodBindSignatureFamilyAllowlist.has(signatureKey)) {
-        methodBindSignatureFamilyCandidates.push({
-          member,
-          kind: "method",
-          reason: "methodbind-signature-family",
-          signatureKey,
-        });
-      }
     } else {
       const reason = types.every(isTypedType)
         ? nativeDirectRejectionReason(method)
         : genericReason("requires-generic-variant-types", types);
       genericVariantMembers.push({ member, kind: "method", reason });
+    }
+    const signatureKey = methodSignatureKey(method);
+    if (isMethodBindSignatureFamilyCandidate(method)) {
+      methodBindSignatureFamilyCandidates.push({
+        member,
+        kind: "method",
+        reason: "methodbind-signature-family",
+        signatureKey,
+      });
     }
   }
 
