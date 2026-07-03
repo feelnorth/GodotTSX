@@ -39,6 +39,8 @@ const checkedFiles = [
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json",
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md",
     ".generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json",
+    ".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.json",
+    ".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.md",
     ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.json",
     ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.md",
     ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
@@ -107,6 +109,18 @@ for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
     );
 }
 
+const requiredGeneratedPerformanceComparisonFiles = [
+    ".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.json",
+    ".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.md",
+];
+
+for (const relativePath of requiredGeneratedPerformanceComparisonFiles) {
+    assert.ok(
+        checkedFiles.includes(relativePath),
+        `${relativePath} 必须纳入中文可读性门禁，性能对比报告不能留下未覆盖的中文生成物。`,
+    );
+}
+
 const windowsDefaultReadableFiles = [
     ...listProjectMarkdownDocs(),
     "docs/project/tech-stack.md",
@@ -131,6 +145,7 @@ const windowsDefaultReadableFiles = [
     ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md",
     ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1",
     ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1",
+    ".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.md",
 ];
 
 const commercialRunnerOutputFiles = [
@@ -263,6 +278,16 @@ assertFileContains(".generated-checks/commercial-final-acceptance/puerts-godotjs
     "微信/抖音走 Godot WebGL direct",
     "TypeScript 可作为 Godot Script 资源挂载到原生节点",
     "V8 Inspector 调试目标证据闭合",
+]);
+assertFileContains(".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.json", [
+    "GodotJS 与 JsBradge 同属 Godot 原生 JS 绑定问题域",
+    "Puerts/Unity 跨引擎变量不进入本报告性能判定",
+    "JsBradge 在 GodotJS 同机核心桥接热路径对比中不慢于 GodotJS",
+]);
+assertFileContains(".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.md", [
+    "GodotJS 直连性能对比报告",
+    "性能声明允许：是",
+    "没有 `measured-same-device-benchmark` GodotJS 输入时，不允许声明超过或不慢于 GodotJS",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md", [
     "Apple 目标证据执行器",
