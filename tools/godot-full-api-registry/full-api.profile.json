@@ -11,6 +11,8 @@
       "Node.get_node",
       "Node3D.position",
       "Node3D.look_at",
+      "RigidBody3D.linear_velocity",
+      "CharacterBody3D.velocity",
       "RigidBody3D.apply_central_impulse"
     ],
     "legacyTypedMemberIds": {

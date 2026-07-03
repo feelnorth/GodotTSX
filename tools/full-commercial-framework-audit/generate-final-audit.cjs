@@ -101,6 +101,8 @@ const profilePtrcallMembers = [
   "Object.get_instance_id",
   "RigidBody3D.apply_central_impulse",
   "Node3D.look_at",
+  "RigidBody3D.linear_velocity",
+  "CharacterBody3D.velocity",
   "Node.add_child",
   "Node.get_node",
 ];
@@ -214,7 +216,7 @@ const lines = [
   `- methodBindMethodDispatchValidationScript=${methodBindMethodDispatchValidationScript}`,
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",
-  `- 当前 6 个 profile 热点已全部接入真实 \`object_method_bind_ptrcall\` dispatch：${formatList(profilePtrcallMembers)}。运行时门禁通过 \`ptrcallDispatchCount\`、\`propertyPtrcallDispatchCount\`、\`methodPtrcallDispatchCount\` 和每个 hotspot \`dispatchCount\` 证明真实命中。`,
+  `- 当前 ${profilePtrcallMembers.length} 个 profile 热点已全部接入真实 \`object_method_bind_ptrcall\` dispatch：${formatList(profilePtrcallMembers)}。运行时门禁通过 \`ptrcallDispatchCount\`、\`propertyPtrcallDispatchCount\`、\`methodPtrcallDispatchCount\` 和每个 hotspot \`dispatchCount\` 证明真实命中。`,
   "- 非 profile typed API 仍走 generated typed native thunk 或 generic Variant path；本阶段不声明全量 MethodBind ptrcall 完成，不声明所有 typed method/property 已整体切到 `object_method_bind_ptrcall`。",
   `- profileCandidates=${formatList((fastPath.profilePtrcallCandidates || fastPath.ptrcallCandidates || []).map((item) => item.member))}`,
   `- utilityPtrcallCandidates=${utilityPtrcallCandidates}`,

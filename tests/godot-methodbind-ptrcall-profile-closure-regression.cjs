@@ -36,6 +36,8 @@ for (const member of [
   "Object.get_instance_id",
   "RigidBody3D.apply_central_impulse",
   "Node3D.position",
+  "RigidBody3D.linear_velocity",
+  "CharacterBody3D.velocity",
 ]) {
   assert.match(runtimeValidation, new RegExp(member.replace(".", "\\.")));
   assert.match(audit, new RegExp(member.replace(".", "\\.")));
@@ -66,7 +68,7 @@ assert.match(
 );
 
 assert.match(audit, /profilePtrcallDispatchClosed=true/);
-assert.match(audit, /当前 6 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
+assert.match(audit, /当前 8 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
 assert.match(audit, /不声明全量 MethodBind ptrcall 完成/);
 
 console.log("godot_methodbind_ptrcall_profile_closure_regression_passed");

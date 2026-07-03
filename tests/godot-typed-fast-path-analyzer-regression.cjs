@@ -17,6 +17,8 @@ assert.ok(report.typedFastPathMembers.length > 100);
 assert.ok(report.genericVariantMembers.length > 0);
 assert.ok(Array.isArray(report.ptrcallCandidates));
 assert.ok(report.ptrcallCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"));
+assert.ok(report.ptrcallCandidates.some((item) => item.member === "RigidBody3D.linear_velocity"));
+assert.ok(report.ptrcallCandidates.some((item) => item.member === "CharacterBody3D.velocity"));
 assert.ok(Array.isArray(report.utilityFastPathFunctions));
 assert.ok(Array.isArray(report.utilityGenericVariantFunctions));
 assert.ok(Array.isArray(report.utilityPtrcallCandidates));
@@ -29,6 +31,10 @@ assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 const directMembers = new Set(report.nativeDirectCallMembers.map((item) => item.member));
 assert.ok(directMembers.has("Node.set_process_mode"), "enum argument methods must be eligible for native direct call coverage");
 assert.ok(directMembers.has("Node.add_child"), "Node.add_child must be eligible once enum arguments are decoded as typed integers");
+
+const directProperties = new Set(report.nativeDirectPropertyMembers.map((item) => item.member));
+assert.ok(directProperties.has("RigidBody3D.linear_velocity"), "RigidBody3D.linear_velocity must be eligible for Vector3 property ptrcall coverage");
+assert.ok(directProperties.has("CharacterBody3D.velocity"), "CharacterBody3D.velocity must be eligible for Vector3 property ptrcall coverage");
 
 const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));
 for (const member of [

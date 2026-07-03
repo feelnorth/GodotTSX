@@ -102,6 +102,54 @@ func _init() -> void:
 		_fail("RigidBody3D.apply_central_impulse", impulse_result)
 		return
 
+	var set_linear_velocity_result: Dictionary = runtime.dispatch_api_call("typed.object.set", {
+		"typedClassId": 1003,
+		"typedObjectHandle": body_handle,
+		"propertyId": 4004,
+		"value": Vector3(3.0, 2.0, 1.0),
+	})
+	if set_linear_velocity_result.get("ok", false) != true:
+		_fail("RigidBody3D.linear_velocity.set", set_linear_velocity_result)
+		return
+
+	var get_linear_velocity_result: Dictionary = runtime.dispatch_api_call("typed.object.get", {
+		"typedClassId": 1003,
+		"typedObjectHandle": body_handle,
+		"propertyId": 4004,
+	})
+	if get_linear_velocity_result.get("ok", false) != true:
+		_fail("RigidBody3D.linear_velocity.get", get_linear_velocity_result)
+		return
+
+	var character := CharacterBody3D.new()
+	root.add_child(character)
+	await process_frame
+
+	var character_ref: Dictionary = runtime.register_external_object("ptrcall_profile_characterbody3d", character, "CharacterBody3D")
+	var character_handle := _typed_handle_from_ref(character_ref)
+	if character_handle <= 0:
+		_fail("methodbind_ptrcall_profile_missing_character_handle", character_ref)
+		return
+
+	var set_velocity_result: Dictionary = runtime.dispatch_api_call("typed.object.set", {
+		"typedClassId": 1010,
+		"typedObjectHandle": character_handle,
+		"propertyId": 4009,
+		"value": Vector3(4.0, 5.0, 6.0),
+	})
+	if set_velocity_result.get("ok", false) != true:
+		_fail("CharacterBody3D.velocity.set", set_velocity_result)
+		return
+
+	var get_velocity_result: Dictionary = runtime.dispatch_api_call("typed.object.get", {
+		"typedClassId": 1010,
+		"typedObjectHandle": character_handle,
+		"propertyId": 4009,
+	})
+	if get_velocity_result.get("ok", false) != true:
+		_fail("CharacterBody3D.velocity.get", get_velocity_result)
+		return
+
 	var parent := Node.new()
 	root.add_child(parent)
 	await process_frame
@@ -172,7 +220,7 @@ func _init() -> void:
 		_fail("methodbind_ptrcall_profile_method_count_invalid", report)
 		return
 
-	if int(report.get("propertyPtrcallDispatchCount", 0)) < 2:
+	if int(report.get("propertyPtrcallDispatchCount", 0)) < 6:
 		_fail("methodbind_ptrcall_profile_property_count_invalid", report)
 		return
 
@@ -183,6 +231,8 @@ func _init() -> void:
 		"Node.add_child",
 		"Node.get_node",
 		"Node3D.position",
+		"RigidBody3D.linear_velocity",
+		"CharacterBody3D.velocity",
 	]:
 		_assert_hotspot_hit(report, member)
 

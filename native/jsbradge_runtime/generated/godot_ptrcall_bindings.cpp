@@ -1271,6 +1271,27 @@ static JsBradgeTypedCallResult jsb_utility_call_seed(const JsBradgeTypedValue *a
 
 void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {
   // generated MethodBind::ptrcall hotspot metadata registrations
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CharacterBody3D_velocity = {
+      "CharacterBody3D",
+      "velocity",
+      "property",
+      1010,
+      4009,
+      0,
+      "Vector3",
+      false,
+      nullptr,
+      "",
+      0,
+      "get_velocity",
+      3360562783,
+      nullptr,
+      "set_velocity",
+      3460891852,
+      nullptr,
+      nullptr,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CharacterBody3D_velocity);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RigidBody3D_apply_central_impulse = {
       "RigidBody3D",
       "apply_central_impulse",
@@ -1292,6 +1313,27 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       nullptr,
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RigidBody3D_apply_central_impulse);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RigidBody3D_linear_velocity = {
+      "RigidBody3D",
+      "linear_velocity",
+      "property",
+      1003,
+      4004,
+      0,
+      "Vector3",
+      false,
+      nullptr,
+      "",
+      0,
+      "get_linear_velocity",
+      3360562783,
+      nullptr,
+      "set_linear_velocity",
+      3460891852,
+      nullptr,
+      nullptr,
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RigidBody3D_linear_velocity);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node3D_look_at = {
       "Node3D",
       "look_at",
@@ -1398,7 +1440,9 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Object_get_instance_id);
   // generated direct_call / ptrcall candidate compatibility registrations
+  registry.mark_ptrcall_candidate("CharacterBody3D.velocity");
   registry.mark_ptrcall_candidate("RigidBody3D.apply_central_impulse");
+  registry.mark_ptrcall_candidate("RigidBody3D.linear_velocity");
   registry.mark_ptrcall_candidate("Node3D.look_at");
   registry.mark_ptrcall_candidate("Node3D.position");
   registry.mark_ptrcall_candidate("Node.add_child");

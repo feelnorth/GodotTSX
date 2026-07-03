@@ -60,6 +60,7 @@ const nativeDirectPropertyAllowlist = new Set([
   "RigidBody3D.mass",
   "RigidBody3D.freeze",
   "RigidBody3D.linear_velocity",
+  "CharacterBody3D.velocity",
   "Resource.resource_path",
 ]);
 const nativeDirectValueTypes = new Set(["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector3", "Color"]);
