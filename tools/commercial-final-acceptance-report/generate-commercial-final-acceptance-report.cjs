@@ -50,13 +50,13 @@ async function main() {
   refreshNativeRuntimeBackendDependencyReport();
   refreshNativeRuntimeBackendImplementationReport();
   refreshNativeRuntimeBuildToolchainReport();
-  refreshNativeRuntimeVariantStagingReport();
   refreshNativeScriptLanguageCommercialReport();
   refreshNativeTypedBindingPerformanceReport();
   refreshMinigameTypedAbiPerformanceReport();
   refreshCommercialReleasePackage();
   refreshCommercialPackageSizeReport();
   refreshNativeV8TargetEvidenceReport();
+  refreshNativeRuntimeVariantStagingReport();
   refreshNativeJscTargetEvidenceReport();
   refreshNativeTargetPlatformEvidenceReport();
   refreshCommercialAcceptanceBoundary();

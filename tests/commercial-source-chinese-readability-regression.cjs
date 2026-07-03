@@ -38,6 +38,7 @@ const checkedFiles = [
     "docs/project/commercial-acceptance-boundary.md",
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.json",
     ".generated-checks/commercial-final-acceptance/commercial-final-acceptance-report.md",
+    ".generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json",
     ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.json",
     ".generated-checks/commercial-final-acceptance/commercial-final-blocker-diagnostics.md",
     ".generated-checks/commercial-final-acceptance/final-evidence-bootstrap.json",
@@ -96,6 +97,7 @@ const requiredGeneratedCommercialAcceptanceFiles = [
     ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.md",
     ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.ps1",
     ".generated-checks/commercial-final-acceptance/android-v8-target-evidence-runner.env.example.ps1",
+    ".generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json",
 ];
 
 for (const relativePath of requiredGeneratedCommercialAcceptanceFiles) {
@@ -255,6 +257,12 @@ assertFileContains(".generated-checks/commercial-final-acceptance/final-evidence
     "最终商业证据交接包",
     expectedHandoffNoticeText,
     "人工/外部证据边界",
+]);
+assertFileContains(".generated-checks/commercial-final-acceptance/puerts-godotjs-comparison.json", [
+    "编辑器/Windows/Android 内嵌 JS 引擎",
+    "微信/抖音走 Godot WebGL direct",
+    "TypeScript 可作为 Godot Script 资源挂载到原生节点",
+    "V8 Inspector 调试目标证据闭合",
 ]);
 assertFileContains(".generated-checks/commercial-final-acceptance/apple-target-evidence-runner.md", [
     "Apple 目标证据执行器",

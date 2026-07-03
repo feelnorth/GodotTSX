@@ -39,6 +39,14 @@ assert.doesNotMatch(
 );
 const generatorSource = fs.readFileSync(generator, "utf8");
 const selfSource = fs.readFileSync(__filename, "utf8");
+const refreshV8EvidenceIndex = generatorSource.indexOf("refreshNativeV8TargetEvidenceReport();");
+const refreshVariantStagingIndex = generatorSource.indexOf("refreshNativeRuntimeVariantStagingReport();");
+assert.ok(refreshV8EvidenceIndex >= 0, "最终商业报告生成器必须刷新 V8 目标证据。");
+assert.ok(refreshVariantStagingIndex >= 0, "最终商业报告生成器必须刷新原生运行时变体装配报告。");
+assert.ok(
+  refreshV8EvidenceIndex < refreshVariantStagingIndex,
+  "最终商业报告生成器必须先刷新 V8 目标证据，再刷新依赖它的原生运行时变体装配报告。",
+);
 assert.doesNotMatch(
   generatorSource,
   /Unsupported commercial boundary schema version|Final full-platform commercial closure must remain false|Commercial boundary must include sourceEvidence|Missing native export gate script|Native .* must|Web\/WASM .* must|Missing JSON evidence|report generation failed|check failed|target evidence report is not closed|Android V8 staging closes target launch only when/i,
