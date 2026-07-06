@@ -23,15 +23,19 @@ const methodDispatchBody = registryCpp.slice(
   registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get"),
 );
 
-for (const helper of [
-  "is_void_node_bool_int_method_hotspot",
-  "is_object_nodepath_method_hotspot",
-  "is_basic_method_signature_hotspot",
-]) {
+for (const helper of ["is_basic_method_signature_hotspot"]) {
   assert.match(registryCpp, new RegExp(helper));
 }
 assert.match(registryCpp, /parse_method_signature/);
+assert.match(registryCpp, /decode_ptrcall_object_arg/);
+assert.match(registryCpp, /encode_ptrcall_object_return/);
+assert.match(registryCpp, /is_ptrcall_enum_type/);
+assert.doesNotMatch(registryCpp, /is_void_node_bool_int_method_hotspot/);
+assert.doesNotMatch(registryCpp, /is_object_nodepath_method_hotspot/);
 assert.match(generatedPtrcall, /method:void\(Vector3,Vector3,bool\)/);
+assert.match(generatedPtrcall, /method:void\(Node,bool,enum::Node\.InternalMode\)/);
+assert.match(generatedPtrcall, /method:Node\(NodePath\)/);
+assert.match(generatedPtrcall, /JSB_CLASS_NODE/);
 assert.doesNotMatch(registryCpp, /is_void_vector3_vector3_bool_method_hotspot/);
 
 for (const member of [
@@ -58,13 +62,14 @@ for (const member of [
 }
 
 assert.match(methodDispatchBody, /object_method_bind_ptrcall\(\s*hotspot->method_bind/);
-assert.match(methodDispatchBody, /PtrToArg<bool>::encode/);
-assert.match(methodDispatchBody, /GDExtensionObjectPtr\s+child_owner/);
-assert.match(methodDispatchBody, /&child_owner/);
+assert.match(methodDispatchBody, /dispatch_signature_family_methodbind_ptrcall/);
+assert.match(registryCpp, /PtrToArg<bool>::encode/);
+assert.doesNotMatch(methodDispatchBody, /GDExtensionObjectPtr\s+child_owner/);
+assert.doesNotMatch(methodDispatchBody, /&child_owner/);
 assert.doesNotMatch(methodDispatchBody, /const GDExtensionConstTypePtr ptrcall_args\[[^\]]+\]\s*=\s*\{\s*child_node\s*\}/);
-assert.match(methodDispatchBody, /GodotObject\s*\*\s*ret/);
-assert.match(methodDispatchBody, /internal::get_object_instance_binding\(ret\)/);
-assert.match(methodDispatchBody, /JsBradgeTypedReturnKind::OBJECT_HANDLE/);
+assert.doesNotMatch(methodDispatchBody, /GodotObject\s*\*\s*ret/);
+assert.match(registryCpp, /internal::get_object_instance_binding\(slot\.object_value\)/);
+assert.match(registryCpp, /JsBradgeTypedReturnKind::OBJECT_HANDLE/);
 assert.match(methodDispatchBody, /method_ptrcall_dispatch_count\s*\+=\s*1/);
 
 assert.match(runtimeValidation, /methodPtrcallDispatchCount/);

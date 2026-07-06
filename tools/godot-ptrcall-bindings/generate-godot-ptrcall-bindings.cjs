@@ -117,6 +117,8 @@ function methodBindHotspotMetadata(candidate) {
     argumentCount,
     returnKind,
     signatureKey,
+    returnClassId: classIdLiteralForType(returnKind),
+    argumentClassIds: fixedMethodBindArgumentClassIds(argumentTypes),
     methodbindResolved: false,
     methodBindName: method?.name || "",
     methodBindHash: Number(method?.hash || 0),
@@ -125,6 +127,23 @@ function methodBindHotspotMetadata(candidate) {
     setterName: setter?.name || "",
     setterHash: Number(setter?.hash || 0),
   };
+}
+
+function classIdForType(type) {
+  const typedClass = typedAbiClasses[String(type || "")];
+  return Number(typedClass?.classId || 0);
+}
+
+function classIdLiteralForType(type) {
+  return classIdForType(type) === 0 ? "0" : `JSB_CLASS_${cppIdentifier(type).toUpperCase()}`;
+}
+
+function fixedMethodBindArgumentClassIds(argumentTypes) {
+  const ids = argumentTypes.slice(0, 3).map(classIdLiteralForType);
+  while (ids.length < 3) {
+    ids.push("0");
+  }
+  return ids;
 }
 
 function utilityReturnKind(type) {
@@ -281,6 +300,8 @@ function emitMethodBindHotspotRegistration(hotspot) {
     `      ${hotspot.argumentCount},`,
     `      ${cppStringLiteral(hotspot.returnKind)},`,
     `      ${cppStringLiteral(hotspot.signatureKey)},`,
+    `      ${hotspot.returnClassId},`,
+    `      { ${hotspot.argumentClassIds.join(", ")} },`,
     `      ${hotspot.methodbindResolved ? "true" : "false"},`,
     "      nullptr,",
     `      ${cppStringLiteral(hotspot.methodBindName)},`,
@@ -312,6 +333,7 @@ const header = [
 
 const body = [
   "#include \"godot_ptrcall_bindings.h\"",
+  "#include \"godot_typed_binding_ids.h\"",
   "",
   "#include <godot_cpp/variant/node_path.hpp>",
   "#include <godot_cpp/variant/string_name.hpp>",

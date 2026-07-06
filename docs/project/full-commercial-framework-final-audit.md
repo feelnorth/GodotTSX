@@ -40,21 +40,26 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=9287，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=8463，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- methodBindPtrcallHotspots=10245，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
 - methodBindDispatchValidationScript=true
 - methodBindMethodDispatchValidationScript=true
 - methodBindSignatureFamilyDispatch=true
-- methodBindSignatureFamilyCandidates=8458
-- methodBindSignatureFamilyCandidateSignatures=method:Color(), method:Color(String), method:Color(StringName), method:Color(StringName,StringName), method:Color(float), method:Color(int), method:Color(int,int), method:NodePath(), method:NodePath(int), method:NodePath(int,bool) 等 195 项
+- methodBindSignatureFamilyCandidates=10242
+- methodBindSignatureFamilyCandidateSignatures=method:Animation(StringName), method:AnimationLibrary(StringName), method:AnimationNode(StringName), method:AnimationNodeStateMachineTransition(int), method:AnimationPlayer(int), method:AnimationRootNode(), method:AnimationRootNode(int), method:ArrayMesh(), method:ArrayMesh(ArrayMesh), method:ArrayMesh(ArrayMesh,int) 等 1233 项
 - methodBindSignatureFamilyExpansion=true
 - methodBindMultiArgSignatureFamilyDispatch=true
 - methodBindMultiArgSignatureFamilyExpansion=true
-- methodBindMultiArgSignatureFamilyCandidates=844
+- methodBindMultiArgSignatureFamilyCandidates=1160
 - methodBindMultiArgSignatureFamilyMaxArgs=3
-- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型的 2/3 参数方法；Object 参数/返回值、Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走 Object handle 子阶段或 generic Variant path。
+- methodBindObjectHandleSignatureFamilyDispatch=true
+- methodBindObjectHandleSignatureFamilyExpansion=true
+- methodBindObjectHandleSignatureFamilyCandidates=1039
+- methodBindObjectHandleSignatureFamilyMembers=Node.add_child, Node.get_node
+- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
+- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型与 Object handle 的 2/3 参数方法；Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
 - methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。
 - methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing
 - profilePtrcallDispatchClosed=true

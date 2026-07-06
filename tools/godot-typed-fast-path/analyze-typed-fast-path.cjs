@@ -240,11 +240,29 @@ function nativeDirectRejectionReason(method) {
 
 function isMethodBindPtrcallReturnType(type) {
   const normalized = String(type || "void");
-  return normalized === "void" || normalized === "Nil" || methodBindPtrcallValueTypes.has(normalized);
+  return (
+    normalized === "void" ||
+    normalized === "Nil" ||
+    methodBindPtrcallValueTypes.has(normalized) ||
+    isMethodBindPtrcallObjectType(normalized)
+  );
 }
 
 function isMethodBindPtrcallArgumentType(type) {
-  return methodBindPtrcallValueTypes.has(String(type || ""));
+  const normalized = String(type || "");
+  return (
+    methodBindPtrcallValueTypes.has(normalized) ||
+    isMethodBindPtrcallObjectType(normalized) ||
+    isMethodBindPtrcallEnumType(normalized)
+  );
+}
+
+function isMethodBindPtrcallObjectType(type) {
+  return godotClasses.has(String(type || ""));
+}
+
+function isMethodBindPtrcallEnumType(type) {
+  return /^enum::/.test(String(type || ""));
 }
 
 function isMethodBindSignatureFamilyCandidate(method) {

@@ -1,6 +1,7 @@
 #include "jsbradge_typed_binding_registry.h"
 
 #include "../generated/godot_typed_binding_ids.h"
+#include "jsbradge_typed_class_id.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -18,7 +19,7 @@ namespace godot {
 
 namespace {
 
-constexpr int kMaxMethodBindPtrcallArgs = 3;
+constexpr int kMaxMethodBindPtrcallArgs = JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS;
 
 bool has_text(const char *value) {
   return value != nullptr && value[0] != '\0';
@@ -68,6 +69,7 @@ struct PtrcallArgSlot {
   Vector2 vector2_value;
   Vector3 vector3_value;
   Color color_value;
+  GDExtensionObjectPtr object_value = nullptr;
   GDExtensionConstTypePtr ptr = nullptr;
 };
 
@@ -81,6 +83,7 @@ struct PtrcallReturnSlot {
   Vector2 vector2_value;
   Vector3 vector3_value;
   Color color_value;
+  GDExtensionObjectPtr object_value = nullptr;
   GDExtensionTypePtr ptr = nullptr;
 };
 
@@ -111,8 +114,20 @@ bool is_ptrcall_value_type(const String &type) {
       type == "Color";
 }
 
-bool is_ptrcall_return_type(const String &type) {
-  return type == "void" || type == "Nil" || is_ptrcall_value_type(type);
+bool is_ptrcall_enum_type(const String &type) {
+  return type.begins_with("enum::");
+}
+
+bool is_ptrcall_object_type(const String &type, uint32_t class_id) {
+  return !type.is_empty() && class_id != 0 && !is_ptrcall_value_type(type) && !is_ptrcall_enum_type(type);
+}
+
+bool is_ptrcall_return_type(const String &type, uint32_t class_id) {
+  return type == "void" || type == "Nil" || is_ptrcall_value_type(type) || is_ptrcall_object_type(type, class_id);
+}
+
+bool is_ptrcall_argument_type(const String &type, uint32_t class_id) {
+  return is_ptrcall_value_type(type) || is_ptrcall_enum_type(type) || is_ptrcall_object_type(type, class_id);
 }
 
 bool parse_method_signature(const String &signature_key, PtrcallMethodSignature &out_signature) {
@@ -159,20 +174,66 @@ bool parse_method_signature(const String &signature_key, PtrcallMethodSignature 
   return true;
 }
 
-bool is_signature_family_key_supported(const String &signature_key) {
+bool is_signature_family_key_supported(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  const String signature_key = stable_text(hotspot.signature_key);
   PtrcallMethodSignature signature;
-  if (!parse_method_signature(signature_key, signature) || !is_ptrcall_return_type(signature.return_type)) {
+  if (!parse_method_signature(signature_key, signature) || !is_ptrcall_return_type(signature.return_type, hotspot.return_class_id)) {
     return false;
   }
   for (int index = 0; index < signature.argument_count; index += 1) {
-    if (!is_ptrcall_value_type(signature.argument_types[index])) {
+    if (!is_ptrcall_argument_type(signature.argument_types[index], hotspot.argument_class_ids[index])) {
       return false;
     }
   }
   return true;
 }
 
-bool decode_ptrcall_arg(const JsBradgeTypedValue &value, const String &type, PtrcallArgSlot &slot) {
+bool decode_ptrcall_object_arg(
+    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeTypedValue &value,
+    const String &expected_type,
+    uint32_t expected_class_id,
+    PtrcallArgSlot &slot) {
+  if (value.kind != JsBradgeTypedValueKind::OBJECT) {
+    return false;
+  }
+
+  if (value.object_handle == 0) {
+    slot.object_value = nullptr;
+    slot.ptr = &slot.object_value;
+    return true;
+  }
+
+  JsBradgeTypedObjectHandle *handle = handle_store.resolve(value.object_handle, 0);
+  Object *object = handle == nullptr ? nullptr : handle->native_ptr;
+  if (object == nullptr) {
+    return false;
+  }
+  if (expected_class_id != 0 && !expected_type.is_empty() && !object->is_class(StringName(expected_type))) {
+    return false;
+  }
+
+  slot.object_value = object->_owner;
+  slot.ptr = &slot.object_value;
+  return true;
+}
+
+bool decode_ptrcall_arg(
+    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeTypedValue &value,
+    const String &type,
+    uint32_t argument_class_id,
+    PtrcallArgSlot &slot) {
+  if (is_ptrcall_object_type(type, argument_class_id)) {
+    return decode_ptrcall_object_arg(handle_store, value, type, argument_class_id, slot);
+  }
+  if (is_ptrcall_enum_type(type)) {
+    if (!JsBradgeTypedValueCodec::decode_int(value, slot.int_value)) {
+      return false;
+    }
+    slot.ptr = &slot.int_value;
+    return true;
+  }
   if (type == "bool") {
     bool decoded = false;
     if (!JsBradgeTypedValueCodec::decode_bool(value, decoded)) {
@@ -245,9 +306,14 @@ bool decode_ptrcall_arg(const JsBradgeTypedValue &value, const String &type, Ptr
   return false;
 }
 
-bool prepare_ptrcall_return_slot(const String &type, PtrcallReturnSlot &slot) {
+bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, PtrcallReturnSlot &slot) {
   if (type == "void" || type == "Nil") {
     slot.ptr = nullptr;
+    return true;
+  }
+  if (is_ptrcall_object_type(type, return_class_id)) {
+    slot.object_value = nullptr;
+    slot.ptr = &slot.object_value;
     return true;
   }
   if (type == "bool") {
@@ -298,10 +364,38 @@ bool prepare_ptrcall_return_slot(const String &type, PtrcallReturnSlot &slot) {
   return false;
 }
 
-bool encode_ptrcall_return(const String &type, const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
+bool encode_ptrcall_object_return(
+    JsBradgeTypedHandleStore &handle_store,
+    uint32_t fallback_class_id,
+    const PtrcallReturnSlot &slot,
+    JsBradgeTypedReturnValue &out_return) {
+  Object *object = slot.object_value == nullptr
+      ? nullptr
+      : reinterpret_cast<Object *>(internal::get_object_instance_binding(slot.object_value));
+  uint32_t class_id = object == nullptr ? fallback_class_id : jsbradge_typed_class_id_for_object(object);
+  if (class_id == 0) {
+    class_id = JSB_CLASS_OBJECT;
+  }
+
+  out_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  out_return.typed = JsBradgeTypedValueCodec::encode_object(
+      class_id,
+      object == nullptr ? 0 : handle_store.bind_object(object, class_id, false));
+  return true;
+}
+
+bool encode_ptrcall_return(
+    JsBradgeTypedHandleStore &handle_store,
+    const String &type,
+    uint32_t return_class_id,
+    const PtrcallReturnSlot &slot,
+    JsBradgeTypedReturnValue &out_return) {
   if (type == "void" || type == "Nil") {
     out_return = JsBradgeTypedReturnValue();
     return true;
+  }
+  if (is_ptrcall_object_type(type, return_class_id)) {
+    return encode_ptrcall_object_return(handle_store, return_class_id, slot, out_return);
   }
   if (type == "bool") {
     out_return.kind = JsBradgeTypedReturnKind::BOOL;
@@ -353,17 +447,17 @@ bool encode_ptrcall_return(const String &type, const PtrcallReturnSlot &slot, Js
 
 bool dispatch_signature_family_methodbind_ptrcall(
     const JsBradgeMethodBindPtrcallHotspot &hotspot,
+    JsBradgeTypedHandleStore &handle_store,
     Object *target,
     const JsBradgeTypedValue *args,
     int arg_count,
     JsBradgeTypedCallResult &out_result) {
-  const String signature_key = stable_text(hotspot.signature_key);
-  if (!is_signature_family_key_supported(signature_key) || target == nullptr) {
+  if (!is_signature_family_key_supported(hotspot) || target == nullptr) {
     return false;
   }
 
   PtrcallMethodSignature signature;
-  if (!parse_method_signature(signature_key, signature)) {
+  if (!parse_method_signature(stable_text(hotspot.signature_key), signature)) {
     return false;
   }
 
@@ -376,7 +470,7 @@ bool dispatch_signature_family_methodbind_ptrcall(
   PtrcallArgSlot arg_slots[kMaxMethodBindPtrcallArgs];
   GDExtensionConstTypePtr active_args[kMaxMethodBindPtrcallArgs] = { nullptr, nullptr, nullptr };
   for (int index = 0; index < expected_arg_count; index += 1) {
-    if (!decode_ptrcall_arg(args[index], signature.argument_types[index], arg_slots[index])) {
+    if (!decode_ptrcall_arg(handle_store, args[index], signature.argument_types[index], hotspot.argument_class_ids[index], arg_slots[index])) {
       out_result = make_ptrcall_type_mismatch();
       return true;
     }
@@ -384,7 +478,7 @@ bool dispatch_signature_family_methodbind_ptrcall(
   }
 
   PtrcallReturnSlot return_slot;
-  if (!prepare_ptrcall_return_slot(signature.return_type, return_slot)) {
+  if (!prepare_ptrcall_return_slot(signature.return_type, hotspot.return_class_id, return_slot)) {
     return false;
   }
 
@@ -395,7 +489,7 @@ bool dispatch_signature_family_methodbind_ptrcall(
       return_slot.ptr);
 
   JsBradgeTypedReturnValue typed_return;
-  if (!encode_ptrcall_return(signature.return_type, return_slot, typed_return)) {
+  if (!encode_ptrcall_return(handle_store, signature.return_type, hotspot.return_class_id, return_slot, typed_return)) {
     return false;
   }
 
@@ -429,30 +523,12 @@ bool is_void_vector3_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hots
       has_text(hotspot.method_bind_name);
 }
 
-bool is_void_node_bool_int_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "method" &&
-      stable_text(hotspot.class_name) == "Node" &&
-      stable_text(hotspot.member_name) == "add_child" &&
-      stable_text(hotspot.return_kind) == "void" &&
-      hotspot.argument_count == 3 &&
-      has_text(hotspot.method_bind_name);
-}
-
-bool is_object_nodepath_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "method" &&
-      stable_text(hotspot.class_name) == "Node" &&
-      stable_text(hotspot.member_name) == "get_node" &&
-      stable_text(hotspot.return_kind) == "Node" &&
-      hotspot.argument_count == 1 &&
-      has_text(hotspot.method_bind_name);
-}
-
 bool is_basic_method_signature_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
   if (stable_text(hotspot.kind) != "method" || !has_text(hotspot.method_bind_name)) {
     return false;
   }
 
-  return is_signature_family_key_supported(stable_text(hotspot.signature_key));
+  return is_signature_family_key_supported(hotspot);
 }
 
 bool is_object_base_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
@@ -462,8 +538,6 @@ bool is_object_base_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotsp
 bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
   return is_int_no_arg_method_hotspot(hotspot) ||
       is_void_vector3_method_hotspot(hotspot) ||
-      is_void_node_bool_int_method_hotspot(hotspot) ||
-      is_object_nodepath_method_hotspot(hotspot) ||
       is_basic_method_signature_hotspot(hotspot);
 }
 
@@ -830,7 +904,7 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
   }
 
   if (is_basic_method_signature_hotspot(*hotspot)) {
-    if (!dispatch_signature_family_methodbind_ptrcall(*hotspot, handle->native_ptr, args, arg_count, out_result)) {
+    if (!dispatch_signature_family_methodbind_ptrcall(*hotspot, handle_store, handle->native_ptr, args, arg_count, out_result)) {
       ptrcall_dispatch_miss_count += 1;
       return false;
     }
@@ -866,83 +940,6 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
         nullptr);
 
     out_result = JsBradgeTypedCallResult();
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (is_void_node_bool_int_method_hotspot(*hotspot)) {
-    if (arg_count != 3 || args == nullptr || args[0].kind != JsBradgeTypedValueKind::OBJECT) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-    Node *target = Object::cast_to<Node>(handle->native_ptr);
-    if (target == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    JsBradgeTypedObjectHandle *child_handle = handle_store.resolve(args[0].object_handle, 0);
-    Node *child_node = child_handle == nullptr ? nullptr : Object::cast_to<Node>(child_handle->native_ptr);
-    bool force_readable_name = false;
-    int64_t internal_raw = 0;
-    if (child_node == nullptr ||
-        !JsBradgeTypedValueCodec::decode_bool(args[1], force_readable_name) ||
-        !JsBradgeTypedValueCodec::decode_int(args[2], internal_raw)) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    GDExtensionObjectPtr child_owner = child_node->_owner;
-    int8_t force_readable_name_encoded = 0;
-    PtrToArg<bool>::encode(force_readable_name, &force_readable_name_encoded);
-    const int64_t internal_encoded = internal_raw;
-    const GDExtensionConstTypePtr ptrcall_args[3] = { &child_owner, &force_readable_name_encoded, &internal_encoded };
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        target->_owner,
-        ptrcall_args,
-        nullptr);
-
-    out_result = JsBradgeTypedCallResult();
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
-    return true;
-  }
-
-  if (is_object_nodepath_method_hotspot(*hotspot)) {
-    if (arg_count != 1 || args == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-    Node *target = Object::cast_to<Node>(handle->native_ptr);
-    if (target == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    String path_text;
-    if (!JsBradgeTypedValueCodec::decode_string(args[0], path_text)) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    NodePath path(path_text);
-    GodotObject *ret = nullptr;
-    const GDExtensionConstTypePtr ptrcall_args[1] = { &path };
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        target->_owner,
-        ptrcall_args,
-        &ret);
-
-    Object *bound = ret == nullptr ? nullptr : reinterpret_cast<Object *>(internal::get_object_instance_binding(ret));
-    Node *typed_ret = Object::cast_to<Node>(bound);
-    JsBradgeTypedReturnValue typed_return;
-    typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
-    typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_NODE, typed_ret == nullptr ? 0 : handle_store.bind_object(typed_ret, JSB_CLASS_NODE, false));
-    out_result = JsBradgeTypedCallResult();
-    out_result.value = typed_return;
     hotspot->dispatch_count += 1;
     method_ptrcall_dispatch_count += 1;
     return true;

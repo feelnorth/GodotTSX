@@ -29,6 +29,8 @@ const checks = {
   methodBindSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_signature_family_validation.gd"),
   methodBindMultiArgSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-multi-arg-signature-family-validation.cjs"),
   methodBindMultiArgSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_multi_arg_signature_family_validation.gd"),
+  methodBindObjectHandleSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-object-handle-signature-family-validation.cjs"),
+  methodBindObjectHandleSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_object_handle_signature_family_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -44,6 +46,8 @@ const checks = {
 const autoEvidenceClosed = Object.values(checks).every((item) => item.exists);
 const coverage = checks.fullApiCoverage.value || {};
 const registry = checks.fullApiRegistry.value || {};
+const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
+const godotClassNames = new Set(registryClasses.map((cls) => cls.name).filter(Boolean));
 const fastPath = checks.typedFastPath.value || {};
 const minigameAbi = checks.minigameFullAbi.value || {};
 const benchmark = checks.benchmark.value || {};
@@ -78,6 +82,23 @@ const methodBindMultiArgSignatureFamilyCandidates = methodBindSignatureFamilyCan
 const methodBindMultiArgSignatureFamilyMaxArgs = methodBindSignatureFamilyCandidates.reduce((max, item) => {
   return Math.max(max, signatureArgumentCount(item.signatureKey));
 }, 0);
+const methodBindObjectHandleSignatureFamilyCandidates = methodBindSignatureFamilyCandidates.filter((item) =>
+  signatureContainsGodotObject(item.signatureKey),
+);
+const methodBindObjectHandleSignatureFamilyMembers = ["Node.add_child", "Node.get_node"];
+const methodBindObjectHandleSignatureFamilyMemberSet = new Set(methodBindSignatureFamilyCandidates.map((item) => item.member));
+const methodBindObjectHandleSignatureFamilyDispatch = checks.methodBindObjectHandleSignatureFamilyRunner.exists &&
+  checks.methodBindObjectHandleSignatureFamilyScript.exists &&
+  checks.methodBindObjectHandleSignatureFamilyScript.value.includes("methodbind_ptrcall_object_handle_signature_family_validation_passed") &&
+  checks.methodBindObjectHandleSignatureFamilyScript.value.includes("methodBindObjectHandleSignatureFamilyExpansion=true") &&
+  checks.typedRegistryHeader.value.includes("return_class_id") &&
+  checks.typedRegistryHeader.value.includes("argument_class_ids") &&
+  checks.typedRegistryCpp.value.includes("decode_ptrcall_object_arg") &&
+  checks.typedRegistryCpp.value.includes("encode_ptrcall_object_return") &&
+  checks.typedRegistryCpp.value.includes("is_ptrcall_enum_type") &&
+  !checks.typedRegistryCpp.value.includes("is_void_node_bool_int_method_hotspot") &&
+  !checks.typedRegistryCpp.value.includes("is_object_nodepath_method_hotspot") &&
+  methodBindObjectHandleSignatureFamilyMembers.every((member) => methodBindObjectHandleSignatureFamilyMemberSet.has(member));
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -124,7 +145,8 @@ const methodBindMultiArgSignatureFamilyDispatch = checks.methodBindMultiArgSigna
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodbind_ptrcall_multi_arg_signature_family_validation_passed") &&
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodBindMultiArgSignatureFamilyExpansion=true") &&
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("Node3D.look_at") &&
-  checks.typedRegistryCpp.value.includes("kMaxMethodBindPtrcallArgs = 3") &&
+  checks.typedRegistryHeader.value.includes("JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 3") &&
+  checks.typedRegistryCpp.value.includes("kMaxMethodBindPtrcallArgs = JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS") &&
   checks.typedRegistryCpp.value.includes("parse_method_signature") &&
   !checks.typedRegistryCpp.value.includes("is_void_vector3_vector3_bool_method_hotspot");
 const profilePtrcallMembers = (Array.isArray(fastPath.profilePtrcallCandidates) && fastPath.profilePtrcallCandidates.length > 0
@@ -133,7 +155,6 @@ const profilePtrcallMembers = (Array.isArray(fastPath.profilePtrcallCandidates) 
   .map((item) => item.member)
   .filter(Boolean);
 const profilePtrcallDispatchClosed = profilePtrcallMembers.every((member) => checks.ptrcall.value.includes(member));
-const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
 const enumCount = registryClasses.reduce((total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.length : 0), 0);
 const bitfieldEnumCount = registryClasses.reduce(
   (total, cls) => total + (Array.isArray(cls.enums) ? cls.enums.filter((enumDef) => enumDef.is_bitfield === true).length : 0),
@@ -248,7 +269,12 @@ const lines = [
   `- methodBindMultiArgSignatureFamilyExpansion=${methodBindMultiArgSignatureFamilyCandidates.length > 0 && methodBindMultiArgSignatureFamilyMaxArgs >= 3}`,
   `- methodBindMultiArgSignatureFamilyCandidates=${methodBindMultiArgSignatureFamilyCandidates.length}`,
   `- methodBindMultiArgSignatureFamilyMaxArgs=${methodBindMultiArgSignatureFamilyMaxArgs}`,
-  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型的 2/3 参数方法；Object 参数/返回值、Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走 Object handle 子阶段或 generic Variant path。",
+  `- methodBindObjectHandleSignatureFamilyDispatch=${methodBindObjectHandleSignatureFamilyDispatch}`,
+  `- methodBindObjectHandleSignatureFamilyExpansion=${methodBindObjectHandleSignatureFamilyCandidates.length > 0 && methodBindObjectHandleSignatureFamilyDispatch}`,
+  `- methodBindObjectHandleSignatureFamilyCandidates=${methodBindObjectHandleSignatureFamilyCandidates.length}`,
+  `- methodBindObjectHandleSignatureFamilyMembers=${methodBindObjectHandleSignatureFamilyMembers.join(", ")}`,
+  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型与 Object handle 的 2/3 参数方法；Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
@@ -310,6 +336,23 @@ function status(item) {
 function formatList(items) {
   if (!Array.isArray(items) || items.length === 0) return "无";
   return items.slice(0, 10).join(", ") + (items.length > 10 ? ` 等 ${items.length} 项` : "");
+}
+
+function signatureContainsGodotObject(signatureKey) {
+  return signatureTypes(signatureKey).some((type) => godotClassNames.has(type));
+}
+
+function signatureTypes(signatureKey) {
+  const signature = String(signatureKey || "");
+  const open = signature.indexOf("(");
+  const close = signature.lastIndexOf(")");
+  if (!signature.startsWith("method:") || open < 0 || close < open) {
+    return [];
+  }
+  const returnType = signature.slice("method:".length, open).trim();
+  const args = signature.slice(open + 1, close).trim();
+  const argTypes = args ? args.split(",").map((item) => item.trim()).filter(Boolean) : [];
+  return [returnType, ...argTypes].filter((type) => type && type !== "void" && type !== "Nil");
 }
 
 function signatureArgumentCount(signatureKey) {
