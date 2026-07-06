@@ -200,7 +200,7 @@ bool encode_runtime_typed_value(
   return JsBradgeTypedValueCodec::from_variant(value, out_value);
 }
 
-Variant encode_typed_return_value(const JsBradgeTypedReturnValue &value) {
+Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const JsBradgeTypedReturnValue &value) {
   switch (value.kind) {
     case JsBradgeTypedReturnKind::BOOL:
     case JsBradgeTypedReturnKind::INT:
@@ -241,19 +241,25 @@ Variant encode_typed_return_value(const JsBradgeTypedReturnValue &value) {
       object_ref["valid"] = value.typed.object_handle != 0;
       return object_ref;
     }
-    case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
-      return value.variant_slow_path;
+    case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH: {
+      NativeGodotVariantCodec codec(&object_store);
+      return codec.encode_variant(value.variant_slow_path);
+    }
     case JsBradgeTypedReturnKind::NIL:
     default:
       return Variant();
   }
 }
 
-Dictionary make_typed_registry_result(const String &op, const JsBradgeTypedCallResult &call_result, const String &not_bound_code) {
+Dictionary make_typed_registry_result(
+    NativeGodotObjectStore &object_store,
+    const String &op,
+    const JsBradgeTypedCallResult &call_result,
+    const String &not_bound_code) {
   if (call_result.error != JsBradgeTypedError::OK) {
     return make_typed_api_error(op, typed_error_code(call_result.error, not_bound_code), call_result.message);
   }
-  return make_typed_api_ok(op, encode_typed_return_value(call_result.value));
+  return make_typed_api_ok(op, encode_typed_return_value(object_store, call_result.value));
 }
 
 int64_t get_typed_signal_argument_count(Object *target, const StringName &signal_name) {
@@ -2543,7 +2549,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_call(const Dictionary &params)
       typed_target_handle,
       typed_args.data(),
       typed_args.size());
-  return make_typed_registry_result("typed.object.call", call_result, "typed_method_not_bound");
+  return make_typed_registry_result(object_store, "typed.object.call", call_result, "typed_method_not_bound");
 }
 
 Dictionary JsBradgeRuntime::dispatch_generic_typed_object_call(
@@ -2604,7 +2610,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_set(const Dictionary &params) 
       typed_target_handle,
       &typed_value,
       1);
-  return make_typed_registry_result("typed.object.set", call_result, "typed_property_not_bound");
+  return make_typed_registry_result(object_store, "typed.object.set", call_result, "typed_property_not_bound");
 }
 
 Dictionary JsBradgeRuntime::dispatch_typed_object_get(const Dictionary &params) {
@@ -2632,7 +2638,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_object_get(const Dictionary &params) 
       class_id,
       property_id,
       typed_target_handle);
-  return make_typed_registry_result("typed.object.get", call_result, "typed_property_not_bound");
+  return make_typed_registry_result(object_store, "typed.object.get", call_result, "typed_property_not_bound");
 }
 
 Dictionary JsBradgeRuntime::dispatch_typed_utility_call(const Dictionary &params) {
@@ -2663,7 +2669,7 @@ Dictionary JsBradgeRuntime::dispatch_typed_utility_call(const Dictionary &params
       function_id,
       typed_args.data(),
       typed_args.size());
-  return make_typed_registry_result("typed.utility.call", call_result, "typed_utility_not_bound");
+  return make_typed_registry_result(object_store, "typed.utility.call", call_result, "typed_utility_not_bound");
 }
 
 Dictionary JsBradgeRuntime::dispatch_typed_input_call(const Dictionary &params) {

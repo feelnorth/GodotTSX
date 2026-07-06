@@ -31,6 +31,8 @@ const checks = {
   methodBindMultiArgSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_multi_arg_signature_family_validation.gd"),
   methodBindObjectHandleSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-object-handle-signature-family-validation.cjs"),
   methodBindObjectHandleSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_object_handle_signature_family_validation.gd"),
+  methodBindRidSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-rid-signature-family-validation.cjs"),
+  methodBindRidSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_rid_signature_family_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -99,6 +101,24 @@ const methodBindObjectHandleSignatureFamilyDispatch = checks.methodBindObjectHan
   !checks.typedRegistryCpp.value.includes("is_void_node_bool_int_method_hotspot") &&
   !checks.typedRegistryCpp.value.includes("is_object_nodepath_method_hotspot") &&
   methodBindObjectHandleSignatureFamilyMembers.every((member) => methodBindObjectHandleSignatureFamilyMemberSet.has(member));
+const methodBindRidSignatureFamilyCandidates = methodBindSignatureFamilyCandidates.filter((item) =>
+  /\bRID\b/.test(String(item.signatureKey || "")),
+);
+const methodBindRidSignatureFamilyMembers = [
+  "CanvasLayer.get_canvas",
+  "NavigationAgent3D.set_navigation_map",
+  "NavigationAgent3D.get_navigation_map",
+];
+const methodBindRidSignatureFamilyMemberSet = new Set(methodBindSignatureFamilyCandidates.map((item) => item.member));
+const methodBindRidSignatureFamilyDispatch = checks.methodBindRidSignatureFamilyRunner.exists &&
+  checks.methodBindRidSignatureFamilyScript.exists &&
+  checks.methodBindRidSignatureFamilyScript.value.includes("methodbind_ptrcall_rid_signature_family_validation_passed") &&
+  checks.methodBindRidSignatureFamilyScript.value.includes("methodBindRidSignatureFamilyExpansion=true") &&
+  checks.typedRegistryCpp.value.includes("is_ptrcall_rid_type") &&
+  checks.typedRegistryCpp.value.includes("decode_ptrcall_rid_arg") &&
+  checks.typedRegistryCpp.value.includes("encode_ptrcall_rid_return") &&
+  checks.typedRegistryCpp.value.includes("Variant::RID") &&
+  methodBindRidSignatureFamilyMembers.every((member) => methodBindRidSignatureFamilyMemberSet.has(member));
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -273,8 +293,13 @@ const lines = [
   `- methodBindObjectHandleSignatureFamilyExpansion=${methodBindObjectHandleSignatureFamilyCandidates.length > 0 && methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyCandidates=${methodBindObjectHandleSignatureFamilyCandidates.length}`,
   `- methodBindObjectHandleSignatureFamilyMembers=${methodBindObjectHandleSignatureFamilyMembers.join(", ")}`,
-  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
-  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型与 Object handle 的 2/3 参数方法；Variant 容器、Callable、Signal、RID、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Variant 容器、Callable、Signal、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  `- methodBindRidSignatureFamilyDispatch=${methodBindRidSignatureFamilyDispatch}`,
+  `- methodBindRidSignatureFamilyExpansion=${methodBindRidSignatureFamilyCandidates.length > 0 && methodBindRidSignatureFamilyDispatch}`,
+  `- methodBindRidSignatureFamilyCandidates=${methodBindRidSignatureFamilyCandidates.length}`,
+  `- methodBindRidSignatureFamilyMembers=${methodBindRidSignatureFamilyMembers.join(", ")}`,
+  "- methodBindRidSignatureFamilyBoundary=当前 RID 签名族覆盖 MethodBind::ptrcall 的 RID 参数和 RID 返回值；RID 通过真实 Variant::RID 编码，不伪装成 int handle。",
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle 与 RID 的 2/3 参数方法；Variant 容器、Callable、Signal、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,

@@ -72,6 +72,7 @@ const methodBindPtrcallValueTypes = new Set([
   "String",
   "StringName",
   "NodePath",
+  "RID",
   "Vector2",
   "Vector3",
   "Color",

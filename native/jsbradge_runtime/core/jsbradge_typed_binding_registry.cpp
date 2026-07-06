@@ -11,6 +11,7 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/node_path.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -69,6 +70,7 @@ struct PtrcallArgSlot {
   Vector2 vector2_value;
   Vector3 vector3_value;
   Color color_value;
+  RID rid_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionConstTypePtr ptr = nullptr;
 };
@@ -83,6 +85,7 @@ struct PtrcallReturnSlot {
   Vector2 vector2_value;
   Vector3 vector3_value;
   Color color_value;
+  RID rid_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionTypePtr ptr = nullptr;
 };
@@ -118,16 +121,20 @@ bool is_ptrcall_enum_type(const String &type) {
   return type.begins_with("enum::");
 }
 
+bool is_ptrcall_rid_type(const String &type) {
+  return type == "RID";
+}
+
 bool is_ptrcall_object_type(const String &type, uint32_t class_id) {
-  return !type.is_empty() && class_id != 0 && !is_ptrcall_value_type(type) && !is_ptrcall_enum_type(type);
+  return !type.is_empty() && class_id != 0 && !is_ptrcall_value_type(type) && !is_ptrcall_enum_type(type) && !is_ptrcall_rid_type(type);
 }
 
 bool is_ptrcall_return_type(const String &type, uint32_t class_id) {
-  return type == "void" || type == "Nil" || is_ptrcall_value_type(type) || is_ptrcall_object_type(type, class_id);
+  return type == "void" || type == "Nil" || is_ptrcall_value_type(type) || is_ptrcall_rid_type(type) || is_ptrcall_object_type(type, class_id);
 }
 
 bool is_ptrcall_argument_type(const String &type, uint32_t class_id) {
-  return is_ptrcall_value_type(type) || is_ptrcall_enum_type(type) || is_ptrcall_object_type(type, class_id);
+  return is_ptrcall_value_type(type) || is_ptrcall_enum_type(type) || is_ptrcall_rid_type(type) || is_ptrcall_object_type(type, class_id);
 }
 
 bool parse_method_signature(const String &signature_key, PtrcallMethodSignature &out_signature) {
@@ -218,6 +225,17 @@ bool decode_ptrcall_object_arg(
   return true;
 }
 
+bool decode_ptrcall_rid_arg(const JsBradgeTypedValue &value, PtrcallArgSlot &slot) {
+  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::RID) {
+    return false;
+  }
+
+  const RID decoded = value.variant_value;
+  slot.rid_value = decoded;
+  slot.ptr = &slot.rid_value;
+  return true;
+}
+
 bool decode_ptrcall_arg(
     JsBradgeTypedHandleStore &handle_store,
     const JsBradgeTypedValue &value,
@@ -233,6 +251,9 @@ bool decode_ptrcall_arg(
     }
     slot.ptr = &slot.int_value;
     return true;
+  }
+  if (is_ptrcall_rid_type(type)) {
+    return decode_ptrcall_rid_arg(value, slot);
   }
   if (type == "bool") {
     bool decoded = false;
@@ -316,6 +337,11 @@ bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, P
     slot.ptr = &slot.object_value;
     return true;
   }
+  if (is_ptrcall_rid_type(type)) {
+    slot.rid_value = RID();
+    slot.ptr = &slot.rid_value;
+    return true;
+  }
   if (type == "bool") {
     slot.bool_value = 0;
     slot.ptr = &slot.bool_value;
@@ -384,6 +410,12 @@ bool encode_ptrcall_object_return(
   return true;
 }
 
+bool encode_ptrcall_rid_return(const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
+  out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  out_return.variant_slow_path = Variant(slot.rid_value);
+  return true;
+}
+
 bool encode_ptrcall_return(
     JsBradgeTypedHandleStore &handle_store,
     const String &type,
@@ -396,6 +428,9 @@ bool encode_ptrcall_return(
   }
   if (is_ptrcall_object_type(type, return_class_id)) {
     return encode_ptrcall_object_return(handle_store, return_class_id, slot, out_return);
+  }
+  if (is_ptrcall_rid_type(type)) {
+    return encode_ptrcall_rid_return(slot, out_return);
   }
   if (type == "bool") {
     out_return.kind = JsBradgeTypedReturnKind::BOOL;
