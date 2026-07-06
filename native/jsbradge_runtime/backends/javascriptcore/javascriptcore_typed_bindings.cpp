@@ -8,9 +8,16 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/variant/basis.hpp>
+#include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector4.hpp>
 
 #include <algorithm>
 #include <mutex>
@@ -144,6 +151,169 @@ bool read_jsc_number(JSContextRef context, JSObjectRef object, const char *name,
   return true;
 }
 
+bool read_jsc_string_property(JSContextRef context, JSObjectRef object, const char *name, String &out_value) {
+  JSStringRef property_name = JSStringCreateWithUTF8CString(name);
+  JSValueRef value = JSObjectGetProperty(context, object, property_name, nullptr);
+  JSStringRelease(property_name);
+  if (value == nullptr || !JSValueIsString(context, value)) {
+    return false;
+  }
+  out_value = js_value_to_string(context, value);
+  return true;
+}
+
+bool read_jsc_object_property(JSContextRef context, JSObjectRef object, const char *name, JSObjectRef &out_value) {
+  JSStringRef property_name = JSStringCreateWithUTF8CString(name);
+  JSValueRef value = JSObjectGetProperty(context, object, property_name, nullptr);
+  JSStringRelease(property_name);
+  if (value == nullptr || !JSValueIsObject(context, value)) {
+    return false;
+  }
+  out_value = JSValueToObject(context, value, nullptr);
+  return out_value != nullptr;
+}
+
+bool read_jsc_vector2_object(JSContextRef context, JSObjectRef object, Vector2 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  if (!read_jsc_number(context, object, "x", x) ||
+      !read_jsc_number(context, object, "y", y)) {
+    return false;
+  }
+  out_value = Vector2(real_t(x), real_t(y));
+  return true;
+}
+
+bool read_jsc_vector3_object(JSContextRef context, JSObjectRef object, Vector3 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  if (!read_jsc_number(context, object, "x", x) ||
+      !read_jsc_number(context, object, "y", y) ||
+      !read_jsc_number(context, object, "z", z)) {
+    return false;
+  }
+  out_value = Vector3(real_t(x), real_t(y), real_t(z));
+  return true;
+}
+
+bool read_jsc_vector4_object(JSContextRef context, JSObjectRef object, Vector4 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 0.0;
+  if (!read_jsc_number(context, object, "x", x) ||
+      !read_jsc_number(context, object, "y", y) ||
+      !read_jsc_number(context, object, "z", z) ||
+      !read_jsc_number(context, object, "w", w)) {
+    return false;
+  }
+  out_value = Vector4(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_jsc_quaternion_object(JSContextRef context, JSObjectRef object, Quaternion &out_value) {
+  Vector4 vector;
+  if (!read_jsc_vector4_object(context, object, vector)) {
+    return false;
+  }
+  out_value = Quaternion(vector.x, vector.y, vector.z, vector.w);
+  return true;
+}
+
+bool read_jsc_basis_object(JSContextRef context, JSObjectRef object, Basis &out_value) {
+  JSObjectRef x_object = nullptr;
+  JSObjectRef y_object = nullptr;
+  JSObjectRef z_object = nullptr;
+  Vector3 x;
+  Vector3 y;
+  Vector3 z;
+  if (!read_jsc_object_property(context, object, "x", x_object) ||
+      !read_jsc_object_property(context, object, "y", y_object) ||
+      !read_jsc_object_property(context, object, "z", z_object) ||
+      !read_jsc_vector3_object(context, x_object, x) ||
+      !read_jsc_vector3_object(context, y_object, y) ||
+      !read_jsc_vector3_object(context, z_object, z)) {
+    return false;
+  }
+  out_value = Basis(x, y, z);
+  return true;
+}
+
+bool read_jsc_transform3d_object(JSContextRef context, JSObjectRef object, Transform3D &out_value) {
+  JSObjectRef basis_object = nullptr;
+  JSObjectRef origin_object = nullptr;
+  Basis basis;
+  Vector3 origin;
+  if (!read_jsc_object_property(context, object, "basis", basis_object) ||
+      !read_jsc_object_property(context, object, "origin", origin_object) ||
+      !read_jsc_basis_object(context, basis_object, basis) ||
+      !read_jsc_vector3_object(context, origin_object, origin)) {
+    return false;
+  }
+  out_value = Transform3D(basis, origin);
+  return true;
+}
+
+bool read_jsc_rect2_object(JSContextRef context, JSObjectRef object, Rect2 &out_value) {
+  JSObjectRef position_object = nullptr;
+  JSObjectRef size_object = nullptr;
+  Vector2 position;
+  Vector2 size;
+  if (!read_jsc_object_property(context, object, "position", position_object) ||
+      !read_jsc_object_property(context, object, "size", size_object) ||
+      !read_jsc_vector2_object(context, position_object, position) ||
+      !read_jsc_vector2_object(context, size_object, size)) {
+    return false;
+  }
+  out_value = Rect2(position, size);
+  return true;
+}
+
+bool jsc_builtin_object_to_typed_value(JSContextRef context, JSObjectRef object, const String &godot_type, JsBradgeTypedValue &out_value) {
+  if (godot_type == "Vector4") {
+    Vector4 value;
+    if (!read_jsc_vector4_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector4(value);
+    return true;
+  }
+  if (godot_type == "Quaternion") {
+    Quaternion value;
+    if (!read_jsc_quaternion_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_quaternion(value);
+    return true;
+  }
+  if (godot_type == "Basis") {
+    Basis value;
+    if (!read_jsc_basis_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_basis(value);
+    return true;
+  }
+  if (godot_type == "Transform3D") {
+    Transform3D value;
+    if (!read_jsc_transform3d_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_transform3d(value);
+    return true;
+  }
+  if (godot_type == "Rect2") {
+    Rect2 value;
+    if (!read_jsc_rect2_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_rect2(value);
+    return true;
+  }
+  return false;
+}
+
 JsBradgeTypedValue jsc_value_to_typed_value(JSContextRef context, JSValueRef value) {
   if (value == nullptr || JSValueIsUndefined(context, value) || JSValueIsNull(context, value)) {
     return JsBradgeTypedValue();
@@ -170,6 +340,14 @@ JsBradgeTypedValue jsc_value_to_typed_value(JSContextRef context, JSValueRef val
       return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
     }
 
+    String godot_type;
+    JsBradgeTypedValue typed_builtin;
+    if (object != nullptr &&
+        read_jsc_string_property(context, object, "__godotType", godot_type) &&
+        jsc_builtin_object_to_typed_value(context, object, godot_type, typed_builtin)) {
+      return typed_builtin;
+    }
+
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -182,6 +360,93 @@ JsBradgeTypedValue jsc_value_to_typed_value(JSContextRef context, JSValueRef val
   }
 
   return JsBradgeTypedValue();
+}
+
+void set_jsc_property_number(JSContextRef context, JSObjectRef object, const char *name, double value) {
+  JSStringRef property_name = JSStringCreateWithUTF8CString(name);
+  JSObjectSetProperty(context, object, property_name, JSValueMakeNumber(context, value), kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(property_name);
+}
+
+void set_jsc_property_value(JSContextRef context, JSObjectRef object, const char *name, JSValueRef value) {
+  JSStringRef property_name = JSStringCreateWithUTF8CString(name);
+  JSObjectSetProperty(context, object, property_name, value, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(property_name);
+}
+
+void set_jsc_godot_type(JSContextRef context, JSObjectRef object, const char *type) {
+  JSStringRef type_text = JSStringCreateWithUTF8CString(type);
+  JSValueRef type_value = JSValueMakeString(context, type_text);
+  JSStringRelease(type_text);
+  set_jsc_property_value(context, object, "__godotType", type_value);
+}
+
+JSObjectRef make_jsc_vector2_object(JSContextRef context, real_t x, real_t y) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Vector2");
+  set_jsc_property_number(context, object, "x", x);
+  set_jsc_property_number(context, object, "y", y);
+  return object;
+}
+
+JSObjectRef make_jsc_vector3_object(JSContextRef context, real_t x, real_t y, real_t z) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Vector3");
+  set_jsc_property_number(context, object, "x", x);
+  set_jsc_property_number(context, object, "y", y);
+  set_jsc_property_number(context, object, "z", z);
+  return object;
+}
+
+JSObjectRef make_jsc_vector4_object(JSContextRef context, real_t x, real_t y, real_t z, real_t w) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Vector4");
+  set_jsc_property_number(context, object, "x", x);
+  set_jsc_property_number(context, object, "y", y);
+  set_jsc_property_number(context, object, "z", z);
+  set_jsc_property_number(context, object, "w", w);
+  return object;
+}
+
+JSObjectRef make_jsc_quaternion_object(JSContextRef context, real_t x, real_t y, real_t z, real_t w) {
+  JSObjectRef object = make_jsc_vector4_object(context, x, y, z, w);
+  set_jsc_godot_type(context, object, "Quaternion");
+  return object;
+}
+
+JSObjectRef make_jsc_color_object(JSContextRef context, real_t r, real_t g, real_t b, real_t a) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Color");
+  set_jsc_property_number(context, object, "r", r);
+  set_jsc_property_number(context, object, "g", g);
+  set_jsc_property_number(context, object, "b", b);
+  set_jsc_property_number(context, object, "a", a);
+  return object;
+}
+
+JSObjectRef make_jsc_basis_object(JSContextRef context, const JsBradgeTypedBasis &basis) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Basis");
+  set_jsc_property_value(context, object, "x", make_jsc_vector3_object(context, basis.x.x, basis.x.y, basis.x.z));
+  set_jsc_property_value(context, object, "y", make_jsc_vector3_object(context, basis.y.x, basis.y.y, basis.y.z));
+  set_jsc_property_value(context, object, "z", make_jsc_vector3_object(context, basis.z.x, basis.z.y, basis.z.z));
+  return object;
+}
+
+JSObjectRef make_jsc_transform3d_object(JSContextRef context, const JsBradgeTypedTransform3D &transform) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Transform3D");
+  set_jsc_property_value(context, object, "basis", make_jsc_basis_object(context, transform.basis));
+  set_jsc_property_value(context, object, "origin", make_jsc_vector3_object(context, transform.origin.x, transform.origin.y, transform.origin.z));
+  return object;
+}
+
+JSObjectRef make_jsc_rect2_object(JSContextRef context, const JsBradgeTypedRect2 &rect) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Rect2");
+  set_jsc_property_value(context, object, "position", make_jsc_vector2_object(context, rect.position.x, rect.position.y));
+  set_jsc_property_value(context, object, "size", make_jsc_vector2_object(context, rect.size.x, rect.size.y));
+  return object;
 }
 
 JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegistry *registry, const Variant &value) {
@@ -200,19 +465,37 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
       JSStringRelease(text);
       return result;
     }
+    case Variant::VECTOR2: {
+      Vector2 vector = value;
+      return make_jsc_vector2_object(context, vector.x, vector.y);
+    }
     case Variant::VECTOR3: {
       Vector3 vector = value;
-      JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
-      JSStringRef x_name = JSStringCreateWithUTF8CString("x");
-      JSStringRef y_name = JSStringCreateWithUTF8CString("y");
-      JSStringRef z_name = JSStringCreateWithUTF8CString("z");
-      JSObjectSetProperty(context, object, x_name, JSValueMakeNumber(context, vector.x), kJSPropertyAttributeNone, nullptr);
-      JSObjectSetProperty(context, object, y_name, JSValueMakeNumber(context, vector.y), kJSPropertyAttributeNone, nullptr);
-      JSObjectSetProperty(context, object, z_name, JSValueMakeNumber(context, vector.z), kJSPropertyAttributeNone, nullptr);
-      JSStringRelease(x_name);
-      JSStringRelease(y_name);
-      JSStringRelease(z_name);
-      return object;
+      return make_jsc_vector3_object(context, vector.x, vector.y, vector.z);
+    }
+    case Variant::VECTOR4: {
+      Vector4 vector = value;
+      return make_jsc_vector4_object(context, vector.x, vector.y, vector.z, vector.w);
+    }
+    case Variant::QUATERNION: {
+      Quaternion quaternion = value;
+      return make_jsc_quaternion_object(context, quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    }
+    case Variant::BASIS: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_basis(Basis(value));
+      return make_jsc_basis_object(context, typed.basis);
+    }
+    case Variant::TRANSFORM3D: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform3d(Transform3D(value));
+      return make_jsc_transform3d_object(context, typed.transform3d);
+    }
+    case Variant::RECT2: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2(Rect2(value));
+      return make_jsc_rect2_object(context, typed.rect2);
+    }
+    case Variant::COLOR: {
+      Color color = value;
+      return make_jsc_color_object(context, color.r, color.g, color.b, color.a);
     }
     case Variant::OBJECT: {
       Object *object = value;
@@ -248,18 +531,29 @@ JSValueRef typed_return_to_jsc_value(
       JSStringRelease(text);
       return result;
     }
+    case JsBradgeTypedReturnKind::VECTOR2: {
+      return make_jsc_vector2_object(context, typed.vector2.x, typed.vector2.y);
+    }
     case JsBradgeTypedReturnKind::VECTOR3: {
-      JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
-      JSStringRef x_name = JSStringCreateWithUTF8CString("x");
-      JSStringRef y_name = JSStringCreateWithUTF8CString("y");
-      JSStringRef z_name = JSStringCreateWithUTF8CString("z");
-      JSObjectSetProperty(context, object, x_name, JSValueMakeNumber(context, typed.vector3.x), kJSPropertyAttributeNone, nullptr);
-      JSObjectSetProperty(context, object, y_name, JSValueMakeNumber(context, typed.vector3.y), kJSPropertyAttributeNone, nullptr);
-      JSObjectSetProperty(context, object, z_name, JSValueMakeNumber(context, typed.vector3.z), kJSPropertyAttributeNone, nullptr);
-      JSStringRelease(x_name);
-      JSStringRelease(y_name);
-      JSStringRelease(z_name);
-      return object;
+      return make_jsc_vector3_object(context, typed.vector3.x, typed.vector3.y, typed.vector3.z);
+    }
+    case JsBradgeTypedReturnKind::VECTOR4: {
+      return make_jsc_vector4_object(context, typed.vector4.x, typed.vector4.y, typed.vector4.z, typed.vector4.w);
+    }
+    case JsBradgeTypedReturnKind::QUATERNION: {
+      return make_jsc_quaternion_object(context, typed.quaternion.x, typed.quaternion.y, typed.quaternion.z, typed.quaternion.w);
+    }
+    case JsBradgeTypedReturnKind::BASIS: {
+      return make_jsc_basis_object(context, typed.basis);
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM3D: {
+      return make_jsc_transform3d_object(context, typed.transform3d);
+    }
+    case JsBradgeTypedReturnKind::RECT2: {
+      return make_jsc_rect2_object(context, typed.rect2);
+    }
+    case JsBradgeTypedReturnKind::COLOR: {
+      return make_jsc_color_object(context, typed.color.r, typed.color.g, typed.color.b, typed.color.a);
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle, true);

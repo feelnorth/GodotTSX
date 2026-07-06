@@ -63,7 +63,22 @@ const nativeDirectPropertyAllowlist = new Set([
   "CharacterBody3D.velocity",
   "Resource.resource_path",
 ]);
-const nativeDirectValueTypes = new Set(["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector3", "Color"]);
+const nativeDirectValueTypes = new Set([
+  "bool",
+  "int",
+  "float",
+  "String",
+  "StringName",
+  "NodePath",
+  "Vector2",
+  "Vector3",
+  "Vector4",
+  "Quaternion",
+  "Basis",
+  "Transform3D",
+  "Rect2",
+  "Color",
+]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
 const methodBindPtrcallValueTypes = new Set([
   "Variant",

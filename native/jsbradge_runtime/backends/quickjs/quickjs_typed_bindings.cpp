@@ -10,15 +10,20 @@
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/callable_custom.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector4.hpp>
 
 #include <algorithm>
 #include <mutex>
@@ -269,6 +274,180 @@ bool read_quickjs_int_property(JSContext *ctx, JSValueConst object, const char *
   const bool ok = JS_ToInt64Ext(ctx, &out_value, value) == 0;
   JS_FreeValue(ctx, value);
   return ok;
+}
+
+bool read_quickjs_number_property(JSContext *ctx, JSValueConst object, const char *name, double &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  const bool ok = read_quickjs_number(ctx, value, out_value);
+  JS_FreeValue(ctx, value);
+  return ok;
+}
+
+bool read_quickjs_object_property(JSContext *ctx, JSValueConst object, const char *name, JSValue &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  if (!JS_IsObject(value)) {
+    JS_FreeValue(ctx, value);
+    return false;
+  }
+  out_value = value;
+  return true;
+}
+
+bool read_quickjs_vector2_object(JSContext *ctx, JSValueConst object, Vector2 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y)) {
+    return false;
+  }
+  out_value = Vector2(real_t(x), real_t(y));
+  return true;
+}
+
+bool read_quickjs_vector3_object(JSContext *ctx, JSValueConst object, Vector3 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y) ||
+      !read_quickjs_number_property(ctx, object, "z", z)) {
+    return false;
+  }
+  out_value = Vector3(real_t(x), real_t(y), real_t(z));
+  return true;
+}
+
+bool read_quickjs_vector4_object(JSContext *ctx, JSValueConst object, Vector4 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 0.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y) ||
+      !read_quickjs_number_property(ctx, object, "z", z) ||
+      !read_quickjs_number_property(ctx, object, "w", w)) {
+    return false;
+  }
+  out_value = Vector4(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_quickjs_quaternion_object(JSContext *ctx, JSValueConst object, Quaternion &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 1.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y) ||
+      !read_quickjs_number_property(ctx, object, "z", z) ||
+      !read_quickjs_number_property(ctx, object, "w", w)) {
+    return false;
+  }
+  out_value = Quaternion(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_quickjs_basis_object(JSContext *ctx, JSValueConst object, Basis &out_value) {
+  JSValue x_value = JS_UNDEFINED;
+  JSValue y_value = JS_UNDEFINED;
+  JSValue z_value = JS_UNDEFINED;
+  Vector3 x;
+  Vector3 y;
+  Vector3 z;
+  const bool ok = read_quickjs_object_property(ctx, object, "x", x_value) &&
+      read_quickjs_object_property(ctx, object, "y", y_value) &&
+      read_quickjs_object_property(ctx, object, "z", z_value) &&
+      read_quickjs_vector3_object(ctx, x_value, x) &&
+      read_quickjs_vector3_object(ctx, y_value, y) &&
+      read_quickjs_vector3_object(ctx, z_value, z);
+  JS_FreeValue(ctx, x_value);
+  JS_FreeValue(ctx, y_value);
+  JS_FreeValue(ctx, z_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Basis(x, y, z);
+  return true;
+}
+
+bool read_quickjs_transform3d_object(JSContext *ctx, JSValueConst object, Transform3D &out_value) {
+  JSValue basis_value = JS_UNDEFINED;
+  JSValue origin_value = JS_UNDEFINED;
+  Basis basis;
+  Vector3 origin;
+  const bool ok = read_quickjs_object_property(ctx, object, "basis", basis_value) &&
+      read_quickjs_object_property(ctx, object, "origin", origin_value) &&
+      read_quickjs_basis_object(ctx, basis_value, basis) &&
+      read_quickjs_vector3_object(ctx, origin_value, origin);
+  JS_FreeValue(ctx, basis_value);
+  JS_FreeValue(ctx, origin_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Transform3D(basis, origin);
+  return true;
+}
+
+bool read_quickjs_rect2_object(JSContext *ctx, JSValueConst object, Rect2 &out_value) {
+  JSValue position_value = JS_UNDEFINED;
+  JSValue size_value = JS_UNDEFINED;
+  Vector2 position;
+  Vector2 size;
+  const bool ok = read_quickjs_object_property(ctx, object, "position", position_value) &&
+      read_quickjs_object_property(ctx, object, "size", size_value) &&
+      read_quickjs_vector2_object(ctx, position_value, position) &&
+      read_quickjs_vector2_object(ctx, size_value, size);
+  JS_FreeValue(ctx, position_value);
+  JS_FreeValue(ctx, size_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Rect2(position, size);
+  return true;
+}
+
+bool quickjs_builtin_object_to_typed_value(JSContext *ctx, JSValueConst object, const String &godot_type, JsBradgeTypedValue &out_value) {
+  if (godot_type == "Vector4") {
+    Vector4 value;
+    if (!read_quickjs_vector4_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector4(value);
+    return true;
+  }
+  if (godot_type == "Quaternion") {
+    Quaternion value;
+    if (!read_quickjs_quaternion_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_quaternion(value);
+    return true;
+  }
+  if (godot_type == "Basis") {
+    Basis value;
+    if (!read_quickjs_basis_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_basis(value);
+    return true;
+  }
+  if (godot_type == "Transform3D") {
+    Transform3D value;
+    if (!read_quickjs_transform3d_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_transform3d(value);
+    return true;
+  }
+  if (godot_type == "Rect2") {
+    Rect2 value;
+    if (!read_quickjs_rect2_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_rect2(value);
+    return true;
+  }
+  return false;
 }
 
 bool is_native_codec_builtin_godot_type(const String &godot_type) {
@@ -523,11 +702,16 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     }
 
     String godot_type;
-    if (read_quickjs_string_property(ctx, value, "__godotType", godot_type) &&
-        is_native_codec_builtin_godot_type(godot_type)) {
-      Variant variant_value;
-      if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
-        return JsBradgeTypedValueCodec::encode_variant(variant_value);
+    if (read_quickjs_string_property(ctx, value, "__godotType", godot_type)) {
+      JsBradgeTypedValue typed_builtin;
+      if (quickjs_builtin_object_to_typed_value(ctx, value, godot_type, typed_builtin)) {
+        return typed_builtin;
+      }
+      if (is_native_codec_builtin_godot_type(godot_type)) {
+        Variant variant_value;
+        if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
+          return JsBradgeTypedValueCodec::encode_variant(variant_value);
+        }
       }
     }
 
@@ -615,6 +799,78 @@ JSValue make_quickjs_typed_godot_object(
   return object;
 }
 
+void set_quickjs_godot_type(JSContext *ctx, JSValue object, const char *type) {
+  JS_SetPropertyStr(ctx, object, "__godotType", JS_NewString(ctx, type));
+}
+
+JSValue make_quickjs_vector2_object(JSContext *ctx, real_t x, real_t y) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector2");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, y));
+  return object;
+}
+
+JSValue make_quickjs_vector3_object(JSContext *ctx, real_t x, real_t y, real_t z) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector3");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, y));
+  JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, z));
+  return object;
+}
+
+JSValue make_quickjs_vector4_object(JSContext *ctx, real_t x, real_t y, real_t z, real_t w) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector4");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, y));
+  JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, z));
+  JS_SetPropertyStr(ctx, object, "w", JS_NewFloat64(ctx, w));
+  return object;
+}
+
+JSValue make_quickjs_quaternion_object(JSContext *ctx, real_t x, real_t y, real_t z, real_t w) {
+  JSValue object = make_quickjs_vector4_object(ctx, x, y, z, w);
+  set_quickjs_godot_type(ctx, object, "Quaternion");
+  return object;
+}
+
+JSValue make_quickjs_color_object(JSContext *ctx, real_t r, real_t g, real_t b, real_t a) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Color");
+  JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, r));
+  JS_SetPropertyStr(ctx, object, "g", JS_NewFloat64(ctx, g));
+  JS_SetPropertyStr(ctx, object, "b", JS_NewFloat64(ctx, b));
+  JS_SetPropertyStr(ctx, object, "a", JS_NewFloat64(ctx, a));
+  return object;
+}
+
+JSValue make_quickjs_basis_object(JSContext *ctx, const JsBradgeTypedBasis &basis) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Basis");
+  JS_SetPropertyStr(ctx, object, "x", make_quickjs_vector3_object(ctx, basis.x.x, basis.x.y, basis.x.z));
+  JS_SetPropertyStr(ctx, object, "y", make_quickjs_vector3_object(ctx, basis.y.x, basis.y.y, basis.y.z));
+  JS_SetPropertyStr(ctx, object, "z", make_quickjs_vector3_object(ctx, basis.z.x, basis.z.y, basis.z.z));
+  return object;
+}
+
+JSValue make_quickjs_transform3d_object(JSContext *ctx, const JsBradgeTypedTransform3D &transform) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Transform3D");
+  JS_SetPropertyStr(ctx, object, "basis", make_quickjs_basis_object(ctx, transform.basis));
+  JS_SetPropertyStr(ctx, object, "origin", make_quickjs_vector3_object(ctx, transform.origin.x, transform.origin.y, transform.origin.z));
+  return object;
+}
+
+JSValue make_quickjs_rect2_object(JSContext *ctx, const JsBradgeTypedRect2 &rect) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Rect2");
+  JS_SetPropertyStr(ctx, object, "position", make_quickjs_vector2_object(ctx, rect.position.x, rect.position.y));
+  JS_SetPropertyStr(ctx, object, "size", make_quickjs_vector2_object(ctx, rect.size.x, rect.size.y));
+  return object;
+}
+
 JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *registry, const Variant &value) {
   switch (value.get_type()) {
     case Variant::NIL:
@@ -631,27 +887,35 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
     }
     case Variant::VECTOR2: {
       Vector2 vector = value;
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, vector.x));
-      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, vector.y));
-      return object;
+      return make_quickjs_vector2_object(ctx, vector.x, vector.y);
     }
     case Variant::VECTOR3: {
       Vector3 vector = value;
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, vector.x));
-      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, vector.y));
-      JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, vector.z));
-      return object;
+      return make_quickjs_vector3_object(ctx, vector.x, vector.y, vector.z);
+    }
+    case Variant::VECTOR4: {
+      Vector4 vector = value;
+      return make_quickjs_vector4_object(ctx, vector.x, vector.y, vector.z, vector.w);
+    }
+    case Variant::QUATERNION: {
+      Quaternion quaternion = value;
+      return make_quickjs_quaternion_object(ctx, quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    }
+    case Variant::BASIS: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_basis(Basis(value));
+      return make_quickjs_basis_object(ctx, typed.basis);
+    }
+    case Variant::TRANSFORM3D: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform3d(Transform3D(value));
+      return make_quickjs_transform3d_object(ctx, typed.transform3d);
+    }
+    case Variant::RECT2: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2(Rect2(value));
+      return make_quickjs_rect2_object(ctx, typed.rect2);
     }
     case Variant::COLOR: {
       Color color = value;
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, color.r));
-      JS_SetPropertyStr(ctx, object, "g", JS_NewFloat64(ctx, color.g));
-      JS_SetPropertyStr(ctx, object, "b", JS_NewFloat64(ctx, color.b));
-      JS_SetPropertyStr(ctx, object, "a", JS_NewFloat64(ctx, color.a));
-      return object;
+      return make_quickjs_color_object(ctx, color.r, color.g, color.b, color.a);
     }
     case Variant::OBJECT: {
       Object *object = value;
@@ -686,25 +950,28 @@ JSValue typed_return_to_quickjs_value(
       return JS_NewString(ctx, text.get_data());
     }
     case JsBradgeTypedReturnKind::VECTOR2: {
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, typed.vector2.x));
-      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, typed.vector2.y));
-      return object;
+      return make_quickjs_vector2_object(ctx, typed.vector2.x, typed.vector2.y);
     }
     case JsBradgeTypedReturnKind::VECTOR3: {
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, typed.vector3.x));
-      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, typed.vector3.y));
-      JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, typed.vector3.z));
-      return object;
+      return make_quickjs_vector3_object(ctx, typed.vector3.x, typed.vector3.y, typed.vector3.z);
+    }
+    case JsBradgeTypedReturnKind::VECTOR4: {
+      return make_quickjs_vector4_object(ctx, typed.vector4.x, typed.vector4.y, typed.vector4.z, typed.vector4.w);
+    }
+    case JsBradgeTypedReturnKind::QUATERNION: {
+      return make_quickjs_quaternion_object(ctx, typed.quaternion.x, typed.quaternion.y, typed.quaternion.z, typed.quaternion.w);
+    }
+    case JsBradgeTypedReturnKind::BASIS: {
+      return make_quickjs_basis_object(ctx, typed.basis);
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM3D: {
+      return make_quickjs_transform3d_object(ctx, typed.transform3d);
+    }
+    case JsBradgeTypedReturnKind::RECT2: {
+      return make_quickjs_rect2_object(ctx, typed.rect2);
     }
     case JsBradgeTypedReturnKind::COLOR: {
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, typed.color.r));
-      JS_SetPropertyStr(ctx, object, "g", JS_NewFloat64(ctx, typed.color.g));
-      JS_SetPropertyStr(ctx, object, "b", JS_NewFloat64(ctx, typed.color.b));
-      JS_SetPropertyStr(ctx, object, "a", JS_NewFloat64(ctx, typed.color.a));
-      return object;
+      return make_quickjs_color_object(ctx, typed.color.r, typed.color.g, typed.color.b, typed.color.a);
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle, true);

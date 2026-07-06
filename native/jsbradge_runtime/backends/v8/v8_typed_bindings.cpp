@@ -13,16 +13,21 @@
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/callable_custom.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector4.hpp>
 
 #if defined(JSBRADGE_WITH_V8)
 #include <v8.h>
@@ -529,6 +534,212 @@ bool read_v8_int_property(
   return true;
 }
 
+bool read_v8_number_property(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    const char *name,
+    double &out_value) {
+  v8::Local<v8::Value> value;
+  return object->Get(context, make_v8_ascii_string(isolate, name)).ToLocal(&value) &&
+      read_v8_number(context, value, out_value);
+}
+
+bool read_v8_object_property(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    const char *name,
+    v8::Local<v8::Object> &out_value) {
+  v8::Local<v8::Value> value;
+  if (!object->Get(context, make_v8_ascii_string(isolate, name)).ToLocal(&value) ||
+      !value->IsObject()) {
+    return false;
+  }
+  out_value = value.As<v8::Object>();
+  return true;
+}
+
+bool read_v8_vector2_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Vector2 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  if (!read_v8_number_property(isolate, context, object, "x", x) ||
+      !read_v8_number_property(isolate, context, object, "y", y)) {
+    return false;
+  }
+  out_value = Vector2(real_t(x), real_t(y));
+  return true;
+}
+
+bool read_v8_vector3_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Vector3 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  if (!read_v8_number_property(isolate, context, object, "x", x) ||
+      !read_v8_number_property(isolate, context, object, "y", y) ||
+      !read_v8_number_property(isolate, context, object, "z", z)) {
+    return false;
+  }
+  out_value = Vector3(real_t(x), real_t(y), real_t(z));
+  return true;
+}
+
+bool read_v8_vector4_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Vector4 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 0.0;
+  if (!read_v8_number_property(isolate, context, object, "x", x) ||
+      !read_v8_number_property(isolate, context, object, "y", y) ||
+      !read_v8_number_property(isolate, context, object, "z", z) ||
+      !read_v8_number_property(isolate, context, object, "w", w)) {
+    return false;
+  }
+  out_value = Vector4(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_v8_quaternion_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Quaternion &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 1.0;
+  if (!read_v8_number_property(isolate, context, object, "x", x) ||
+      !read_v8_number_property(isolate, context, object, "y", y) ||
+      !read_v8_number_property(isolate, context, object, "z", z) ||
+      !read_v8_number_property(isolate, context, object, "w", w)) {
+    return false;
+  }
+  out_value = Quaternion(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_v8_basis_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Basis &out_value) {
+  v8::Local<v8::Object> x_object;
+  v8::Local<v8::Object> y_object;
+  v8::Local<v8::Object> z_object;
+  Vector3 x;
+  Vector3 y;
+  Vector3 z;
+  if (!read_v8_object_property(isolate, context, object, "x", x_object) ||
+      !read_v8_object_property(isolate, context, object, "y", y_object) ||
+      !read_v8_object_property(isolate, context, object, "z", z_object) ||
+      !read_v8_vector3_object(isolate, context, x_object, x) ||
+      !read_v8_vector3_object(isolate, context, y_object, y) ||
+      !read_v8_vector3_object(isolate, context, z_object, z)) {
+    return false;
+  }
+  out_value = Basis(x, y, z);
+  return true;
+}
+
+bool read_v8_transform3d_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Transform3D &out_value) {
+  v8::Local<v8::Object> basis_object;
+  v8::Local<v8::Object> origin_object;
+  Basis basis;
+  Vector3 origin;
+  if (!read_v8_object_property(isolate, context, object, "basis", basis_object) ||
+      !read_v8_object_property(isolate, context, object, "origin", origin_object) ||
+      !read_v8_basis_object(isolate, context, basis_object, basis) ||
+      !read_v8_vector3_object(isolate, context, origin_object, origin)) {
+    return false;
+  }
+  out_value = Transform3D(basis, origin);
+  return true;
+}
+
+bool read_v8_rect2_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Rect2 &out_value) {
+  v8::Local<v8::Object> position_object;
+  v8::Local<v8::Object> size_object;
+  Vector2 position;
+  Vector2 size;
+  if (!read_v8_object_property(isolate, context, object, "position", position_object) ||
+      !read_v8_object_property(isolate, context, object, "size", size_object) ||
+      !read_v8_vector2_object(isolate, context, position_object, position) ||
+      !read_v8_vector2_object(isolate, context, size_object, size)) {
+    return false;
+  }
+  out_value = Rect2(position, size);
+  return true;
+}
+
+bool v8_builtin_object_to_typed_value(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    const String &godot_type,
+    JsBradgeTypedValue &out_value) {
+  if (godot_type == "Vector4") {
+    Vector4 value;
+    if (!read_v8_vector4_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector4(value);
+    return true;
+  }
+  if (godot_type == "Quaternion") {
+    Quaternion value;
+    if (!read_v8_quaternion_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_quaternion(value);
+    return true;
+  }
+  if (godot_type == "Basis") {
+    Basis value;
+    if (!read_v8_basis_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_basis(value);
+    return true;
+  }
+  if (godot_type == "Transform3D") {
+    Transform3D value;
+    if (!read_v8_transform3d_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_transform3d(value);
+    return true;
+  }
+  if (godot_type == "Rect2") {
+    Rect2 value;
+    if (!read_v8_rect2_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_rect2(value);
+    return true;
+  }
+  return false;
+}
+
 bool is_native_codec_builtin_godot_type(const String &godot_type) {
   return godot_type == "Vector2i" ||
       godot_type == "Vector3i" ||
@@ -795,11 +1006,16 @@ JsBradgeTypedValue v8_value_to_typed_value(
     }
 
     String godot_type;
-    if (read_v8_string_property(isolate, context, object, "__godotType", godot_type) &&
-        is_native_codec_builtin_godot_type(godot_type)) {
-      Variant variant_value;
-      if (v8_value_to_variant_slow_path(isolate, context, registry, value, variant_value)) {
-        return JsBradgeTypedValueCodec::encode_variant(variant_value);
+    if (read_v8_string_property(isolate, context, object, "__godotType", godot_type)) {
+      JsBradgeTypedValue typed_builtin;
+      if (v8_builtin_object_to_typed_value(isolate, context, object, godot_type, typed_builtin)) {
+        return typed_builtin;
+      }
+      if (is_native_codec_builtin_godot_type(godot_type)) {
+        Variant variant_value;
+        if (v8_value_to_variant_slow_path(isolate, context, registry, value, variant_value)) {
+          return JsBradgeTypedValueCodec::encode_variant(variant_value);
+        }
       }
     }
 
@@ -1154,6 +1370,78 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
   return typed_object;
 }
 
+void set_v8_godot_type(v8::Isolate *isolate, v8::Local<v8::Context> context, v8::Local<v8::Object> object, const char *type) {
+  object->Set(context, make_v8_ascii_string(isolate, "__godotType"), make_v8_ascii_string(isolate, type)).Check();
+}
+
+v8::Local<v8::Object> make_v8_vector2_object(v8::Isolate *isolate, v8::Local<v8::Context> context, real_t x, real_t y) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Vector2");
+  object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, x)).Check();
+  object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, y)).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_vector3_object(v8::Isolate *isolate, v8::Local<v8::Context> context, real_t x, real_t y, real_t z) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Vector3");
+  object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, x)).Check();
+  object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, y)).Check();
+  object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, z)).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_vector4_object(v8::Isolate *isolate, v8::Local<v8::Context> context, real_t x, real_t y, real_t z, real_t w) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Vector4");
+  object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, x)).Check();
+  object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, y)).Check();
+  object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, z)).Check();
+  object->Set(context, make_v8_ascii_string(isolate, "w"), v8::Number::New(isolate, w)).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_quaternion_object(v8::Isolate *isolate, v8::Local<v8::Context> context, real_t x, real_t y, real_t z, real_t w) {
+  v8::Local<v8::Object> object = make_v8_vector4_object(isolate, context, x, y, z, w);
+  set_v8_godot_type(isolate, context, object, "Quaternion");
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_color_object(v8::Isolate *isolate, v8::Local<v8::Context> context, real_t r, real_t g, real_t b, real_t a) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Color");
+  object->Set(context, cached_v8_name_r(isolate), v8::Number::New(isolate, r)).Check();
+  object->Set(context, cached_v8_name_g(isolate), v8::Number::New(isolate, g)).Check();
+  object->Set(context, cached_v8_name_b(isolate), v8::Number::New(isolate, b)).Check();
+  object->Set(context, cached_v8_name_a(isolate), v8::Number::New(isolate, a)).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_basis_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const JsBradgeTypedBasis &basis) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Basis");
+  object->Set(context, cached_v8_name_x(isolate), make_v8_vector3_object(isolate, context, basis.x.x, basis.x.y, basis.x.z)).Check();
+  object->Set(context, cached_v8_name_y(isolate), make_v8_vector3_object(isolate, context, basis.y.x, basis.y.y, basis.y.z)).Check();
+  object->Set(context, cached_v8_name_z(isolate), make_v8_vector3_object(isolate, context, basis.z.x, basis.z.y, basis.z.z)).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_transform3d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const JsBradgeTypedTransform3D &transform) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Transform3D");
+  object->Set(context, make_v8_ascii_string(isolate, "basis"), make_v8_basis_object(isolate, context, transform.basis)).Check();
+  object->Set(context, make_v8_ascii_string(isolate, "origin"), make_v8_vector3_object(isolate, context, transform.origin.x, transform.origin.y, transform.origin.z)).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_rect2_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const JsBradgeTypedRect2 &rect) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  set_v8_godot_type(isolate, context, object, "Rect2");
+  object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector2_object(isolate, context, rect.position.x, rect.position.y)).Check();
+  object->Set(context, make_v8_ascii_string(isolate, "size"), make_v8_vector2_object(isolate, context, rect.size.x, rect.size.y)).Check();
+  return object;
+}
+
 v8::Local<v8::Value> variant_to_v8_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -1172,27 +1460,35 @@ v8::Local<v8::Value> variant_to_v8_value(
       return make_v8_string(isolate, String(value));
     case Variant::VECTOR2: {
       Vector2 vector = value;
-      v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, vector.x)).Check();
-      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, vector.y)).Check();
-      return object;
+      return make_v8_vector2_object(isolate, context, vector.x, vector.y);
     }
     case Variant::VECTOR3: {
       Vector3 vector = value;
-      v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, vector.x)).Check();
-      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, vector.y)).Check();
-      object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, vector.z)).Check();
-      return object;
+      return make_v8_vector3_object(isolate, context, vector.x, vector.y, vector.z);
+    }
+    case Variant::VECTOR4: {
+      Vector4 vector = value;
+      return make_v8_vector4_object(isolate, context, vector.x, vector.y, vector.z, vector.w);
+    }
+    case Variant::QUATERNION: {
+      Quaternion quaternion = value;
+      return make_v8_quaternion_object(isolate, context, quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    }
+    case Variant::BASIS: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_basis(Basis(value));
+      return make_v8_basis_object(isolate, context, typed.basis);
+    }
+    case Variant::TRANSFORM3D: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform3d(Transform3D(value));
+      return make_v8_transform3d_object(isolate, context, typed.transform3d);
+    }
+    case Variant::RECT2: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2(Rect2(value));
+      return make_v8_rect2_object(isolate, context, typed.rect2);
     }
     case Variant::COLOR: {
       Color color = value;
-      v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, cached_v8_name_r(isolate), v8::Number::New(isolate, color.r)).Check();
-      object->Set(context, cached_v8_name_g(isolate), v8::Number::New(isolate, color.g)).Check();
-      object->Set(context, cached_v8_name_b(isolate), v8::Number::New(isolate, color.b)).Check();
-      object->Set(context, cached_v8_name_a(isolate), v8::Number::New(isolate, color.a)).Check();
-      return object;
+      return make_v8_color_object(isolate, context, color.r, color.g, color.b, color.a);
     }
     case Variant::OBJECT: {
       Object *object = value;
@@ -1226,25 +1522,28 @@ v8::Local<v8::Value> typed_return_to_v8_value(
     case JsBradgeTypedReturnKind::STRING:
       return make_v8_string(isolate, typed.string_value);
     case JsBradgeTypedReturnKind::VECTOR2: {
-      v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, typed.vector2.x)).Check();
-      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, typed.vector2.y)).Check();
-      return object;
+      return make_v8_vector2_object(isolate, context, typed.vector2.x, typed.vector2.y);
     }
     case JsBradgeTypedReturnKind::VECTOR3: {
-      v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, cached_v8_name_x(isolate), v8::Number::New(isolate, typed.vector3.x)).Check();
-      object->Set(context, cached_v8_name_y(isolate), v8::Number::New(isolate, typed.vector3.y)).Check();
-      object->Set(context, cached_v8_name_z(isolate), v8::Number::New(isolate, typed.vector3.z)).Check();
-      return object;
+      return make_v8_vector3_object(isolate, context, typed.vector3.x, typed.vector3.y, typed.vector3.z);
+    }
+    case JsBradgeTypedReturnKind::VECTOR4: {
+      return make_v8_vector4_object(isolate, context, typed.vector4.x, typed.vector4.y, typed.vector4.z, typed.vector4.w);
+    }
+    case JsBradgeTypedReturnKind::QUATERNION: {
+      return make_v8_quaternion_object(isolate, context, typed.quaternion.x, typed.quaternion.y, typed.quaternion.z, typed.quaternion.w);
+    }
+    case JsBradgeTypedReturnKind::BASIS: {
+      return make_v8_basis_object(isolate, context, typed.basis);
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM3D: {
+      return make_v8_transform3d_object(isolate, context, typed.transform3d);
+    }
+    case JsBradgeTypedReturnKind::RECT2: {
+      return make_v8_rect2_object(isolate, context, typed.rect2);
     }
     case JsBradgeTypedReturnKind::COLOR: {
-      v8::Local<v8::Object> object = v8::Object::New(isolate);
-      object->Set(context, cached_v8_name_r(isolate), v8::Number::New(isolate, typed.color.r)).Check();
-      object->Set(context, cached_v8_name_g(isolate), v8::Number::New(isolate, typed.color.g)).Check();
-      object->Set(context, cached_v8_name_b(isolate), v8::Number::New(isolate, typed.color.b)).Check();
-      object->Set(context, cached_v8_name_a(isolate), v8::Number::New(isolate, typed.color.a)).Check();
-      return object;
+      return make_v8_color_object(isolate, context, typed.color.r, typed.color.g, typed.color.b, typed.color.a);
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_v8_typed_godot_object(isolate, context, registry, typed.object_class_id, typed.object_handle, true);

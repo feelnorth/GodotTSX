@@ -21,7 +21,7 @@ autoEvidenceClosed=true
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
 - totalMembers=20108
-- typedFastPathMembers=9677
+- typedFastPathMembers=9836
 - unsupportedMembers=0
 - 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
 
@@ -34,13 +34,13 @@ autoEvidenceClosed=true
 - Signal payload 自动转换：signalPayloadNormalizerEvidence=true；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。
 - Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=true；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color、Rect2、Quaternion、Basis、Transform3D、Vector4 和携带 typedClassId 的 TypedObjectRef。
 - Native complex Variant slot：nativeComplexVariantSlotEvidence=true，typed ABI 已提供 `VARIANT` 参数槽，复杂参数不再降级为 nil。
-- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path；复杂 builtin value 通过 `NativeGodotVariantCodec` 解码为真实 Godot Variant，避免 Vector4 被 x/y/z 形状误判为 Vector3。
-- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path；复杂 builtin value 通过 `NativeGodotVariantCodec` 解码为真实 Godot Variant，避免 Vector4 被 x/y/z 形状误判为 Vector3。
+- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 `v8_builtin_object_to_typed_value` 进入 typed ABI slot，并通过 typed return builder 返回带 `__godotType` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。
+- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 `quickjs_builtin_object_to_typed_value` 进入 typed ABI slot，并通过 typed return builder 返回带 `__godotType` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。
 - 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂 utility/builtin/更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
-- nativeDirectCallMembers=9287，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
+- nativeDirectCallMembers=9446，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
 - methodBindPtrcallHotspots=12338，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true

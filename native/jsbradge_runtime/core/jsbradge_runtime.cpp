@@ -222,6 +222,94 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       vector["z"] = value.typed.vector3.z;
       return vector;
     }
+    case JsBradgeTypedReturnKind::VECTOR4: {
+      Dictionary vector;
+      vector["__godotType"] = "Vector4";
+      vector["x"] = value.typed.vector4.x;
+      vector["y"] = value.typed.vector4.y;
+      vector["z"] = value.typed.vector4.z;
+      vector["w"] = value.typed.vector4.w;
+      return vector;
+    }
+    case JsBradgeTypedReturnKind::QUATERNION: {
+      Dictionary quaternion;
+      quaternion["__godotType"] = "Quaternion";
+      quaternion["x"] = value.typed.quaternion.x;
+      quaternion["y"] = value.typed.quaternion.y;
+      quaternion["z"] = value.typed.quaternion.z;
+      quaternion["w"] = value.typed.quaternion.w;
+      return quaternion;
+    }
+    case JsBradgeTypedReturnKind::BASIS: {
+      Dictionary x;
+      x["__godotType"] = "Vector3";
+      x["x"] = value.typed.basis.x.x;
+      x["y"] = value.typed.basis.x.y;
+      x["z"] = value.typed.basis.x.z;
+      Dictionary y;
+      y["__godotType"] = "Vector3";
+      y["x"] = value.typed.basis.y.x;
+      y["y"] = value.typed.basis.y.y;
+      y["z"] = value.typed.basis.y.z;
+      Dictionary z;
+      z["__godotType"] = "Vector3";
+      z["x"] = value.typed.basis.z.x;
+      z["y"] = value.typed.basis.z.y;
+      z["z"] = value.typed.basis.z.z;
+      Dictionary basis;
+      basis["__godotType"] = "Basis";
+      basis["x"] = x;
+      basis["y"] = y;
+      basis["z"] = z;
+      return basis;
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM3D: {
+      Dictionary x;
+      x["__godotType"] = "Vector3";
+      x["x"] = value.typed.transform3d.basis.x.x;
+      x["y"] = value.typed.transform3d.basis.x.y;
+      x["z"] = value.typed.transform3d.basis.x.z;
+      Dictionary y;
+      y["__godotType"] = "Vector3";
+      y["x"] = value.typed.transform3d.basis.y.x;
+      y["y"] = value.typed.transform3d.basis.y.y;
+      y["z"] = value.typed.transform3d.basis.y.z;
+      Dictionary z;
+      z["__godotType"] = "Vector3";
+      z["x"] = value.typed.transform3d.basis.z.x;
+      z["y"] = value.typed.transform3d.basis.z.y;
+      z["z"] = value.typed.transform3d.basis.z.z;
+      Dictionary basis;
+      basis["__godotType"] = "Basis";
+      basis["x"] = x;
+      basis["y"] = y;
+      basis["z"] = z;
+      Dictionary origin;
+      origin["__godotType"] = "Vector3";
+      origin["x"] = value.typed.transform3d.origin.x;
+      origin["y"] = value.typed.transform3d.origin.y;
+      origin["z"] = value.typed.transform3d.origin.z;
+      Dictionary transform;
+      transform["__godotType"] = "Transform3D";
+      transform["basis"] = basis;
+      transform["origin"] = origin;
+      return transform;
+    }
+    case JsBradgeTypedReturnKind::RECT2: {
+      Dictionary position;
+      position["__godotType"] = "Vector2";
+      position["x"] = value.typed.rect2.position.x;
+      position["y"] = value.typed.rect2.position.y;
+      Dictionary size;
+      size["__godotType"] = "Vector2";
+      size["x"] = value.typed.rect2.size.x;
+      size["y"] = value.typed.rect2.size.y;
+      Dictionary rect;
+      rect["__godotType"] = "Rect2";
+      rect["position"] = position;
+      rect["size"] = size;
+      return rect;
+    }
     case JsBradgeTypedReturnKind::COLOR: {
       Dictionary color;
       color["__godotType"] = "Color";
