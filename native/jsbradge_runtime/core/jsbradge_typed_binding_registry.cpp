@@ -9,6 +9,7 @@
 #include <godot_cpp/core/method_ptrcall.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -24,8 +25,12 @@
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector4.hpp>
 
 #include <vector>
 
@@ -86,6 +91,11 @@ struct PtrcallArgSlot {
   NodePath node_path_value;
   Vector2 vector2_value;
   Vector3 vector3_value;
+  Vector4 vector4_value;
+  Quaternion quaternion_value;
+  Basis basis_value;
+  Transform3D transform3d_value;
+  Rect2 rect2_value;
   Color color_value;
   RID rid_value;
   Callable callable_value;
@@ -114,6 +124,11 @@ struct PtrcallReturnSlot {
   NodePath node_path_value;
   Vector2 vector2_value;
   Vector3 vector3_value;
+  Vector4 vector4_value;
+  Quaternion quaternion_value;
+  Basis basis_value;
+  Transform3D transform3d_value;
+  Rect2 rect2_value;
   Color color_value;
   RID rid_value;
   Callable callable_value;
@@ -157,6 +172,11 @@ bool is_ptrcall_value_type(const String &type) {
       type == "NodePath" ||
       type == "Vector2" ||
       type == "Vector3" ||
+      type == "Vector4" ||
+      type == "Quaternion" ||
+      type == "Basis" ||
+      type == "Transform3D" ||
+      type == "Rect2" ||
       type == "Color";
 }
 
@@ -539,6 +559,41 @@ bool decode_ptrcall_arg(
     slot.ptr = &slot.vector3_value;
     return true;
   }
+  if (type == "Vector4") {
+    if (!JsBradgeTypedValueCodec::decode_vector4(value, slot.vector4_value)) {
+      return false;
+    }
+    slot.ptr = &slot.vector4_value;
+    return true;
+  }
+  if (type == "Quaternion") {
+    if (!JsBradgeTypedValueCodec::decode_quaternion(value, slot.quaternion_value)) {
+      return false;
+    }
+    slot.ptr = &slot.quaternion_value;
+    return true;
+  }
+  if (type == "Basis") {
+    if (!JsBradgeTypedValueCodec::decode_basis(value, slot.basis_value)) {
+      return false;
+    }
+    slot.ptr = &slot.basis_value;
+    return true;
+  }
+  if (type == "Transform3D") {
+    if (!JsBradgeTypedValueCodec::decode_transform3d(value, slot.transform3d_value)) {
+      return false;
+    }
+    slot.ptr = &slot.transform3d_value;
+    return true;
+  }
+  if (type == "Rect2") {
+    if (!JsBradgeTypedValueCodec::decode_rect2(value, slot.rect2_value)) {
+      return false;
+    }
+    slot.ptr = &slot.rect2_value;
+    return true;
+  }
   if (type == "Color") {
     if (!JsBradgeTypedValueCodec::decode_color(value, slot.color_value)) {
       return false;
@@ -667,6 +722,31 @@ bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, P
   if (type == "Vector3") {
     slot.vector3_value = Vector3();
     slot.ptr = &slot.vector3_value;
+    return true;
+  }
+  if (type == "Vector4") {
+    slot.vector4_value = Vector4();
+    slot.ptr = &slot.vector4_value;
+    return true;
+  }
+  if (type == "Quaternion") {
+    slot.quaternion_value = Quaternion();
+    slot.ptr = &slot.quaternion_value;
+    return true;
+  }
+  if (type == "Basis") {
+    slot.basis_value = Basis();
+    slot.ptr = &slot.basis_value;
+    return true;
+  }
+  if (type == "Transform3D") {
+    slot.transform3d_value = Transform3D();
+    slot.ptr = &slot.transform3d_value;
+    return true;
+  }
+  if (type == "Rect2") {
+    slot.rect2_value = Rect2();
+    slot.ptr = &slot.rect2_value;
     return true;
   }
   if (type == "Color") {
@@ -830,6 +910,31 @@ bool encode_ptrcall_return(
   if (type == "Vector3") {
     out_return.kind = JsBradgeTypedReturnKind::VECTOR3;
     out_return.typed = JsBradgeTypedValueCodec::encode_vector3(slot.vector3_value);
+    return true;
+  }
+  if (type == "Vector4") {
+    out_return.kind = JsBradgeTypedReturnKind::VECTOR4;
+    out_return.typed = JsBradgeTypedValueCodec::encode_vector4(slot.vector4_value);
+    return true;
+  }
+  if (type == "Quaternion") {
+    out_return.kind = JsBradgeTypedReturnKind::QUATERNION;
+    out_return.typed = JsBradgeTypedValueCodec::encode_quaternion(slot.quaternion_value);
+    return true;
+  }
+  if (type == "Basis") {
+    out_return.kind = JsBradgeTypedReturnKind::BASIS;
+    out_return.typed = JsBradgeTypedValueCodec::encode_basis(slot.basis_value);
+    return true;
+  }
+  if (type == "Transform3D") {
+    out_return.kind = JsBradgeTypedReturnKind::TRANSFORM3D;
+    out_return.typed = JsBradgeTypedValueCodec::encode_transform3d(slot.transform3d_value);
+    return true;
+  }
+  if (type == "Rect2") {
+    out_return.kind = JsBradgeTypedReturnKind::RECT2;
+    out_return.typed = JsBradgeTypedValueCodec::encode_rect2(slot.rect2_value);
     return true;
   }
   if (type == "Color") {

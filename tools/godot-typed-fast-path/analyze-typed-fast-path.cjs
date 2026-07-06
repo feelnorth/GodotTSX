@@ -103,6 +103,11 @@ const methodBindPtrcallValueTypes = new Set([
   "RID",
   "Vector2",
   "Vector3",
+  "Vector4",
+  "Quaternion",
+  "Basis",
+  "Transform3D",
+  "Rect2",
   "Color",
 ]);
 const nativeUtilityPtrcallAllowlist = new Set([
