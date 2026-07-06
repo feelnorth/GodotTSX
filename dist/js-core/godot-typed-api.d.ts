@@ -198,6 +198,17 @@ export declare class Rect2i {
         readonly size: ReturnType<Vector2i["toGodotVariant"]>;
     };
 }
+export declare class AABB {
+    readonly position: Vector3;
+    readonly size: Vector3;
+    readonly __godotType = "AABB";
+    constructor(position: Vector3, size: Vector3);
+    toGodotVariant(): {
+        readonly __godotType: "AABB";
+        readonly position: ReturnType<Vector3["toGodotVariant"]>;
+        readonly size: ReturnType<Vector3["toGodotVariant"]>;
+    };
+}
 export declare class Quaternion {
     readonly x: number;
     readonly y: number;

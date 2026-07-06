@@ -1,6 +1,7 @@
 export * from "./godot-typed-api.js";
 export * from "./godot-variant-types.js";
 export {
+  AABB,
   Basis,
   Plane,
   Projection,

@@ -1,4 +1,5 @@
 import {
+  AABB,
   Basis,
   Color,
   Plane,
@@ -39,6 +40,7 @@ export type GodotBuiltinValue =
   | Color
   | Rect2
   | Rect2i
+  | AABB
   | Quaternion
   | Plane
   | Basis
@@ -47,6 +49,7 @@ export type GodotBuiltinValue =
   | Projection;
 
 export {
+  AABB,
   Basis,
   Plane,
   Projection,

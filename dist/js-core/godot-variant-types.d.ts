@@ -1,4 +1,4 @@
-import { Basis, Color, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, type GodotVariant } from "./godot-typed-api.js";
+import { AABB, Basis, Color, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, type GodotVariant } from "./godot-typed-api.js";
 export type GodotArray<T = GodotVariant> = readonly T[];
 export type GodotDictionary<TKey extends string | number = string, TValue = GodotVariant> = Readonly<Record<TKey, TValue>>;
 export type PackedByteArray = Uint8Array;
@@ -11,8 +11,8 @@ export type PackedVector2Array = readonly Vector2[];
 export type PackedVector3Array = readonly Vector3[];
 export type PackedVector4Array = readonly Vector4[];
 export type PackedColorArray = readonly Color[];
-export type GodotBuiltinValue = Vector2 | Vector2i | Vector3 | Vector3i | Vector4 | Vector4i | Color | Rect2 | Rect2i | Quaternion | Plane | Basis | Transform2D | Transform3D | Projection;
-export { Basis, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2i, Vector3i, Vector4, Vector4i, };
+export type GodotBuiltinValue = Vector2 | Vector2i | Vector3 | Vector3i | Vector4 | Vector4i | Color | Rect2 | Rect2i | AABB | Quaternion | Plane | Basis | Transform2D | Transform3D | Projection;
+export { AABB, Basis, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2i, Vector3i, Vector4, Vector4i, };
 export declare class CallableVariant {
     readonly target: unknown;
     readonly method: string;

@@ -284,13 +284,21 @@ function tsType(value, exposedClassNames = new Set()) {
   if (type === "int" || type === "float") return "number";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
   if (type === "Vector2") return "Vector2";
+  if (type === "Vector2i") return "Vector2i";
   if (type === "Vector3") return "Vector3";
+  if (type === "Vector3i") return "Vector3i";
   if (type === "Vector4") return "Vector4";
+  if (type === "Vector4i") return "Vector4i";
   if (type === "Quaternion") return "Quaternion";
+  if (type === "Plane") return "Plane";
   if (type === "Basis") return "Basis";
+  if (type === "Transform2D") return "Transform2D";
   if (type === "Transform3D") return "Transform3D";
   if (type === "Rect2") return "Rect2";
+  if (type === "Rect2i") return "Rect2i";
+  if (type === "AABB") return "AABB";
   if (type === "Color") return "Color";
+  if (type === "Projection") return "Projection";
   if (exposedClassNames.has(type)) return type;
   return "GodotVariant";
 }
@@ -303,13 +311,21 @@ function typeTag(value, exposedClassNames = new Set()) {
   if (type === "float") return "float";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
   if (type === "Vector2") return "vector2";
+  if (type === "Vector2i") return "vector2i";
   if (type === "Vector3") return "vector3";
+  if (type === "Vector3i") return "vector3i";
   if (type === "Vector4") return "vector4";
+  if (type === "Vector4i") return "vector4i";
   if (type === "Quaternion") return "quaternion";
+  if (type === "Plane") return "plane";
   if (type === "Basis") return "basis";
+  if (type === "Transform2D") return "transform2d";
   if (type === "Transform3D") return "transform3d";
   if (type === "Rect2") return "rect2";
+  if (type === "Rect2i") return "rect2i";
+  if (type === "AABB") return "aabb";
   if (type === "Color") return "color";
+  if (type === "Projection") return "projection";
   if (exposedClassNames.has(type)) return `class:${type}`;
   return "variant";
 }
@@ -1044,13 +1060,21 @@ const NATIVE_DIRECT_VALUE_TYPES = new Set([
   "StringName",
   "NodePath",
   "Vector2",
+  "Vector2i",
   "Vector3",
+  "Vector3i",
   "Vector4",
+  "Vector4i",
   "Quaternion",
+  "Plane",
   "Basis",
+  "Transform2D",
   "Transform3D",
   "Rect2",
+  "Rect2i",
+  "AABB",
   "Color",
+  "Projection",
 ]);
 
 function isUnsafeNativeDirectType(type) {
@@ -1212,20 +1236,36 @@ function cppArgType(type) {
       return "NodePath";
     case "Vector2":
       return "Vector2";
+    case "Vector2i":
+      return "Vector2i";
     case "Vector3":
       return "Vector3";
+    case "Vector3i":
+      return "Vector3i";
     case "Vector4":
       return "Vector4";
+    case "Vector4i":
+      return "Vector4i";
     case "Quaternion":
       return "Quaternion";
+    case "Plane":
+      return "Plane";
     case "Basis":
       return "Basis";
+    case "Transform2D":
+      return "Transform2D";
     case "Transform3D":
       return "Transform3D";
     case "Rect2":
       return "Rect2";
+    case "Rect2i":
+      return "Rect2i";
+    case "AABB":
+      return "AABB";
     case "Color":
       return "Color";
+    case "Projection":
+      return "Projection";
     default:
       return `${godotCppClassName(type)} *`;
   }
@@ -1252,20 +1292,36 @@ function cppReturnType(type) {
       return "NodePath";
     case "Vector2":
       return "Vector2";
+    case "Vector2i":
+      return "Vector2i";
     case "Vector3":
       return "Vector3";
+    case "Vector3i":
+      return "Vector3i";
     case "Vector4":
       return "Vector4";
+    case "Vector4i":
+      return "Vector4i";
     case "Quaternion":
       return "Quaternion";
+    case "Plane":
+      return "Plane";
     case "Basis":
       return "Basis";
+    case "Transform2D":
+      return "Transform2D";
     case "Transform3D":
       return "Transform3D";
     case "Rect2":
       return "Rect2";
+    case "Rect2i":
+      return "Rect2i";
+    case "AABB":
+      return "AABB";
     case "Color":
       return "Color";
+    case "Projection":
+      return "Projection";
     default:
       return `${godotCppClassName(type)} *`;
   }
@@ -1350,17 +1406,32 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
     case "Vector2":
       lines.push(`  if (!decode_vector2(args[${index}], ${name})) {`);
       break;
+    case "Vector2i":
+      lines.push(`  if (!decode_vector2i(args[${index}], ${name})) {`);
+      break;
     case "Vector3":
       lines.push(`  if (!decode_vector3(args[${index}], ${name})) {`);
+      break;
+    case "Vector3i":
+      lines.push(`  if (!decode_vector3i(args[${index}], ${name})) {`);
       break;
     case "Vector4":
       lines.push(`  if (!decode_vector4(args[${index}], ${name})) {`);
       break;
+    case "Vector4i":
+      lines.push(`  if (!decode_vector4i(args[${index}], ${name})) {`);
+      break;
     case "Quaternion":
       lines.push(`  if (!decode_quaternion(args[${index}], ${name})) {`);
       break;
+    case "Plane":
+      lines.push(`  if (!decode_plane(args[${index}], ${name})) {`);
+      break;
     case "Basis":
       lines.push(`  if (!decode_basis(args[${index}], ${name})) {`);
+      break;
+    case "Transform2D":
+      lines.push(`  if (!decode_transform2d(args[${index}], ${name})) {`);
       break;
     case "Transform3D":
       lines.push(`  if (!decode_transform3d(args[${index}], ${name})) {`);
@@ -1368,8 +1439,17 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
     case "Rect2":
       lines.push(`  if (!decode_rect2(args[${index}], ${name})) {`);
       break;
+    case "Rect2i":
+      lines.push(`  if (!decode_rect2i(args[${index}], ${name})) {`);
+      break;
+    case "AABB":
+      lines.push(`  if (!decode_aabb(args[${index}], ${name})) {`);
+      break;
     case "Color":
       lines.push(`  if (!decode_color(args[${index}], ${name})) {`);
+      break;
+    case "Projection":
+      lines.push(`  if (!decode_projection(args[${index}], ${name})) {`);
       break;
     default:
       if (!exposedClassNames.has(type)) {
@@ -1431,21 +1511,41 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(${expression});`);
       break;
+    case "Vector2i":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2I;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2i(${expression});`);
+      break;
     case "Vector3":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(${expression});`);
+      break;
+    case "Vector3i":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3I;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3i(${expression});`);
       break;
     case "Vector4":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR4;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector4(${expression});`);
       break;
+    case "Vector4i":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR4I;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector4i(${expression});`);
+      break;
     case "Quaternion":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::QUATERNION;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_quaternion(${expression});`);
       break;
+    case "Plane":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::PLANE;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_plane(${expression});`);
+      break;
     case "Basis":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::BASIS;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_basis(${expression});`);
+      break;
+    case "Transform2D":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::TRANSFORM2D;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_transform2d(${expression});`);
       break;
     case "Transform3D":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::TRANSFORM3D;");
@@ -1455,9 +1555,21 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RECT2;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rect2(${expression});`);
       break;
+    case "Rect2i":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RECT2I;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rect2i(${expression});`);
+      break;
+    case "AABB":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::AABB;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_aabb(${expression});`);
+      break;
     case "Color":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::COLOR;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_color(${expression});`);
+      break;
+    case "Projection":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::PROJECTION;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_projection(${expression});`);
       break;
     default:
       if (exposedClassNames.has(returnType)) {
@@ -1644,19 +1756,27 @@ function directPropertySetLines(cls, property, decodedValueName, exposedClassNam
 function collectCppIncludes(classes, exposedClassNames) {
   const includes = new Set([
     "#include <godot_cpp/core/memory.hpp>",
+    "#include <godot_cpp/variant/aabb.hpp>",
     "#include <godot_cpp/variant/array.hpp>",
     "#include <godot_cpp/variant/basis.hpp>",
     "#include <godot_cpp/variant/color.hpp>",
     "#include <godot_cpp/variant/node_path.hpp>",
+    "#include <godot_cpp/variant/plane.hpp>",
+    "#include <godot_cpp/variant/projection.hpp>",
     "#include <godot_cpp/variant/quaternion.hpp>",
     "#include <godot_cpp/variant/rect2.hpp>",
+    "#include <godot_cpp/variant/rect2i.hpp>",
     "#include <godot_cpp/variant/string.hpp>",
     "#include <godot_cpp/variant/string_name.hpp>",
+    "#include <godot_cpp/variant/transform2d.hpp>",
     "#include <godot_cpp/variant/transform3d.hpp>",
     "#include <godot_cpp/variant/variant.hpp>",
     "#include <godot_cpp/variant/vector2.hpp>",
+    "#include <godot_cpp/variant/vector2i.hpp>",
     "#include <godot_cpp/variant/vector3.hpp>",
+    "#include <godot_cpp/variant/vector3i.hpp>",
     "#include <godot_cpp/variant/vector4.hpp>",
+    "#include <godot_cpp/variant/vector4i.hpp>",
   ]);
 
   for (const cls of classes) {
@@ -1748,20 +1868,40 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "  return JsBradgeTypedValueCodec::decode_vector2(value, out_value);",
     "}",
     "",
+    "static bool decode_vector2i(const JsBradgeTypedValue &value, Vector2i &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_vector2i(value, out_value);",
+    "}",
+    "",
     "static bool decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value) {",
     "  return JsBradgeTypedValueCodec::decode_vector3(value, out_value);",
+    "}",
+    "",
+    "static bool decode_vector3i(const JsBradgeTypedValue &value, Vector3i &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_vector3i(value, out_value);",
     "}",
     "",
     "static bool decode_vector4(const JsBradgeTypedValue &value, Vector4 &out_value) {",
     "  return JsBradgeTypedValueCodec::decode_vector4(value, out_value);",
     "}",
     "",
+    "static bool decode_vector4i(const JsBradgeTypedValue &value, Vector4i &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_vector4i(value, out_value);",
+    "}",
+    "",
     "static bool decode_quaternion(const JsBradgeTypedValue &value, Quaternion &out_value) {",
     "  return JsBradgeTypedValueCodec::decode_quaternion(value, out_value);",
     "}",
     "",
+    "static bool decode_plane(const JsBradgeTypedValue &value, Plane &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_plane(value, out_value);",
+    "}",
+    "",
     "static bool decode_basis(const JsBradgeTypedValue &value, Basis &out_value) {",
     "  return JsBradgeTypedValueCodec::decode_basis(value, out_value);",
+    "}",
+    "",
+    "static bool decode_transform2d(const JsBradgeTypedValue &value, Transform2D &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_transform2d(value, out_value);",
     "}",
     "",
     "static bool decode_transform3d(const JsBradgeTypedValue &value, Transform3D &out_value) {",
@@ -1772,8 +1912,20 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "  return JsBradgeTypedValueCodec::decode_rect2(value, out_value);",
     "}",
     "",
+    "static bool decode_rect2i(const JsBradgeTypedValue &value, Rect2i &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_rect2i(value, out_value);",
+    "}",
+    "",
+    "static bool decode_aabb(const JsBradgeTypedValue &value, AABB &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_aabb(value, out_value);",
+    "}",
+    "",
     "static bool decode_color(const JsBradgeTypedValue &value, Color &out_value) {",
     "  return JsBradgeTypedValueCodec::decode_color(value, out_value);",
+    "}",
+    "",
+    "static bool decode_projection(const JsBradgeTypedValue &value, Projection &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_projection(value, out_value);",
     "}",
     "",
     "static JsBradgeTypedReturnKind typed_return_kind_from_value(const JsBradgeTypedValue &value) {",
@@ -1788,20 +1940,36 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "      return JsBradgeTypedReturnKind::STRING;",
     "    case JsBradgeTypedValueKind::VECTOR2:",
     "      return JsBradgeTypedReturnKind::VECTOR2;",
+    "    case JsBradgeTypedValueKind::VECTOR2I:",
+    "      return JsBradgeTypedReturnKind::VECTOR2I;",
     "    case JsBradgeTypedValueKind::VECTOR3:",
     "      return JsBradgeTypedReturnKind::VECTOR3;",
+    "    case JsBradgeTypedValueKind::VECTOR3I:",
+    "      return JsBradgeTypedReturnKind::VECTOR3I;",
     "    case JsBradgeTypedValueKind::VECTOR4:",
     "      return JsBradgeTypedReturnKind::VECTOR4;",
+    "    case JsBradgeTypedValueKind::VECTOR4I:",
+    "      return JsBradgeTypedReturnKind::VECTOR4I;",
     "    case JsBradgeTypedValueKind::QUATERNION:",
     "      return JsBradgeTypedReturnKind::QUATERNION;",
+    "    case JsBradgeTypedValueKind::PLANE:",
+    "      return JsBradgeTypedReturnKind::PLANE;",
     "    case JsBradgeTypedValueKind::BASIS:",
     "      return JsBradgeTypedReturnKind::BASIS;",
+    "    case JsBradgeTypedValueKind::TRANSFORM2D:",
+    "      return JsBradgeTypedReturnKind::TRANSFORM2D;",
     "    case JsBradgeTypedValueKind::TRANSFORM3D:",
     "      return JsBradgeTypedReturnKind::TRANSFORM3D;",
     "    case JsBradgeTypedValueKind::RECT2:",
     "      return JsBradgeTypedReturnKind::RECT2;",
+    "    case JsBradgeTypedValueKind::RECT2I:",
+    "      return JsBradgeTypedReturnKind::RECT2I;",
+    "    case JsBradgeTypedValueKind::AABB:",
+    "      return JsBradgeTypedReturnKind::AABB;",
     "    case JsBradgeTypedValueKind::COLOR:",
     "      return JsBradgeTypedReturnKind::COLOR;",
+    "    case JsBradgeTypedValueKind::PROJECTION:",
+    "      return JsBradgeTypedReturnKind::PROJECTION;",
     "    case JsBradgeTypedValueKind::OBJECT:",
     "      return JsBradgeTypedReturnKind::OBJECT_HANDLE;",
     "    case JsBradgeTypedValueKind::NIL:",
@@ -2109,7 +2277,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
   const singletonNames = singletonNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector3, Vector4, Quaternion, Basis, Transform3D, Rect2, Color } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
     "",
@@ -2270,7 +2438,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
   const singletonNames = singletonNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector3, Vector4, Quaternion, Basis, Transform3D, Rect2, Color } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
     "",
   ];
 

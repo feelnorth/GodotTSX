@@ -20,7 +20,15 @@ enum class JsBradgeTypedReturnKind : uint32_t {
   BASIS = 24,
   TRANSFORM3D = 25,
   RECT2 = 26,
+  VECTOR2I = 27,
+  VECTOR3I = 28,
+  VECTOR4I = 29,
   OBJECT_HANDLE = 30,
+  RECT2I = 31,
+  AABB = 32,
+  PLANE = 33,
+  TRANSFORM2D = 34,
+  PROJECTION = 35,
   VARIANT_SLOW_PATH = 99,
 };
 

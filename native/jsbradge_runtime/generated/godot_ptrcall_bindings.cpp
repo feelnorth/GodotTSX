@@ -7096,6 +7096,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SubViewportContainer_is_mouse_target_enabled);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CharFXTransform_get_transform = {
+      "CharFXTransform",
+      "get_transform",
+      "method",
+      100019,
+      200247,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3761352769,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CharFXTransform_get_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CharFXTransform_set_transform = {
+      "CharFXTransform",
+      "set_transform",
+      "method",
+      100019,
+      200248,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CharFXTransform_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CharFXTransform_get_range = {
+      "CharFXTransform",
+      "get_range",
+      "method",
+      100019,
+      200249,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_range",
+      2741790807,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CharFXTransform_get_range);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CharFXTransform_set_range = {
+      "CharFXTransform",
+      "set_range",
+      "method",
+      100019,
+      200250,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_range",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CharFXTransform_set_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CharFXTransform_get_elapsed_time = {
       "CharFXTransform",
       "get_elapsed_time",
@@ -26466,6 +26570,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasLayer_hide);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasLayer_set_transform = {
+      "CanvasLayer",
+      "set_transform",
+      "method",
+      100075,
+      201067,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasLayer_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasLayer_get_transform = {
+      "CanvasLayer",
+      "get_transform",
+      "method",
+      100075,
+      201068,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasLayer_get_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasLayer_get_final_transform = {
+      "CanvasLayer",
+      "get_final_transform",
+      "method",
+      100075,
+      201069,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_final_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasLayer_get_final_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasLayer_set_offset = {
       "CanvasLayer",
       "set_offset",
@@ -27584,6 +27766,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ViewportTexture_get_viewport_path_in_scene);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SubViewport_set_size = {
+      "SubViewport",
+      "set_size",
+      "method",
+      100080,
+      201146,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SubViewport_set_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SubViewport_get_size = {
+      "SubViewport",
+      "get_size",
+      "method",
+      100080,
+      201147,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SubViewport_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SubViewport_set_size_2d_override = {
+      "SubViewport",
+      "set_size_2d_override",
+      "method",
+      100080,
+      201148,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size_2d_override",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SubViewport_set_size_2d_override);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SubViewport_get_size_2d_override = {
+      "SubViewport",
+      "get_size_2d_override",
+      "method",
+      100080,
+      201149,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size_2d_override",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SubViewport_get_size_2d_override);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SubViewport_set_size_2d_override_stretch = {
       "SubViewport",
       "set_size_2d_override_stretch",
@@ -31406,6 +31692,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileData_get_material);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileData_set_texture_origin = {
+      "TileData",
+      "set_texture_origin",
+      "method",
+      100092,
+      201303,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_texture_origin",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileData_set_texture_origin);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileData_get_texture_origin = {
+      "TileData",
+      "get_texture_origin",
+      "method",
+      100092,
+      201304,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_texture_origin",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileData_get_texture_origin);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileData_set_modulate = {
       "TileData",
       "set_modulate",
@@ -32498,6 +32836,136 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetSource_get_tiles_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetSource_get_tile_id = {
+      "TileSetSource",
+      "get_tile_id",
+      "method",
+      100093,
+      201350,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_id",
+      880721226,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetSource_get_tile_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetSource_has_tile = {
+      "TileSetSource",
+      "has_tile",
+      "method",
+      100093,
+      201351,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "has_tile",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetSource_has_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetSource_get_alternative_tiles_count = {
+      "TileSetSource",
+      "get_alternative_tiles_count",
+      "method",
+      100093,
+      201352,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_alternative_tiles_count",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetSource_get_alternative_tiles_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetSource_get_alternative_tile_id = {
+      "TileSetSource",
+      "get_alternative_tile_id",
+      "method",
+      100093,
+      201353,
+      2,
+      "int",
+      "method:int(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_alternative_tile_id",
+      89881719,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetSource_get_alternative_tile_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetSource_has_alternative_tile = {
+      "TileSetSource",
+      "has_alternative_tile",
+      "method",
+      100093,
+      201354,
+      2,
+      "bool",
+      "method:bool(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "has_alternative_tile",
+      1073731340,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetSource_has_alternative_tile);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TouchScreenButton_set_texture_normal = {
       "TouchScreenButton",
       "set_texture_normal",
@@ -36606,6 +37074,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Light2D_get_height);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Bone2D_set_rest = {
+      "Bone2D",
+      "set_rest",
+      "method",
+      100108,
+      201520,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_rest",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Bone2D_set_rest);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Bone2D_get_rest = {
+      "Bone2D",
+      "get_rest",
+      "method",
+      100108,
+      201521,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_rest",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Bone2D_get_rest);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Bone2D_apply_rest = {
       "Bone2D",
       "apply_rest",
@@ -36632,6 +37152,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Bone2D_apply_rest);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Bone2D_get_skeleton_rest = {
+      "Bone2D",
+      "get_skeleton_rest",
+      "method",
+      100108,
+      201523,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_skeleton_rest",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Bone2D_get_skeleton_rest);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Bone2D_get_index_in_skeleton = {
       "Bone2D",
       "get_index_in_skeleton",
@@ -36970,6 +37516,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Skeleton2D_execute_modifications);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Skeleton2D_get_bone_local_pose_override = {
+      "Skeleton2D",
+      "get_bone_local_pose_override",
+      "method",
+      100109,
+      201538,
+      1,
+      "Transform2D",
+      "method:Transform2D(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_bone_local_pose_override",
+      2995540667,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Skeleton2D_get_bone_local_pose_override);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Polygon2D_set_polygon = {
       "Polygon2D",
       "set_polygon",
@@ -43314,6 +43886,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CollisionObject2D_get_shape_owners);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CollisionObject2D_shape_owner_set_transform = {
+      "CollisionObject2D",
+      "shape_owner_set_transform",
+      "method",
+      100122,
+      201798,
+      2,
+      "void",
+      "method:void(int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "shape_owner_set_transform",
+      30160968,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CollisionObject2D_shape_owner_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CollisionObject2D_shape_owner_get_transform = {
+      "CollisionObject2D",
+      "shape_owner_get_transform",
+      "method",
+      100122,
+      201799,
+      1,
+      "Transform2D",
+      "method:Transform2D(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "shape_owner_get_transform",
+      3836996910,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CollisionObject2D_shape_owner_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CollisionObject2D_shape_owner_get_owner = {
       "CollisionObject2D",
       "shape_owner_get_owner",
@@ -44432,6 +45056,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Sprite2D_get_frame);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Sprite2D_set_frame_coords = {
+      "Sprite2D",
+      "set_frame_coords",
+      "method",
+      1018,
+      201843,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_frame_coords",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Sprite2D_set_frame_coords);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Sprite2D_get_frame_coords = {
+      "Sprite2D",
+      "get_frame_coords",
+      "method",
+      1018,
+      201844,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_frame_coords",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Sprite2D_get_frame_coords);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Sprite2D_set_vframes = {
       "Sprite2D",
       "set_vframes",
@@ -48774,6 +49450,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node2D_get_global_scale);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node2D_set_transform = {
+      "Node2D",
+      "set_transform",
+      "method",
+      1017,
+      202016,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node2D_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node2D_set_global_transform = {
+      "Node2D",
+      "set_global_transform",
+      "method",
+      1017,
+      202017,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_global_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node2D_set_global_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node2D_look_at = {
       "Node2D",
       "look_at",
@@ -48878,6 +49606,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node2D_to_global);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Node2D_get_relative_transform_to_parent = {
+      "Node2D",
+      "get_relative_transform_to_parent",
+      "method",
+      1017,
+      202021,
+      1,
+      "Transform2D",
+      "method:Transform2D(Node)",
+      0,
+      { JSB_CLASS_NODE, 0, 0 },
+      false,
+      nullptr,
+      "get_relative_transform_to_parent",
+      904556875,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Node2D_get_relative_transform_to_parent);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItemMaterial_set_blend_mode = {
       "CanvasItemMaterial",
       "set_blend_mode",
@@ -59954,6 +60708,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationMesh_get_filter_walkable_low_height_spans);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationMesh_set_filter_baking_aabb = {
+      "NavigationMesh",
+      "set_filter_baking_aabb",
+      "method",
+      100250,
+      202536,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_filter_baking_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationMesh_set_filter_baking_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationMesh_get_filter_baking_aabb = {
+      "NavigationMesh",
+      "get_filter_baking_aabb",
+      "method",
+      100250,
+      202537,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_filter_baking_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationMesh_get_filter_baking_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationMesh_set_filter_baking_aabb_offset = {
       "NavigationMesh",
       "set_filter_baking_aabb_offset",
@@ -60734,6 +61540,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationRegion3D_is_baking);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationRegion3D_get_bounds = {
+      "NavigationRegion3D",
+      "get_bounds",
+      "method",
+      100251,
+      202568,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_bounds",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationRegion3D_get_bounds);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationMeshSourceGeometryData3D_set_vertices = {
       "NavigationMeshSourceGeometryData3D",
       "set_vertices",
@@ -61098,6 +61930,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationMeshSourceGeometryData3D_get_projected_obstructions);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationMeshSourceGeometryData3D_get_bounds = {
+      "NavigationMeshSourceGeometryData3D",
+      "get_bounds",
+      "method",
+      100252,
+      202584,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_bounds",
+      1021181044,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationMeshSourceGeometryData3D_get_bounds);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Generic6DOFJoint3D_set_param_x = {
       "Generic6DOFJoint3D",
       "set_param_x",
@@ -62866,6 +63724,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_VisibleOnScreenEnabler3D_get_enable_node_path);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_VisibleOnScreenNotifier3D_set_aabb = {
+      "VisibleOnScreenNotifier3D",
+      "set_aabb",
+      "method",
+      100264,
+      202655,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_VisibleOnScreenNotifier3D_set_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_VisibleOnScreenNotifier3D_is_on_screen = {
       "VisibleOnScreenNotifier3D",
       "is_on_screen",
@@ -63802,6 +64686,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_set_instance_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_set_instance_transform_2d = {
+      "MultiMesh",
+      "set_instance_transform_2d",
+      "method",
+      100267,
+      202695,
+      2,
+      "void",
+      "method:void(int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_instance_transform_2d",
+      30160968,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_set_instance_transform_2d);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_get_instance_transform = {
       "MultiMesh",
       "get_instance_transform",
@@ -63828,6 +64738,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_get_instance_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_get_instance_transform_2d = {
+      "MultiMesh",
+      "get_instance_transform_2d",
+      "method",
+      100267,
+      202697,
+      1,
+      "Transform2D",
+      "method:Transform2D(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_instance_transform_2d",
+      3836996910,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_get_instance_transform_2d);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_set_instance_color = {
       "MultiMesh",
       "set_instance_color",
@@ -63984,6 +64920,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_reset_instances_physics_interpolation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_set_custom_aabb = {
+      "MultiMesh",
+      "set_custom_aabb",
+      "method",
+      100267,
+      202704,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_custom_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_set_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_get_custom_aabb = {
+      "MultiMesh",
+      "get_custom_aabb",
+      "method",
+      100267,
+      202705,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_custom_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_get_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_get_aabb = {
+      "MultiMesh",
+      "get_aabb",
+      "method",
+      100267,
+      202706,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MultiMesh_get_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MultiMesh_get_buffer = {
       "MultiMesh",
       "get_buffer",
@@ -75814,6 +76828,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_XRAnchor3D_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_XRAnchor3D_get_plane = {
+      "XRAnchor3D",
+      "get_plane",
+      "method",
+      100289,
+      203183,
+      0,
+      "Plane",
+      "method:Plane()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_plane",
+      2753500971,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_XRAnchor3D_get_plane);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_XRController3D_is_button_pressed = {
       "XRController3D",
       "is_button_pressed",
@@ -85746,6 +86786,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CPUParticles3D_set_randomness_ratio);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CPUParticles3D_set_visibility_aabb = {
+      "CPUParticles3D",
+      "set_visibility_aabb",
+      "method",
+      100321,
+      203601,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_visibility_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CPUParticles3D_set_visibility_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CPUParticles3D_set_lifetime_randomness = {
       "CPUParticles3D",
       "set_lifetime_randomness",
@@ -86058,6 +87124,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CPUParticles3D_get_randomness_ratio);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CPUParticles3D_get_visibility_aabb = {
+      "CPUParticles3D",
+      "get_visibility_aabb",
+      "method",
+      100321,
+      203614,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_visibility_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CPUParticles3D_get_visibility_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CPUParticles3D_get_lifetime_randomness = {
       "CPUParticles3D",
       "get_lifetime_randomness",
@@ -86422,6 +87514,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CPUParticles3D_request_particles_process);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CPUParticles3D_capture_aabb = {
+      "CPUParticles3D",
+      "capture_aabb",
+      "method",
+      100321,
+      203630,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "capture_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CPUParticles3D_capture_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CPUParticles3D_set_direction = {
       "CPUParticles3D",
       "set_direction",
@@ -89204,6 +90322,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GPUParticles3D_set_randomness_ratio);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GPUParticles3D_set_visibility_aabb = {
+      "GPUParticles3D",
+      "set_visibility_aabb",
+      "method",
+      100332,
+      203750,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_visibility_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GPUParticles3D_set_visibility_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GPUParticles3D_set_use_local_coordinates = {
       "GPUParticles3D",
       "set_use_local_coordinates",
@@ -89594,6 +90738,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GPUParticles3D_get_randomness_ratio);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GPUParticles3D_get_visibility_aabb = {
+      "GPUParticles3D",
+      "get_visibility_aabb",
+      "method",
+      100332,
+      203766,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_visibility_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GPUParticles3D_get_visibility_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GPUParticles3D_get_use_local_coordinates = {
       "GPUParticles3D",
       "get_use_local_coordinates",
@@ -90114,6 +91284,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GPUParticles3D_restart);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GPUParticles3D_capture_aabb = {
+      "GPUParticles3D",
+      "capture_aabb",
+      "method",
+      100332,
+      203788,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "capture_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GPUParticles3D_capture_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GPUParticles3D_set_sub_emitter = {
       "GPUParticles3D",
       "set_sub_emitter",
@@ -91856,6 +93052,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_LightmapGI_get_camera_attributes);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_VoxelGIData_get_bounds = {
+      "VoxelGIData",
+      "get_bounds",
+      "method",
+      100339,
+      203879,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_bounds",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_VoxelGIData_get_bounds);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_VoxelGIData_get_octree_size = {
       "VoxelGIData",
       "get_octree_size",
@@ -96302,6 +97524,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Sprite3D_get_frame);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Sprite3D_set_frame_coords = {
+      "Sprite3D",
+      "set_frame_coords",
+      "method",
+      100348,
+      204071,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_frame_coords",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Sprite3D_set_frame_coords);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Sprite3D_get_frame_coords = {
+      "Sprite3D",
+      "get_frame_coords",
+      "method",
+      100348,
+      204072,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_frame_coords",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Sprite3D_get_frame_coords);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Sprite3D_set_vframes = {
       "Sprite3D",
       "set_vframes",
@@ -97706,6 +98980,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OccluderInstance3D_get_occluder);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Mesh_set_lightmap_size_hint = {
+      "Mesh",
+      "set_lightmap_size_hint",
+      "method",
+      100357,
+      204146,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_lightmap_size_hint",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Mesh_set_lightmap_size_hint);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Mesh_get_lightmap_size_hint = {
+      "Mesh",
+      "get_lightmap_size_hint",
+      "method",
+      100357,
+      204147,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_lightmap_size_hint",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Mesh_get_lightmap_size_hint);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Mesh_get_aabb = {
+      "Mesh",
+      "get_aabb",
+      "method",
+      100357,
+      204148,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Mesh_get_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Mesh_get_faces = {
       "Mesh",
       "get_faces",
@@ -103686,6 +105038,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Camera3D_get_camera_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Camera3D_get_camera_projection = {
+      "Camera3D",
+      "get_camera_projection",
+      "method",
+      1007,
+      204391,
+      0,
+      "Projection",
+      "method:Projection()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_camera_projection",
+      2910717950,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Camera3D_get_camera_projection);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Camera3D_get_fov = {
       "Camera3D",
       "get_fov",
@@ -105194,6 +106572,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GeometryInstance3D_is_ignoring_occlusion_culling);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GeometryInstance3D_set_custom_aabb = {
+      "GeometryInstance3D",
+      "set_custom_aabb",
+      "method",
+      100361,
+      204458,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_custom_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GeometryInstance3D_set_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GeometryInstance3D_get_custom_aabb = {
+      "GeometryInstance3D",
+      "get_custom_aabb",
+      "method",
+      100361,
+      204459,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_custom_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GeometryInstance3D_get_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_VisualInstance3D_set_base = {
       "VisualInstance3D",
       "set_base",
@@ -105480,6 +106910,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_VisualInstance3D_is_sorting_use_aabb_center);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_VisualInstance3D_get_aabb = {
+      "VisualInstance3D",
+      "get_aabb",
+      "method",
+      100362,
+      204472,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_VisualInstance3D_get_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImporterMeshInstance3D_set_mesh = {
       "ImporterMeshInstance3D",
       "set_mesh",
@@ -129530,6 +130986,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontVariation_get_variation_face_index);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontVariation_set_variation_transform = {
+      "FontVariation",
+      "set_variation_transform",
+      "method",
+      100441,
+      205510,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_variation_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontVariation_set_variation_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontVariation_get_variation_transform = {
+      "FontVariation",
+      "get_variation_transform",
+      "method",
+      100441,
+      205511,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_variation_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontVariation_get_variation_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontVariation_set_opentype_features = {
       "FontVariation",
       "set_opentype_features",
@@ -130570,6 +132078,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_clear_size_cache);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_remove_size_cache = {
+      "FontFile",
+      "remove_size_cache",
+      "method",
+      100442,
+      205560,
+      2,
+      "void",
+      "method:void(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_size_cache",
+      2311374912,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_remove_size_cache);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_set_variation_coordinates = {
       "FontFile",
       "set_variation_coordinates",
@@ -130674,6 +132208,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_embolden);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_set_transform = {
+      "FontFile",
+      "set_transform",
+      "method",
+      100442,
+      205565,
+      2,
+      "void",
+      "method:void(int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      30160968,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_transform = {
+      "FontFile",
+      "get_transform",
+      "method",
+      100442,
+      205566,
+      1,
+      "Transform2D",
+      "method:Transform2D(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3836996910,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_set_extra_spacing = {
       "FontFile",
       "set_extra_spacing",
@@ -131090,6 +132676,214 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_cache_scale);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_texture_count = {
+      "FontFile",
+      "get_texture_count",
+      "method",
+      100442,
+      205583,
+      2,
+      "int",
+      "method:int(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_texture_count",
+      1987661582,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_texture_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_clear_textures = {
+      "FontFile",
+      "clear_textures",
+      "method",
+      100442,
+      205584,
+      2,
+      "void",
+      "method:void(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "clear_textures",
+      2311374912,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_clear_textures);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_remove_texture = {
+      "FontFile",
+      "remove_texture",
+      "method",
+      100442,
+      205585,
+      3,
+      "void",
+      "method:void(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_texture",
+      2328951467,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_remove_texture);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_texture_image = {
+      "FontFile",
+      "get_texture_image",
+      "method",
+      100442,
+      205587,
+      3,
+      "Image",
+      "method:Image(int,Vector2i,int)",
+      JSB_CLASS_IMAGE,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_texture_image",
+      3878418953,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_texture_image);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_texture_offsets = {
+      "FontFile",
+      "get_texture_offsets",
+      "method",
+      100442,
+      205589,
+      3,
+      "PackedInt32Array",
+      "method:PackedInt32Array(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_texture_offsets",
+      3703444828,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_texture_offsets);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_glyph_list = {
+      "FontFile",
+      "get_glyph_list",
+      "method",
+      100442,
+      205590,
+      2,
+      "PackedInt32Array",
+      "method:PackedInt32Array(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_glyph_list",
+      681709689,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_glyph_list);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_clear_glyphs = {
+      "FontFile",
+      "clear_glyphs",
+      "method",
+      100442,
+      205591,
+      2,
+      "void",
+      "method:void(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "clear_glyphs",
+      2311374912,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_clear_glyphs);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_remove_glyph = {
+      "FontFile",
+      "remove_glyph",
+      "method",
+      100442,
+      205592,
+      3,
+      "void",
+      "method:void(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_glyph",
+      2328951467,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_remove_glyph);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_glyph_advance = {
       "FontFile",
       "get_glyph_advance",
@@ -131116,6 +132910,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_glyph_advance);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_glyph_offset = {
+      "FontFile",
+      "get_glyph_offset",
+      "method",
+      100442,
+      205596,
+      3,
+      "Vector2",
+      "method:Vector2(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_glyph_offset",
+      3205412300,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_glyph_offset);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_glyph_size = {
+      "FontFile",
+      "get_glyph_size",
+      "method",
+      100442,
+      205598,
+      3,
+      "Vector2",
+      "method:Vector2(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_glyph_size",
+      3205412300,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_glyph_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_glyph_uv_rect = {
+      "FontFile",
+      "get_glyph_uv_rect",
+      "method",
+      100442,
+      205600,
+      3,
+      "Rect2",
+      "method:Rect2(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_glyph_uv_rect",
+      3927917900,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_glyph_uv_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_glyph_texture_idx = {
+      "FontFile",
+      "get_glyph_texture_idx",
+      "method",
+      100442,
+      205602,
+      3,
+      "int",
+      "method:int(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_glyph_texture_idx",
+      1629411054,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_glyph_texture_idx);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_clear_kerning_map = {
       "FontFile",
       "clear_kerning_map",
@@ -131142,6 +133040,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_clear_kerning_map);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_remove_kerning = {
+      "FontFile",
+      "remove_kerning",
+      "method",
+      100442,
+      205605,
+      3,
+      "void",
+      "method:void(int,int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_kerning",
+      3930204747,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_remove_kerning);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_get_kerning = {
+      "FontFile",
+      "get_kerning",
+      "method",
+      100442,
+      205607,
+      3,
+      "Vector2",
+      "method:Vector2(int,int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_kerning",
+      1611912865,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_get_kerning);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_render_glyph = {
+      "FontFile",
+      "render_glyph",
+      "method",
+      100442,
+      205609,
+      3,
+      "void",
+      "method:void(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "render_glyph",
+      2328951467,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_FontFile_render_glyph);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_FontFile_set_language_support_override = {
       "FontFile",
       "set_language_support_override",
@@ -132312,6 +134288,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DPITexture_get_color_map);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DPITexture_set_size_override = {
+      "DPITexture",
+      "set_size_override",
+      "method",
+      100451,
+      205658,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size_override",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DPITexture_set_size_override);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DPITexture_get_scaled_rid = {
       "DPITexture",
       "get_scaled_rid",
@@ -132338,6 +134340,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DPITexture_get_scaled_rid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderTextureLayered_set_size = {
+      "PlaceholderTextureLayered",
+      "set_size",
+      "method",
+      100455,
+      205660,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PlaceholderTextureLayered_set_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderTextureLayered_get_size = {
+      "PlaceholderTextureLayered",
+      "get_size",
+      "method",
+      100455,
+      205661,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PlaceholderTextureLayered_get_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderTextureLayered_set_layers = {
       "PlaceholderTextureLayered",
       "set_layers",
@@ -132364,6 +134418,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PlaceholderTextureLayered_set_layers);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderTexture3D_set_size = {
+      "PlaceholderTexture3D",
+      "set_size",
+      "method",
+      100456,
+      205663,
+      1,
+      "void",
+      "method:void(Vector3i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size",
+      560364750,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PlaceholderTexture3D_set_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderTexture3D_get_size = {
+      "PlaceholderTexture3D",
+      "get_size",
+      "method",
+      100456,
+      205664,
+      0,
+      "Vector3i",
+      "method:Vector3i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      2785653706,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PlaceholderTexture3D_get_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderTexture2D_set_size = {
       "PlaceholderTexture2D",
       "set_size",
@@ -133508,6 +135614,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImageTexture_update);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImageTexture_set_size_override = {
+      "ImageTexture",
+      "set_size_override",
+      "method",
+      100473,
+      205718,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size_override",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImageTexture_set_size_override);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CompressedTexture2D_get_load_path = {
       "CompressedTexture2D",
       "get_load_path",
@@ -134860,6 +136992,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ConvexPolygonShape3D_get_points);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_WorldBoundaryShape3D_set_plane = {
+      "WorldBoundaryShape3D",
+      "set_plane",
+      "method",
+      100479,
+      205772,
+      1,
+      "void",
+      "method:void(Plane)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_plane",
+      3505987427,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_WorldBoundaryShape3D_set_plane);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_WorldBoundaryShape3D_get_plane = {
+      "WorldBoundaryShape3D",
+      "get_plane",
+      "method",
+      100479,
+      205773,
+      0,
+      "Plane",
+      "method:Plane()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_plane",
+      2753500971,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_WorldBoundaryShape3D_get_plane);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_HeightMapShape3D_set_map_width = {
       "HeightMapShape3D",
       "set_map_width",
@@ -144350,6 +146534,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PrimitiveMesh_get_mesh_arrays);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PrimitiveMesh_set_custom_aabb = {
+      "PrimitiveMesh",
+      "set_custom_aabb",
+      "method",
+      100504,
+      206171,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_custom_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PrimitiveMesh_set_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PrimitiveMesh_get_custom_aabb = {
+      "PrimitiveMesh",
+      "get_custom_aabb",
+      "method",
+      100504,
+      206172,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_custom_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PrimitiveMesh_get_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PrimitiveMesh_set_flip_faces = {
       "PrimitiveMesh",
       "set_flip_faces",
@@ -145988,6 +148224,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MeshDataTool_get_vertex_normal);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MeshDataTool_set_vertex_tangent = {
+      "MeshDataTool",
+      "set_vertex_tangent",
+      "method",
+      100506,
+      206241,
+      2,
+      "void",
+      "method:void(int,Plane)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_vertex_tangent",
+      1104099133,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MeshDataTool_set_vertex_tangent);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MeshDataTool_get_vertex_tangent = {
+      "MeshDataTool",
+      "get_vertex_tangent",
+      "method",
+      100506,
+      206242,
+      1,
+      "Plane",
+      "method:Plane(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_vertex_tangent",
+      1372055458,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MeshDataTool_get_vertex_tangent);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MeshDataTool_set_vertex_uv = {
       "MeshDataTool",
       "set_vertex_uv",
@@ -146638,6 +148926,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_MeshDataTool_get_material);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PlaceholderMesh_set_aabb = {
+      "PlaceholderMesh",
+      "set_aabb",
+      "method",
+      100507,
+      206268,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PlaceholderMesh_set_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_MeshConvexDecompositionSettings_set_max_concavity = {
       "MeshConvexDecompositionSettings",
       "set_max_concavity",
@@ -156180,6 +158494,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRCompositionLayer_get_use_android_surface);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRCompositionLayer_set_android_surface_size = {
+      "OpenXRCompositionLayer",
+      "set_android_surface_size",
+      "method",
+      100565,
+      206700,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_android_surface_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRCompositionLayer_set_android_surface_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRCompositionLayer_get_android_surface_size = {
+      "OpenXRCompositionLayer",
+      "get_android_surface_size",
+      "method",
+      100565,
+      206701,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_android_surface_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRCompositionLayer_get_android_surface_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRCompositionLayer_set_enable_hole_punch = {
       "OpenXRCompositionLayer",
       "set_enable_hole_punch",
@@ -164812,6 +167178,188 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_find_world_2d);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_set_canvas_transform = {
+      "Viewport",
+      "set_canvas_transform",
+      "method",
+      100600,
+      207061,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_canvas_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_set_canvas_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_get_canvas_transform = {
+      "Viewport",
+      "get_canvas_transform",
+      "method",
+      100600,
+      207062,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_canvas_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_get_canvas_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_set_global_canvas_transform = {
+      "Viewport",
+      "set_global_canvas_transform",
+      "method",
+      100600,
+      207063,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_global_canvas_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_set_global_canvas_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_get_global_canvas_transform = {
+      "Viewport",
+      "get_global_canvas_transform",
+      "method",
+      100600,
+      207064,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_global_canvas_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_get_global_canvas_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_get_stretch_transform = {
+      "Viewport",
+      "get_stretch_transform",
+      "method",
+      100600,
+      207065,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_stretch_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_get_stretch_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_get_final_transform = {
+      "Viewport",
+      "get_final_transform",
+      "method",
+      100600,
+      207066,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_final_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_get_final_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_get_screen_transform = {
+      "Viewport",
+      "get_screen_transform",
+      "method",
+      100600,
+      207067,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_screen_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Viewport_get_screen_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Viewport_get_visible_rect = {
       "Viewport",
       "get_visible_rect",
@@ -170324,6 +172872,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_XRVRS_set_vrs_strength);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_XRVRS_get_vrs_render_region = {
+      "XRVRS",
+      "get_vrs_render_region",
+      "method",
+      100617,
+      207347,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_vrs_render_region",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_XRVRS_get_vrs_render_region);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_XRVRS_set_vrs_render_region = {
+      "XRVRS",
+      "set_vrs_render_region",
+      "method",
+      100617,
+      207348,
+      1,
+      "void",
+      "method:void(Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_vrs_render_region",
+      1763793166,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_XRVRS_set_vrs_render_region);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_XRVRS_make_vrs_texture = {
       "XRVRS",
       "make_vrs_texture",
@@ -172586,6 +175186,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer3DRenderingServerHandler_set_normal);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer3DRenderingServerHandler_set_aabb = {
+      "PhysicsServer3DRenderingServerHandler",
+      "set_aabb",
+      "method",
+      100627,
+      207510,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer3DRenderingServerHandler_set_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer3DExtension_body_test_motion_is_excluding_body = {
       "PhysicsServer3DExtension",
       "body_test_motion_is_excluding_body",
@@ -173782,6 +176408,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsTestMotionResult2D_get_collision_unsafe_fraction);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsTestMotionParameters2D_get_from = {
+      "PhysicsTestMotionParameters2D",
+      "get_from",
+      "method",
+      100632,
+      207761,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_from",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsTestMotionParameters2D_get_from);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsTestMotionParameters2D_set_from = {
+      "PhysicsTestMotionParameters2D",
+      "set_from",
+      "method",
+      100632,
+      207762,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_from",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsTestMotionParameters2D_set_from);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsTestMotionParameters2D_get_motion = {
       "PhysicsTestMotionParameters2D",
       "get_motion",
@@ -174042,6 +176720,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Shape2D_get_custom_solver_bias);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Shape2D_collide = {
+      "Shape2D",
+      "collide",
+      "method",
+      100633,
+      207777,
+      3,
+      "bool",
+      "method:bool(Transform2D,Shape2D,Transform2D)",
+      0,
+      { 0, JSB_CLASS_SHAPE2D, 0 },
+      false,
+      nullptr,
+      "collide",
+      3709843132,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Shape2D_collide);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Shape2D_collide_and_get_contacts = {
+      "Shape2D",
+      "collide_and_get_contacts",
+      "method",
+      100633,
+      207779,
+      3,
+      "PackedVector2Array",
+      "method:PackedVector2Array(Transform2D,Shape2D,Transform2D)",
+      0,
+      { 0, JSB_CLASS_SHAPE2D, 0 },
+      false,
+      nullptr,
+      "collide_and_get_contacts",
+      3056932662,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Shape2D_collide_and_get_contacts);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Shape2D_draw = {
       "Shape2D",
       "draw",
@@ -174198,6 +176928,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsShapeQueryParameters2D_get_shape_rid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsShapeQueryParameters2D_set_transform = {
+      "PhysicsShapeQueryParameters2D",
+      "set_transform",
+      "method",
+      100634,
+      207787,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsShapeQueryParameters2D_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsShapeQueryParameters2D_get_transform = {
+      "PhysicsShapeQueryParameters2D",
+      "get_transform",
+      "method",
+      100634,
+      207788,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsShapeQueryParameters2D_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsShapeQueryParameters2D_set_motion = {
       "PhysicsShapeQueryParameters2D",
       "set_motion",
@@ -175784,6 +178566,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CameraFeed_set_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CameraFeed_get_transform = {
+      "CameraFeed",
+      "get_transform",
+      "method",
+      100642,
+      208065,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CameraFeed_get_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CameraFeed_set_transform = {
+      "CameraFeed",
+      "set_transform",
+      "method",
+      100642,
+      208066,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CameraFeed_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CameraFeed_set_rgb_image = {
       "CameraFeed",
       "set_rgb_image",
@@ -176044,6 +178878,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersRD_get_texture_format);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersRD_get_texture_slice_size = {
+      "RenderSceneBuffersRD",
+      "get_texture_slice_size",
+      "method",
+      100645,
+      208085,
+      3,
+      "Vector2i",
+      "method:Vector2i(StringName,StringName,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_texture_slice_size",
+      2617625368,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersRD_get_texture_slice_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersRD_clear_context = {
       "RenderSceneBuffersRD",
       "clear_context",
@@ -176278,6 +179138,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersRD_get_view_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersRD_get_internal_size = {
+      "RenderSceneBuffersRD",
+      "get_internal_size",
+      "method",
+      100645,
+      208095,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_internal_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersRD_get_internal_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersRD_get_target_size = {
+      "RenderSceneBuffersRD",
+      "get_target_size",
+      "method",
+      100645,
+      208096,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_target_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersRD_get_target_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersRD_get_fsr_sharpness = {
       "RenderSceneBuffersRD",
       "get_fsr_sharpness",
@@ -176408,6 +179320,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_set_render_target);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_get_internal_size = {
+      "RenderSceneBuffersConfiguration",
+      "get_internal_size",
+      "method",
+      100647,
+      208111,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_internal_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_get_internal_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_set_internal_size = {
+      "RenderSceneBuffersConfiguration",
+      "set_internal_size",
+      "method",
+      100647,
+      208112,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_internal_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_set_internal_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_get_target_size = {
+      "RenderSceneBuffersConfiguration",
+      "get_target_size",
+      "method",
+      100647,
+      208113,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_target_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_get_target_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_set_target_size = {
+      "RenderSceneBuffersConfiguration",
+      "set_target_size",
+      "method",
+      100647,
+      208114,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_target_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_set_target_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneBuffersConfiguration_get_view_count = {
       "RenderSceneBuffersConfiguration",
       "get_view_count",
@@ -176694,6 +179710,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneData_get_cam_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneData_get_cam_projection = {
+      "RenderSceneData",
+      "get_cam_projection",
+      "method",
+      100651,
+      208136,
+      0,
+      "Projection",
+      "method:Projection()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cam_projection",
+      2910717950,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneData_get_cam_projection);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneData_get_view_count = {
       "RenderSceneData",
       "get_view_count",
@@ -176746,6 +179788,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneData_get_view_eye_offset);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneData_get_view_projection = {
+      "RenderSceneData",
+      "get_view_projection",
+      "method",
+      100651,
+      208139,
+      1,
+      "Projection",
+      "method:Projection(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_view_projection",
+      3179846605,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderSceneData_get_view_projection);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderSceneData_get_uniform_buffer = {
       "RenderSceneData",
       "get_uniform_buffer",
@@ -189694,6 +192762,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_current_screen);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_position = {
+      "Window",
+      "set_position",
+      "method",
+      100729,
+      209032,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_position",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_position = {
+      "Window",
+      "get_position",
+      "method",
+      100729,
+      209033,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_position",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_position);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_move_to_center = {
       "Window",
       "move_to_center",
@@ -189720,6 +192840,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_move_to_center);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_size = {
+      "Window",
+      "set_size",
+      "method",
+      100729,
+      209035,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_size = {
+      "Window",
+      "get_size",
+      "method",
+      100729,
+      209036,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_reset_size = {
       "Window",
       "reset_size",
@@ -189746,6 +192918,162 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_reset_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_position_with_decorations = {
+      "Window",
+      "get_position_with_decorations",
+      "method",
+      100729,
+      209038,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_position_with_decorations",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_position_with_decorations);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_size_with_decorations = {
+      "Window",
+      "get_size_with_decorations",
+      "method",
+      100729,
+      209039,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size_with_decorations",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_size_with_decorations);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_max_size = {
+      "Window",
+      "set_max_size",
+      "method",
+      100729,
+      209040,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_max_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_max_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_max_size = {
+      "Window",
+      "get_max_size",
+      "method",
+      100729,
+      209041,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_max_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_max_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_min_size = {
+      "Window",
+      "set_min_size",
+      "method",
+      100729,
+      209042,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_min_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_min_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_min_size = {
+      "Window",
+      "get_min_size",
+      "method",
+      100729,
+      209043,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_min_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_min_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_mode = {
       "Window",
       "set_mode",
@@ -190344,6 +193672,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_ime_active);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_ime_position = {
+      "Window",
+      "set_ime_position",
+      "method",
+      100729,
+      209068,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_ime_position",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_ime_position);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_is_embedded = {
       "Window",
       "is_embedded",
@@ -190448,6 +193802,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_force_native);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_content_scale_size = {
+      "Window",
+      "set_content_scale_size",
+      "method",
+      100729,
+      209073,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_content_scale_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_content_scale_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_content_scale_size = {
+      "Window",
+      "get_content_scale_size",
+      "method",
+      100729,
+      209074,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_content_scale_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_content_scale_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_content_scale_mode = {
       "Window",
       "set_content_scale_mode",
@@ -190526,6 +193932,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_content_scale_stretch);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_nonclient_area = {
+      "Window",
+      "set_nonclient_area",
+      "method",
+      100729,
+      209081,
+      1,
+      "void",
+      "method:void(Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_nonclient_area",
+      1763793166,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_set_nonclient_area);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_get_nonclient_area = {
+      "Window",
+      "get_nonclient_area",
+      "method",
+      100729,
+      209082,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_nonclient_area",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_get_nonclient_area);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_set_keep_title_visible = {
       "Window",
       "set_keep_title_visible",
@@ -192086,6 +195544,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_is_using_font_oversampling);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup = {
+      "Window",
+      "popup",
+      "method",
+      100729,
+      209144,
+      1,
+      "void",
+      "method:void(Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "popup",
+      1680304321,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_on_parent = {
+      "Window",
+      "popup_on_parent",
+      "method",
+      100729,
+      209145,
+      1,
+      "void",
+      "method:void(Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "popup_on_parent",
+      1763793166,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_on_parent);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_centered = {
+      "Window",
+      "popup_centered",
+      "method",
+      100729,
+      209146,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "popup_centered",
+      3447975422,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_centered);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_centered_ratio = {
       "Window",
       "popup_centered_ratio",
@@ -192112,6 +195648,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_centered_ratio);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_centered_clamped = {
+      "Window",
+      "popup_centered_clamped",
+      "method",
+      100729,
+      209148,
+      2,
+      "void",
+      "method:void(Vector2i,float)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "popup_centered_clamped",
+      2613752477,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_centered_clamped);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_exclusive = {
+      "Window",
+      "popup_exclusive",
+      "method",
+      100729,
+      209149,
+      2,
+      "void",
+      "method:void(Node,Rect2i)",
+      0,
+      { JSB_CLASS_NODE, 0, 0 },
+      false,
+      nullptr,
+      "popup_exclusive",
+      2134721627,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_exclusive);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_exclusive_on_parent = {
+      "Window",
+      "popup_exclusive_on_parent",
+      "method",
+      100729,
+      209150,
+      2,
+      "void",
+      "method:void(Node,Rect2i)",
+      0,
+      { JSB_CLASS_NODE, 0, 0 },
+      false,
+      nullptr,
+      "popup_exclusive_on_parent",
+      2344671043,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_exclusive_on_parent);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_exclusive_centered = {
+      "Window",
+      "popup_exclusive_centered",
+      "method",
+      100729,
+      209151,
+      2,
+      "void",
+      "method:void(Node,Vector2i)",
+      0,
+      { JSB_CLASS_NODE, 0, 0 },
+      false,
+      nullptr,
+      "popup_exclusive_centered",
+      3357594017,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_exclusive_centered);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_exclusive_centered_ratio = {
       "Window",
       "popup_exclusive_centered_ratio",
@@ -192138,6 +195778,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_exclusive_centered_ratio);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Window_popup_exclusive_centered_clamped = {
+      "Window",
+      "popup_exclusive_centered_clamped",
+      "method",
+      100729,
+      209153,
+      3,
+      "void",
+      "method:void(Node,Vector2i,float)",
+      0,
+      { JSB_CLASS_NODE, 0, 0 },
+      false,
+      nullptr,
+      "popup_exclusive_centered_clamped",
+      2612708785,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Window_popup_exclusive_centered_clamped);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_WebSocketPeer_was_string_packet = {
       "WebSocketPeer",
       "was_string_packet",
@@ -199860,6 +203526,162 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_texture);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_margins = {
+      "TileSetAtlasSource",
+      "set_margins",
+      "method",
+      100741,
+      209505,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_margins",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_margins);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_margins = {
+      "TileSetAtlasSource",
+      "get_margins",
+      "method",
+      100741,
+      209506,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_margins",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_margins);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_separation = {
+      "TileSetAtlasSource",
+      "set_separation",
+      "method",
+      100741,
+      209507,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_separation",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_separation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_separation = {
+      "TileSetAtlasSource",
+      "get_separation",
+      "method",
+      100741,
+      209508,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_separation",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_separation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_texture_region_size = {
+      "TileSetAtlasSource",
+      "set_texture_region_size",
+      "method",
+      100741,
+      209509,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_texture_region_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_texture_region_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_texture_region_size = {
+      "TileSetAtlasSource",
+      "get_texture_region_size",
+      "method",
+      100741,
+      209510,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_texture_region_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_texture_region_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_use_texture_padding = {
       "TileSetAtlasSource",
       "set_use_texture_padding",
@@ -199912,6 +203734,136 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_use_texture_padding);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_create_tile = {
+      "TileSetAtlasSource",
+      "create_tile",
+      "method",
+      100741,
+      209513,
+      2,
+      "void",
+      "method:void(Vector2i,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "create_tile",
+      190528769,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_create_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_remove_tile = {
+      "TileSetAtlasSource",
+      "remove_tile",
+      "method",
+      100741,
+      209514,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_tile",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_remove_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_move_tile_in_atlas = {
+      "TileSetAtlasSource",
+      "move_tile_in_atlas",
+      "method",
+      100741,
+      209515,
+      3,
+      "void",
+      "method:void(Vector2i,Vector2i,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "move_tile_in_atlas",
+      3870111920,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_move_tile_in_atlas);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_size_in_atlas = {
+      "TileSetAtlasSource",
+      "get_tile_size_in_atlas",
+      "method",
+      100741,
+      209516,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_size_in_atlas",
+      3050897911,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_size_in_atlas);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_at_coords = {
+      "TileSetAtlasSource",
+      "get_tile_at_coords",
+      "method",
+      100741,
+      209519,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_at_coords",
+      3050897911,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_at_coords);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_has_tiles_outside_texture = {
       "TileSetAtlasSource",
       "has_tiles_outside_texture",
@@ -199964,6 +203916,500 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_clear_tiles_outside_texture);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_columns = {
+      "TileSetAtlasSource",
+      "set_tile_animation_columns",
+      "method",
+      100741,
+      209522,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_animation_columns",
+      3200960707,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_columns);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_columns = {
+      "TileSetAtlasSource",
+      "get_tile_animation_columns",
+      "method",
+      100741,
+      209523,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_animation_columns",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_columns);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_separation = {
+      "TileSetAtlasSource",
+      "set_tile_animation_separation",
+      "method",
+      100741,
+      209524,
+      2,
+      "void",
+      "method:void(Vector2i,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_animation_separation",
+      1941061099,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_separation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_separation = {
+      "TileSetAtlasSource",
+      "get_tile_animation_separation",
+      "method",
+      100741,
+      209525,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_animation_separation",
+      3050897911,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_separation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_speed = {
+      "TileSetAtlasSource",
+      "set_tile_animation_speed",
+      "method",
+      100741,
+      209526,
+      2,
+      "void",
+      "method:void(Vector2i,float)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_animation_speed",
+      2262553149,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_speed);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_speed = {
+      "TileSetAtlasSource",
+      "get_tile_animation_speed",
+      "method",
+      100741,
+      209527,
+      1,
+      "float",
+      "method:float(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_animation_speed",
+      719993801,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_speed);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_mode = {
+      "TileSetAtlasSource",
+      "set_tile_animation_mode",
+      "method",
+      100741,
+      209528,
+      2,
+      "void",
+      "method:void(Vector2i,enum::TileSetAtlasSource.TileAnimationMode)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_animation_mode",
+      3192753483,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_mode);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_frames_count = {
+      "TileSetAtlasSource",
+      "set_tile_animation_frames_count",
+      "method",
+      100741,
+      209530,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_animation_frames_count",
+      3200960707,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_frames_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_frames_count = {
+      "TileSetAtlasSource",
+      "get_tile_animation_frames_count",
+      "method",
+      100741,
+      209531,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_animation_frames_count",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_frames_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_frame_duration = {
+      "TileSetAtlasSource",
+      "set_tile_animation_frame_duration",
+      "method",
+      100741,
+      209532,
+      3,
+      "void",
+      "method:void(Vector2i,int,float)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_animation_frame_duration",
+      2843487787,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_tile_animation_frame_duration);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_frame_duration = {
+      "TileSetAtlasSource",
+      "get_tile_animation_frame_duration",
+      "method",
+      100741,
+      209533,
+      2,
+      "float",
+      "method:float(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_animation_frame_duration",
+      1802448425,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_frame_duration);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_total_duration = {
+      "TileSetAtlasSource",
+      "get_tile_animation_total_duration",
+      "method",
+      100741,
+      209534,
+      1,
+      "float",
+      "method:float(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_animation_total_duration",
+      719993801,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_animation_total_duration);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_create_alternative_tile = {
+      "TileSetAtlasSource",
+      "create_alternative_tile",
+      "method",
+      100741,
+      209535,
+      2,
+      "int",
+      "method:int(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "create_alternative_tile",
+      2226298068,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_create_alternative_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_remove_alternative_tile = {
+      "TileSetAtlasSource",
+      "remove_alternative_tile",
+      "method",
+      100741,
+      209536,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_alternative_tile",
+      3200960707,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_remove_alternative_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_set_alternative_tile_id = {
+      "TileSetAtlasSource",
+      "set_alternative_tile_id",
+      "method",
+      100741,
+      209537,
+      3,
+      "void",
+      "method:void(Vector2i,int,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_alternative_tile_id",
+      1499785778,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_set_alternative_tile_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_next_alternative_tile_id = {
+      "TileSetAtlasSource",
+      "get_next_alternative_tile_id",
+      "method",
+      100741,
+      209538,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_next_alternative_tile_id",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_next_alternative_tile_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_data = {
+      "TileSetAtlasSource",
+      "get_tile_data",
+      "method",
+      100741,
+      209539,
+      2,
+      "TileData",
+      "method:TileData(Vector2i,int)",
+      JSB_CLASS_TILEDATA,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_data",
+      3534028207,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_data);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_atlas_grid_size = {
+      "TileSetAtlasSource",
+      "get_atlas_grid_size",
+      "method",
+      100741,
+      209540,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_atlas_grid_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_atlas_grid_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_texture_region = {
+      "TileSetAtlasSource",
+      "get_tile_texture_region",
+      "method",
+      100741,
+      209541,
+      2,
+      "Rect2i",
+      "method:Rect2i(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_texture_region",
+      241857547,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_tile_texture_region);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_runtime_texture = {
       "TileSetAtlasSource",
       "get_runtime_texture",
@@ -199990,6 +204436,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_runtime_texture);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSetAtlasSource_get_runtime_tile_texture_region = {
+      "TileSetAtlasSource",
+      "get_runtime_tile_texture_region",
+      "method",
+      100741,
+      209543,
+      2,
+      "Rect2i",
+      "method:Rect2i(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_runtime_tile_texture_region",
+      104874263,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSetAtlasSource_get_runtime_tile_texture_region);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_get_next_source_id = {
       "TileSet",
       "get_next_source_id",
@@ -200276,6 +204748,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_set_tile_offset_axis);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_set_tile_size = {
+      "TileSet",
+      "set_tile_size",
+      "method",
+      100742,
+      209558,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tile_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_set_tile_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_get_tile_size = {
+      "TileSet",
+      "get_tile_size",
+      "method",
+      100742,
+      209559,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_tile_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_get_tile_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_set_uv_clipping = {
       "TileSet",
       "set_uv_clipping",
@@ -201732,6 +206256,188 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_remove_source_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_get_coords_level_tile_proxy = {
+      "TileSet",
+      "get_coords_level_tile_proxy",
+      "method",
+      100742,
+      209619,
+      2,
+      "Array",
+      "method:Array(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_coords_level_tile_proxy",
+      2856536371,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_get_coords_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_has_coords_level_tile_proxy = {
+      "TileSet",
+      "has_coords_level_tile_proxy",
+      "method",
+      100742,
+      209620,
+      2,
+      "bool",
+      "method:bool(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "has_coords_level_tile_proxy",
+      3957903770,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_has_coords_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_remove_coords_level_tile_proxy = {
+      "TileSet",
+      "remove_coords_level_tile_proxy",
+      "method",
+      100742,
+      209621,
+      2,
+      "void",
+      "method:void(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_coords_level_tile_proxy",
+      2311374912,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_remove_coords_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_get_alternative_level_tile_proxy = {
+      "TileSet",
+      "get_alternative_level_tile_proxy",
+      "method",
+      100742,
+      209623,
+      3,
+      "Array",
+      "method:Array(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_alternative_level_tile_proxy",
+      2303761075,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_get_alternative_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_has_alternative_level_tile_proxy = {
+      "TileSet",
+      "has_alternative_level_tile_proxy",
+      "method",
+      100742,
+      209624,
+      3,
+      "bool",
+      "method:bool(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "has_alternative_level_tile_proxy",
+      180086755,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_has_alternative_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_remove_alternative_level_tile_proxy = {
+      "TileSet",
+      "remove_alternative_level_tile_proxy",
+      "method",
+      100742,
+      209625,
+      3,
+      "void",
+      "method:void(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_alternative_level_tile_proxy",
+      2328951467,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_remove_alternative_level_tile_proxy);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_map_tile_proxy = {
+      "TileSet",
+      "map_tile_proxy",
+      "method",
+      100742,
+      209626,
+      3,
+      "Array",
+      "method:Array(int,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "map_tile_proxy",
+      4267935328,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_map_tile_proxy);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileSet_cleanup_invalid_tile_proxies = {
       "TileSet",
       "cleanup_invalid_tile_proxies",
@@ -201888,6 +206594,188 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileSet_get_patterns_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_has_cell = {
+      "TileMapPattern",
+      "has_cell",
+      "method",
+      100743,
+      209634,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "has_cell",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_has_cell);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_remove_cell = {
+      "TileMapPattern",
+      "remove_cell",
+      "method",
+      100743,
+      209635,
+      2,
+      "void",
+      "method:void(Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "remove_cell",
+      4153096796,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_remove_cell);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_get_cell_source_id = {
+      "TileMapPattern",
+      "get_cell_source_id",
+      "method",
+      100743,
+      209636,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_source_id",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_get_cell_source_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_get_cell_atlas_coords = {
+      "TileMapPattern",
+      "get_cell_atlas_coords",
+      "method",
+      100743,
+      209637,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_atlas_coords",
+      3050897911,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_get_cell_atlas_coords);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_get_cell_alternative_tile = {
+      "TileMapPattern",
+      "get_cell_alternative_tile",
+      "method",
+      100743,
+      209638,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_alternative_tile",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_get_cell_alternative_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_get_size = {
+      "TileMapPattern",
+      "get_size",
+      "method",
+      100743,
+      209640,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_set_size = {
+      "TileMapPattern",
+      "set_size",
+      "method",
+      100743,
+      209641,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_set_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapPattern_is_empty = {
       "TileMapPattern",
       "is_empty",
@@ -201914,6 +206802,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapPattern_is_empty);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_erase_cell = {
+      "TileMapLayer",
+      "erase_cell",
+      "method",
+      100744,
+      209647,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "erase_cell",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_erase_cell);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_fix_invalid_tiles = {
       "TileMapLayer",
       "fix_invalid_tiles",
@@ -201966,6 +206880,240 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_clear);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_cell_source_id = {
+      "TileMapLayer",
+      "get_cell_source_id",
+      "method",
+      100744,
+      209650,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_source_id",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_cell_source_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_cell_atlas_coords = {
+      "TileMapLayer",
+      "get_cell_atlas_coords",
+      "method",
+      100744,
+      209651,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_atlas_coords",
+      3050897911,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_cell_atlas_coords);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_cell_alternative_tile = {
+      "TileMapLayer",
+      "get_cell_alternative_tile",
+      "method",
+      100744,
+      209652,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_alternative_tile",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_cell_alternative_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_cell_tile_data = {
+      "TileMapLayer",
+      "get_cell_tile_data",
+      "method",
+      100744,
+      209653,
+      1,
+      "TileData",
+      "method:TileData(Vector2i)",
+      JSB_CLASS_TILEDATA,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_tile_data",
+      205084707,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_cell_tile_data);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_is_cell_flipped_h = {
+      "TileMapLayer",
+      "is_cell_flipped_h",
+      "method",
+      100744,
+      209654,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_cell_flipped_h",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_is_cell_flipped_h);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_is_cell_flipped_v = {
+      "TileMapLayer",
+      "is_cell_flipped_v",
+      "method",
+      100744,
+      209655,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_cell_flipped_v",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_is_cell_flipped_v);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_is_cell_transposed = {
+      "TileMapLayer",
+      "is_cell_transposed",
+      "method",
+      100744,
+      209656,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_cell_transposed",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_is_cell_transposed);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_used_rect = {
+      "TileMapLayer",
+      "get_used_rect",
+      "method",
+      100744,
+      209659,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_used_rect",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_used_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_set_pattern = {
+      "TileMapLayer",
+      "set_pattern",
+      "method",
+      100744,
+      209661,
+      2,
+      "void",
+      "method:void(Vector2i,TileMapPattern)",
+      0,
+      { 0, JSB_CLASS_TILEMAPPATTERN, 0 },
+      false,
+      nullptr,
+      "set_pattern",
+      1491151770,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_set_pattern);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_has_body_rid = {
       "TileMapLayer",
       "has_body_rid",
@@ -201992,6 +207140,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_has_body_rid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_coords_for_body_rid = {
+      "TileMapLayer",
+      "get_coords_for_body_rid",
+      "method",
+      100744,
+      209665,
+      1,
+      "Vector2i",
+      "method:Vector2i(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_coords_for_body_rid",
+      733700038,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_coords_for_body_rid);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_update_internals = {
       "TileMapLayer",
       "update_internals",
@@ -202044,6 +207218,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_notify_runtime_tile_data_update);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_map_pattern = {
+      "TileMapLayer",
+      "map_pattern",
+      "method",
+      100744,
+      209668,
+      3,
+      "Vector2i",
+      "method:Vector2i(Vector2i,Vector2i,TileMapPattern)",
+      0,
+      { 0, 0, JSB_CLASS_TILEMAPPATTERN },
+      false,
+      nullptr,
+      "map_pattern",
+      1864516957,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_map_pattern);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_get_neighbor_cell = {
+      "TileMapLayer",
+      "get_neighbor_cell",
+      "method",
+      100744,
+      209670,
+      2,
+      "Vector2i",
+      "method:Vector2i(Vector2i,enum::TileSet.CellNeighbor)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_neighbor_cell",
+      986575103,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_get_neighbor_cell);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_map_to_local = {
+      "TileMapLayer",
+      "map_to_local",
+      "method",
+      100744,
+      209671,
+      1,
+      "Vector2",
+      "method:Vector2(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "map_to_local",
+      108438297,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_map_to_local);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_local_to_map = {
+      "TileMapLayer",
+      "local_to_map",
+      "method",
+      100744,
+      209672,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "local_to_map",
+      837806996,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMapLayer_local_to_map);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMapLayer_set_tile_map_data_from_array = {
       "TileMapLayer",
       "set_tile_map_data_from_array",
@@ -203526,6 +208804,240 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_set_navigation_visibility_mode);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_erase_cell = {
+      "TileMap",
+      "erase_cell",
+      "method",
+      100745,
+      209737,
+      2,
+      "void",
+      "method:void(int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "erase_cell",
+      2311374912,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_erase_cell);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_cell_source_id = {
+      "TileMap",
+      "get_cell_source_id",
+      "method",
+      100745,
+      209738,
+      3,
+      "int",
+      "method:int(int,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_source_id",
+      551761942,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_cell_source_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_cell_atlas_coords = {
+      "TileMap",
+      "get_cell_atlas_coords",
+      "method",
+      100745,
+      209739,
+      3,
+      "Vector2i",
+      "method:Vector2i(int,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_atlas_coords",
+      1869815066,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_cell_atlas_coords);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_cell_alternative_tile = {
+      "TileMap",
+      "get_cell_alternative_tile",
+      "method",
+      100745,
+      209740,
+      3,
+      "int",
+      "method:int(int,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_alternative_tile",
+      551761942,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_cell_alternative_tile);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_cell_tile_data = {
+      "TileMap",
+      "get_cell_tile_data",
+      "method",
+      100745,
+      209741,
+      3,
+      "TileData",
+      "method:TileData(int,Vector2i,bool)",
+      JSB_CLASS_TILEDATA,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_tile_data",
+      2849631287,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_cell_tile_data);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_is_cell_flipped_h = {
+      "TileMap",
+      "is_cell_flipped_h",
+      "method",
+      100745,
+      209742,
+      3,
+      "bool",
+      "method:bool(int,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_cell_flipped_h",
+      2908343862,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_is_cell_flipped_h);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_is_cell_flipped_v = {
+      "TileMap",
+      "is_cell_flipped_v",
+      "method",
+      100745,
+      209743,
+      3,
+      "bool",
+      "method:bool(int,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_cell_flipped_v",
+      2908343862,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_is_cell_flipped_v);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_is_cell_transposed = {
+      "TileMap",
+      "is_cell_transposed",
+      "method",
+      100745,
+      209744,
+      3,
+      "bool",
+      "method:bool(int,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_cell_transposed",
+      2908343862,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_is_cell_transposed);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_coords_for_body_rid = {
+      "TileMap",
+      "get_coords_for_body_rid",
+      "method",
+      100745,
+      209745,
+      1,
+      "Vector2i",
+      "method:Vector2i(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_coords_for_body_rid",
+      291584212,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_coords_for_body_rid);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_layer_for_body_rid = {
       "TileMap",
       "get_layer_for_body_rid",
@@ -203552,6 +209064,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_layer_for_body_rid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_map_pattern = {
+      "TileMap",
+      "map_pattern",
+      "method",
+      100745,
+      209748,
+      3,
+      "Vector2i",
+      "method:Vector2i(Vector2i,Vector2i,TileMapPattern)",
+      0,
+      { 0, 0, JSB_CLASS_TILEMAPPATTERN },
+      false,
+      nullptr,
+      "map_pattern",
+      1864516957,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_map_pattern);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_set_pattern = {
+      "TileMap",
+      "set_pattern",
+      "method",
+      100745,
+      209749,
+      3,
+      "void",
+      "method:void(int,Vector2i,TileMapPattern)",
+      0,
+      { 0, 0, JSB_CLASS_TILEMAPPATTERN },
+      false,
+      nullptr,
+      "set_pattern",
+      1195853946,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_set_pattern);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_fix_invalid_tiles = {
       "TileMap",
       "fix_invalid_tiles",
@@ -203682,6 +209246,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_notify_runtime_tile_data_update);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_used_rect = {
+      "TileMap",
+      "get_used_rect",
+      "method",
+      100745,
+      209760,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_used_rect",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_used_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_map_to_local = {
+      "TileMap",
+      "map_to_local",
+      "method",
+      100745,
+      209761,
+      1,
+      "Vector2",
+      "method:Vector2(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "map_to_local",
+      108438297,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_map_to_local);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_local_to_map = {
+      "TileMap",
+      "local_to_map",
+      "method",
+      100745,
+      209762,
+      1,
+      "Vector2i",
+      "method:Vector2i(Vector2)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "local_to_map",
+      837806996,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_local_to_map);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TileMap_get_neighbor_cell = {
+      "TileMap",
+      "get_neighbor_cell",
+      "method",
+      100745,
+      209763,
+      2,
+      "Vector2i",
+      "method:Vector2i(Vector2i,enum::TileSet.CellNeighbor)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_neighbor_cell",
+      986575103,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TileMap_get_neighbor_cell);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Texture2D_get_width = {
       "Texture2D",
       "get_width",
@@ -205398,6 +211066,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_baseline_offset);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_set_transform = {
+      "TextServer",
+      "font_set_transform",
+      "method",
+      100746,
+      209844,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_transform = {
+      "TextServer",
+      "font_get_transform",
+      "method",
+      100746,
+      209845,
+      1,
+      "Transform2D",
+      "method:Transform2D(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_transform",
+      213527486,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_set_variation_coordinates = {
       "TextServer",
       "font_set_variation_coordinates",
@@ -205528,6 +211248,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_clear_size_cache);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_remove_size_cache = {
+      "TextServer",
+      "font_remove_size_cache",
+      "method",
+      100746,
+      209852,
+      2,
+      "void",
+      "method:void(RID,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_remove_size_cache",
+      2450610377,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_remove_size_cache);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_set_ascent = {
       "TextServer",
       "font_set_ascent",
@@ -205788,6 +211534,214 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_scale);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_texture_count = {
+      "TextServer",
+      "font_get_texture_count",
+      "method",
+      100746,
+      209864,
+      2,
+      "int",
+      "method:int(RID,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_texture_count",
+      1311001310,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_texture_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_clear_textures = {
+      "TextServer",
+      "font_clear_textures",
+      "method",
+      100746,
+      209865,
+      2,
+      "void",
+      "method:void(RID,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_clear_textures",
+      2450610377,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_clear_textures);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_remove_texture = {
+      "TextServer",
+      "font_remove_texture",
+      "method",
+      100746,
+      209866,
+      3,
+      "void",
+      "method:void(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_remove_texture",
+      3810512262,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_remove_texture);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_texture_image = {
+      "TextServer",
+      "font_get_texture_image",
+      "method",
+      100746,
+      209868,
+      3,
+      "Image",
+      "method:Image(RID,Vector2i,int)",
+      JSB_CLASS_IMAGE,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_texture_image",
+      2451761155,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_texture_image);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_texture_offsets = {
+      "TextServer",
+      "font_get_texture_offsets",
+      "method",
+      100746,
+      209870,
+      3,
+      "PackedInt32Array",
+      "method:PackedInt32Array(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_texture_offsets",
+      3420028887,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_texture_offsets);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_list = {
+      "TextServer",
+      "font_get_glyph_list",
+      "method",
+      100746,
+      209871,
+      2,
+      "PackedInt32Array",
+      "method:PackedInt32Array(RID,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_list",
+      46086620,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_list);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_clear_glyphs = {
+      "TextServer",
+      "font_clear_glyphs",
+      "method",
+      100746,
+      209872,
+      2,
+      "void",
+      "method:void(RID,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_clear_glyphs",
+      2450610377,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_clear_glyphs);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_remove_glyph = {
+      "TextServer",
+      "font_remove_glyph",
+      "method",
+      100746,
+      209873,
+      3,
+      "void",
+      "method:void(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_remove_glyph",
+      3810512262,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_remove_glyph);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_advance = {
       "TextServer",
       "font_get_glyph_advance",
@@ -205814,6 +211768,162 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_advance);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_offset = {
+      "TextServer",
+      "font_get_glyph_offset",
+      "method",
+      100746,
+      209876,
+      3,
+      "Vector2",
+      "method:Vector2(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_offset",
+      513728628,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_offset);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_size = {
+      "TextServer",
+      "font_get_glyph_size",
+      "method",
+      100746,
+      209878,
+      3,
+      "Vector2",
+      "method:Vector2(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_size",
+      513728628,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_uv_rect = {
+      "TextServer",
+      "font_get_glyph_uv_rect",
+      "method",
+      100746,
+      209880,
+      3,
+      "Rect2",
+      "method:Rect2(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_uv_rect",
+      2274268786,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_uv_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_texture_idx = {
+      "TextServer",
+      "font_get_glyph_texture_idx",
+      "method",
+      100746,
+      209882,
+      3,
+      "int",
+      "method:int(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_texture_idx",
+      4292800474,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_texture_idx);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_texture_rid = {
+      "TextServer",
+      "font_get_glyph_texture_rid",
+      "method",
+      100746,
+      209884,
+      3,
+      "RID",
+      "method:RID(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_texture_rid",
+      1451696141,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_texture_rid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_texture_size = {
+      "TextServer",
+      "font_get_glyph_texture_size",
+      "method",
+      100746,
+      209885,
+      3,
+      "Vector2",
+      "method:Vector2(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_glyph_texture_size",
+      513728628,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_glyph_texture_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_glyph_contours = {
       "TextServer",
       "font_get_glyph_contours",
@@ -205866,6 +211976,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_clear_kerning_map);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_remove_kerning = {
+      "TextServer",
+      "font_remove_kerning",
+      "method",
+      100746,
+      209889,
+      3,
+      "void",
+      "method:void(RID,int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_remove_kerning",
+      2141860016,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_remove_kerning);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_kerning = {
+      "TextServer",
+      "font_get_kerning",
+      "method",
+      100746,
+      209891,
+      3,
+      "Vector2",
+      "method:Vector2(RID,int,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_get_kerning",
+      1019980169,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_kerning);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_get_char_from_glyph_index = {
       "TextServer",
       "font_get_char_from_glyph_index",
@@ -205970,6 +212132,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_get_supported_glyphs);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_render_glyph = {
+      "TextServer",
+      "font_render_glyph",
+      "method",
+      100746,
+      209898,
+      3,
+      "void",
+      "method:void(RID,Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "font_render_glyph",
+      3810512262,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_font_render_glyph);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_font_is_language_supported = {
       "TextServer",
       "font_is_language_supported",
@@ -207062,6 +213250,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_shaped_get_run_text);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_shaped_get_run_range = {
+      "TextServer",
+      "shaped_get_run_range",
+      "method",
+      100746,
+      209951,
+      2,
+      "Vector2i",
+      "method:Vector2i(RID,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "shaped_get_run_range",
+      4069534484,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_shaped_get_run_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_shaped_get_run_font_rid = {
       "TextServer",
       "shaped_get_run_font_rid",
@@ -207348,6 +213562,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_shaped_text_get_glyph_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_shaped_text_get_range = {
+      "TextServer",
+      "shaped_text_get_range",
+      "method",
+      100746,
+      209967,
+      1,
+      "Vector2i",
+      "method:Vector2i(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "shaped_text_get_range",
+      733700038,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_shaped_text_get_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_shaped_text_get_trim_pos = {
       "TextServer",
       "shaped_text_get_trim_pos",
@@ -207478,6 +213718,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_shaped_text_get_object_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_shaped_text_get_object_range = {
+      "TextServer",
+      "shaped_text_get_object_range",
+      "method",
+      100746,
+      209978,
+      2,
+      "Vector2i",
+      "method:Vector2i(RID,Variant)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "shaped_text_get_object_range",
+      2524675647,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextServer_shaped_text_get_object_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextServer_shaped_text_get_object_glyph = {
       "TextServer",
       "shaped_text_get_object_glyph",
@@ -208934,6 +215200,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextParagraph_get_dropcap_rid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextParagraph_get_range = {
+      "TextParagraph",
+      "get_range",
+      "method",
+      100747,
+      210052,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_range",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextParagraph_get_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextParagraph_get_line_count = {
       "TextParagraph",
       "get_line_count",
@@ -209142,6 +215434,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextParagraph_get_line_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextParagraph_get_line_range = {
+      "TextParagraph",
+      "get_line_range",
+      "method",
+      100747,
+      210061,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_line_range",
+      880721226,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextParagraph_get_line_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextParagraph_get_line_ascent = {
       "TextParagraph",
       "get_line_ascent",
@@ -211456,6 +217774,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_next_visible_line_offset_from);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_get_next_visible_line_index_offset_from = {
+      "TextEdit",
+      "get_next_visible_line_index_offset_from",
+      "method",
+      100749,
+      210179,
+      3,
+      "Vector2i",
+      "method:Vector2i(int,int,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_next_visible_line_index_offset_from",
+      3386475622,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_next_visible_line_index_offset_from);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_backspace = {
       "TextEdit",
       "backspace",
@@ -212028,6 +218372,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_word_at_pos);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_get_line_column_at_pos = {
+      "TextEdit",
+      "get_line_column_at_pos",
+      "method",
+      100749,
+      210203,
+      3,
+      "Vector2i",
+      "method:Vector2i(Vector2i,bool,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_line_column_at_pos",
+      3472935744,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_line_column_at_pos);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_get_pos_at_line_column = {
+      "TextEdit",
+      "get_pos_at_line_column",
+      "method",
+      100749,
+      210204,
+      2,
+      "Vector2i",
+      "method:Vector2i(int,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_pos_at_line_column",
+      410388347,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_pos_at_line_column);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_get_rect_at_line_column = {
+      "TextEdit",
+      "get_rect_at_line_column",
+      "method",
+      100749,
+      210205,
+      2,
+      "Rect2i",
+      "method:Rect2i(int,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_rect_at_line_column",
+      3256618057,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_rect_at_line_column);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_get_minimap_line_at_pos = {
+      "TextEdit",
+      "get_minimap_line_at_pos",
+      "method",
+      100749,
+      210206,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_minimap_line_at_pos",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_TextEdit_get_minimap_line_at_pos);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_TextEdit_is_dragging_cursor = {
       "TextEdit",
       "is_dragging_cursor",
@@ -216084,6 +222532,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SurfaceTool_set_normal);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SurfaceTool_set_tangent = {
+      "SurfaceTool",
+      "set_tangent",
+      "method",
+      100750,
+      210377,
+      1,
+      "void",
+      "method:void(Plane)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_tangent",
+      3505987427,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SurfaceTool_set_tangent);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SurfaceTool_set_uv = {
       "SurfaceTool",
       "set_uv",
@@ -216396,6 +222870,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SurfaceTool_optimize_indices_for_cache);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SurfaceTool_get_aabb = {
+      "SurfaceTool",
+      "get_aabb",
+      "method",
+      100750,
+      210391,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_SurfaceTool_get_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_SurfaceTool_generate_lod = {
       "SurfaceTool",
       "generate_lod",
@@ -225652,6 +232152,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RichTextLabel_get_line_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RichTextLabel_get_line_range = {
+      "RichTextLabel",
+      "get_line_range",
+      "method",
+      100758,
+      210802,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_line_range",
+      3665014314,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RichTextLabel_get_line_range);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RichTextLabel_get_visible_line_count = {
       "RichTextLabel",
       "get_visible_line_count",
@@ -225834,6 +232360,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RichTextLabel_get_line_width);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RichTextLabel_get_visible_content_rect = {
+      "RichTextLabel",
+      "get_visible_content_rect",
+      "method",
+      100758,
+      210810,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_visible_content_rect",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RichTextLabel_get_visible_content_rect);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RichTextLabel_get_line_offset = {
       "RichTextLabel",
       "get_line_offset",
@@ -227524,6 +234076,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_mesh_get_surface_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_mesh_set_custom_aabb = {
+      "RenderingServer",
+      "mesh_set_custom_aabb",
+      "method",
+      100760,
+      210896,
+      2,
+      "void",
+      "method:void(RID,AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "mesh_set_custom_aabb",
+      3696536120,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_mesh_set_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_mesh_get_custom_aabb = {
+      "RenderingServer",
+      "mesh_get_custom_aabb",
+      "method",
+      100760,
+      210897,
+      1,
+      "AABB",
+      "method:AABB(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "mesh_get_custom_aabb",
+      974181306,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_mesh_get_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_mesh_surface_remove = {
       "RenderingServer",
       "mesh_surface_remove",
@@ -227706,6 +234310,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_instance_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_instance_set_transform_2d = {
+      "RenderingServer",
+      "multimesh_instance_set_transform_2d",
+      "method",
+      100760,
+      210910,
+      3,
+      "void",
+      "method:void(RID,int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "multimesh_instance_set_transform_2d",
+      736082694,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_instance_set_transform_2d);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_instance_set_color = {
       "RenderingServer",
       "multimesh_instance_set_color",
@@ -227784,6 +234414,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_get_mesh);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_get_aabb = {
+      "RenderingServer",
+      "multimesh_get_aabb",
+      "method",
+      100760,
+      210914,
+      1,
+      "AABB",
+      "method:AABB(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "multimesh_get_aabb",
+      974181306,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_get_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_set_custom_aabb = {
+      "RenderingServer",
+      "multimesh_set_custom_aabb",
+      "method",
+      100760,
+      210915,
+      2,
+      "void",
+      "method:void(RID,AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "multimesh_set_custom_aabb",
+      3696536120,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_set_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_get_custom_aabb = {
+      "RenderingServer",
+      "multimesh_get_custom_aabb",
+      "method",
+      100760,
+      210916,
+      1,
+      "AABB",
+      "method:AABB(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "multimesh_get_custom_aabb",
+      974181306,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_get_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_instance_get_transform = {
       "RenderingServer",
       "multimesh_instance_get_transform",
@@ -227810,6 +234518,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_instance_get_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_instance_get_transform_2d = {
+      "RenderingServer",
+      "multimesh_instance_get_transform_2d",
+      "method",
+      100760,
+      210918,
+      2,
+      "Transform2D",
+      "method:Transform2D(RID,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "multimesh_instance_get_transform_2d",
+      1324854622,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_multimesh_instance_get_transform_2d);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_multimesh_instance_get_color = {
       "RenderingServer",
       "multimesh_instance_get_color",
@@ -228278,6 +235012,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_skeleton_bone_get_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_skeleton_bone_set_transform_2d = {
+      "RenderingServer",
+      "skeleton_bone_set_transform_2d",
+      "method",
+      100760,
+      210937,
+      3,
+      "void",
+      "method:void(RID,int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "skeleton_bone_set_transform_2d",
+      736082694,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_skeleton_bone_set_transform_2d);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_skeleton_bone_get_transform_2d = {
+      "RenderingServer",
+      "skeleton_bone_get_transform_2d",
+      "method",
+      100760,
+      210938,
+      2,
+      "Transform2D",
+      "method:Transform2D(RID,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "skeleton_bone_get_transform_2d",
+      1324854622,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_skeleton_bone_get_transform_2d);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_skeleton_set_base_transform_2d = {
+      "RenderingServer",
+      "skeleton_set_base_transform_2d",
+      "method",
+      100760,
+      210939,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "skeleton_set_base_transform_2d",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_skeleton_set_base_transform_2d);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_directional_light_create = {
       "RenderingServer",
       "directional_light_create",
@@ -229604,6 +236416,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_voxel_gi_create);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_voxel_gi_get_octree_size = {
+      "RenderingServer",
+      "voxel_gi_get_octree_size",
+      "method",
+      100760,
+      210994,
+      1,
+      "Vector3i",
+      "method:Vector3i(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "voxel_gi_get_octree_size",
+      2607699645,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_voxel_gi_get_octree_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_voxel_gi_get_octree_cells = {
       "RenderingServer",
       "voxel_gi_get_octree_cells",
@@ -230020,6 +236858,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_lightmap_set_textures);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_lightmap_set_probe_bounds = {
+      "RenderingServer",
+      "lightmap_set_probe_bounds",
+      "method",
+      100760,
+      211011,
+      2,
+      "void",
+      "method:void(RID,AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "lightmap_set_probe_bounds",
+      3696536120,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_lightmap_set_probe_bounds);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_lightmap_set_probe_interior = {
       "RenderingServer",
       "lightmap_set_probe_interior",
@@ -230566,6 +237430,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_particles_set_emitter_velocity);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_particles_set_custom_aabb = {
+      "RenderingServer",
+      "particles_set_custom_aabb",
+      "method",
+      100760,
+      211034,
+      2,
+      "void",
+      "method:void(RID,AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "particles_set_custom_aabb",
+      3696536120,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_particles_set_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_particles_set_speed_scale = {
       "RenderingServer",
       "particles_set_speed_scale",
@@ -230982,6 +237872,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_particles_set_draw_pass_mesh);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_particles_get_current_aabb = {
+      "RenderingServer",
+      "particles_get_current_aabb",
+      "method",
+      100760,
+      211053,
+      1,
+      "AABB",
+      "method:AABB(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "particles_get_current_aabb",
+      3952830260,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_particles_get_current_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_particles_set_emission_transform = {
       "RenderingServer",
       "particles_set_emission_transform",
@@ -231450,6 +238366,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_visibility_notifier_create);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_visibility_notifier_set_aabb = {
+      "RenderingServer",
+      "visibility_notifier_set_aabb",
+      "method",
+      100760,
+      211072,
+      2,
+      "void",
+      "method:void(RID,AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "visibility_notifier_set_aabb",
+      3696536120,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_visibility_notifier_set_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_visibility_notifier_set_callbacks = {
       "RenderingServer",
       "visibility_notifier_set_callbacks",
@@ -232438,6 +239380,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_viewport_set_default_canvas_item_texture_repeat);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_viewport_set_canvas_transform = {
+      "RenderingServer",
+      "viewport_set_canvas_transform",
+      "method",
+      100760,
+      211115,
+      3,
+      "void",
+      "method:void(RID,RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "viewport_set_canvas_transform",
+      3608606053,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_viewport_set_canvas_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_viewport_set_transparent_background = {
       "RenderingServer",
       "viewport_set_transparent_background",
@@ -232464,6 +239432,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_viewport_set_transparent_background);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_viewport_set_global_canvas_transform = {
+      "RenderingServer",
+      "viewport_set_global_canvas_transform",
+      "method",
+      100760,
+      211118,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "viewport_set_global_canvas_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_viewport_set_global_canvas_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_viewport_set_sdf_oversize_and_scale = {
       "RenderingServer",
       "viewport_set_sdf_oversize_and_scale",
@@ -233686,6 +240680,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_environment_set_volumetric_fog_filter_active);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_environment_bake_panorama = {
+      "RenderingServer",
+      "environment_bake_panorama",
+      "method",
+      100760,
+      211180,
+      3,
+      "Image",
+      "method:Image(RID,bool,Vector2i)",
+      JSB_CLASS_IMAGE,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "environment_bake_panorama",
+      2452908646,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_environment_bake_panorama);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_screen_space_roughness_limiter_set_active = {
       "RenderingServer",
       "screen_space_roughness_limiter_set_active",
@@ -234336,6 +241356,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_instance_teleport);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_instance_set_custom_aabb = {
+      "RenderingServer",
+      "instance_set_custom_aabb",
+      "method",
+      100760,
+      211208,
+      2,
+      "void",
+      "method:void(RID,AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "instance_set_custom_aabb",
+      3696536120,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_instance_set_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_instance_attach_skeleton = {
       "RenderingServer",
       "instance_attach_skeleton",
@@ -234648,6 +241694,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_instance_geometry_get_shader_parameter_default_value);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_instances_cull_aabb = {
+      "RenderingServer",
+      "instances_cull_aabb",
+      "method",
+      100760,
+      211224,
+      2,
+      "PackedInt64Array",
+      "method:PackedInt64Array(AABB,RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "instances_cull_aabb",
+      2570105777,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_instances_cull_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_instances_cull_ray = {
       "RenderingServer",
       "instances_cull_ray",
@@ -235116,6 +242188,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_item_set_visibility_layer);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_item_set_transform = {
+      "RenderingServer",
+      "canvas_item_set_transform",
+      "method",
+      100760,
+      211245,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_item_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_item_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_item_set_clip = {
       "RenderingServer",
       "canvas_item_set_clip",
@@ -235324,6 +242422,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_item_reset_physics_interpolation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_item_transform_physics_interpolation = {
+      "RenderingServer",
+      "canvas_item_transform_physics_interpolation",
+      "method",
+      100760,
+      211254,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_item_transform_physics_interpolation",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_item_transform_physics_interpolation);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_item_add_multimesh = {
       "RenderingServer",
       "canvas_item_add_multimesh",
@@ -235376,6 +242500,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_item_add_particles);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_item_add_set_transform = {
+      "RenderingServer",
+      "canvas_item_add_set_transform",
+      "method",
+      100760,
+      211272,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_item_add_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_item_add_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_item_add_clip_ignore = {
       "RenderingServer",
       "canvas_item_add_clip_ignore",
@@ -235844,6 +242994,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_set_texture_scale);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_set_transform = {
+      "RenderingServer",
+      "canvas_light_set_transform",
+      "method",
+      100760,
+      211295,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_light_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_set_texture = {
       "RenderingServer",
       "canvas_light_set_texture",
@@ -236286,6 +243462,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_reset_physics_interpolation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_transform_physics_interpolation = {
+      "RenderingServer",
+      "canvas_light_transform_physics_interpolation",
+      "method",
+      100760,
+      211313,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_light_transform_physics_interpolation",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_transform_physics_interpolation);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_create = {
       "RenderingServer",
       "canvas_light_occluder_create",
@@ -236416,6 +243618,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_set_as_sdf_collision);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_set_transform = {
+      "RenderingServer",
+      "canvas_light_occluder_set_transform",
+      "method",
+      100760,
+      211319,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_light_occluder_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_set_light_mask = {
       "RenderingServer",
       "canvas_light_occluder_set_light_mask",
@@ -236494,6 +243722,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_reset_physics_interpolation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_transform_physics_interpolation = {
+      "RenderingServer",
+      "canvas_light_occluder_transform_physics_interpolation",
+      "method",
+      100760,
+      211323,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "canvas_light_occluder_transform_physics_interpolation",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingServer_canvas_light_occluder_transform_physics_interpolation);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingServer_canvas_occluder_polygon_create = {
       "RenderingServer",
       "canvas_occluder_polygon_create",
@@ -237664,6 +244918,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingDevice_framebuffer_format_create_empty);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingDevice_framebuffer_create_empty = {
+      "RenderingDevice",
+      "framebuffer_create_empty",
+      "method",
+      100761,
+      211388,
+      3,
+      "RID",
+      "method:RID(Vector2i,enum::RenderingDevice.TextureSamples,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "framebuffer_create_empty",
+      3058360618,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_RenderingDevice_framebuffer_create_empty);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_RenderingDevice_framebuffer_get_format = {
       "RenderingDevice",
       "framebuffer_get_format",
@@ -245334,6 +252614,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer3D_soft_body_set_mesh);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer3D_soft_body_get_bounds = {
+      "PhysicsServer3D",
+      "soft_body_get_bounds",
+      "method",
+      100766,
+      211729,
+      1,
+      "AABB",
+      "method:AABB(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "soft_body_get_bounds",
+      974181306,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer3D_soft_body_get_bounds);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer3D_soft_body_set_collision_layer = {
       "PhysicsServer3D",
       "soft_body_set_collision_layer",
@@ -247362,6 +254668,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_set_shape);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_set_shape_transform = {
+      "PhysicsServer2D",
+      "area_set_shape_transform",
+      "method",
+      100767,
+      211818,
+      3,
+      "void",
+      "method:void(RID,int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "area_set_shape_transform",
+      736082694,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_set_shape_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_set_shape_disabled = {
       "PhysicsServer2D",
       "area_set_shape_disabled",
@@ -247440,6 +254772,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_get_shape);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_get_shape_transform = {
+      "PhysicsServer2D",
+      "area_get_shape_transform",
+      "method",
+      100767,
+      211822,
+      2,
+      "Transform2D",
+      "method:Transform2D(RID,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "area_get_shape_transform",
+      1324854622,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_get_shape_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_remove_shape = {
       "PhysicsServer2D",
       "area_remove_shape",
@@ -247622,6 +254980,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_set_param);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_set_transform = {
+      "PhysicsServer2D",
+      "area_set_transform",
+      "method",
+      100767,
+      211830,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "area_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_get_param = {
       "PhysicsServer2D",
       "area_get_param",
@@ -247648,6 +255032,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_get_param);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_get_transform = {
+      "PhysicsServer2D",
+      "area_get_transform",
+      "method",
+      100767,
+      211832,
+      1,
+      "Transform2D",
+      "method:Transform2D(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "area_get_transform",
+      213527486,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_area_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_area_attach_object_instance_id = {
       "PhysicsServer2D",
       "area_attach_object_instance_id",
@@ -247960,6 +255370,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_body_set_shape);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_body_set_shape_transform = {
+      "PhysicsServer2D",
+      "body_set_shape_transform",
+      "method",
+      100767,
+      211847,
+      3,
+      "void",
+      "method:void(RID,int,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "body_set_shape_transform",
+      736082694,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_body_set_shape_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_body_get_shape_count = {
       "PhysicsServer2D",
       "body_get_shape_count",
@@ -248012,6 +255448,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_body_get_shape);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_body_get_shape_transform = {
+      "PhysicsServer2D",
+      "body_get_shape_transform",
+      "method",
+      100767,
+      211850,
+      2,
+      "Transform2D",
+      "method:Transform2D(RID,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "body_get_shape_transform",
+      1324854622,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsServer2D_body_get_shape_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsServer2D_body_remove_shape = {
       "PhysicsServer2D",
       "body_remove_shape",
@@ -251938,6 +259400,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsDirectBodyState2D_get_angular_velocity);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsDirectBodyState2D_set_transform = {
+      "PhysicsDirectBodyState2D",
+      "set_transform",
+      "method",
+      100773,
+      212020,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_transform",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsDirectBodyState2D_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsDirectBodyState2D_get_transform = {
+      "PhysicsDirectBodyState2D",
+      "get_transform",
+      "method",
+      100773,
+      212021,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_PhysicsDirectBodyState2D_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_PhysicsDirectBodyState2D_get_velocity_at_local_position = {
       "PhysicsDirectBodyState2D",
       "get_velocity_at_local_position",
@@ -255838,6 +263352,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRAPIExtension_set_velocity_depth_texture);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRAPIExtension_set_velocity_target_size = {
+      "OpenXRAPIExtension",
+      "set_velocity_target_size",
+      "method",
+      100778,
+      212187,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_velocity_target_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRAPIExtension_set_velocity_target_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRAPIExtension_get_supported_swapchain_formats = {
       "OpenXRAPIExtension",
       "get_supported_swapchain_formats",
@@ -256020,6 +263560,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRAPIExtension_get_projection_layer);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRAPIExtension_set_render_region = {
+      "OpenXRAPIExtension",
+      "set_render_region",
+      "method",
+      100778,
+      212196,
+      1,
+      "void",
+      "method:void(Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_render_region",
+      1763793166,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_OpenXRAPIExtension_set_render_region);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_OpenXRAPIExtension_set_emulate_environment_blend_mode_alpha_blend = {
       "OpenXRAPIExtension",
       "set_emulate_environment_blend_mode_alpha_blend",
@@ -263872,6 +271438,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationServer3D_region_get_random_point);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationServer3D_region_get_bounds = {
+      "NavigationServer3D",
+      "region_get_bounds",
+      "method",
+      100781,
+      212554,
+      1,
+      "AABB",
+      "method:AABB(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "region_get_bounds",
+      974181306,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationServer3D_region_get_bounds);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationServer3D_link_create = {
       "NavigationServer3D",
       "link_create",
@@ -267226,6 +274818,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationServer2D_region_get_navigation_layers);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationServer2D_region_set_transform = {
+      "NavigationServer2D",
+      "region_set_transform",
+      "method",
+      100782,
+      212691,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "region_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationServer2D_region_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationServer2D_region_get_transform = {
+      "NavigationServer2D",
+      "region_get_transform",
+      "method",
+      100782,
+      212692,
+      1,
+      "Transform2D",
+      "method:Transform2D(RID)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "region_get_transform",
+      213527486,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NavigationServer2D_region_get_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NavigationServer2D_region_set_navigation_polygon = {
       "NavigationServer2D",
       "region_set_navigation_polygon",
@@ -269852,6 +277496,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NativeMenu_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NativeMenu_popup = {
+      "NativeMenu",
+      "popup",
+      "method",
+      100784,
+      212796,
+      2,
+      "void",
+      "method:void(RID,Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "popup",
+      2450610377,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_NativeMenu_popup);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_NativeMenu_set_interface_direction = {
       "NativeMenu",
       "set_interface_direction",
@@ -273700,6 +281370,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ItemList_set_icon_mode);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ItemList_set_fixed_icon_size = {
+      "ItemList",
+      "set_fixed_icon_size",
+      "method",
+      100788,
+      212968,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_fixed_icon_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ItemList_set_fixed_icon_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ItemList_get_fixed_icon_size = {
+      "ItemList",
+      "get_fixed_icon_size",
+      "method",
+      100788,
+      212969,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_fixed_icon_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ItemList_get_fixed_icon_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ItemList_set_icon_scale = {
       "ItemList",
       "set_icon_scale",
@@ -276482,6 +284204,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImporterMesh_clear);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImporterMesh_set_lightmap_size_hint = {
+      "ImporterMesh",
+      "set_lightmap_size_hint",
+      "method",
+      100790,
+      213086,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_lightmap_size_hint",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImporterMesh_set_lightmap_size_hint);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImporterMesh_get_lightmap_size_hint = {
+      "ImporterMesh",
+      "get_lightmap_size_hint",
+      "method",
+      100790,
+      213087,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_lightmap_size_hint",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImporterMesh_get_lightmap_size_hint);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImmediateMesh_surface_begin = {
       "ImmediateMesh",
       "surface_begin",
@@ -276560,6 +284334,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImmediateMesh_surface_set_normal);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImmediateMesh_surface_set_tangent = {
+      "ImmediateMesh",
+      "surface_set_tangent",
+      "method",
+      100791,
+      213091,
+      1,
+      "void",
+      "method:void(Plane)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "surface_set_tangent",
+      3505987427,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ImmediateMesh_surface_set_tangent);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ImmediateMesh_surface_set_uv = {
       "ImmediateMesh",
       "surface_set_uv",
@@ -278068,6 +285868,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_get_octant_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_set_cell_item = {
+      "GridMap",
+      "set_cell_item",
+      "method",
+      100794,
+      213155,
+      3,
+      "void",
+      "method:void(Vector3i,int,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_cell_item",
+      3449088946,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_set_cell_item);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_get_cell_item = {
+      "GridMap",
+      "get_cell_item",
+      "method",
+      100794,
+      213156,
+      1,
+      "int",
+      "method:int(Vector3i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_item",
+      3724960147,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_get_cell_item);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_get_cell_item_orientation = {
+      "GridMap",
+      "get_cell_item_orientation",
+      "method",
+      100794,
+      213157,
+      1,
+      "int",
+      "method:int(Vector3i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_item_orientation",
+      3724960147,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_get_cell_item_orientation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_get_cell_item_basis = {
+      "GridMap",
+      "get_cell_item_basis",
+      "method",
+      100794,
+      213158,
+      1,
+      "Basis",
+      "method:Basis(Vector3i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_cell_item_basis",
+      3493604918,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_get_cell_item_basis);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_get_basis_with_orthogonal_index = {
       "GridMap",
       "get_basis_with_orthogonal_index",
@@ -278120,6 +286024,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_get_orthogonal_index_from_basis);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_local_to_map = {
+      "GridMap",
+      "local_to_map",
+      "method",
+      100794,
+      213161,
+      1,
+      "Vector3i",
+      "method:Vector3i(Vector3)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "local_to_map",
+      1257687843,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_local_to_map);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_map_to_local = {
+      "GridMap",
+      "map_to_local",
+      "method",
+      100794,
+      213162,
+      1,
+      "Vector3",
+      "method:Vector3(Vector3i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "map_to_local",
+      1088329196,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_GridMap_map_to_local);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_GridMap_resource_changed = {
       "GridMap",
       "resource_changed",
@@ -279550,6 +287506,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Geometry3D_get_closest_point_to_segment_uncapped);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Geometry3D_clip_polygon = {
+      "Geometry3D",
+      "clip_polygon",
+      "method",
+      100796,
+      213234,
+      2,
+      "PackedVector3Array",
+      "method:PackedVector3Array(PackedVector3Array,Plane)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "clip_polygon",
+      2603188319,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Geometry3D_clip_polygon);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Geometry3D_tetrahedralize_delaunay = {
       "Geometry3D",
       "tetrahedralize_delaunay",
@@ -284464,6 +292446,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_mouse_set_mode);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_warp_mouse = {
+      "DisplayServer",
+      "warp_mouse",
+      "method",
+      100805,
+      213487,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "warp_mouse",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_warp_mouse);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_mouse_get_position = {
+      "DisplayServer",
+      "mouse_get_position",
+      "method",
+      100805,
+      213488,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "mouse_get_position",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_mouse_get_position);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_clipboard_set = {
       "DisplayServer",
       "clipboard_set",
@@ -284646,6 +292680,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_clipboard_get_primary);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_get_display_safe_area = {
+      "DisplayServer",
+      "get_display_safe_area",
+      "method",
+      100805,
+      213498,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_display_safe_area",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_get_display_safe_area);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_get_screen_count = {
       "DisplayServer",
       "get_screen_count",
@@ -284750,6 +292810,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_get_screen_from_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_position = {
+      "DisplayServer",
+      "screen_get_position",
+      "method",
+      100805,
+      213503,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "screen_get_position",
+      1725937825,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_size = {
+      "DisplayServer",
+      "screen_get_size",
+      "method",
+      100805,
+      213504,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "screen_get_size",
+      1725937825,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_usable_rect = {
+      "DisplayServer",
+      "screen_get_usable_rect",
+      "method",
+      100805,
+      213505,
+      1,
+      "Rect2i",
+      "method:Rect2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "screen_get_usable_rect",
+      2439012528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_usable_rect);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_dpi = {
       "DisplayServer",
       "screen_get_dpi",
@@ -284880,6 +293018,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_refresh_rate);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_pixel = {
+      "DisplayServer",
+      "screen_get_pixel",
+      "method",
+      100805,
+      213511,
+      1,
+      "Color",
+      "method:Color(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "screen_get_pixel",
+      1532707496,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_pixel);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_image = {
       "DisplayServer",
       "screen_get_image",
@@ -284906,6 +293070,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_image);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_get_image_rect = {
+      "DisplayServer",
+      "screen_get_image_rect",
+      "method",
+      100805,
+      213513,
+      1,
+      "Image",
+      "method:Image(Rect2i)",
+      JSB_CLASS_IMAGE,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "screen_get_image_rect",
+      2601441065,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_screen_get_image_rect);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_screen_set_orientation = {
       "DisplayServer",
       "screen_set_orientation",
@@ -285010,6 +293200,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_get_window_list);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_get_window_at_screen_position = {
+      "DisplayServer",
+      "get_window_at_screen_position",
+      "method",
+      100805,
+      213519,
+      1,
+      "int",
+      "method:int(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_window_at_screen_position",
+      2485466453,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_get_window_at_screen_position);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_native_handle = {
       "DisplayServer",
       "window_get_native_handle",
@@ -285062,6 +293278,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_active_popup);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_popup_safe_rect = {
+      "DisplayServer",
+      "window_set_popup_safe_rect",
+      "method",
+      100805,
+      213522,
+      2,
+      "void",
+      "method:void(int,Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_popup_safe_rect",
+      3317281434,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_popup_safe_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_popup_safe_rect = {
+      "DisplayServer",
+      "window_get_popup_safe_rect",
+      "method",
+      100805,
+      213523,
+      1,
+      "Rect2i",
+      "method:Rect2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_popup_safe_rect",
+      2161169500,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_popup_safe_rect);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_title = {
       "DisplayServer",
       "window_set_title",
@@ -285088,6 +293356,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_title);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_title_size = {
+      "DisplayServer",
+      "window_get_title_size",
+      "method",
+      100805,
+      213525,
+      2,
+      "Vector2i",
+      "method:Vector2i(String,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_title_size",
+      2925301799,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_title_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_mouse_passthrough = {
       "DisplayServer",
       "window_set_mouse_passthrough",
@@ -285166,6 +293460,136 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_current_screen);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_position = {
+      "DisplayServer",
+      "window_get_position",
+      "method",
+      100805,
+      213529,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_position",
+      763922886,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_position_with_decorations = {
+      "DisplayServer",
+      "window_get_position_with_decorations",
+      "method",
+      100805,
+      213530,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_position_with_decorations",
+      763922886,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_position_with_decorations);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_position = {
+      "DisplayServer",
+      "window_set_position",
+      "method",
+      100805,
+      213531,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_position",
+      2019273902,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_size = {
+      "DisplayServer",
+      "window_get_size",
+      "method",
+      100805,
+      213532,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_size",
+      763922886,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_size = {
+      "DisplayServer",
+      "window_set_size",
+      "method",
+      100805,
+      213533,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_size",
+      2019273902,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_rect_changed_callback = {
       "DisplayServer",
       "window_set_rect_changed_callback",
@@ -285322,6 +293746,136 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_attached_instance_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_max_size = {
+      "DisplayServer",
+      "window_get_max_size",
+      "method",
+      100805,
+      213540,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_max_size",
+      763922886,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_max_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_max_size = {
+      "DisplayServer",
+      "window_set_max_size",
+      "method",
+      100805,
+      213541,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_max_size",
+      2019273902,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_max_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_min_size = {
+      "DisplayServer",
+      "window_get_min_size",
+      "method",
+      100805,
+      213542,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_min_size",
+      763922886,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_min_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_min_size = {
+      "DisplayServer",
+      "window_set_min_size",
+      "method",
+      100805,
+      213543,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_min_size",
+      2019273902,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_min_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_size_with_decorations = {
+      "DisplayServer",
+      "window_get_size_with_decorations",
+      "method",
+      100805,
+      213544,
+      1,
+      "Vector2i",
+      "method:Vector2i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_size_with_decorations",
+      763922886,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_size_with_decorations);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_mode = {
       "DisplayServer",
       "window_set_mode",
@@ -285400,6 +293954,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_flag);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_window_buttons_offset = {
+      "DisplayServer",
+      "window_set_window_buttons_offset",
+      "method",
+      100805,
+      213549,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_window_buttons_offset",
+      2019273902,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_window_buttons_offset);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_get_safe_title_margins = {
+      "DisplayServer",
+      "window_get_safe_title_margins",
+      "method",
+      100805,
+      213550,
+      1,
+      "Vector3i",
+      "method:Vector3i(int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_get_safe_title_margins",
+      2295066620,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_get_safe_title_margins);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_request_attention = {
       "DisplayServer",
       "window_request_attention",
@@ -285582,6 +294188,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_ime_active);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_ime_position = {
+      "DisplayServer",
+      "window_set_ime_position",
+      "method",
+      100805,
+      213558,
+      2,
+      "void",
+      "method:void(Vector2i,int)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "window_set_ime_position",
+      2019273902,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_window_set_ime_position);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_window_set_vsync_mode = {
       "DisplayServer",
       "window_set_vsync_mode",
@@ -286310,6 +294942,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_accessibility_update_set_bounds);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_accessibility_update_set_transform = {
+      "DisplayServer",
+      "accessibility_update_set_transform",
+      "method",
+      100805,
+      213589,
+      2,
+      "void",
+      "method:void(RID,Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "accessibility_update_set_transform",
+      1246044741,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_accessibility_update_set_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_accessibility_update_add_child = {
       "DisplayServer",
       "accessibility_update_add_child",
@@ -287636,6 +296294,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_accessibility_update_set_foreground_color);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_ime_get_selection = {
+      "DisplayServer",
+      "ime_get_selection",
+      "method",
+      100805,
+      213643,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "ime_get_selection",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_DisplayServer_ime_get_selection);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_DisplayServer_ime_get_text = {
       "DisplayServer",
       "ime_get_text",
@@ -289794,6 +298478,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Curve2D_sample_baked);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Curve2D_sample_baked_with_rotation = {
+      "Curve2D",
+      "sample_baked_with_rotation",
+      "method",
+      100807,
+      213737,
+      2,
+      "Transform2D",
+      "method:Transform2D(float,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "sample_baked_with_rotation",
+      3296056341,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Curve2D_sample_baked_with_rotation);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Curve2D_get_baked_points = {
       "Curve2D",
       "get_baked_points",
@@ -297334,6 +306044,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_draw_set_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_draw_set_transform_matrix = {
+      "CanvasItem",
+      "draw_set_transform_matrix",
+      "method",
+      1013,
+      214108,
+      1,
+      "void",
+      "method:void(Transform2D)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "draw_set_transform_matrix",
+      2761652528,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_draw_set_transform_matrix);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_draw_end_animation = {
       "CanvasItem",
       "draw_end_animation",
@@ -297360,6 +306096,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_draw_end_animation);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_transform = {
+      "CanvasItem",
+      "get_transform",
+      "method",
+      1013,
+      214111,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_global_transform = {
+      "CanvasItem",
+      "get_global_transform",
+      "method",
+      1013,
+      214112,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_global_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_global_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_global_transform_with_canvas = {
+      "CanvasItem",
+      "get_global_transform_with_canvas",
+      "method",
+      1013,
+      214113,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_global_transform_with_canvas",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_global_transform_with_canvas);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_viewport_transform = {
+      "CanvasItem",
+      "get_viewport_transform",
+      "method",
+      1013,
+      214114,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_viewport_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_viewport_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_viewport_rect = {
       "CanvasItem",
       "get_viewport_rect",
@@ -297386,6 +306226,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_viewport_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_canvas_transform = {
+      "CanvasItem",
+      "get_canvas_transform",
+      "method",
+      1013,
+      214116,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_canvas_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_canvas_transform);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_screen_transform = {
+      "CanvasItem",
+      "get_screen_transform",
+      "method",
+      1013,
+      214117,
+      0,
+      "Transform2D",
+      "method:Transform2D()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_screen_transform",
+      3814499831,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_get_screen_transform);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_CanvasItem_get_local_mouse_position = {
       "CanvasItem",
       "get_local_mouse_position",
@@ -298036,6 +306928,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_CanvasItem_set_clip_children_mode);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_create = {
+      "BitMap",
+      "create",
+      "method",
+      100810,
+      214146,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "create",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_create);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_create_from_image_alpha = {
       "BitMap",
       "create_from_image_alpha",
@@ -298062,6 +306980,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_create_from_image_alpha);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_set_bitv = {
+      "BitMap",
+      "set_bitv",
+      "method",
+      100810,
+      214148,
+      2,
+      "void",
+      "method:void(Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_bitv",
+      4153096796,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_set_bitv);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_set_bit = {
       "BitMap",
       "set_bit",
@@ -298088,6 +307032,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_set_bit);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_get_bitv = {
+      "BitMap",
+      "get_bitv",
+      "method",
+      100810,
+      214150,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_bitv",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_get_bitv);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_get_bit = {
       "BitMap",
       "get_bit",
@@ -298114,6 +307084,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_get_bit);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_set_bit_rect = {
+      "BitMap",
+      "set_bit_rect",
+      "method",
+      100810,
+      214152,
+      2,
+      "void",
+      "method:void(Rect2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_bit_rect",
+      472162941,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_set_bit_rect);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_get_true_bit_count = {
       "BitMap",
       "get_true_bit_count",
@@ -298140,6 +307136,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_get_true_bit_count);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_get_size = {
+      "BitMap",
+      "get_size",
+      "method",
+      100810,
+      214154,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_get_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_resize = {
+      "BitMap",
+      "resize",
+      "method",
+      100810,
+      214155,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "resize",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_resize);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_grow_mask = {
+      "BitMap",
+      "grow_mask",
+      "method",
+      100810,
+      214156,
+      2,
+      "void",
+      "method:void(int,Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "grow_mask",
+      3317281434,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_BitMap_grow_mask);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_BitMap_convert_to_image = {
       "BitMap",
       "convert_to_image",
@@ -300584,6 +309658,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ArrayMesh_regen_normal_maps);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ArrayMesh_set_custom_aabb = {
+      "ArrayMesh",
+      "set_custom_aabb",
+      "method",
+      100815,
+      214261,
+      1,
+      "void",
+      "method:void(AABB)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_custom_aabb",
+      259215842,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ArrayMesh_set_custom_aabb);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ArrayMesh_get_custom_aabb = {
+      "ArrayMesh",
+      "get_custom_aabb",
+      "method",
+      100815,
+      214262,
+      0,
+      "AABB",
+      "method:AABB()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_custom_aabb",
+      1068685055,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_ArrayMesh_get_custom_aabb);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_ArrayMesh_set_shadow_mesh = {
       "ArrayMesh",
       "set_shadow_mesh",
@@ -309060,6 +318186,110 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_EncodedObjectAsID_get_object_id);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_set_region = {
+      "AStarGrid2D",
+      "set_region",
+      "method",
+      100838,
+      214640,
+      1,
+      "void",
+      "method:void(Rect2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_region",
+      1763793166,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_set_region);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_get_region = {
+      "AStarGrid2D",
+      "get_region",
+      "method",
+      100838,
+      214641,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_region",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_get_region);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_set_size = {
+      "AStarGrid2D",
+      "set_size",
+      "method",
+      100838,
+      214642,
+      1,
+      "void",
+      "method:void(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_size",
+      1130785943,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_set_size);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_get_size = {
+      "AStarGrid2D",
+      "get_size",
+      "method",
+      100838,
+      214643,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_get_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_set_offset = {
       "AStarGrid2D",
       "set_offset",
@@ -309216,6 +318446,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_is_in_bounds);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_is_in_boundsv = {
+      "AStarGrid2D",
+      "is_in_boundsv",
+      "method",
+      100838,
+      214651,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_in_boundsv",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_is_in_boundsv);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_is_dirty = {
       "AStarGrid2D",
       "is_dirty",
@@ -309398,6 +318654,162 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_set_default_estimate_heuristic);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_set_point_solid = {
+      "AStarGrid2D",
+      "set_point_solid",
+      "method",
+      100838,
+      214662,
+      2,
+      "void",
+      "method:void(Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_point_solid",
+      1765703753,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_set_point_solid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_is_point_solid = {
+      "AStarGrid2D",
+      "is_point_solid",
+      "method",
+      100838,
+      214663,
+      1,
+      "bool",
+      "method:bool(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "is_point_solid",
+      3900751641,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_is_point_solid);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_set_point_weight_scale = {
+      "AStarGrid2D",
+      "set_point_weight_scale",
+      "method",
+      100838,
+      214664,
+      2,
+      "void",
+      "method:void(Vector2i,float)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_point_weight_scale",
+      2262553149,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_set_point_weight_scale);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_get_point_weight_scale = {
+      "AStarGrid2D",
+      "get_point_weight_scale",
+      "method",
+      100838,
+      214665,
+      1,
+      "float",
+      "method:float(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_point_weight_scale",
+      719993801,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_get_point_weight_scale);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_fill_solid_region = {
+      "AStarGrid2D",
+      "fill_solid_region",
+      "method",
+      100838,
+      214666,
+      2,
+      "void",
+      "method:void(Rect2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "fill_solid_region",
+      2261970063,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_fill_solid_region);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_fill_weight_scale_region = {
+      "AStarGrid2D",
+      "fill_weight_scale_region",
+      "method",
+      100838,
+      214667,
+      2,
+      "void",
+      "method:void(Rect2i,float)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "fill_weight_scale_region",
+      2793244083,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_fill_weight_scale_region);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_clear = {
       "AStarGrid2D",
       "clear",
@@ -309424,6 +318836,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_clear);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_get_point_position = {
+      "AStarGrid2D",
+      "get_point_position",
+      "method",
+      100838,
+      214669,
+      1,
+      "Vector2",
+      "method:Vector2(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_point_position",
+      108438297,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_get_point_position);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStarGrid2D_get_point_path = {
+      "AStarGrid2D",
+      "get_point_path",
+      "method",
+      100838,
+      214671,
+      3,
+      "PackedVector2Array",
+      "method:PackedVector2Array(Vector2i,Vector2i,bool)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_point_path",
+      1641925693,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_AStarGrid2D_get_point_path);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_AStar2D_get_available_point_id = {
       "AStar2D",
       "get_available_point_id",
@@ -322580,6 +332044,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_InputEvent_accumulate);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_InputEvent_xformed_by = {
+      "InputEvent",
+      "xformed_by",
+      "method",
+      100900,
+      215314,
+      2,
+      "InputEvent",
+      "method:InputEvent(Transform2D,Vector2)",
+      JSB_CLASS_INPUTEVENT,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "xformed_by",
+      1282766827,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_InputEvent_xformed_by);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Shortcut_set_events = {
       "Shortcut",
       "set_events",
@@ -322762,6 +332252,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_get_height);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_get_size = {
+      "Image",
+      "get_size",
+      "method",
+      100902,
+      215322,
+      0,
+      "Vector2i",
+      "method:Vector2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_size",
+      3690982128,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_get_size);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_has_mipmaps = {
       "Image",
       "has_mipmaps",
@@ -323594,6 +333110,58 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_compute_image_metrics);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_blit_rect = {
+      "Image",
+      "blit_rect",
+      "method",
+      100902,
+      215372,
+      3,
+      "void",
+      "method:void(Image,Rect2i,Vector2i)",
+      0,
+      { JSB_CLASS_IMAGE, 0, 0 },
+      false,
+      nullptr,
+      "blit_rect",
+      2903928755,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_blit_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_blend_rect = {
+      "Image",
+      "blend_rect",
+      "method",
+      100902,
+      215374,
+      3,
+      "void",
+      "method:void(Image,Rect2i,Vector2i)",
+      0,
+      { JSB_CLASS_IMAGE, 0, 0 },
+      false,
+      nullptr,
+      "blend_rect",
+      2903928755,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_blend_rect);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_fill = {
       "Image",
       "fill",
@@ -323620,6 +333188,84 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_fill);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_fill_rect = {
+      "Image",
+      "fill_rect",
+      "method",
+      100902,
+      215377,
+      2,
+      "void",
+      "method:void(Rect2i,Color)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "fill_rect",
+      514693913,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_fill_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_get_used_rect = {
+      "Image",
+      "get_used_rect",
+      "method",
+      100902,
+      215378,
+      0,
+      "Rect2i",
+      "method:Rect2i()",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_used_rect",
+      410525958,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_get_used_rect);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_get_region = {
+      "Image",
+      "get_region",
+      "method",
+      100902,
+      215379,
+      1,
+      "Image",
+      "method:Image(Rect2i)",
+      JSB_CLASS_IMAGE,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_region",
+      2601441065,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_get_region);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_copy_from = {
       "Image",
       "copy_from",
@@ -323646,6 +333292,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_copy_from);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_get_pixelv = {
+      "Image",
+      "get_pixelv",
+      "method",
+      100902,
+      215381,
+      1,
+      "Color",
+      "method:Color(Vector2i)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "get_pixelv",
+      1532707496,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_get_pixelv);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_get_pixel = {
       "Image",
       "get_pixel",
@@ -323672,6 +333344,32 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
       false, // variant_call
   };
   registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_get_pixel);
+  const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_set_pixelv = {
+      "Image",
+      "set_pixelv",
+      "method",
+      100902,
+      215383,
+      2,
+      "void",
+      "method:void(Vector2i,Color)",
+      0,
+      { 0, 0, 0 },
+      false,
+      nullptr,
+      "set_pixelv",
+      287851464,
+      "",
+      0,
+      nullptr,
+      "",
+      0,
+      nullptr,
+      nullptr,
+      0,
+      false, // variant_call
+  };
+  registry.register_methodbind_ptrcall_hotspot(jsb_methodbind_hotspot_Image_set_pixelv);
   const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_Image_set_pixel = {
       "Image",
       "set_pixel",

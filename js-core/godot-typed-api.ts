@@ -328,6 +328,23 @@ export class Rect2i {
   }
 }
 
+export class AABB {
+  readonly __godotType = "AABB";
+
+  constructor(
+    public readonly position: Vector3,
+    public readonly size: Vector3,
+  ) {}
+
+  toGodotVariant(): {
+    readonly __godotType: "AABB";
+    readonly position: ReturnType<Vector3["toGodotVariant"]>;
+    readonly size: ReturnType<Vector3["toGodotVariant"]>;
+  } {
+    return { __godotType: "AABB", position: this.position.toGodotVariant(), size: this.size.toGodotVariant() };
+  }
+}
+
 export class Quaternion {
   readonly __godotType = "Quaternion";
 
@@ -522,6 +539,7 @@ function isTypedBuiltinValue(value: unknown): boolean {
     value instanceof Color ||
     value instanceof Rect2 ||
     value instanceof Rect2i ||
+    value instanceof AABB ||
     value instanceof Quaternion ||
     value instanceof Plane ||
     value instanceof Basis ||
@@ -619,6 +637,11 @@ function normalizeTypedBuiltinVariant(value: GodotVariant): GodotVariant {
     const position = normalizeBuiltinVector2i(value.position);
     const size = normalizeBuiltinVector2i(value.size);
     return position && size ? new Rect2i(position, size) : value;
+  }
+  if (value.__godotType === "AABB") {
+    const position = normalizeBuiltinVector3(value.position);
+    const size = normalizeBuiltinVector3(value.size);
+    return position && size ? new AABB(position, size) : value;
   }
   if (value.__godotType === "Quaternion") {
     return finiteNumber(value.x) && finiteNumber(value.y) && finiteNumber(value.z) && finiteNumber(value.w)

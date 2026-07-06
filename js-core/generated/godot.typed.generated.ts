@@ -1,4 +1,4 @@
-import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector3, Vector4, Quaternion, Basis, Transform3D, Rect2, Color } from "../godot-typed-api.js";
+import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from "./godot.typed.ids.js";
 
@@ -4957,7 +4957,7 @@ export class CanvasItem extends Node {
     }
     this.callDirectTypedMethod("drawCharOutline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_char_outline"], [font, pos, char, fontSize, size, modulate, oversampling]);
   }
-  drawMesh(mesh: Mesh, texture: Texture2D, transform: GodotVariant, modulate: Color): void {
+  drawMesh(mesh: Mesh, texture: Texture2D, transform: Transform2D, modulate: Color): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMesh"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -4984,7 +4984,7 @@ export class CanvasItem extends Node {
     }
     this.callDirectTypedMethod("drawSetTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_set_transform"], [position, rotation, scale]);
   }
-  drawSetTransformMatrix(xform: GodotVariant): void {
+  drawSetTransformMatrix(xform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawSetTransformMatrix"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -5011,37 +5011,37 @@ export class CanvasItem extends Node {
     }
     this.callDirectTypedMethod("drawEndAnimation", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_end_animation"], []);
   }
-  getTransform(): GodotVariant {
+  getTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_transform"], []) as Transform2D;
   }
-  getGlobalTransform(): GodotVariant {
+  getGlobalTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlobalTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getGlobalTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_global_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getGlobalTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_global_transform"], []) as Transform2D;
   }
-  getGlobalTransformWithCanvas(): GodotVariant {
+  getGlobalTransformWithCanvas(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlobalTransformWithCanvas"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getGlobalTransformWithCanvas", GODOT_TYPED_METHOD_IDS["CanvasItem.get_global_transform_with_canvas"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getGlobalTransformWithCanvas", GODOT_TYPED_METHOD_IDS["CanvasItem.get_global_transform_with_canvas"], []) as Transform2D;
   }
-  getViewportTransform(): GodotVariant {
+  getViewportTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getViewportTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getViewportTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_viewport_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getViewportTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_viewport_transform"], []) as Transform2D;
   }
   getViewportRect(): Rect2 {
     const nativeObject = this.getDirectNativeObject();
@@ -5051,21 +5051,21 @@ export class CanvasItem extends Node {
     }
     return this.callDirectTypedMethod("getViewportRect", GODOT_TYPED_METHOD_IDS["CanvasItem.get_viewport_rect"], []) as Rect2;
   }
-  getCanvasTransform(): GodotVariant {
+  getCanvasTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCanvasTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getCanvasTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_canvas_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCanvasTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_canvas_transform"], []) as Transform2D;
   }
-  getScreenTransform(): GodotVariant {
+  getScreenTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScreenTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getScreenTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_screen_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScreenTransform", GODOT_TYPED_METHOD_IDS["CanvasItem.get_screen_transform"], []) as Transform2D;
   }
   getLocalMousePosition(): Vector2 {
     const nativeObject = this.getDirectNativeObject();
@@ -11796,14 +11796,14 @@ export class CharFXTransform extends RefCounted {
     }
     super(nativeObject, classId);
   }
-  get transform(): GodotVariant {
+  get transform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
-      return nativeObject.transform as GodotVariant;
+      return nativeObject.transform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
       nativeObject.transform = value;
@@ -11811,14 +11811,14 @@ export class CharFXTransform extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.transform"], value);
   }
-  getTransform(): GodotVariant {
+  getTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTransform === "function") {
-      return nativeObject.getTransform() as GodotVariant;
+      return nativeObject.getTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.transform"]) as Transform2D;
   }
-  setTransform(value: GodotVariant): void {
+  setTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTransform === "function") {
       nativeObject.setTransform(value);
@@ -11826,14 +11826,14 @@ export class CharFXTransform extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.transform"], value);
   }
-  get range(): GodotVariant {
+  get range(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "range" in nativeObject) {
-      return nativeObject.range as GodotVariant;
+      return nativeObject.range as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.range"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.range"]) as Vector2i;
   }
-  set range(value: GodotVariant) {
+  set range(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "range" in nativeObject) {
       nativeObject.range = value;
@@ -11841,14 +11841,14 @@ export class CharFXTransform extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.range"], value);
   }
-  getRange(): GodotVariant {
+  getRange(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getRange === "function") {
-      return nativeObject.getRange() as GodotVariant;
+      return nativeObject.getRange() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.range"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.range"]) as Vector2i;
   }
-  setRange(value: GodotVariant): void {
+  setRange(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setRange === "function") {
       nativeObject.setRange(value);
@@ -12186,15 +12186,15 @@ export class CharFXTransform extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CharFXTransform.font"], value);
   }
-  getTransform2(): GodotVariant {
+  getTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["CharFXTransform.get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["CharFXTransform.get_transform"], []) as Transform2D;
   }
-  setTransform2(transform: GodotVariant): void {
+  setTransform2(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -12203,15 +12203,15 @@ export class CharFXTransform extends RefCounted {
     }
     this.callDirectTypedMethod("setTransform2", GODOT_TYPED_METHOD_IDS["CharFXTransform.set_transform"], [transform]);
   }
-  getRange2(): GodotVariant {
+  getRange2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRange2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getRange2", GODOT_TYPED_METHOD_IDS["CharFXTransform.get_range"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getRange2", GODOT_TYPED_METHOD_IDS["CharFXTransform.get_range"], []) as Vector2i;
   }
-  setRange2(range: GodotVariant): void {
+  setRange2(range: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setRange2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -17962,14 +17962,14 @@ export class Viewport extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.positional_shadow_atlas_quad_3"], value);
   }
-  get canvasTransform(): GodotVariant {
+  get canvasTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "canvasTransform" in nativeObject) {
-      return nativeObject.canvasTransform as GodotVariant;
+      return nativeObject.canvasTransform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.canvas_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.canvas_transform"]) as Transform2D;
   }
-  set canvasTransform(value: GodotVariant) {
+  set canvasTransform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "canvasTransform" in nativeObject) {
       nativeObject.canvasTransform = value;
@@ -17977,14 +17977,14 @@ export class Viewport extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.canvas_transform"], value);
   }
-  getCanvasTransform(): GodotVariant {
+  getCanvasTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCanvasTransform === "function") {
-      return nativeObject.getCanvasTransform() as GodotVariant;
+      return nativeObject.getCanvasTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.canvas_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.canvas_transform"]) as Transform2D;
   }
-  setCanvasTransform(value: GodotVariant): void {
+  setCanvasTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCanvasTransform === "function") {
       nativeObject.setCanvasTransform(value);
@@ -17992,14 +17992,14 @@ export class Viewport extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.canvas_transform"], value);
   }
-  get globalCanvasTransform(): GodotVariant {
+  get globalCanvasTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "globalCanvasTransform" in nativeObject) {
-      return nativeObject.globalCanvasTransform as GodotVariant;
+      return nativeObject.globalCanvasTransform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.global_canvas_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.global_canvas_transform"]) as Transform2D;
   }
-  set globalCanvasTransform(value: GodotVariant) {
+  set globalCanvasTransform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "globalCanvasTransform" in nativeObject) {
       nativeObject.globalCanvasTransform = value;
@@ -18007,14 +18007,14 @@ export class Viewport extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.global_canvas_transform"], value);
   }
-  getGlobalCanvasTransform(): GodotVariant {
+  getGlobalCanvasTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getGlobalCanvasTransform === "function") {
-      return nativeObject.getGlobalCanvasTransform() as GodotVariant;
+      return nativeObject.getGlobalCanvasTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.global_canvas_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Viewport.global_canvas_transform"]) as Transform2D;
   }
-  setGlobalCanvasTransform(value: GodotVariant): void {
+  setGlobalCanvasTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setGlobalCanvasTransform === "function") {
       nativeObject.setGlobalCanvasTransform(value);
@@ -18146,7 +18146,7 @@ export class Viewport extends Node {
     }
     return this.wrapTypedObject(World2D, this.callDirectTypedMethod("findWorld2d", GODOT_TYPED_METHOD_IDS["Viewport.find_world_2d"], []));
   }
-  setCanvasTransform2(xform: GodotVariant): void {
+  setCanvasTransform2(xform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCanvasTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -18155,15 +18155,15 @@ export class Viewport extends Node {
     }
     this.callDirectTypedMethod("setCanvasTransform2", GODOT_TYPED_METHOD_IDS["Viewport.set_canvas_transform"], [xform]);
   }
-  getCanvasTransform2(): GodotVariant {
+  getCanvasTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCanvasTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getCanvasTransform2", GODOT_TYPED_METHOD_IDS["Viewport.get_canvas_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCanvasTransform2", GODOT_TYPED_METHOD_IDS["Viewport.get_canvas_transform"], []) as Transform2D;
   }
-  setGlobalCanvasTransform2(xform: GodotVariant): void {
+  setGlobalCanvasTransform2(xform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlobalCanvasTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -18172,37 +18172,37 @@ export class Viewport extends Node {
     }
     this.callDirectTypedMethod("setGlobalCanvasTransform2", GODOT_TYPED_METHOD_IDS["Viewport.set_global_canvas_transform"], [xform]);
   }
-  getGlobalCanvasTransform2(): GodotVariant {
+  getGlobalCanvasTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlobalCanvasTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getGlobalCanvasTransform2", GODOT_TYPED_METHOD_IDS["Viewport.get_global_canvas_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getGlobalCanvasTransform2", GODOT_TYPED_METHOD_IDS["Viewport.get_global_canvas_transform"], []) as Transform2D;
   }
-  getStretchTransform(): GodotVariant {
+  getStretchTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getStretchTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getStretchTransform", GODOT_TYPED_METHOD_IDS["Viewport.get_stretch_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getStretchTransform", GODOT_TYPED_METHOD_IDS["Viewport.get_stretch_transform"], []) as Transform2D;
   }
-  getFinalTransform(): GodotVariant {
+  getFinalTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFinalTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getFinalTransform", GODOT_TYPED_METHOD_IDS["Viewport.get_final_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFinalTransform", GODOT_TYPED_METHOD_IDS["Viewport.get_final_transform"], []) as Transform2D;
   }
-  getScreenTransform(): GodotVariant {
+  getScreenTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScreenTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getScreenTransform", GODOT_TYPED_METHOD_IDS["Viewport.get_screen_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScreenTransform", GODOT_TYPED_METHOD_IDS["Viewport.get_screen_transform"], []) as Transform2D;
   }
   getVisibleRect(): Rect2 {
     const nativeObject = this.getDirectNativeObject();
@@ -19325,14 +19325,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.initial_position"], value);
   }
-  get position(): GodotVariant {
+  get position(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "position" in nativeObject) {
-      return nativeObject.position as GodotVariant;
+      return nativeObject.position as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.position"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.position"]) as Vector2i;
   }
-  set position(value: GodotVariant) {
+  set position(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "position" in nativeObject) {
       nativeObject.position = value;
@@ -19340,14 +19340,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.position"], value);
   }
-  getPosition(): GodotVariant {
+  getPosition(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPosition === "function") {
-      return nativeObject.getPosition() as GodotVariant;
+      return nativeObject.getPosition() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.position"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.position"]) as Vector2i;
   }
-  setPosition(value: GodotVariant): void {
+  setPosition(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPosition === "function") {
       nativeObject.setPosition(value);
@@ -19355,14 +19355,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.position"], value);
   }
-  get size(): GodotVariant {
+  get size(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
-      return nativeObject.size as GodotVariant;
+      return nativeObject.size as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
       nativeObject.size = value;
@@ -19370,14 +19370,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.size"], value);
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSize === "function") {
-      return nativeObject.getSize() as GodotVariant;
+      return nativeObject.getSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.size"]) as Vector2i;
   }
-  setSize(value: GodotVariant): void {
+  setSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSize === "function") {
       nativeObject.setSize(value);
@@ -19415,14 +19415,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.current_screen"], value);
   }
-  get nonclientArea(): GodotVariant {
+  get nonclientArea(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "nonclientArea" in nativeObject) {
-      return nativeObject.nonclientArea as GodotVariant;
+      return nativeObject.nonclientArea as Rect2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.nonclient_area"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.nonclient_area"]) as Rect2i;
   }
-  set nonclientArea(value: GodotVariant) {
+  set nonclientArea(value: Rect2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "nonclientArea" in nativeObject) {
       nativeObject.nonclientArea = value;
@@ -19430,14 +19430,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.nonclient_area"], value);
   }
-  getNonclientArea(): GodotVariant {
+  getNonclientArea(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getNonclientArea === "function") {
-      return nativeObject.getNonclientArea() as GodotVariant;
+      return nativeObject.getNonclientArea() as Rect2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.nonclient_area"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.nonclient_area"]) as Rect2i;
   }
-  setNonclientArea(value: GodotVariant): void {
+  setNonclientArea(value: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setNonclientArea === "function") {
       nativeObject.setNonclientArea(value);
@@ -20045,14 +20045,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.force_native"], value);
   }
-  get minSize(): GodotVariant {
+  get minSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "minSize" in nativeObject) {
-      return nativeObject.minSize as GodotVariant;
+      return nativeObject.minSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.min_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.min_size"]) as Vector2i;
   }
-  set minSize(value: GodotVariant) {
+  set minSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "minSize" in nativeObject) {
       nativeObject.minSize = value;
@@ -20060,14 +20060,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.min_size"], value);
   }
-  getMinSize(): GodotVariant {
+  getMinSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getMinSize === "function") {
-      return nativeObject.getMinSize() as GodotVariant;
+      return nativeObject.getMinSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.min_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.min_size"]) as Vector2i;
   }
-  setMinSize(value: GodotVariant): void {
+  setMinSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setMinSize === "function") {
       nativeObject.setMinSize(value);
@@ -20075,14 +20075,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.min_size"], value);
   }
-  get maxSize(): GodotVariant {
+  get maxSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "maxSize" in nativeObject) {
-      return nativeObject.maxSize as GodotVariant;
+      return nativeObject.maxSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.max_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.max_size"]) as Vector2i;
   }
-  set maxSize(value: GodotVariant) {
+  set maxSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "maxSize" in nativeObject) {
       nativeObject.maxSize = value;
@@ -20090,14 +20090,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.max_size"], value);
   }
-  getMaxSize(): GodotVariant {
+  getMaxSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getMaxSize === "function") {
-      return nativeObject.getMaxSize() as GodotVariant;
+      return nativeObject.getMaxSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.max_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.max_size"]) as Vector2i;
   }
-  setMaxSize(value: GodotVariant): void {
+  setMaxSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setMaxSize === "function") {
       nativeObject.setMaxSize(value);
@@ -20135,14 +20135,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.keep_title_visible"], value);
   }
-  get contentScaleSize(): GodotVariant {
+  get contentScaleSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "contentScaleSize" in nativeObject) {
-      return nativeObject.contentScaleSize as GodotVariant;
+      return nativeObject.contentScaleSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.content_scale_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.content_scale_size"]) as Vector2i;
   }
-  set contentScaleSize(value: GodotVariant) {
+  set contentScaleSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "contentScaleSize" in nativeObject) {
       nativeObject.contentScaleSize = value;
@@ -20150,14 +20150,14 @@ export class Window extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.content_scale_size"], value);
   }
-  getContentScaleSize(): GodotVariant {
+  getContentScaleSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getContentScaleSize === "function") {
-      return nativeObject.getContentScaleSize() as GodotVariant;
+      return nativeObject.getContentScaleSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.content_scale_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Window.content_scale_size"]) as Vector2i;
   }
-  setContentScaleSize(value: GodotVariant): void {
+  setContentScaleSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setContentScaleSize === "function") {
       nativeObject.setContentScaleSize(value);
@@ -20542,7 +20542,7 @@ export class Window extends Viewport {
     }
     return this.callDirectTypedMethod("getCurrentScreen2", GODOT_TYPED_METHOD_IDS["Window.get_current_screen"], []) as number;
   }
-  setPosition2(position: GodotVariant): void {
+  setPosition2(position: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPosition2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20551,13 +20551,13 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setPosition2", GODOT_TYPED_METHOD_IDS["Window.set_position"], [position]);
   }
-  getPosition2(): GodotVariant {
+  getPosition2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPosition2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getPosition2", GODOT_TYPED_METHOD_IDS["Window.get_position"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPosition2", GODOT_TYPED_METHOD_IDS["Window.get_position"], []) as Vector2i;
   }
   moveToCenter(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -20568,7 +20568,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("moveToCenter", GODOT_TYPED_METHOD_IDS["Window.move_to_center"], []);
   }
-  setSize2(size: GodotVariant): void {
+  setSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20577,13 +20577,13 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setSize2", GODOT_TYPED_METHOD_IDS["Window.set_size"], [size]);
   }
-  getSize2(): GodotVariant {
+  getSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["Window.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["Window.get_size"], []) as Vector2i;
   }
   resetSize(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -20594,23 +20594,23 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("resetSize", GODOT_TYPED_METHOD_IDS["Window.reset_size"], []);
   }
-  getPositionWithDecorations(): GodotVariant {
+  getPositionWithDecorations(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPositionWithDecorations"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getPositionWithDecorations", GODOT_TYPED_METHOD_IDS["Window.get_position_with_decorations"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPositionWithDecorations", GODOT_TYPED_METHOD_IDS["Window.get_position_with_decorations"], []) as Vector2i;
   }
-  getSizeWithDecorations(): GodotVariant {
+  getSizeWithDecorations(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSizeWithDecorations"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSizeWithDecorations", GODOT_TYPED_METHOD_IDS["Window.get_size_with_decorations"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSizeWithDecorations", GODOT_TYPED_METHOD_IDS["Window.get_size_with_decorations"], []) as Vector2i;
   }
-  setMaxSize2(maxSize: GodotVariant): void {
+  setMaxSize2(maxSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMaxSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20619,15 +20619,15 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setMaxSize2", GODOT_TYPED_METHOD_IDS["Window.set_max_size"], [maxSize]);
   }
-  getMaxSize2(): GodotVariant {
+  getMaxSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMaxSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getMaxSize2", GODOT_TYPED_METHOD_IDS["Window.get_max_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMaxSize2", GODOT_TYPED_METHOD_IDS["Window.get_max_size"], []) as Vector2i;
   }
-  setMinSize2(minSize: GodotVariant): void {
+  setMinSize2(minSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMinSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20636,13 +20636,13 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setMinSize2", GODOT_TYPED_METHOD_IDS["Window.set_min_size"], [minSize]);
   }
-  getMinSize2(): GodotVariant {
+  getMinSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMinSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getMinSize2", GODOT_TYPED_METHOD_IDS["Window.get_min_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMinSize2", GODOT_TYPED_METHOD_IDS["Window.get_min_size"], []) as Vector2i;
   }
   setMode2(mode: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -20851,7 +20851,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setImeActive", GODOT_TYPED_METHOD_IDS["Window.set_ime_active"], [active]);
   }
-  setImePosition(position: GodotVariant): void {
+  setImePosition(position: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setImePosition"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20893,7 +20893,7 @@ export class Window extends Viewport {
     }
     return this.callDirectTypedMethod("getForceNative2", GODOT_TYPED_METHOD_IDS["Window.get_force_native"], []) as boolean;
   }
-  setContentScaleSize2(size: GodotVariant): void {
+  setContentScaleSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setContentScaleSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20902,13 +20902,13 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setContentScaleSize2", GODOT_TYPED_METHOD_IDS["Window.set_content_scale_size"], [size]);
   }
-  getContentScaleSize2(): GodotVariant {
+  getContentScaleSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getContentScaleSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getContentScaleSize2", GODOT_TYPED_METHOD_IDS["Window.get_content_scale_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getContentScaleSize2", GODOT_TYPED_METHOD_IDS["Window.get_content_scale_size"], []) as Vector2i;
   }
   setContentScaleMode2(mode: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -20961,7 +20961,7 @@ export class Window extends Viewport {
     }
     return this.callDirectTypedMethod("getContentScaleStretch2", GODOT_TYPED_METHOD_IDS["Window.get_content_scale_stretch"], []) as GodotVariant;
   }
-  setNonclientArea2(area: GodotVariant): void {
+  setNonclientArea2(area: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setNonclientArea2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -20970,13 +20970,13 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("setNonclientArea2", GODOT_TYPED_METHOD_IDS["Window.set_nonclient_area"], [area]);
   }
-  getNonclientArea2(): GodotVariant {
+  getNonclientArea2(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNonclientArea2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getNonclientArea2", GODOT_TYPED_METHOD_IDS["Window.get_nonclient_area"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getNonclientArea2", GODOT_TYPED_METHOD_IDS["Window.get_nonclient_area"], []) as Rect2i;
   }
   setKeepTitleVisible2(titleVisible: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -21492,7 +21492,7 @@ export class Window extends Viewport {
     }
     return this.callDirectTypedMethod("isUsingFontOversampling", GODOT_TYPED_METHOD_IDS["Window.is_using_font_oversampling"], []) as boolean;
   }
-  popup(rect: GodotVariant): void {
+  popup(rect: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popup"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21501,7 +21501,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popup", GODOT_TYPED_METHOD_IDS["Window.popup"], [rect]);
   }
-  popupOnParent(parentRect: GodotVariant): void {
+  popupOnParent(parentRect: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupOnParent"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21510,7 +21510,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popupOnParent", GODOT_TYPED_METHOD_IDS["Window.popup_on_parent"], [parentRect]);
   }
-  popupCentered(minsize: GodotVariant): void {
+  popupCentered(minsize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupCentered"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21528,7 +21528,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popupCenteredRatio", GODOT_TYPED_METHOD_IDS["Window.popup_centered_ratio"], [ratio]);
   }
-  popupCenteredClamped(minsize: GodotVariant, fallbackRatio: number = 0.75): void {
+  popupCenteredClamped(minsize: Vector2i, fallbackRatio: number = 0.75): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupCenteredClamped"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21537,7 +21537,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popupCenteredClamped", GODOT_TYPED_METHOD_IDS["Window.popup_centered_clamped"], [minsize, fallbackRatio]);
   }
-  popupExclusive(fromNode: Node, rect: GodotVariant): void {
+  popupExclusive(fromNode: Node, rect: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusive"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21546,7 +21546,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popupExclusive", GODOT_TYPED_METHOD_IDS["Window.popup_exclusive"], [fromNode, rect]);
   }
-  popupExclusiveOnParent(fromNode: Node, parentRect: GodotVariant): void {
+  popupExclusiveOnParent(fromNode: Node, parentRect: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusiveOnParent"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21555,7 +21555,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popupExclusiveOnParent", GODOT_TYPED_METHOD_IDS["Window.popup_exclusive_on_parent"], [fromNode, parentRect]);
   }
-  popupExclusiveCentered(fromNode: Node, minsize: GodotVariant): void {
+  popupExclusiveCentered(fromNode: Node, minsize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusiveCentered"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -21573,7 +21573,7 @@ export class Window extends Viewport {
     }
     this.callDirectTypedMethod("popupExclusiveCenteredRatio", GODOT_TYPED_METHOD_IDS["Window.popup_exclusive_centered_ratio"], [fromNode, ratio]);
   }
-  popupExclusiveCenteredClamped(fromNode: Node, minsize: GodotVariant, fallbackRatio: number = 0.75): void {
+  popupExclusiveCenteredClamped(fromNode: Node, minsize: Vector2i, fallbackRatio: number = 0.75): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusiveCenteredClamped"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -33870,14 +33870,14 @@ export class CanvasLayer extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.scale"], value);
   }
-  get transform(): GodotVariant {
+  get transform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
-      return nativeObject.transform as GodotVariant;
+      return nativeObject.transform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
       nativeObject.transform = value;
@@ -33885,14 +33885,14 @@ export class CanvasLayer extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.transform"], value);
   }
-  getTransform(): GodotVariant {
+  getTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTransform === "function") {
-      return nativeObject.getTransform() as GodotVariant;
+      return nativeObject.getTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.transform"]) as Transform2D;
   }
-  setTransform(value: GodotVariant): void {
+  setTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTransform === "function") {
       nativeObject.setTransform(value);
@@ -34048,7 +34048,7 @@ export class CanvasLayer extends Node {
     }
     this.callDirectTypedMethod("hide", GODOT_TYPED_METHOD_IDS["CanvasLayer.hide"], []);
   }
-  setTransform2(transform: GodotVariant): void {
+  setTransform2(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -34057,21 +34057,21 @@ export class CanvasLayer extends Node {
     }
     this.callDirectTypedMethod("setTransform2", GODOT_TYPED_METHOD_IDS["CanvasLayer.set_transform"], [transform]);
   }
-  getTransform2(): GodotVariant {
+  getTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["CanvasLayer.get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["CanvasLayer.get_transform"], []) as Transform2D;
   }
-  getFinalTransform(): GodotVariant {
+  getFinalTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFinalTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getFinalTransform", GODOT_TYPED_METHOD_IDS["CanvasLayer.get_final_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFinalTransform", GODOT_TYPED_METHOD_IDS["CanvasLayer.get_final_transform"], []) as Transform2D;
   }
   setOffset2(offset: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
@@ -35983,14 +35983,14 @@ export class SubViewport extends Viewport {
     }
     super(nativeObject, classId);
   }
-  get size(): GodotVariant {
+  get size(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
-      return nativeObject.size as GodotVariant;
+      return nativeObject.size as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
       nativeObject.size = value;
@@ -35998,14 +35998,14 @@ export class SubViewport extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size"], value);
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSize === "function") {
-      return nativeObject.getSize() as GodotVariant;
+      return nativeObject.getSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size"]) as Vector2i;
   }
-  setSize(value: GodotVariant): void {
+  setSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSize === "function") {
       nativeObject.setSize(value);
@@ -36013,14 +36013,14 @@ export class SubViewport extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size"], value);
   }
-  get size2dOverride(): GodotVariant {
+  get size2dOverride(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size2dOverride" in nativeObject) {
-      return nativeObject.size2dOverride as GodotVariant;
+      return nativeObject.size2dOverride as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size_2d_override"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size_2d_override"]) as Vector2i;
   }
-  set size2dOverride(value: GodotVariant) {
+  set size2dOverride(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size2dOverride" in nativeObject) {
       nativeObject.size2dOverride = value;
@@ -36028,14 +36028,14 @@ export class SubViewport extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size_2d_override"], value);
   }
-  getSize2dOverride(): GodotVariant {
+  getSize2dOverride(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSize2dOverride === "function") {
-      return nativeObject.getSize2dOverride() as GodotVariant;
+      return nativeObject.getSize2dOverride() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size_2d_override"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.size_2d_override"]) as Vector2i;
   }
-  setSize2dOverride(value: GodotVariant): void {
+  setSize2dOverride(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSize2dOverride === "function") {
       nativeObject.setSize2dOverride(value);
@@ -36133,7 +36133,7 @@ export class SubViewport extends Viewport {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SubViewport.render_target_update_mode"], value);
   }
-  setSize2(size: GodotVariant): void {
+  setSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -36142,15 +36142,15 @@ export class SubViewport extends Viewport {
     }
     this.callDirectTypedMethod("setSize2", GODOT_TYPED_METHOD_IDS["SubViewport.set_size"], [size]);
   }
-  getSize2(): GodotVariant {
+  getSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["SubViewport.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["SubViewport.get_size"], []) as Vector2i;
   }
-  setSize2dOverride2(size: GodotVariant): void {
+  setSize2dOverride2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2dOverride2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -36159,13 +36159,13 @@ export class SubViewport extends Viewport {
     }
     this.callDirectTypedMethod("setSize2dOverride2", GODOT_TYPED_METHOD_IDS["SubViewport.set_size_2d_override"], [size]);
   }
-  getSize2dOverride2(): GodotVariant {
+  getSize2dOverride2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize2dOverride2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize2dOverride2", GODOT_TYPED_METHOD_IDS["SubViewport.get_size_2d_override"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize2dOverride2", GODOT_TYPED_METHOD_IDS["SubViewport.get_size_2d_override"], []) as Vector2i;
   }
   setSize2dOverrideStretch2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -37971,14 +37971,14 @@ export class Node2D extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.skew"], value);
   }
-  get transform(): GodotVariant {
+  get transform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
-      return nativeObject.transform as GodotVariant;
+      return nativeObject.transform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
       nativeObject.transform = value;
@@ -37986,7 +37986,7 @@ export class Node2D extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.transform"], value);
   }
-  setTransform(value: GodotVariant): void {
+  setTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTransform === "function") {
       nativeObject.setTransform(value);
@@ -38144,14 +38144,14 @@ export class Node2D extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.global_skew"], value);
   }
-  get globalTransform(): GodotVariant {
+  get globalTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "globalTransform" in nativeObject) {
-      return nativeObject.globalTransform as GodotVariant;
+      return nativeObject.globalTransform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.global_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.global_transform"]) as Transform2D;
   }
-  set globalTransform(value: GodotVariant) {
+  set globalTransform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "globalTransform" in nativeObject) {
       nativeObject.globalTransform = value;
@@ -38159,7 +38159,7 @@ export class Node2D extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node2D.global_transform"], value);
   }
-  setGlobalTransform(value: GodotVariant): void {
+  setGlobalTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setGlobalTransform === "function") {
       nativeObject.setGlobalTransform(value);
@@ -38391,7 +38391,7 @@ export class Node2D extends CanvasItem {
     }
     return this.callDirectTypedMethod("getGlobalScale2", GODOT_TYPED_METHOD_IDS["Node2D.get_global_scale"], []) as Vector2;
   }
-  setTransform2(xform: GodotVariant): void {
+  setTransform2(xform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -38400,7 +38400,7 @@ export class Node2D extends CanvasItem {
     }
     this.callDirectTypedMethod("setTransform2", GODOT_TYPED_METHOD_IDS["Node2D.set_transform"], [xform]);
   }
-  setGlobalTransform2(xform: GodotVariant): void {
+  setGlobalTransform2(xform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlobalTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -38442,13 +38442,13 @@ export class Node2D extends CanvasItem {
     }
     return this.callDirectTypedMethod("toGlobal", GODOT_TYPED_METHOD_IDS["Node2D.to_global"], [localPoint]) as Vector2;
   }
-  getRelativeTransformToParent(parent: Node): GodotVariant {
+  getRelativeTransformToParent(parent: Node): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRelativeTransformToParent"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parent.toNativeTypedObject()) as GodotVariant;
+      return nativeMethod.call(nativeObject, parent.toNativeTypedObject()) as Transform2D;
     }
-    return this.callDirectTypedMethod("getRelativeTransformToParent", GODOT_TYPED_METHOD_IDS["Node2D.get_relative_transform_to_parent"], [parent]) as GodotVariant;
+    return this.callDirectTypedMethod("getRelativeTransformToParent", GODOT_TYPED_METHOD_IDS["Node2D.get_relative_transform_to_parent"], [parent]) as Transform2D;
   }
 }
 
@@ -39752,14 +39752,14 @@ export class TileData extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.transpose"], value);
   }
-  get textureOrigin(): GodotVariant {
+  get textureOrigin(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "textureOrigin" in nativeObject) {
-      return nativeObject.textureOrigin as GodotVariant;
+      return nativeObject.textureOrigin as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.texture_origin"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.texture_origin"]) as Vector2i;
   }
-  set textureOrigin(value: GodotVariant) {
+  set textureOrigin(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "textureOrigin" in nativeObject) {
       nativeObject.textureOrigin = value;
@@ -39767,14 +39767,14 @@ export class TileData extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.texture_origin"], value);
   }
-  getTextureOrigin(): GodotVariant {
+  getTextureOrigin(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTextureOrigin === "function") {
-      return nativeObject.getTextureOrigin() as GodotVariant;
+      return nativeObject.getTextureOrigin() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.texture_origin"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileData.texture_origin"]) as Vector2i;
   }
-  setTextureOrigin(value: GodotVariant): void {
+  setTextureOrigin(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTextureOrigin === "function") {
       nativeObject.setTextureOrigin(value);
@@ -40066,7 +40066,7 @@ export class TileData extends Object {
     }
     return this.wrapTypedObject(Material, this.callDirectTypedMethod("getMaterial2", GODOT_TYPED_METHOD_IDS["TileData.get_material"], []));
   }
-  setTextureOrigin2(textureOrigin: GodotVariant): void {
+  setTextureOrigin2(textureOrigin: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTextureOrigin2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -40075,13 +40075,13 @@ export class TileData extends Object {
     }
     this.callDirectTypedMethod("setTextureOrigin2", GODOT_TYPED_METHOD_IDS["TileData.set_texture_origin"], [textureOrigin]);
   }
-  getTextureOrigin2(): GodotVariant {
+  getTextureOrigin2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureOrigin2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTextureOrigin2", GODOT_TYPED_METHOD_IDS["TileData.get_texture_origin"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTextureOrigin2", GODOT_TYPED_METHOD_IDS["TileData.get_texture_origin"], []) as Vector2i;
   }
   setModulate2(modulate: Color): void {
     const nativeObject = this.getDirectNativeObject();
@@ -40481,15 +40481,15 @@ export class TileSetSource extends Resource {
     }
     return this.callDirectTypedMethod("getTilesCount", GODOT_TYPED_METHOD_IDS["TileSetSource.get_tiles_count"], []) as number;
   }
-  getTileId(index: number): GodotVariant {
+  getTileId(index: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileId"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, index) as GodotVariant;
+      return nativeMethod.call(nativeObject, index) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTileId", GODOT_TYPED_METHOD_IDS["TileSetSource.get_tile_id"], [index]) as GodotVariant;
+    return this.callDirectTypedMethod("getTileId", GODOT_TYPED_METHOD_IDS["TileSetSource.get_tile_id"], [index]) as Vector2i;
   }
-  hasTile(atlasCoords: GodotVariant): boolean {
+  hasTile(atlasCoords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -40497,7 +40497,7 @@ export class TileSetSource extends Resource {
     }
     return this.callDirectTypedMethod("hasTile", GODOT_TYPED_METHOD_IDS["TileSetSource.has_tile"], [atlasCoords]) as boolean;
   }
-  getAlternativeTilesCount(atlasCoords: GodotVariant): number {
+  getAlternativeTilesCount(atlasCoords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAlternativeTilesCount"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -40505,7 +40505,7 @@ export class TileSetSource extends Resource {
     }
     return this.callDirectTypedMethod("getAlternativeTilesCount", GODOT_TYPED_METHOD_IDS["TileSetSource.get_alternative_tiles_count"], [atlasCoords]) as number;
   }
-  getAlternativeTileId(atlasCoords: GodotVariant, index: number): number {
+  getAlternativeTileId(atlasCoords: Vector2i, index: number): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAlternativeTileId"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -40513,7 +40513,7 @@ export class TileSetSource extends Resource {
     }
     return this.callDirectTypedMethod("getAlternativeTileId", GODOT_TYPED_METHOD_IDS["TileSetSource.get_alternative_tile_id"], [atlasCoords, index]) as number;
   }
-  hasAlternativeTile(atlasCoords: GodotVariant, alternativeTile: number): boolean {
+  hasAlternativeTile(atlasCoords: Vector2i, alternativeTile: number): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -44617,14 +44617,14 @@ export class Bone2D extends Node2D {
     }
     super(nativeObject, classId);
   }
-  get rest(): GodotVariant {
+  get rest(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "rest" in nativeObject) {
-      return nativeObject.rest as GodotVariant;
+      return nativeObject.rest as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Bone2D.rest"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Bone2D.rest"]) as Transform2D;
   }
-  set rest(value: GodotVariant) {
+  set rest(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "rest" in nativeObject) {
       nativeObject.rest = value;
@@ -44632,14 +44632,14 @@ export class Bone2D extends Node2D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Bone2D.rest"], value);
   }
-  getRest(): GodotVariant {
+  getRest(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getRest === "function") {
-      return nativeObject.getRest() as GodotVariant;
+      return nativeObject.getRest() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Bone2D.rest"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Bone2D.rest"]) as Transform2D;
   }
-  setRest(value: GodotVariant): void {
+  setRest(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setRest === "function") {
       nativeObject.setRest(value);
@@ -44647,7 +44647,7 @@ export class Bone2D extends Node2D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Bone2D.rest"], value);
   }
-  setRest2(rest: GodotVariant): void {
+  setRest2(rest: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setRest2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -44656,13 +44656,13 @@ export class Bone2D extends Node2D {
     }
     this.callDirectTypedMethod("setRest2", GODOT_TYPED_METHOD_IDS["Bone2D.set_rest"], [rest]);
   }
-  getRest2(): GodotVariant {
+  getRest2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRest2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getRest2", GODOT_TYPED_METHOD_IDS["Bone2D.get_rest"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getRest2", GODOT_TYPED_METHOD_IDS["Bone2D.get_rest"], []) as Transform2D;
   }
   applyRest(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -44673,13 +44673,13 @@ export class Bone2D extends Node2D {
     }
     this.callDirectTypedMethod("applyRest", GODOT_TYPED_METHOD_IDS["Bone2D.apply_rest"], []);
   }
-  getSkeletonRest(): GodotVariant {
+  getSkeletonRest(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSkeletonRest"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getSkeletonRest", GODOT_TYPED_METHOD_IDS["Bone2D.get_skeleton_rest"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSkeletonRest", GODOT_TYPED_METHOD_IDS["Bone2D.get_skeleton_rest"], []) as Transform2D;
   }
   getIndexInSkeleton(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -44811,7 +44811,7 @@ export class Skeleton2D extends Node2D {
     }
     this.callDirectTypedMethod("executeModifications", GODOT_TYPED_METHOD_IDS["Skeleton2D.execute_modifications"], [delta, executionMode]);
   }
-  setBoneLocalPoseOverride(boneIdx: number, overridePose: GodotVariant, strength: number, persistent: boolean): void {
+  setBoneLocalPoseOverride(boneIdx: number, overridePose: Transform2D, strength: number, persistent: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBoneLocalPoseOverride"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -44820,13 +44820,13 @@ export class Skeleton2D extends Node2D {
     }
     this.callDirectTypedMethod("setBoneLocalPoseOverride", GODOT_TYPED_METHOD_IDS["Skeleton2D.set_bone_local_pose_override"], [boneIdx, overridePose, strength, persistent]);
   }
-  getBoneLocalPoseOverride(boneIdx: number): GodotVariant {
+  getBoneLocalPoseOverride(boneIdx: number): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBoneLocalPoseOverride"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, boneIdx) as GodotVariant;
+      return nativeMethod.call(nativeObject, boneIdx) as Transform2D;
     }
-    return this.callDirectTypedMethod("getBoneLocalPoseOverride", GODOT_TYPED_METHOD_IDS["Skeleton2D.get_bone_local_pose_override"], [boneIdx]) as GodotVariant;
+    return this.callDirectTypedMethod("getBoneLocalPoseOverride", GODOT_TYPED_METHOD_IDS["Skeleton2D.get_bone_local_pose_override"], [boneIdx]) as Transform2D;
   }
 }
 
@@ -47844,7 +47844,7 @@ export class CollisionObject2D extends Node2D {
     }
     return this.callDirectTypedMethod("getShapeOwners", GODOT_TYPED_METHOD_IDS["CollisionObject2D.get_shape_owners"], []) as GodotVariant;
   }
-  shapeOwnerSetTransform(ownerId: number, transform: GodotVariant): void {
+  shapeOwnerSetTransform(ownerId: number, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapeOwnerSetTransform"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -47853,13 +47853,13 @@ export class CollisionObject2D extends Node2D {
     }
     this.callDirectTypedMethod("shapeOwnerSetTransform", GODOT_TYPED_METHOD_IDS["CollisionObject2D.shape_owner_set_transform"], [ownerId, transform]);
   }
-  shapeOwnerGetTransform(ownerId: number): GodotVariant {
+  shapeOwnerGetTransform(ownerId: number): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapeOwnerGetTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, ownerId) as GodotVariant;
+      return nativeMethod.call(nativeObject, ownerId) as Transform2D;
     }
-    return this.callDirectTypedMethod("shapeOwnerGetTransform", GODOT_TYPED_METHOD_IDS["CollisionObject2D.shape_owner_get_transform"], [ownerId]) as GodotVariant;
+    return this.callDirectTypedMethod("shapeOwnerGetTransform", GODOT_TYPED_METHOD_IDS["CollisionObject2D.shape_owner_get_transform"], [ownerId]) as Transform2D;
   }
   shapeOwnerGetOwner(ownerId: number): Object {
     const nativeObject = this.getDirectNativeObject();
@@ -48916,7 +48916,7 @@ export class PhysicsBody2D extends CollisionObject2D {
     }
     return this.wrapTypedObject(KinematicCollision2D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision]));
   }
-  testMove(from: GodotVariant, motion: Vector2, collision: KinematicCollision2D, safeMargin: number = 0.08, recoveryAsCollision: boolean = false): boolean {
+  testMove(from: Transform2D, motion: Vector2, collision: KinematicCollision2D, safeMargin: number = 0.08, recoveryAsCollision: boolean = false): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["testMove"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -50588,14 +50588,14 @@ export class Sprite2D extends Node2D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.frame"], value);
   }
-  get frameCoords(): GodotVariant {
+  get frameCoords(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "frameCoords" in nativeObject) {
-      return nativeObject.frameCoords as GodotVariant;
+      return nativeObject.frameCoords as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.frame_coords"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.frame_coords"]) as Vector2i;
   }
-  set frameCoords(value: GodotVariant) {
+  set frameCoords(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "frameCoords" in nativeObject) {
       nativeObject.frameCoords = value;
@@ -50603,14 +50603,14 @@ export class Sprite2D extends Node2D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.frame_coords"], value);
   }
-  getFrameCoords(): GodotVariant {
+  getFrameCoords(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFrameCoords === "function") {
-      return nativeObject.getFrameCoords() as GodotVariant;
+      return nativeObject.getFrameCoords() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.frame_coords"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite2D.frame_coords"]) as Vector2i;
   }
-  setFrameCoords(value: GodotVariant): void {
+  setFrameCoords(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFrameCoords === "function") {
       nativeObject.setFrameCoords(value);
@@ -50878,7 +50878,7 @@ export class Sprite2D extends Node2D {
     }
     return this.callDirectTypedMethod("getFrame2", GODOT_TYPED_METHOD_IDS["Sprite2D.get_frame"], []) as number;
   }
-  setFrameCoords2(coords: GodotVariant): void {
+  setFrameCoords2(coords: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFrameCoords2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -50887,13 +50887,13 @@ export class Sprite2D extends Node2D {
     }
     this.callDirectTypedMethod("setFrameCoords2", GODOT_TYPED_METHOD_IDS["Sprite2D.set_frame_coords"], [coords]);
   }
-  getFrameCoords2(): GodotVariant {
+  getFrameCoords2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFrameCoords2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getFrameCoords2", GODOT_TYPED_METHOD_IDS["Sprite2D.get_frame_coords"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFrameCoords2", GODOT_TYPED_METHOD_IDS["Sprite2D.get_frame_coords"], []) as Vector2i;
   }
   setVframes2(vframes: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -52087,7 +52087,7 @@ export class GPUParticles2D extends Node2D {
     }
     return this.callDirectTypedMethod("getSubEmitter2", GODOT_TYPED_METHOD_IDS["GPUParticles2D.get_sub_emitter"], []) as string;
   }
-  emitParticle(xform: GodotVariant, velocity: Vector2, color: Color, custom: Color, flags: number): void {
+  emitParticle(xform: Transform2D, velocity: Vector2, color: Color, custom: Color, flags: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["emitParticle"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -68711,14 +68711,14 @@ export class NavigationMesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationMesh.filter_walkable_low_height_spans"], value);
   }
-  get filterBakingAabb(): GodotVariant {
+  get filterBakingAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "filterBakingAabb" in nativeObject) {
-      return nativeObject.filterBakingAabb as GodotVariant;
+      return nativeObject.filterBakingAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"]) as AABB;
   }
-  set filterBakingAabb(value: GodotVariant) {
+  set filterBakingAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "filterBakingAabb" in nativeObject) {
       nativeObject.filterBakingAabb = value;
@@ -68726,14 +68726,14 @@ export class NavigationMesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"], value);
   }
-  getFilterBakingAabb(): GodotVariant {
+  getFilterBakingAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFilterBakingAabb === "function") {
-      return nativeObject.getFilterBakingAabb() as GodotVariant;
+      return nativeObject.getFilterBakingAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"]) as AABB;
   }
-  setFilterBakingAabb(value: GodotVariant): void {
+  setFilterBakingAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFilterBakingAabb === "function") {
       nativeObject.setFilterBakingAabb(value);
@@ -69162,7 +69162,7 @@ export class NavigationMesh extends Resource {
     }
     return this.callDirectTypedMethod("getFilterWalkableLowHeightSpans2", GODOT_TYPED_METHOD_IDS["NavigationMesh.get_filter_walkable_low_height_spans"], []) as boolean;
   }
-  setFilterBakingAabb2(bakingAabb: GodotVariant): void {
+  setFilterBakingAabb2(bakingAabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFilterBakingAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -69171,13 +69171,13 @@ export class NavigationMesh extends Resource {
     }
     this.callDirectTypedMethod("setFilterBakingAabb2", GODOT_TYPED_METHOD_IDS["NavigationMesh.set_filter_baking_aabb"], [bakingAabb]);
   }
-  getFilterBakingAabb2(): GodotVariant {
+  getFilterBakingAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFilterBakingAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getFilterBakingAabb2", GODOT_TYPED_METHOD_IDS["NavigationMesh.get_filter_baking_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFilterBakingAabb2", GODOT_TYPED_METHOD_IDS["NavigationMesh.get_filter_baking_aabb"], []) as AABB;
   }
   setFilterBakingAabbOffset2(bakingAabbOffset: Vector3): void {
     const nativeObject = this.getDirectNativeObject();
@@ -69638,13 +69638,13 @@ export class NavigationRegion3D extends Node3D {
     }
     return this.callDirectTypedMethod("isBaking", GODOT_TYPED_METHOD_IDS["NavigationRegion3D.is_baking"], []) as boolean;
   }
-  getBounds(): GodotVariant {
+  getBounds(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBounds"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getBounds", GODOT_TYPED_METHOD_IDS["NavigationRegion3D.get_bounds"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getBounds", GODOT_TYPED_METHOD_IDS["NavigationRegion3D.get_bounds"], []) as AABB;
   }
 }
 
@@ -69882,13 +69882,13 @@ export class NavigationMeshSourceGeometryData3D extends Resource {
     }
     return this.callDirectTypedMethod("getProjectedObstructions2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData3D.get_projected_obstructions"], []) as GodotVariant;
   }
-  getBounds(): GodotVariant {
+  getBounds(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBounds"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getBounds", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData3D.get_bounds"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getBounds", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData3D.get_bounds"], []) as AABB;
   }
 }
 
@@ -71174,13 +71174,13 @@ export class VisualInstance3D extends Node3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisualInstance3D.sorting_use_aabb_center"], value);
   }
-  getAabb(): GodotVariant {
+  getAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAabb"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["VisualInstance3D._get_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["VisualInstance3D._get_aabb"], []) as AABB;
   }
   setBase(base: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -71275,13 +71275,13 @@ export class VisualInstance3D extends Node3D {
     }
     return this.callDirectTypedMethod("isSortingUseAabbCenter", GODOT_TYPED_METHOD_IDS["VisualInstance3D.is_sorting_use_aabb_center"], []) as boolean;
   }
-  getAabb2(): GodotVariant {
+  getAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getAabb2", GODOT_TYPED_METHOD_IDS["VisualInstance3D.get_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAabb2", GODOT_TYPED_METHOD_IDS["VisualInstance3D.get_aabb"], []) as AABB;
   }
 }
 
@@ -71610,14 +71610,14 @@ export class VisibleOnScreenNotifier3D extends VisualInstance3D {
     }
     super(nativeObject, classId);
   }
-  get aabb(): GodotVariant {
+  get aabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "aabb" in nativeObject) {
-      return nativeObject.aabb as GodotVariant;
+      return nativeObject.aabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"]) as AABB;
   }
-  set aabb(value: GodotVariant) {
+  set aabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "aabb" in nativeObject) {
       nativeObject.aabb = value;
@@ -71625,7 +71625,7 @@ export class VisibleOnScreenNotifier3D extends VisualInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"], value);
   }
-  setAabb(value: GodotVariant): void {
+  setAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAabb === "function") {
       nativeObject.setAabb(value);
@@ -71642,7 +71642,7 @@ export class VisibleOnScreenNotifier3D extends VisualInstance3D {
   connectScreenExited(callback: TypedSignalCallback | string): void {
     this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["VisibleOnScreenNotifier3D.screen_exited"], callback);
   }
-  setAabb2(rect: GodotVariant): void {
+  setAabb2(rect: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -72437,14 +72437,14 @@ export class MultiMesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMesh.use_custom_data"], value);
   }
-  get customAabb(): GodotVariant {
+  get customAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
-      return nativeObject.customAabb as GodotVariant;
+      return nativeObject.customAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMesh.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMesh.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
       nativeObject.customAabb = value;
@@ -72452,14 +72452,14 @@ export class MultiMesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMesh.custom_aabb"], value);
   }
-  getCustomAabb(): GodotVariant {
+  getCustomAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomAabb === "function") {
-      return nativeObject.getCustomAabb() as GodotVariant;
+      return nativeObject.getCustomAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMesh.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["MultiMesh.custom_aabb"]) as AABB;
   }
-  setCustomAabb(value: GodotVariant): void {
+  setCustomAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomAabb === "function") {
       nativeObject.setCustomAabb(value);
@@ -72865,7 +72865,7 @@ export class MultiMesh extends Resource {
     }
     this.callDirectTypedMethod("setInstanceTransform", GODOT_TYPED_METHOD_IDS["MultiMesh.set_instance_transform"], [instance, transform]);
   }
-  setInstanceTransform2d(instance: number, transform: GodotVariant): void {
+  setInstanceTransform2d(instance: number, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setInstanceTransform2d"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -72882,13 +72882,13 @@ export class MultiMesh extends Resource {
     }
     return this.callDirectTypedMethod("getInstanceTransform", GODOT_TYPED_METHOD_IDS["MultiMesh.get_instance_transform"], [instance]) as Transform3D;
   }
-  getInstanceTransform2d(instance: number): GodotVariant {
+  getInstanceTransform2d(instance: number): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getInstanceTransform2d"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, instance) as GodotVariant;
+      return nativeMethod.call(nativeObject, instance) as Transform2D;
     }
-    return this.callDirectTypedMethod("getInstanceTransform2d", GODOT_TYPED_METHOD_IDS["MultiMesh.get_instance_transform_2d"], [instance]) as GodotVariant;
+    return this.callDirectTypedMethod("getInstanceTransform2d", GODOT_TYPED_METHOD_IDS["MultiMesh.get_instance_transform_2d"], [instance]) as Transform2D;
   }
   setInstanceColor(instance: number, color: Color): void {
     const nativeObject = this.getDirectNativeObject();
@@ -72942,7 +72942,7 @@ export class MultiMesh extends Resource {
     }
     this.callDirectTypedMethod("resetInstancesPhysicsInterpolation", GODOT_TYPED_METHOD_IDS["MultiMesh.reset_instances_physics_interpolation"], []);
   }
-  setCustomAabb2(aabb: GodotVariant): void {
+  setCustomAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -72951,21 +72951,21 @@ export class MultiMesh extends Resource {
     }
     this.callDirectTypedMethod("setCustomAabb2", GODOT_TYPED_METHOD_IDS["MultiMesh.set_custom_aabb"], [aabb]);
   }
-  getCustomAabb2(): GodotVariant {
+  getCustomAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["MultiMesh.get_custom_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["MultiMesh.get_custom_aabb"], []) as AABB;
   }
-  getAabb(): GodotVariant {
+  getAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAabb"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["MultiMesh.get_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["MultiMesh.get_aabb"], []) as AABB;
   }
   getBuffer2(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -73158,14 +73158,14 @@ export class GeometryInstance3D extends VisualInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GeometryInstance3D.extra_cull_margin"], value);
   }
-  get customAabb(): GodotVariant {
+  get customAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
-      return nativeObject.customAabb as GodotVariant;
+      return nativeObject.customAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GeometryInstance3D.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GeometryInstance3D.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
       nativeObject.customAabb = value;
@@ -73173,14 +73173,14 @@ export class GeometryInstance3D extends VisualInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GeometryInstance3D.custom_aabb"], value);
   }
-  getCustomAabb(): GodotVariant {
+  getCustomAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomAabb === "function") {
-      return nativeObject.getCustomAabb() as GodotVariant;
+      return nativeObject.getCustomAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GeometryInstance3D.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GeometryInstance3D.custom_aabb"]) as AABB;
   }
-  setCustomAabb(value: GodotVariant): void {
+  setCustomAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomAabb === "function") {
       nativeObject.setCustomAabb(value);
@@ -73760,7 +73760,7 @@ export class GeometryInstance3D extends VisualInstance3D {
     }
     return this.callDirectTypedMethod("isIgnoringOcclusionCulling", GODOT_TYPED_METHOD_IDS["GeometryInstance3D.is_ignoring_occlusion_culling"], []) as boolean;
   }
-  setCustomAabb2(aabb: GodotVariant): void {
+  setCustomAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -73769,13 +73769,13 @@ export class GeometryInstance3D extends VisualInstance3D {
     }
     this.callDirectTypedMethod("setCustomAabb2", GODOT_TYPED_METHOD_IDS["GeometryInstance3D.set_custom_aabb"], [aabb]);
   }
-  getCustomAabb2(): GodotVariant {
+  getCustomAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["GeometryInstance3D.get_custom_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["GeometryInstance3D.get_custom_aabb"], []) as AABB;
   }
 }
 
@@ -85450,13 +85450,13 @@ export class XRAnchor3D extends XRNode3D {
     }
     return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["XRAnchor3D.get_size"], []) as Vector3;
   }
-  getPlane(): GodotVariant {
+  getPlane(): Plane {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPlane"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Plane;
     }
-    return this.callDirectTypedMethod("getPlane", GODOT_TYPED_METHOD_IDS["XRAnchor3D.get_plane"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPlane", GODOT_TYPED_METHOD_IDS["XRAnchor3D.get_plane"], []) as Plane;
   }
 }
 
@@ -86114,13 +86114,13 @@ export class Camera3D extends Node3D {
     }
     return this.callDirectTypedMethod("getCameraTransform", GODOT_TYPED_METHOD_IDS["Camera3D.get_camera_transform"], []) as Transform3D;
   }
-  getCameraProjection(): GodotVariant {
+  getCameraProjection(): Projection {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCameraProjection"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Projection;
     }
-    return this.callDirectTypedMethod("getCameraProjection", GODOT_TYPED_METHOD_IDS["Camera3D.get_camera_projection"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCameraProjection", GODOT_TYPED_METHOD_IDS["Camera3D.get_camera_projection"], []) as Projection;
   }
   getFov2(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -91936,14 +91936,14 @@ export class CPUParticles3D extends GeometryInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.fract_delta"], value);
   }
-  get visibilityAabb(): GodotVariant {
+  get visibilityAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "visibilityAabb" in nativeObject) {
-      return nativeObject.visibilityAabb as GodotVariant;
+      return nativeObject.visibilityAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.visibility_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.visibility_aabb"]) as AABB;
   }
-  set visibilityAabb(value: GodotVariant) {
+  set visibilityAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "visibilityAabb" in nativeObject) {
       nativeObject.visibilityAabb = value;
@@ -91951,14 +91951,14 @@ export class CPUParticles3D extends GeometryInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.visibility_aabb"], value);
   }
-  getVisibilityAabb(): GodotVariant {
+  getVisibilityAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getVisibilityAabb === "function") {
-      return nativeObject.getVisibilityAabb() as GodotVariant;
+      return nativeObject.getVisibilityAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.visibility_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CPUParticles3D.visibility_aabb"]) as AABB;
   }
-  setVisibilityAabb(value: GodotVariant): void {
+  setVisibilityAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setVisibilityAabb === "function") {
       nativeObject.setVisibilityAabb(value);
@@ -93925,7 +93925,7 @@ export class CPUParticles3D extends GeometryInstance3D {
     }
     this.callDirectTypedMethod("setRandomnessRatio", GODOT_TYPED_METHOD_IDS["CPUParticles3D.set_randomness_ratio"], [ratio]);
   }
-  setVisibilityAabb2(aabb: GodotVariant): void {
+  setVisibilityAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setVisibilityAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -94035,13 +94035,13 @@ export class CPUParticles3D extends GeometryInstance3D {
     }
     return this.callDirectTypedMethod("getRandomnessRatio", GODOT_TYPED_METHOD_IDS["CPUParticles3D.get_randomness_ratio"], []) as number;
   }
-  getVisibilityAabb2(): GodotVariant {
+  getVisibilityAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVisibilityAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getVisibilityAabb2", GODOT_TYPED_METHOD_IDS["CPUParticles3D.get_visibility_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getVisibilityAabb2", GODOT_TYPED_METHOD_IDS["CPUParticles3D.get_visibility_aabb"], []) as AABB;
   }
   getLifetimeRandomness2(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -94169,13 +94169,13 @@ export class CPUParticles3D extends GeometryInstance3D {
     }
     this.callDirectTypedMethod("requestParticlesProcess", GODOT_TYPED_METHOD_IDS["CPUParticles3D.request_particles_process"], [processTime]);
   }
-  captureAabb(): GodotVariant {
+  captureAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["captureAabb"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("captureAabb", GODOT_TYPED_METHOD_IDS["CPUParticles3D.capture_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("captureAabb", GODOT_TYPED_METHOD_IDS["CPUParticles3D.capture_aabb"], []) as AABB;
   }
   setDirection2(direction: Vector3): void {
     const nativeObject = this.getDirectNativeObject();
@@ -96428,14 +96428,14 @@ export class GPUParticles3D extends GeometryInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.collision_base_size"], value);
   }
-  get visibilityAabb(): GodotVariant {
+  get visibilityAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "visibilityAabb" in nativeObject) {
-      return nativeObject.visibilityAabb as GodotVariant;
+      return nativeObject.visibilityAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.visibility_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.visibility_aabb"]) as AABB;
   }
-  set visibilityAabb(value: GodotVariant) {
+  set visibilityAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "visibilityAabb" in nativeObject) {
       nativeObject.visibilityAabb = value;
@@ -96443,14 +96443,14 @@ export class GPUParticles3D extends GeometryInstance3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.visibility_aabb"], value);
   }
-  getVisibilityAabb(): GodotVariant {
+  getVisibilityAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getVisibilityAabb === "function") {
-      return nativeObject.getVisibilityAabb() as GodotVariant;
+      return nativeObject.getVisibilityAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.visibility_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GPUParticles3D.visibility_aabb"]) as AABB;
   }
-  setVisibilityAabb(value: GodotVariant): void {
+  setVisibilityAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setVisibilityAabb === "function") {
       nativeObject.setVisibilityAabb(value);
@@ -96887,7 +96887,7 @@ export class GPUParticles3D extends GeometryInstance3D {
     }
     this.callDirectTypedMethod("setRandomnessRatio", GODOT_TYPED_METHOD_IDS["GPUParticles3D.set_randomness_ratio"], [ratio]);
   }
-  setVisibilityAabb2(aabb: GodotVariant): void {
+  setVisibilityAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setVisibilityAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -97024,13 +97024,13 @@ export class GPUParticles3D extends GeometryInstance3D {
     }
     return this.callDirectTypedMethod("getRandomnessRatio", GODOT_TYPED_METHOD_IDS["GPUParticles3D.get_randomness_ratio"], []) as number;
   }
-  getVisibilityAabb2(): GodotVariant {
+  getVisibilityAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVisibilityAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getVisibilityAabb2", GODOT_TYPED_METHOD_IDS["GPUParticles3D.get_visibility_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getVisibilityAabb2", GODOT_TYPED_METHOD_IDS["GPUParticles3D.get_visibility_aabb"], []) as AABB;
   }
   getUseLocalCoordinates(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -97207,13 +97207,13 @@ export class GPUParticles3D extends GeometryInstance3D {
     }
     this.callDirectTypedMethod("restart", GODOT_TYPED_METHOD_IDS["GPUParticles3D.restart"], [keepSeed]);
   }
-  captureAabb(): GodotVariant {
+  captureAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["captureAabb"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("captureAabb", GODOT_TYPED_METHOD_IDS["GPUParticles3D.capture_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("captureAabb", GODOT_TYPED_METHOD_IDS["GPUParticles3D.capture_aabb"], []) as AABB;
   }
   setSubEmitter2(path: string): void {
     const nativeObject = this.getDirectNativeObject();
@@ -99243,7 +99243,7 @@ export class VoxelGIData extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["VoxelGIData.interior"], value);
   }
-  allocate(toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3, octreeCells: GodotVariant, dataCells: GodotVariant, distanceField: GodotVariant, levelCounts: GodotVariant): void {
+  allocate(toCellXform: Transform3D, aabb: AABB, octreeSize: Vector3, octreeCells: GodotVariant, dataCells: GodotVariant, distanceField: GodotVariant, levelCounts: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["allocate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -99252,13 +99252,13 @@ export class VoxelGIData extends Resource {
     }
     this.callDirectTypedMethod("allocate", GODOT_TYPED_METHOD_IDS["VoxelGIData.allocate"], [toCellXform, aabb, octreeSize, octreeCells, dataCells, distanceField, levelCounts]);
   }
-  getBounds(): GodotVariant {
+  getBounds(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBounds"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getBounds", GODOT_TYPED_METHOD_IDS["VoxelGIData.get_bounds"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getBounds", GODOT_TYPED_METHOD_IDS["VoxelGIData.get_bounds"], []) as AABB;
   }
   getOctreeSize(): Vector3 {
     const nativeObject = this.getDirectNativeObject();
@@ -105271,14 +105271,14 @@ export class Sprite3D extends SpriteBase3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.frame"], value);
   }
-  get frameCoords(): GodotVariant {
+  get frameCoords(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "frameCoords" in nativeObject) {
-      return nativeObject.frameCoords as GodotVariant;
+      return nativeObject.frameCoords as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.frame_coords"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.frame_coords"]) as Vector2i;
   }
-  set frameCoords(value: GodotVariant) {
+  set frameCoords(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "frameCoords" in nativeObject) {
       nativeObject.frameCoords = value;
@@ -105286,14 +105286,14 @@ export class Sprite3D extends SpriteBase3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.frame_coords"], value);
   }
-  getFrameCoords(): GodotVariant {
+  getFrameCoords(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFrameCoords === "function") {
-      return nativeObject.getFrameCoords() as GodotVariant;
+      return nativeObject.getFrameCoords() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.frame_coords"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Sprite3D.frame_coords"]) as Vector2i;
   }
-  setFrameCoords(value: GodotVariant): void {
+  setFrameCoords(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFrameCoords === "function") {
       nativeObject.setFrameCoords(value);
@@ -105438,7 +105438,7 @@ export class Sprite3D extends SpriteBase3D {
     }
     return this.callDirectTypedMethod("getFrame2", GODOT_TYPED_METHOD_IDS["Sprite3D.get_frame"], []) as number;
   }
-  setFrameCoords2(coords: GodotVariant): void {
+  setFrameCoords2(coords: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFrameCoords2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -105447,13 +105447,13 @@ export class Sprite3D extends SpriteBase3D {
     }
     this.callDirectTypedMethod("setFrameCoords2", GODOT_TYPED_METHOD_IDS["Sprite3D.set_frame_coords"], [coords]);
   }
-  getFrameCoords2(): GodotVariant {
+  getFrameCoords2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFrameCoords2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getFrameCoords2", GODOT_TYPED_METHOD_IDS["Sprite3D.get_frame_coords"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFrameCoords2", GODOT_TYPED_METHOD_IDS["Sprite3D.get_frame_coords"], []) as Vector2i;
   }
   setVframes2(vframes: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -106044,14 +106044,14 @@ export class Mesh extends Resource {
     }
     super(nativeObject, classId);
   }
-  get lightmapSizeHint(): GodotVariant {
+  get lightmapSizeHint(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "lightmapSizeHint" in nativeObject) {
-      return nativeObject.lightmapSizeHint as GodotVariant;
+      return nativeObject.lightmapSizeHint as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as Vector2i;
   }
-  set lightmapSizeHint(value: GodotVariant) {
+  set lightmapSizeHint(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "lightmapSizeHint" in nativeObject) {
       nativeObject.lightmapSizeHint = value;
@@ -106059,14 +106059,14 @@ export class Mesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Mesh.lightmap_size_hint"], value);
   }
-  getLightmapSizeHint(): GodotVariant {
+  getLightmapSizeHint(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getLightmapSizeHint === "function") {
-      return nativeObject.getLightmapSizeHint() as GodotVariant;
+      return nativeObject.getLightmapSizeHint() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as Vector2i;
   }
-  setLightmapSizeHint(value: GodotVariant): void {
+  setLightmapSizeHint(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setLightmapSizeHint === "function") {
       nativeObject.setLightmapSizeHint(value);
@@ -106180,15 +106180,15 @@ export class Mesh extends Resource {
     }
     this.callDirectTypedMethod("setBlendShapeName", GODOT_TYPED_METHOD_IDS["Mesh._set_blend_shape_name"], [index, name]);
   }
-  getAabb(): GodotVariant {
+  getAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAabb"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["Mesh._get_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["Mesh._get_aabb"], []) as AABB;
   }
-  setLightmapSizeHint2(size: GodotVariant): void {
+  setLightmapSizeHint2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLightmapSizeHint2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -106197,21 +106197,21 @@ export class Mesh extends Resource {
     }
     this.callDirectTypedMethod("setLightmapSizeHint2", GODOT_TYPED_METHOD_IDS["Mesh.set_lightmap_size_hint"], [size]);
   }
-  getLightmapSizeHint2(): GodotVariant {
+  getLightmapSizeHint2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLightmapSizeHint2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getLightmapSizeHint2", GODOT_TYPED_METHOD_IDS["Mesh.get_lightmap_size_hint"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getLightmapSizeHint2", GODOT_TYPED_METHOD_IDS["Mesh.get_lightmap_size_hint"], []) as Vector2i;
   }
-  getAabb2(): GodotVariant {
+  getAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getAabb2", GODOT_TYPED_METHOD_IDS["Mesh.get_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAabb2", GODOT_TYPED_METHOD_IDS["Mesh.get_aabb"], []) as AABB;
   }
   getFaces(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -128100,7 +128100,7 @@ export class Shape2D extends Resource {
     }
     return this.callDirectTypedMethod("getCustomSolverBias2", GODOT_TYPED_METHOD_IDS["Shape2D.get_custom_solver_bias"], []) as number;
   }
-  collide(localXform: GodotVariant, withShape: Shape2D, shapeXform: GodotVariant): boolean {
+  collide(localXform: Transform2D, withShape: Shape2D, shapeXform: Transform2D): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collide"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -128108,7 +128108,7 @@ export class Shape2D extends Resource {
     }
     return this.callDirectTypedMethod("collide", GODOT_TYPED_METHOD_IDS["Shape2D.collide"], [localXform, withShape, shapeXform]) as boolean;
   }
-  collideWithMotion(localXform: GodotVariant, localMotion: Vector2, withShape: Shape2D, shapeXform: GodotVariant, shapeMotion: Vector2): boolean {
+  collideWithMotion(localXform: Transform2D, localMotion: Vector2, withShape: Shape2D, shapeXform: Transform2D, shapeMotion: Vector2): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideWithMotion"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -128116,7 +128116,7 @@ export class Shape2D extends Resource {
     }
     return this.callDirectTypedMethod("collideWithMotion", GODOT_TYPED_METHOD_IDS["Shape2D.collide_with_motion"], [localXform, localMotion, withShape, shapeXform, shapeMotion]) as boolean;
   }
-  collideAndGetContacts(localXform: GodotVariant, withShape: Shape2D, shapeXform: GodotVariant): GodotVariant {
+  collideAndGetContacts(localXform: Transform2D, withShape: Shape2D, shapeXform: Transform2D): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideAndGetContacts"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -128124,7 +128124,7 @@ export class Shape2D extends Resource {
     }
     return this.callDirectTypedMethod("collideAndGetContacts", GODOT_TYPED_METHOD_IDS["Shape2D.collide_and_get_contacts"], [localXform, withShape, shapeXform]) as GodotVariant;
   }
-  collideWithMotionAndGetContacts(localXform: GodotVariant, localMotion: Vector2, withShape: Shape2D, shapeXform: GodotVariant, shapeMotion: Vector2): GodotVariant {
+  collideWithMotionAndGetContacts(localXform: Transform2D, localMotion: Vector2, withShape: Shape2D, shapeXform: Transform2D, shapeMotion: Vector2): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideWithMotionAndGetContacts"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -133396,7 +133396,7 @@ export class Font extends Resource {
     }
     return this.callDirectTypedMethod("getFallbacks2", GODOT_TYPED_METHOD_IDS["Font.get_fallbacks"], []) as GodotVariant;
   }
-  findVariation(variationCoordinates: GodotVariant, faceIndex: number = 0, strength: number = 0.0, transform: GodotVariant, spacingTop: number = 0, spacingBottom: number = 0, spacingSpace: number = 0, spacingGlyph: number = 0, baselineOffset: number = 0.0): GodotVariant {
+  findVariation(variationCoordinates: GodotVariant, faceIndex: number = 0, strength: number = 0.0, transform: Transform2D, spacingTop: number = 0, spacingBottom: number = 0, spacingSpace: number = 0, spacingGlyph: number = 0, baselineOffset: number = 0.0): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["findVariation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -134576,14 +134576,14 @@ export class FontVariation extends Font {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["FontVariation.variation_embolden"], value);
   }
-  get variationTransform(): GodotVariant {
+  get variationTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "variationTransform" in nativeObject) {
-      return nativeObject.variationTransform as GodotVariant;
+      return nativeObject.variationTransform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["FontVariation.variation_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["FontVariation.variation_transform"]) as Transform2D;
   }
-  set variationTransform(value: GodotVariant) {
+  set variationTransform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "variationTransform" in nativeObject) {
       nativeObject.variationTransform = value;
@@ -134591,14 +134591,14 @@ export class FontVariation extends Font {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["FontVariation.variation_transform"], value);
   }
-  getVariationTransform(): GodotVariant {
+  getVariationTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getVariationTransform === "function") {
-      return nativeObject.getVariationTransform() as GodotVariant;
+      return nativeObject.getVariationTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["FontVariation.variation_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["FontVariation.variation_transform"]) as Transform2D;
   }
-  setVariationTransform(value: GodotVariant): void {
+  setVariationTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setVariationTransform === "function") {
       nativeObject.setVariationTransform(value);
@@ -134847,7 +134847,7 @@ export class FontVariation extends Font {
     }
     return this.callDirectTypedMethod("getVariationFaceIndex2", GODOT_TYPED_METHOD_IDS["FontVariation.get_variation_face_index"], []) as number;
   }
-  setVariationTransform2(transform: GodotVariant): void {
+  setVariationTransform2(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setVariationTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -134856,13 +134856,13 @@ export class FontVariation extends Font {
     }
     this.callDirectTypedMethod("setVariationTransform2", GODOT_TYPED_METHOD_IDS["FontVariation.set_variation_transform"], [transform]);
   }
-  getVariationTransform2(): GodotVariant {
+  getVariationTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVariationTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getVariationTransform2", GODOT_TYPED_METHOD_IDS["FontVariation.get_variation_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getVariationTransform2", GODOT_TYPED_METHOD_IDS["FontVariation.get_variation_transform"], []) as Transform2D;
   }
   setOpentypeFeatures2(features: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -135922,7 +135922,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("clearSizeCache", GODOT_TYPED_METHOD_IDS["FontFile.clear_size_cache"], [cacheIndex]);
   }
-  removeSizeCache(cacheIndex: number, size: GodotVariant): void {
+  removeSizeCache(cacheIndex: number, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeSizeCache"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -135965,7 +135965,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getEmbolden", GODOT_TYPED_METHOD_IDS["FontFile.get_embolden"], [cacheIndex]) as number;
   }
-  setTransform(cacheIndex: number, transform: GodotVariant): void {
+  setTransform(cacheIndex: number, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -135974,13 +135974,13 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setTransform", GODOT_TYPED_METHOD_IDS["FontFile.set_transform"], [cacheIndex, transform]);
   }
-  getTransform(cacheIndex: number): GodotVariant {
+  getTransform(cacheIndex: number): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, cacheIndex) as GodotVariant;
+      return nativeMethod.call(nativeObject, cacheIndex) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform", GODOT_TYPED_METHOD_IDS["FontFile.get_transform"], [cacheIndex]) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform", GODOT_TYPED_METHOD_IDS["FontFile.get_transform"], [cacheIndex]) as Transform2D;
   }
   setExtraSpacing(cacheIndex: number, spacing: GodotVariant, value: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -136118,7 +136118,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getCacheScale", GODOT_TYPED_METHOD_IDS["FontFile.get_cache_scale"], [cacheIndex, size]) as number;
   }
-  getTextureCount(cacheIndex: number, size: GodotVariant): number {
+  getTextureCount(cacheIndex: number, size: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureCount"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136126,7 +136126,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getTextureCount", GODOT_TYPED_METHOD_IDS["FontFile.get_texture_count"], [cacheIndex, size]) as number;
   }
-  clearTextures(cacheIndex: number, size: GodotVariant): void {
+  clearTextures(cacheIndex: number, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["clearTextures"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136135,7 +136135,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("clearTextures", GODOT_TYPED_METHOD_IDS["FontFile.clear_textures"], [cacheIndex, size]);
   }
-  removeTexture(cacheIndex: number, size: GodotVariant, textureIndex: number): void {
+  removeTexture(cacheIndex: number, size: Vector2i, textureIndex: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeTexture"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136144,7 +136144,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("removeTexture", GODOT_TYPED_METHOD_IDS["FontFile.remove_texture"], [cacheIndex, size, textureIndex]);
   }
-  setTextureImage(cacheIndex: number, size: GodotVariant, textureIndex: number, image: Image): void {
+  setTextureImage(cacheIndex: number, size: Vector2i, textureIndex: number, image: Image): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTextureImage"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136153,7 +136153,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setTextureImage", GODOT_TYPED_METHOD_IDS["FontFile.set_texture_image"], [cacheIndex, size, textureIndex, image]);
   }
-  getTextureImage(cacheIndex: number, size: GodotVariant, textureIndex: number): Image {
+  getTextureImage(cacheIndex: number, size: Vector2i, textureIndex: number): Image {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureImage"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136161,7 +136161,7 @@ export class FontFile extends Font {
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("getTextureImage", GODOT_TYPED_METHOD_IDS["FontFile.get_texture_image"], [cacheIndex, size, textureIndex]));
   }
-  setTextureOffsets(cacheIndex: number, size: GodotVariant, textureIndex: number, offset: GodotVariant): void {
+  setTextureOffsets(cacheIndex: number, size: Vector2i, textureIndex: number, offset: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTextureOffsets"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136170,7 +136170,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setTextureOffsets", GODOT_TYPED_METHOD_IDS["FontFile.set_texture_offsets"], [cacheIndex, size, textureIndex, offset]);
   }
-  getTextureOffsets(cacheIndex: number, size: GodotVariant, textureIndex: number): GodotVariant {
+  getTextureOffsets(cacheIndex: number, size: Vector2i, textureIndex: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureOffsets"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136178,7 +136178,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getTextureOffsets", GODOT_TYPED_METHOD_IDS["FontFile.get_texture_offsets"], [cacheIndex, size, textureIndex]) as GodotVariant;
   }
-  getGlyphList(cacheIndex: number, size: GodotVariant): GodotVariant {
+  getGlyphList(cacheIndex: number, size: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlyphList"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136186,7 +136186,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getGlyphList", GODOT_TYPED_METHOD_IDS["FontFile.get_glyph_list"], [cacheIndex, size]) as GodotVariant;
   }
-  clearGlyphs(cacheIndex: number, size: GodotVariant): void {
+  clearGlyphs(cacheIndex: number, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["clearGlyphs"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136195,7 +136195,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("clearGlyphs", GODOT_TYPED_METHOD_IDS["FontFile.clear_glyphs"], [cacheIndex, size]);
   }
-  removeGlyph(cacheIndex: number, size: GodotVariant, glyph: number): void {
+  removeGlyph(cacheIndex: number, size: Vector2i, glyph: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeGlyph"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136221,7 +136221,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getGlyphAdvance", GODOT_TYPED_METHOD_IDS["FontFile.get_glyph_advance"], [cacheIndex, size, glyph]) as Vector2;
   }
-  setGlyphOffset(cacheIndex: number, size: GodotVariant, glyph: number, offset: Vector2): void {
+  setGlyphOffset(cacheIndex: number, size: Vector2i, glyph: number, offset: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlyphOffset"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136230,7 +136230,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setGlyphOffset", GODOT_TYPED_METHOD_IDS["FontFile.set_glyph_offset"], [cacheIndex, size, glyph, offset]);
   }
-  getGlyphOffset(cacheIndex: number, size: GodotVariant, glyph: number): Vector2 {
+  getGlyphOffset(cacheIndex: number, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlyphOffset"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136238,7 +136238,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getGlyphOffset", GODOT_TYPED_METHOD_IDS["FontFile.get_glyph_offset"], [cacheIndex, size, glyph]) as Vector2;
   }
-  setGlyphSize(cacheIndex: number, size: GodotVariant, glyph: number, glSize: Vector2): void {
+  setGlyphSize(cacheIndex: number, size: Vector2i, glyph: number, glSize: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlyphSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136247,7 +136247,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setGlyphSize", GODOT_TYPED_METHOD_IDS["FontFile.set_glyph_size"], [cacheIndex, size, glyph, glSize]);
   }
-  getGlyphSize(cacheIndex: number, size: GodotVariant, glyph: number): Vector2 {
+  getGlyphSize(cacheIndex: number, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlyphSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136255,7 +136255,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getGlyphSize", GODOT_TYPED_METHOD_IDS["FontFile.get_glyph_size"], [cacheIndex, size, glyph]) as Vector2;
   }
-  setGlyphUvRect(cacheIndex: number, size: GodotVariant, glyph: number, uvRect: Rect2): void {
+  setGlyphUvRect(cacheIndex: number, size: Vector2i, glyph: number, uvRect: Rect2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlyphUvRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136264,7 +136264,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setGlyphUvRect", GODOT_TYPED_METHOD_IDS["FontFile.set_glyph_uv_rect"], [cacheIndex, size, glyph, uvRect]);
   }
-  getGlyphUvRect(cacheIndex: number, size: GodotVariant, glyph: number): Rect2 {
+  getGlyphUvRect(cacheIndex: number, size: Vector2i, glyph: number): Rect2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlyphUvRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136272,7 +136272,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getGlyphUvRect", GODOT_TYPED_METHOD_IDS["FontFile.get_glyph_uv_rect"], [cacheIndex, size, glyph]) as Rect2;
   }
-  setGlyphTextureIdx(cacheIndex: number, size: GodotVariant, glyph: number, textureIdx: number): void {
+  setGlyphTextureIdx(cacheIndex: number, size: Vector2i, glyph: number, textureIdx: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlyphTextureIdx"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136281,7 +136281,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setGlyphTextureIdx", GODOT_TYPED_METHOD_IDS["FontFile.set_glyph_texture_idx"], [cacheIndex, size, glyph, textureIdx]);
   }
-  getGlyphTextureIdx(cacheIndex: number, size: GodotVariant, glyph: number): number {
+  getGlyphTextureIdx(cacheIndex: number, size: Vector2i, glyph: number): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGlyphTextureIdx"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136306,7 +136306,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("clearKerningMap", GODOT_TYPED_METHOD_IDS["FontFile.clear_kerning_map"], [cacheIndex, size]);
   }
-  removeKerning(cacheIndex: number, size: number, glyphPair: GodotVariant): void {
+  removeKerning(cacheIndex: number, size: number, glyphPair: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeKerning"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136315,7 +136315,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("removeKerning", GODOT_TYPED_METHOD_IDS["FontFile.remove_kerning"], [cacheIndex, size, glyphPair]);
   }
-  setKerning(cacheIndex: number, size: number, glyphPair: GodotVariant, kerning: Vector2): void {
+  setKerning(cacheIndex: number, size: number, glyphPair: Vector2i, kerning: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setKerning"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136324,7 +136324,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("setKerning", GODOT_TYPED_METHOD_IDS["FontFile.set_kerning"], [cacheIndex, size, glyphPair, kerning]);
   }
-  getKerning(cacheIndex: number, size: number, glyphPair: GodotVariant): Vector2 {
+  getKerning(cacheIndex: number, size: number, glyphPair: Vector2i): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getKerning"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136332,7 +136332,7 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getKerning", GODOT_TYPED_METHOD_IDS["FontFile.get_kerning"], [cacheIndex, size, glyphPair]) as Vector2;
   }
-  renderRange(cacheIndex: number, size: GodotVariant, start: number, end: number): void {
+  renderRange(cacheIndex: number, size: Vector2i, start: number, end: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["renderRange"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -136341,7 +136341,7 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("renderRange", GODOT_TYPED_METHOD_IDS["FontFile.render_range"], [cacheIndex, size, start, end]);
   }
-  renderGlyph(cacheIndex: number, size: GodotVariant, index: number): void {
+  renderGlyph(cacheIndex: number, size: Vector2i, index: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["renderGlyph"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -137238,7 +137238,7 @@ export class DPITexture extends Texture2D {
     }
     return this.callDirectTypedMethod("getColorMap2", GODOT_TYPED_METHOD_IDS["DPITexture.get_color_map"], []) as GodotVariant;
   }
-  setSizeOverride(size: GodotVariant): void {
+  setSizeOverride(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSizeOverride"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -137270,14 +137270,14 @@ export class PlaceholderTextureLayered extends TextureLayered {
     }
     super(nativeObject, classId);
   }
-  get size(): GodotVariant {
+  get size(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
-      return nativeObject.size as GodotVariant;
+      return nativeObject.size as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTextureLayered.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTextureLayered.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
       nativeObject.size = value;
@@ -137285,14 +137285,14 @@ export class PlaceholderTextureLayered extends TextureLayered {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTextureLayered.size"], value);
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSize === "function") {
-      return nativeObject.getSize() as GodotVariant;
+      return nativeObject.getSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTextureLayered.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTextureLayered.size"]) as Vector2i;
   }
-  setSize(value: GodotVariant): void {
+  setSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSize === "function") {
       nativeObject.setSize(value);
@@ -137323,7 +137323,7 @@ export class PlaceholderTextureLayered extends TextureLayered {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTextureLayered.layers"], value);
   }
-  setSize2(size: GodotVariant): void {
+  setSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -137332,13 +137332,13 @@ export class PlaceholderTextureLayered extends TextureLayered {
     }
     this.callDirectTypedMethod("setSize2", GODOT_TYPED_METHOD_IDS["PlaceholderTextureLayered.set_size"], [size]);
   }
-  getSize2(): GodotVariant {
+  getSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["PlaceholderTextureLayered.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["PlaceholderTextureLayered.get_size"], []) as Vector2i;
   }
   setLayers2(layers: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -137412,14 +137412,14 @@ export class PlaceholderTexture3D extends Texture3D {
     }
     super(nativeObject, classId);
   }
-  get size(): GodotVariant {
+  get size(): Vector3i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
-      return nativeObject.size as GodotVariant;
+      return nativeObject.size as Vector3i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTexture3D.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTexture3D.size"]) as Vector3i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector3i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
       nativeObject.size = value;
@@ -137427,14 +137427,14 @@ export class PlaceholderTexture3D extends Texture3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTexture3D.size"], value);
   }
-  getSize(): GodotVariant {
+  getSize(): Vector3i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSize === "function") {
-      return nativeObject.getSize() as GodotVariant;
+      return nativeObject.getSize() as Vector3i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTexture3D.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTexture3D.size"]) as Vector3i;
   }
-  setSize(value: GodotVariant): void {
+  setSize(value: Vector3i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSize === "function") {
       nativeObject.setSize(value);
@@ -137442,7 +137442,7 @@ export class PlaceholderTexture3D extends Texture3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderTexture3D.size"], value);
   }
-  setSize2(size: GodotVariant): void {
+  setSize2(size: Vector3i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -137451,13 +137451,13 @@ export class PlaceholderTexture3D extends Texture3D {
     }
     this.callDirectTypedMethod("setSize2", GODOT_TYPED_METHOD_IDS["PlaceholderTexture3D.set_size"], [size]);
   }
-  getSize2(): GodotVariant {
+  getSize2(): Vector3i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector3i;
     }
-    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["PlaceholderTexture3D.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["PlaceholderTexture3D.get_size"], []) as Vector3i;
   }
 }
 
@@ -138821,7 +138821,7 @@ export class ImageTexture extends Texture2D {
     }
     this.callDirectTypedMethod("update", GODOT_TYPED_METHOD_IDS["ImageTexture.update"], [image]);
   }
-  setSizeOverride(size: GodotVariant): void {
+  setSizeOverride(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSizeOverride"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -140281,14 +140281,14 @@ export class WorldBoundaryShape3D extends Shape3D {
     }
     super(nativeObject, classId);
   }
-  get plane(): GodotVariant {
+  get plane(): Plane {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "plane" in nativeObject) {
-      return nativeObject.plane as GodotVariant;
+      return nativeObject.plane as Plane;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WorldBoundaryShape3D.plane"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WorldBoundaryShape3D.plane"]) as Plane;
   }
-  set plane(value: GodotVariant) {
+  set plane(value: Plane) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "plane" in nativeObject) {
       nativeObject.plane = value;
@@ -140296,14 +140296,14 @@ export class WorldBoundaryShape3D extends Shape3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WorldBoundaryShape3D.plane"], value);
   }
-  getPlane(): GodotVariant {
+  getPlane(): Plane {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPlane === "function") {
-      return nativeObject.getPlane() as GodotVariant;
+      return nativeObject.getPlane() as Plane;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WorldBoundaryShape3D.plane"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WorldBoundaryShape3D.plane"]) as Plane;
   }
-  setPlane(value: GodotVariant): void {
+  setPlane(value: Plane): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPlane === "function") {
       nativeObject.setPlane(value);
@@ -140311,7 +140311,7 @@ export class WorldBoundaryShape3D extends Shape3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WorldBoundaryShape3D.plane"], value);
   }
-  setPlane2(plane: GodotVariant): void {
+  setPlane2(plane: Plane): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPlane2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -140320,13 +140320,13 @@ export class WorldBoundaryShape3D extends Shape3D {
     }
     this.callDirectTypedMethod("setPlane2", GODOT_TYPED_METHOD_IDS["WorldBoundaryShape3D.set_plane"], [plane]);
   }
-  getPlane2(): GodotVariant {
+  getPlane2(): Plane {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPlane2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Plane;
     }
-    return this.callDirectTypedMethod("getPlane2", GODOT_TYPED_METHOD_IDS["WorldBoundaryShape3D.get_plane"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPlane2", GODOT_TYPED_METHOD_IDS["WorldBoundaryShape3D.get_plane"], []) as Plane;
   }
 }
 
@@ -147932,14 +147932,14 @@ export class PrimitiveMesh extends Mesh {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PrimitiveMesh.material"], value);
   }
-  get customAabb(): GodotVariant {
+  get customAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
-      return nativeObject.customAabb as GodotVariant;
+      return nativeObject.customAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PrimitiveMesh.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PrimitiveMesh.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
       nativeObject.customAabb = value;
@@ -147947,14 +147947,14 @@ export class PrimitiveMesh extends Mesh {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PrimitiveMesh.custom_aabb"], value);
   }
-  getCustomAabb(): GodotVariant {
+  getCustomAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomAabb === "function") {
-      return nativeObject.getCustomAabb() as GodotVariant;
+      return nativeObject.getCustomAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PrimitiveMesh.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PrimitiveMesh.custom_aabb"]) as AABB;
   }
-  setCustomAabb(value: GodotVariant): void {
+  setCustomAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomAabb === "function") {
       nativeObject.setCustomAabb(value);
@@ -148085,7 +148085,7 @@ export class PrimitiveMesh extends Mesh {
     }
     return this.callDirectTypedMethod("getMeshArrays", GODOT_TYPED_METHOD_IDS["PrimitiveMesh.get_mesh_arrays"], []) as GodotVariant;
   }
-  setCustomAabb2(aabb: GodotVariant): void {
+  setCustomAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -148094,13 +148094,13 @@ export class PrimitiveMesh extends Mesh {
     }
     this.callDirectTypedMethod("setCustomAabb2", GODOT_TYPED_METHOD_IDS["PrimitiveMesh.set_custom_aabb"], [aabb]);
   }
-  getCustomAabb2(): GodotVariant {
+  getCustomAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["PrimitiveMesh.get_custom_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["PrimitiveMesh.get_custom_aabb"], []) as AABB;
   }
   setFlipFaces2(flipFaces: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -152658,7 +152658,7 @@ export class MeshDataTool extends RefCounted {
     }
     return this.callDirectTypedMethod("getVertexNormal", GODOT_TYPED_METHOD_IDS["MeshDataTool.get_vertex_normal"], [idx]) as Vector3;
   }
-  setVertexTangent(idx: number, tangent: GodotVariant): void {
+  setVertexTangent(idx: number, tangent: Plane): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setVertexTangent"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -152667,13 +152667,13 @@ export class MeshDataTool extends RefCounted {
     }
     this.callDirectTypedMethod("setVertexTangent", GODOT_TYPED_METHOD_IDS["MeshDataTool.set_vertex_tangent"], [idx, tangent]);
   }
-  getVertexTangent(idx: number): GodotVariant {
+  getVertexTangent(idx: number): Plane {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVertexTangent"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, idx) as GodotVariant;
+      return nativeMethod.call(nativeObject, idx) as Plane;
     }
-    return this.callDirectTypedMethod("getVertexTangent", GODOT_TYPED_METHOD_IDS["MeshDataTool.get_vertex_tangent"], [idx]) as GodotVariant;
+    return this.callDirectTypedMethod("getVertexTangent", GODOT_TYPED_METHOD_IDS["MeshDataTool.get_vertex_tangent"], [idx]) as Plane;
   }
   setVertexUv(idx: number, uv: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
@@ -152899,14 +152899,14 @@ export class PlaceholderMesh extends Mesh {
     }
     super(nativeObject, classId);
   }
-  get aabb(): GodotVariant {
+  get aabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "aabb" in nativeObject) {
-      return nativeObject.aabb as GodotVariant;
+      return nativeObject.aabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderMesh.aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderMesh.aabb"]) as AABB;
   }
-  set aabb(value: GodotVariant) {
+  set aabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "aabb" in nativeObject) {
       nativeObject.aabb = value;
@@ -152914,7 +152914,7 @@ export class PlaceholderMesh extends Mesh {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderMesh.aabb"], value);
   }
-  setAabb(value: GodotVariant): void {
+  setAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAabb === "function") {
       nativeObject.setAabb(value);
@@ -152922,7 +152922,7 @@ export class PlaceholderMesh extends Mesh {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PlaceholderMesh.aabb"], value);
   }
-  setAabb2(aabb: GodotVariant): void {
+  setAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -160819,13 +160819,13 @@ export class XRInterface extends RefCounted {
     }
     return this.callDirectTypedMethod("getTransformForView", GODOT_TYPED_METHOD_IDS["XRInterface.get_transform_for_view"], [view, camTransform]) as Transform3D;
   }
-  getProjectionForView(view: number, aspect: number, near: number, far: number): GodotVariant {
+  getProjectionForView(view: number, aspect: number, near: number, far: number): Projection {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getProjectionForView"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, view, aspect, near, far) as GodotVariant;
+      return nativeMethod.call(nativeObject, view, aspect, near, far) as Projection;
     }
-    return this.callDirectTypedMethod("getProjectionForView", GODOT_TYPED_METHOD_IDS["XRInterface.get_projection_for_view"], [view, aspect, near, far]) as GodotVariant;
+    return this.callDirectTypedMethod("getProjectionForView", GODOT_TYPED_METHOD_IDS["XRInterface.get_projection_for_view"], [view, aspect, near, far]) as Projection;
   }
   getSupportedEnvironmentBlendModes(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -165316,14 +165316,14 @@ export class OpenXRCompositionLayer extends Node3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.protected_content"], value);
   }
-  get androidSurfaceSize(): GodotVariant {
+  get androidSurfaceSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "androidSurfaceSize" in nativeObject) {
-      return nativeObject.androidSurfaceSize as GodotVariant;
+      return nativeObject.androidSurfaceSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"]) as Vector2i;
   }
-  set androidSurfaceSize(value: GodotVariant) {
+  set androidSurfaceSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "androidSurfaceSize" in nativeObject) {
       nativeObject.androidSurfaceSize = value;
@@ -165331,14 +165331,14 @@ export class OpenXRCompositionLayer extends Node3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"], value);
   }
-  getAndroidSurfaceSize(): GodotVariant {
+  getAndroidSurfaceSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAndroidSurfaceSize === "function") {
-      return nativeObject.getAndroidSurfaceSize() as GodotVariant;
+      return nativeObject.getAndroidSurfaceSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"]) as Vector2i;
   }
-  setAndroidSurfaceSize(value: GodotVariant): void {
+  setAndroidSurfaceSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAndroidSurfaceSize === "function") {
       nativeObject.setAndroidSurfaceSize(value);
@@ -165800,7 +165800,7 @@ export class OpenXRCompositionLayer extends Node3D {
     }
     return this.callDirectTypedMethod("getUseAndroidSurface2", GODOT_TYPED_METHOD_IDS["OpenXRCompositionLayer.get_use_android_surface"], []) as boolean;
   }
-  setAndroidSurfaceSize2(size: GodotVariant): void {
+  setAndroidSurfaceSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAndroidSurfaceSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -165809,13 +165809,13 @@ export class OpenXRCompositionLayer extends Node3D {
     }
     this.callDirectTypedMethod("setAndroidSurfaceSize2", GODOT_TYPED_METHOD_IDS["OpenXRCompositionLayer.set_android_surface_size"], [size]);
   }
-  getAndroidSurfaceSize2(): GodotVariant {
+  getAndroidSurfaceSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAndroidSurfaceSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getAndroidSurfaceSize2", GODOT_TYPED_METHOD_IDS["OpenXRCompositionLayer.get_android_surface_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAndroidSurfaceSize2", GODOT_TYPED_METHOD_IDS["OpenXRCompositionLayer.get_android_surface_size"], []) as Vector2i;
   }
   setEnableHolePunch2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -176207,7 +176207,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetBaselineOffset", GODOT_TYPED_METHOD_IDS["TextServer.font_get_baseline_offset"], [fontRid]) as number;
   }
-  fontSetTransform(fontRid: GodotVariant, transform: GodotVariant): void {
+  fontSetTransform(fontRid: GodotVariant, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetTransform"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176216,13 +176216,13 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetTransform", GODOT_TYPED_METHOD_IDS["TextServer.font_set_transform"], [fontRid, transform]);
   }
-  fontGetTransform(fontRid: GodotVariant): GodotVariant {
+  fontGetTransform(fontRid: GodotVariant): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fontRid) as GodotVariant;
+      return nativeMethod.call(nativeObject, fontRid) as Transform2D;
     }
-    return this.callDirectTypedMethod("fontGetTransform", GODOT_TYPED_METHOD_IDS["TextServer.font_get_transform"], [fontRid]) as GodotVariant;
+    return this.callDirectTypedMethod("fontGetTransform", GODOT_TYPED_METHOD_IDS["TextServer.font_get_transform"], [fontRid]) as Transform2D;
   }
   fontSetVariationCoordinates(fontRid: GodotVariant, variationCoordinates: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -176275,7 +176275,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontClearSizeCache", GODOT_TYPED_METHOD_IDS["TextServer.font_clear_size_cache"], [fontRid]);
   }
-  fontRemoveSizeCache(fontRid: GodotVariant, size: GodotVariant): void {
+  fontRemoveSizeCache(fontRid: GodotVariant, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveSizeCache"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176377,7 +176377,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetScale", GODOT_TYPED_METHOD_IDS["TextServer.font_get_scale"], [fontRid, size]) as number;
   }
-  fontGetTextureCount(fontRid: GodotVariant, size: GodotVariant): number {
+  fontGetTextureCount(fontRid: GodotVariant, size: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTextureCount"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176385,7 +176385,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetTextureCount", GODOT_TYPED_METHOD_IDS["TextServer.font_get_texture_count"], [fontRid, size]) as number;
   }
-  fontClearTextures(fontRid: GodotVariant, size: GodotVariant): void {
+  fontClearTextures(fontRid: GodotVariant, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontClearTextures"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176394,7 +176394,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontClearTextures", GODOT_TYPED_METHOD_IDS["TextServer.font_clear_textures"], [fontRid, size]);
   }
-  fontRemoveTexture(fontRid: GodotVariant, size: GodotVariant, textureIndex: number): void {
+  fontRemoveTexture(fontRid: GodotVariant, size: Vector2i, textureIndex: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveTexture"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176403,7 +176403,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontRemoveTexture", GODOT_TYPED_METHOD_IDS["TextServer.font_remove_texture"], [fontRid, size, textureIndex]);
   }
-  fontSetTextureImage(fontRid: GodotVariant, size: GodotVariant, textureIndex: number, image: Image): void {
+  fontSetTextureImage(fontRid: GodotVariant, size: Vector2i, textureIndex: number, image: Image): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetTextureImage"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176412,7 +176412,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetTextureImage", GODOT_TYPED_METHOD_IDS["TextServer.font_set_texture_image"], [fontRid, size, textureIndex, image]);
   }
-  fontGetTextureImage(fontRid: GodotVariant, size: GodotVariant, textureIndex: number): Image {
+  fontGetTextureImage(fontRid: GodotVariant, size: Vector2i, textureIndex: number): Image {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTextureImage"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176420,7 +176420,7 @@ export class TextServer extends RefCounted {
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("fontGetTextureImage", GODOT_TYPED_METHOD_IDS["TextServer.font_get_texture_image"], [fontRid, size, textureIndex]));
   }
-  fontSetTextureOffsets(fontRid: GodotVariant, size: GodotVariant, textureIndex: number, offset: GodotVariant): void {
+  fontSetTextureOffsets(fontRid: GodotVariant, size: Vector2i, textureIndex: number, offset: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetTextureOffsets"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176429,7 +176429,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetTextureOffsets", GODOT_TYPED_METHOD_IDS["TextServer.font_set_texture_offsets"], [fontRid, size, textureIndex, offset]);
   }
-  fontGetTextureOffsets(fontRid: GodotVariant, size: GodotVariant, textureIndex: number): GodotVariant {
+  fontGetTextureOffsets(fontRid: GodotVariant, size: Vector2i, textureIndex: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTextureOffsets"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176437,7 +176437,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetTextureOffsets", GODOT_TYPED_METHOD_IDS["TextServer.font_get_texture_offsets"], [fontRid, size, textureIndex]) as GodotVariant;
   }
-  fontGetGlyphList(fontRid: GodotVariant, size: GodotVariant): GodotVariant {
+  fontGetGlyphList(fontRid: GodotVariant, size: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphList"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176445,7 +176445,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphList", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_list"], [fontRid, size]) as GodotVariant;
   }
-  fontClearGlyphs(fontRid: GodotVariant, size: GodotVariant): void {
+  fontClearGlyphs(fontRid: GodotVariant, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontClearGlyphs"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176454,7 +176454,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontClearGlyphs", GODOT_TYPED_METHOD_IDS["TextServer.font_clear_glyphs"], [fontRid, size]);
   }
-  fontRemoveGlyph(fontRid: GodotVariant, size: GodotVariant, glyph: number): void {
+  fontRemoveGlyph(fontRid: GodotVariant, size: Vector2i, glyph: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveGlyph"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176480,7 +176480,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetGlyphAdvance", GODOT_TYPED_METHOD_IDS["TextServer.font_set_glyph_advance"], [fontRid, size, glyph, advance]);
   }
-  fontGetGlyphOffset(fontRid: GodotVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphOffset(fontRid: GodotVariant, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphOffset"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176488,7 +176488,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphOffset", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_offset"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphOffset(fontRid: GodotVariant, size: GodotVariant, glyph: number, offset: Vector2): void {
+  fontSetGlyphOffset(fontRid: GodotVariant, size: Vector2i, glyph: number, offset: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphOffset"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176497,7 +176497,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetGlyphOffset", GODOT_TYPED_METHOD_IDS["TextServer.font_set_glyph_offset"], [fontRid, size, glyph, offset]);
   }
-  fontGetGlyphSize(fontRid: GodotVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphSize(fontRid: GodotVariant, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176505,7 +176505,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphSize", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_size"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphSize(fontRid: GodotVariant, size: GodotVariant, glyph: number, glSize: Vector2): void {
+  fontSetGlyphSize(fontRid: GodotVariant, size: Vector2i, glyph: number, glSize: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176514,7 +176514,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetGlyphSize", GODOT_TYPED_METHOD_IDS["TextServer.font_set_glyph_size"], [fontRid, size, glyph, glSize]);
   }
-  fontGetGlyphUvRect(fontRid: GodotVariant, size: GodotVariant, glyph: number): Rect2 {
+  fontGetGlyphUvRect(fontRid: GodotVariant, size: Vector2i, glyph: number): Rect2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphUvRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176522,7 +176522,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphUvRect", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_uv_rect"], [fontRid, size, glyph]) as Rect2;
   }
-  fontSetGlyphUvRect(fontRid: GodotVariant, size: GodotVariant, glyph: number, uvRect: Rect2): void {
+  fontSetGlyphUvRect(fontRid: GodotVariant, size: Vector2i, glyph: number, uvRect: Rect2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphUvRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176531,7 +176531,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetGlyphUvRect", GODOT_TYPED_METHOD_IDS["TextServer.font_set_glyph_uv_rect"], [fontRid, size, glyph, uvRect]);
   }
-  fontGetGlyphTextureIdx(fontRid: GodotVariant, size: GodotVariant, glyph: number): number {
+  fontGetGlyphTextureIdx(fontRid: GodotVariant, size: Vector2i, glyph: number): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphTextureIdx"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176539,7 +176539,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphTextureIdx", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_texture_idx"], [fontRid, size, glyph]) as number;
   }
-  fontSetGlyphTextureIdx(fontRid: GodotVariant, size: GodotVariant, glyph: number, textureIdx: number): void {
+  fontSetGlyphTextureIdx(fontRid: GodotVariant, size: Vector2i, glyph: number, textureIdx: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphTextureIdx"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176548,7 +176548,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetGlyphTextureIdx", GODOT_TYPED_METHOD_IDS["TextServer.font_set_glyph_texture_idx"], [fontRid, size, glyph, textureIdx]);
   }
-  fontGetGlyphTextureRid(fontRid: GodotVariant, size: GodotVariant, glyph: number): GodotVariant {
+  fontGetGlyphTextureRid(fontRid: GodotVariant, size: Vector2i, glyph: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphTextureRid"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176556,7 +176556,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphTextureRid", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_texture_rid"], [fontRid, size, glyph]) as GodotVariant;
   }
-  fontGetGlyphTextureSize(fontRid: GodotVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphTextureSize(fontRid: GodotVariant, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphTextureSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176589,7 +176589,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontClearKerningMap", GODOT_TYPED_METHOD_IDS["TextServer.font_clear_kerning_map"], [fontRid, size]);
   }
-  fontRemoveKerning(fontRid: GodotVariant, size: number, glyphPair: GodotVariant): void {
+  fontRemoveKerning(fontRid: GodotVariant, size: number, glyphPair: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveKerning"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176598,7 +176598,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontRemoveKerning", GODOT_TYPED_METHOD_IDS["TextServer.font_remove_kerning"], [fontRid, size, glyphPair]);
   }
-  fontSetKerning(fontRid: GodotVariant, size: number, glyphPair: GodotVariant, kerning: Vector2): void {
+  fontSetKerning(fontRid: GodotVariant, size: number, glyphPair: Vector2i, kerning: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetKerning"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176607,7 +176607,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontSetKerning", GODOT_TYPED_METHOD_IDS["TextServer.font_set_kerning"], [fontRid, size, glyphPair, kerning]);
   }
-  fontGetKerning(fontRid: GodotVariant, size: number, glyphPair: GodotVariant): Vector2 {
+  fontGetKerning(fontRid: GodotVariant, size: number, glyphPair: Vector2i): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetKerning"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176655,7 +176655,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetSupportedGlyphs", GODOT_TYPED_METHOD_IDS["TextServer.font_get_supported_glyphs"], [fontRid]) as GodotVariant;
   }
-  fontRenderRange(fontRid: GodotVariant, size: GodotVariant, start: number, end: number): void {
+  fontRenderRange(fontRid: GodotVariant, size: Vector2i, start: number, end: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRenderRange"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176664,7 +176664,7 @@ export class TextServer extends RefCounted {
     }
     this.callDirectTypedMethod("fontRenderRange", GODOT_TYPED_METHOD_IDS["TextServer.font_render_range"], [fontRid, size, start, end]);
   }
-  fontRenderGlyph(fontRid: GodotVariant, size: GodotVariant, index: number): void {
+  fontRenderGlyph(fontRid: GodotVariant, size: Vector2i, index: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRenderGlyph"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -177108,13 +177108,13 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("shapedGetRunText", GODOT_TYPED_METHOD_IDS["TextServer.shaped_get_run_text"], [shaped, index]) as string;
   }
-  shapedGetRunRange(shaped: GodotVariant, index: number): GodotVariant {
+  shapedGetRunRange(shaped: GodotVariant, index: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedGetRunRange"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, shaped, index) as GodotVariant;
+      return nativeMethod.call(nativeObject, shaped, index) as Vector2i;
     }
-    return this.callDirectTypedMethod("shapedGetRunRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_get_run_range"], [shaped, index]) as GodotVariant;
+    return this.callDirectTypedMethod("shapedGetRunRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_get_run_range"], [shaped, index]) as Vector2i;
   }
   shapedGetRunFontRid(shaped: GodotVariant, index: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -177236,13 +177236,13 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("shapedTextGetGlyphCount", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_glyph_count"], [shaped]) as number;
   }
-  shapedTextGetRange(shaped: GodotVariant): GodotVariant {
+  shapedTextGetRange(shaped: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetRange"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, shaped) as GodotVariant;
+      return nativeMethod.call(nativeObject, shaped) as Vector2i;
     }
-    return this.callDirectTypedMethod("shapedTextGetRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_range"], [shaped]) as GodotVariant;
+    return this.callDirectTypedMethod("shapedTextGetRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_range"], [shaped]) as Vector2i;
   }
   shapedTextGetLineBreaksAdv(shaped: GodotVariant, width: GodotVariant, start: number = 0, once: boolean = true, breakFlags: GodotVariant = 3): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -177325,13 +177325,13 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("shapedTextGetObjectRect", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_object_rect"], [shaped, key]) as Rect2;
   }
-  shapedTextGetObjectRange(shaped: GodotVariant, key: GodotVariant): GodotVariant {
+  shapedTextGetObjectRange(shaped: GodotVariant, key: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetObjectRange"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, shaped, key) as GodotVariant;
+      return nativeMethod.call(nativeObject, shaped, key) as Vector2i;
     }
-    return this.callDirectTypedMethod("shapedTextGetObjectRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_object_range"], [shaped, key]) as GodotVariant;
+    return this.callDirectTypedMethod("shapedTextGetObjectRange", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_object_range"], [shaped, key]) as Vector2i;
   }
   shapedTextGetObjectGlyph(shaped: GodotVariant, key: GodotVariant): number {
     const nativeObject = this.getDirectNativeObject();
@@ -178193,7 +178193,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetBaselineOffset2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_baseline_offset"], [fontRid]) as number;
   }
-  fontSetTransform2(fontRid: GodotVariant, transform: GodotVariant): void {
+  fontSetTransform2(fontRid: GodotVariant, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178202,13 +178202,13 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetTransform2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_transform"], [fontRid, transform]);
   }
-  fontGetTransform2(fontRid: GodotVariant): GodotVariant {
+  fontGetTransform2(fontRid: GodotVariant): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fontRid) as GodotVariant;
+      return nativeMethod.call(nativeObject, fontRid) as Transform2D;
     }
-    return this.callDirectTypedMethod("fontGetTransform2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_transform"], [fontRid]) as GodotVariant;
+    return this.callDirectTypedMethod("fontGetTransform2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_transform"], [fontRid]) as Transform2D;
   }
   fontSetVariationCoordinates2(fontRid: GodotVariant, variationCoordinates: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -178261,7 +178261,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontClearSizeCache2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_clear_size_cache"], [fontRid]);
   }
-  fontRemoveSizeCache2(fontRid: GodotVariant, size: GodotVariant): void {
+  fontRemoveSizeCache2(fontRid: GodotVariant, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveSizeCache2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178363,7 +178363,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetScale2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_scale"], [fontRid, size]) as number;
   }
-  fontGetTextureCount2(fontRid: GodotVariant, size: GodotVariant): number {
+  fontGetTextureCount2(fontRid: GodotVariant, size: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTextureCount2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178371,7 +178371,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetTextureCount2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_texture_count"], [fontRid, size]) as number;
   }
-  fontClearTextures2(fontRid: GodotVariant, size: GodotVariant): void {
+  fontClearTextures2(fontRid: GodotVariant, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontClearTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178380,7 +178380,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontClearTextures2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_clear_textures"], [fontRid, size]);
   }
-  fontRemoveTexture2(fontRid: GodotVariant, size: GodotVariant, textureIndex: number): void {
+  fontRemoveTexture2(fontRid: GodotVariant, size: Vector2i, textureIndex: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveTexture2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178389,7 +178389,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontRemoveTexture2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_remove_texture"], [fontRid, size, textureIndex]);
   }
-  fontSetTextureImage2(fontRid: GodotVariant, size: GodotVariant, textureIndex: number, image: Image): void {
+  fontSetTextureImage2(fontRid: GodotVariant, size: Vector2i, textureIndex: number, image: Image): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetTextureImage2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178398,7 +178398,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetTextureImage2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_texture_image"], [fontRid, size, textureIndex, image]);
   }
-  fontGetTextureImage2(fontRid: GodotVariant, size: GodotVariant, textureIndex: number): Image {
+  fontGetTextureImage2(fontRid: GodotVariant, size: Vector2i, textureIndex: number): Image {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTextureImage2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178406,7 +178406,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("fontGetTextureImage2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_texture_image"], [fontRid, size, textureIndex]));
   }
-  fontSetTextureOffsets2(fontRid: GodotVariant, size: GodotVariant, textureIndex: number, offset: GodotVariant): void {
+  fontSetTextureOffsets2(fontRid: GodotVariant, size: Vector2i, textureIndex: number, offset: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetTextureOffsets2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178415,7 +178415,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetTextureOffsets2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_texture_offsets"], [fontRid, size, textureIndex, offset]);
   }
-  fontGetTextureOffsets2(fontRid: GodotVariant, size: GodotVariant, textureIndex: number): GodotVariant {
+  fontGetTextureOffsets2(fontRid: GodotVariant, size: Vector2i, textureIndex: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetTextureOffsets2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178423,7 +178423,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetTextureOffsets2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_texture_offsets"], [fontRid, size, textureIndex]) as GodotVariant;
   }
-  fontGetGlyphList2(fontRid: GodotVariant, size: GodotVariant): GodotVariant {
+  fontGetGlyphList2(fontRid: GodotVariant, size: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphList2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178431,7 +178431,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphList2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_list"], [fontRid, size]) as GodotVariant;
   }
-  fontClearGlyphs2(fontRid: GodotVariant, size: GodotVariant): void {
+  fontClearGlyphs2(fontRid: GodotVariant, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontClearGlyphs2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178440,7 +178440,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontClearGlyphs2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_clear_glyphs"], [fontRid, size]);
   }
-  fontRemoveGlyph2(fontRid: GodotVariant, size: GodotVariant, glyph: number): void {
+  fontRemoveGlyph2(fontRid: GodotVariant, size: Vector2i, glyph: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveGlyph2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178466,7 +178466,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetGlyphAdvance2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_glyph_advance"], [fontRid, size, glyph, advance]);
   }
-  fontGetGlyphOffset2(fontRid: GodotVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphOffset2(fontRid: GodotVariant, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphOffset2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178474,7 +178474,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphOffset2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_offset"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphOffset2(fontRid: GodotVariant, size: GodotVariant, glyph: number, offset: Vector2): void {
+  fontSetGlyphOffset2(fontRid: GodotVariant, size: Vector2i, glyph: number, offset: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphOffset2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178483,7 +178483,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetGlyphOffset2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_glyph_offset"], [fontRid, size, glyph, offset]);
   }
-  fontGetGlyphSize2(fontRid: GodotVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphSize2(fontRid: GodotVariant, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178491,7 +178491,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphSize2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_size"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphSize2(fontRid: GodotVariant, size: GodotVariant, glyph: number, glSize: Vector2): void {
+  fontSetGlyphSize2(fontRid: GodotVariant, size: Vector2i, glyph: number, glSize: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178500,7 +178500,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetGlyphSize2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_glyph_size"], [fontRid, size, glyph, glSize]);
   }
-  fontGetGlyphUvRect2(fontRid: GodotVariant, size: GodotVariant, glyph: number): Rect2 {
+  fontGetGlyphUvRect2(fontRid: GodotVariant, size: Vector2i, glyph: number): Rect2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphUvRect2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178508,7 +178508,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphUvRect2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_uv_rect"], [fontRid, size, glyph]) as Rect2;
   }
-  fontSetGlyphUvRect2(fontRid: GodotVariant, size: GodotVariant, glyph: number, uvRect: Rect2): void {
+  fontSetGlyphUvRect2(fontRid: GodotVariant, size: Vector2i, glyph: number, uvRect: Rect2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphUvRect2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178517,7 +178517,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetGlyphUvRect2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_glyph_uv_rect"], [fontRid, size, glyph, uvRect]);
   }
-  fontGetGlyphTextureIdx2(fontRid: GodotVariant, size: GodotVariant, glyph: number): number {
+  fontGetGlyphTextureIdx2(fontRid: GodotVariant, size: Vector2i, glyph: number): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphTextureIdx2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178525,7 +178525,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphTextureIdx2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_texture_idx"], [fontRid, size, glyph]) as number;
   }
-  fontSetGlyphTextureIdx2(fontRid: GodotVariant, size: GodotVariant, glyph: number, textureIdx: number): void {
+  fontSetGlyphTextureIdx2(fontRid: GodotVariant, size: Vector2i, glyph: number, textureIdx: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetGlyphTextureIdx2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178534,7 +178534,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetGlyphTextureIdx2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_glyph_texture_idx"], [fontRid, size, glyph, textureIdx]);
   }
-  fontGetGlyphTextureRid2(fontRid: GodotVariant, size: GodotVariant, glyph: number): GodotVariant {
+  fontGetGlyphTextureRid2(fontRid: GodotVariant, size: Vector2i, glyph: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphTextureRid2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178542,7 +178542,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphTextureRid2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_texture_rid"], [fontRid, size, glyph]) as GodotVariant;
   }
-  fontGetGlyphTextureSize2(fontRid: GodotVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphTextureSize2(fontRid: GodotVariant, size: Vector2i, glyph: number): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetGlyphTextureSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178575,7 +178575,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontClearKerningMap2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_clear_kerning_map"], [fontRid, size]);
   }
-  fontRemoveKerning2(fontRid: GodotVariant, size: number, glyphPair: GodotVariant): void {
+  fontRemoveKerning2(fontRid: GodotVariant, size: number, glyphPair: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRemoveKerning2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178584,7 +178584,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontRemoveKerning2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_remove_kerning"], [fontRid, size, glyphPair]);
   }
-  fontSetKerning2(fontRid: GodotVariant, size: number, glyphPair: GodotVariant, kerning: Vector2): void {
+  fontSetKerning2(fontRid: GodotVariant, size: number, glyphPair: Vector2i, kerning: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontSetKerning2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178593,7 +178593,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontSetKerning2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_set_kerning"], [fontRid, size, glyphPair, kerning]);
   }
-  fontGetKerning2(fontRid: GodotVariant, size: number, glyphPair: GodotVariant): Vector2 {
+  fontGetKerning2(fontRid: GodotVariant, size: number, glyphPair: Vector2i): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetKerning2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178641,7 +178641,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetSupportedGlyphs2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_supported_glyphs"], [fontRid]) as GodotVariant;
   }
-  fontRenderRange2(fontRid: GodotVariant, size: GodotVariant, start: number, end: number): void {
+  fontRenderRange2(fontRid: GodotVariant, size: Vector2i, start: number, end: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRenderRange2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178650,7 +178650,7 @@ export class TextServerExtension extends TextServer {
     }
     this.callDirectTypedMethod("fontRenderRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_render_range"], [fontRid, size, start, end]);
   }
-  fontRenderGlyph2(fontRid: GodotVariant, size: GodotVariant, index: number): void {
+  fontRenderGlyph2(fontRid: GodotVariant, size: Vector2i, index: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontRenderGlyph2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -179112,13 +179112,13 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("shapedGetRunText2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_get_run_text"], [shaped, index]) as string;
   }
-  shapedGetRunRange2(shaped: GodotVariant, index: number): GodotVariant {
+  shapedGetRunRange2(shaped: GodotVariant, index: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedGetRunRange2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, shaped, index) as GodotVariant;
+      return nativeMethod.call(nativeObject, shaped, index) as Vector2i;
     }
-    return this.callDirectTypedMethod("shapedGetRunRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_get_run_range"], [shaped, index]) as GodotVariant;
+    return this.callDirectTypedMethod("shapedGetRunRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_get_run_range"], [shaped, index]) as Vector2i;
   }
   shapedGetRunFontRid2(shaped: GodotVariant, index: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -179248,13 +179248,13 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("shapedTextGetGlyphCount2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_glyph_count"], [shaped]) as number;
   }
-  shapedTextGetRange2(shaped: GodotVariant): GodotVariant {
+  shapedTextGetRange2(shaped: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetRange2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, shaped) as GodotVariant;
+      return nativeMethod.call(nativeObject, shaped) as Vector2i;
     }
-    return this.callDirectTypedMethod("shapedTextGetRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_range"], [shaped]) as GodotVariant;
+    return this.callDirectTypedMethod("shapedTextGetRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_range"], [shaped]) as Vector2i;
   }
   shapedTextGetLineBreaksAdv2(shaped: GodotVariant, width: GodotVariant, start: number, once: boolean, breakFlags: GodotVariant): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -179337,13 +179337,13 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("shapedTextGetObjectRect2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_object_rect"], [shaped, key]) as Rect2;
   }
-  shapedTextGetObjectRange2(shaped: GodotVariant, key: GodotVariant): GodotVariant {
+  shapedTextGetObjectRange2(shaped: GodotVariant, key: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetObjectRange2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, shaped, key) as GodotVariant;
+      return nativeMethod.call(nativeObject, shaped, key) as Vector2i;
     }
-    return this.callDirectTypedMethod("shapedTextGetObjectRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_object_range"], [shaped, key]) as GodotVariant;
+    return this.callDirectTypedMethod("shapedTextGetObjectRange2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_object_range"], [shaped, key]) as Vector2i;
   }
   shapedTextGetObjectGlyph2(shaped: GodotVariant, key: GodotVariant): number {
     const nativeObject = this.getDirectNativeObject();
@@ -180390,7 +180390,7 @@ export class XRInterfaceExtension extends XRInterface {
     }
     return this.callDirectTypedMethod("getVelocityTexture2", GODOT_TYPED_METHOD_IDS["XRInterfaceExtension.get_velocity_texture"], []) as GodotVariant;
   }
-  addBlit(renderTarget: GodotVariant, srcRect: Rect2, dstRect: GodotVariant, useLayer: boolean, layer: number, applyLensDistortion: boolean, eyeCenter: Vector2, k1: number, k2: number, upscale: number, aspectRatio: number): void {
+  addBlit(renderTarget: GodotVariant, srcRect: Rect2, dstRect: Rect2i, useLayer: boolean, layer: number, applyLensDistortion: boolean, eyeCenter: Vector2, k1: number, k2: number, upscale: number, aspectRatio: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addBlit"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -181219,14 +181219,14 @@ export class XRVRS extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRVRS.vrs_strength"], value);
   }
-  get vrsRenderRegion(): GodotVariant {
+  get vrsRenderRegion(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "vrsRenderRegion" in nativeObject) {
-      return nativeObject.vrsRenderRegion as GodotVariant;
+      return nativeObject.vrsRenderRegion as Rect2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRVRS.vrs_render_region"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRVRS.vrs_render_region"]) as Rect2i;
   }
-  set vrsRenderRegion(value: GodotVariant) {
+  set vrsRenderRegion(value: Rect2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "vrsRenderRegion" in nativeObject) {
       nativeObject.vrsRenderRegion = value;
@@ -181234,14 +181234,14 @@ export class XRVRS extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRVRS.vrs_render_region"], value);
   }
-  getVrsRenderRegion(): GodotVariant {
+  getVrsRenderRegion(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getVrsRenderRegion === "function") {
-      return nativeObject.getVrsRenderRegion() as GodotVariant;
+      return nativeObject.getVrsRenderRegion() as Rect2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRVRS.vrs_render_region"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRVRS.vrs_render_region"]) as Rect2i;
   }
-  setVrsRenderRegion(value: GodotVariant): void {
+  setVrsRenderRegion(value: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setVrsRenderRegion === "function") {
       nativeObject.setVrsRenderRegion(value);
@@ -181283,15 +181283,15 @@ export class XRVRS extends Object {
     }
     this.callDirectTypedMethod("setVrsStrength2", GODOT_TYPED_METHOD_IDS["XRVRS.set_vrs_strength"], [strength]);
   }
-  getVrsRenderRegion2(): GodotVariant {
+  getVrsRenderRegion2(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVrsRenderRegion2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getVrsRenderRegion2", GODOT_TYPED_METHOD_IDS["XRVRS.get_vrs_render_region"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getVrsRenderRegion2", GODOT_TYPED_METHOD_IDS["XRVRS.get_vrs_render_region"], []) as Rect2i;
   }
-  setVrsRenderRegion2(renderRegion: GodotVariant): void {
+  setVrsRenderRegion2(renderRegion: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setVrsRenderRegion2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -184035,7 +184035,7 @@ export class PhysicsServer3DRenderingServerHandler extends Object {
     }
     this.callDirectTypedMethod("setNormal", GODOT_TYPED_METHOD_IDS["PhysicsServer3DRenderingServerHandler._set_normal"], [vertexId, normal]);
   }
-  setAabb(aabb: GodotVariant): void {
+  setAabb(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAabb"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -184062,7 +184062,7 @@ export class PhysicsServer3DRenderingServerHandler extends Object {
     }
     this.callDirectTypedMethod("setNormal2", GODOT_TYPED_METHOD_IDS["PhysicsServer3DRenderingServerHandler.set_normal"], [vertexId, normal]);
   }
-  setAabb2(aabb: GodotVariant): void {
+  setAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -184410,8 +184410,8 @@ export class PhysicsServer3D extends Object {
   static softBodySetMesh(body: GodotVariant, mesh: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.soft_body_set_mesh"], [body, mesh]);
   }
-  static softBodyGetBounds(body: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.soft_body_get_bounds"], [body]) as GodotVariant;
+  static softBodyGetBounds(body: GodotVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.soft_body_get_bounds"], [body]) as AABB;
   }
   static softBodySetCollisionLayer(body: GodotVariant, layer: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.soft_body_set_collision_layer"], [body, layer]);
@@ -185847,13 +185847,13 @@ export class PhysicsServer3DExtension extends PhysicsServer3D {
     }
     this.callDirectTypedMethod("softBodySetMesh2", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._soft_body_set_mesh"], [body, mesh]);
   }
-  softBodyGetBounds2(body: GodotVariant): GodotVariant {
+  softBodyGetBounds2(body: GodotVariant): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["softBodyGetBounds2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body) as GodotVariant;
+      return nativeMethod.call(nativeObject, body) as AABB;
     }
-    return this.callDirectTypedMethod("softBodyGetBounds2", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_bounds"], [body]) as GodotVariant;
+    return this.callDirectTypedMethod("softBodyGetBounds2", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_bounds"], [body]) as AABB;
   }
   softBodyMovePoint2(body: GodotVariant, pointIndex: number, globalPosition: Vector3): void {
     const nativeObject = this.getDirectNativeObject();
@@ -187417,14 +187417,14 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     super(nativeObject, classId);
   }
-  get from(): GodotVariant {
+  get from(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "from" in nativeObject) {
-      return nativeObject.from as GodotVariant;
+      return nativeObject.from as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"]) as Transform2D;
   }
-  set from(value: GodotVariant) {
+  set from(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "from" in nativeObject) {
       nativeObject.from = value;
@@ -187432,14 +187432,14 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"], value);
   }
-  getFrom(): GodotVariant {
+  getFrom(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFrom === "function") {
-      return nativeObject.getFrom() as GodotVariant;
+      return nativeObject.getFrom() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"]) as Transform2D;
   }
-  setFrom(value: GodotVariant): void {
+  setFrom(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFrom === "function") {
       nativeObject.setFrom(value);
@@ -187627,15 +187627,15 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.recovery_as_collision"], value);
   }
-  getFrom2(): GodotVariant {
+  getFrom2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFrom2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getFrom2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.get_from"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFrom2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.get_from"], []) as Transform2D;
   }
-  setFrom2(from: GodotVariant): void {
+  setFrom2(from: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFrom2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -187941,14 +187941,14 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape_rid"], value);
   }
-  get transform(): GodotVariant {
+  get transform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
-      return nativeObject.transform as GodotVariant;
+      return nativeObject.transform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
       nativeObject.transform = value;
@@ -187956,14 +187956,14 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"], value);
   }
-  getTransform(): GodotVariant {
+  getTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTransform === "function") {
-      return nativeObject.getTransform() as GodotVariant;
+      return nativeObject.getTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"]) as Transform2D;
   }
-  setTransform(value: GodotVariant): void {
+  setTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTransform === "function") {
       nativeObject.setTransform(value);
@@ -188065,7 +188065,7 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getShapeRid2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.get_shape_rid"], []) as GodotVariant;
   }
-  setTransform2(transform: GodotVariant): void {
+  setTransform2(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -188074,13 +188074,13 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setTransform2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.set_transform"], [transform]);
   }
-  getTransform2(): GodotVariant {
+  getTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.get_transform"], []) as Transform2D;
   }
   setMotion2(motion: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
@@ -188575,7 +188575,7 @@ export class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2
     }
     return this.callDirectTypedMethod("intersectPoint2", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2DExtension._intersect_point"], [position, canvasInstanceId, collisionMask, collideWithBodies, collideWithAreas, results, maxResults]) as number;
   }
-  intersectShape2(shapeRid: GodotVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, result: GodotVariant, maxResults: number): number {
+  intersectShape2(shapeRid: GodotVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, result: GodotVariant, maxResults: number): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectShape2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -188583,7 +188583,7 @@ export class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2
     }
     return this.callDirectTypedMethod("intersectShape2", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2DExtension._intersect_shape"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, result, maxResults]) as number;
   }
-  castMotion2(shapeRid: GodotVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, closestSafe: GodotVariant, closestUnsafe: GodotVariant): boolean {
+  castMotion2(shapeRid: GodotVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, closestSafe: GodotVariant, closestUnsafe: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["castMotion2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -188591,7 +188591,7 @@ export class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2
     }
     return this.callDirectTypedMethod("castMotion2", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2DExtension._cast_motion"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, closestSafe, closestUnsafe]) as boolean;
   }
-  collideShape2(shapeRid: GodotVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number, resultCount: GodotVariant): boolean {
+  collideShape2(shapeRid: GodotVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number, resultCount: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideShape2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -188599,7 +188599,7 @@ export class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2
     }
     return this.callDirectTypedMethod("collideShape2", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2DExtension._collide_shape"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, results, maxResults, resultCount]) as boolean;
   }
-  restInfo(shapeRid: GodotVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, restInfo: GodotVariant): boolean {
+  restInfo(shapeRid: GodotVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, restInfo: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["restInfo"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -189020,14 +189020,14 @@ export class PhysicsDirectBodyState2D extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.collision_mask"], value);
   }
-  get transform(): GodotVariant {
+  get transform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
-      return nativeObject.transform as GodotVariant;
+      return nativeObject.transform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "transform" in nativeObject) {
       nativeObject.transform = value;
@@ -189035,14 +189035,14 @@ export class PhysicsDirectBodyState2D extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"], value);
   }
-  getTransform(): GodotVariant {
+  getTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTransform === "function") {
-      return nativeObject.getTransform() as GodotVariant;
+      return nativeObject.getTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"]) as Transform2D;
   }
-  setTransform(value: GodotVariant): void {
+  setTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTransform === "function") {
       nativeObject.setTransform(value);
@@ -189140,7 +189140,7 @@ export class PhysicsDirectBodyState2D extends Object {
     }
     return this.callDirectTypedMethod("getAngularVelocity2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2D.get_angular_velocity"], []) as number;
   }
-  setTransform2(transform: GodotVariant): void {
+  setTransform2(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -189149,13 +189149,13 @@ export class PhysicsDirectBodyState2D extends Object {
     }
     this.callDirectTypedMethod("setTransform2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2D.set_transform"], [transform]);
   }
-  getTransform2(): GodotVariant {
+  getTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2D.get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2D.get_transform"], []) as Transform2D;
   }
   getVelocityAtLocalPosition(localPosition: Vector2): Vector2 {
     const nativeObject = this.getDirectNativeObject();
@@ -189557,7 +189557,7 @@ export class PhysicsDirectBodyState2DExtension extends PhysicsDirectBodyState2D 
     }
     return this.callDirectTypedMethod("getAngularVelocity2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_angular_velocity"], []) as number;
   }
-  setTransform2(transform: GodotVariant): void {
+  setTransform2(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -189566,13 +189566,13 @@ export class PhysicsDirectBodyState2DExtension extends PhysicsDirectBodyState2D 
     }
     this.callDirectTypedMethod("setTransform2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2DExtension._set_transform"], [transform]);
   }
-  getTransform2(): GodotVariant {
+  getTransform2(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform2", GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_transform"], []) as Transform2D;
   }
   getVelocityAtLocalPosition2(localPosition: Vector2): Vector2 {
     const nativeObject = this.getDirectNativeObject();
@@ -189944,13 +189944,13 @@ export class PhysicsServer2D extends Object {
   static areaGetSpace(area: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_space"], [area]) as GodotVariant;
   }
-  static areaAddShape(area: GodotVariant, shape: GodotVariant, transform: GodotVariant, disabled: boolean = false): void {
+  static areaAddShape(area: GodotVariant, shape: GodotVariant, transform: Transform2D, disabled: boolean = false): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_add_shape"], [area, shape, transform, disabled]);
   }
   static areaSetShape(area: GodotVariant, shapeIdx: number, shape: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_set_shape"], [area, shapeIdx, shape]);
   }
-  static areaSetShapeTransform(area: GodotVariant, shapeIdx: number, transform: GodotVariant): void {
+  static areaSetShapeTransform(area: GodotVariant, shapeIdx: number, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_set_shape_transform"], [area, shapeIdx, transform]);
   }
   static areaSetShapeDisabled(area: GodotVariant, shapeIdx: number, disabled: boolean): void {
@@ -189962,8 +189962,8 @@ export class PhysicsServer2D extends Object {
   static areaGetShape(area: GodotVariant, shapeIdx: number): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_shape"], [area, shapeIdx]) as GodotVariant;
   }
-  static areaGetShapeTransform(area: GodotVariant, shapeIdx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_shape_transform"], [area, shapeIdx]) as GodotVariant;
+  static areaGetShapeTransform(area: GodotVariant, shapeIdx: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_shape_transform"], [area, shapeIdx]) as Transform2D;
   }
   static areaRemoveShape(area: GodotVariant, shapeIdx: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_remove_shape"], [area, shapeIdx]);
@@ -189986,14 +189986,14 @@ export class PhysicsServer2D extends Object {
   static areaSetParam(area: GodotVariant, param: GodotVariant, value: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_set_param"], [area, param, value]);
   }
-  static areaSetTransform(area: GodotVariant, transform: GodotVariant): void {
+  static areaSetTransform(area: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_set_transform"], [area, transform]);
   }
   static areaGetParam(area: GodotVariant, param: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_param"], [area, param]) as GodotVariant;
   }
-  static areaGetTransform(area: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_transform"], [area]) as GodotVariant;
+  static areaGetTransform(area: GodotVariant): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_get_transform"], [area]) as Transform2D;
   }
   static areaAttachObjectInstanceId(area: GodotVariant, id: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_attach_object_instance_id"], [area, id]);
@@ -190031,13 +190031,13 @@ export class PhysicsServer2D extends Object {
   static bodyGetMode(body: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_mode"], [body]) as GodotVariant;
   }
-  static bodyAddShape(body: GodotVariant, shape: GodotVariant, transform: GodotVariant, disabled: boolean = false): void {
+  static bodyAddShape(body: GodotVariant, shape: GodotVariant, transform: Transform2D, disabled: boolean = false): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_add_shape"], [body, shape, transform, disabled]);
   }
   static bodySetShape(body: GodotVariant, shapeIdx: number, shape: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_set_shape"], [body, shapeIdx, shape]);
   }
-  static bodySetShapeTransform(body: GodotVariant, shapeIdx: number, transform: GodotVariant): void {
+  static bodySetShapeTransform(body: GodotVariant, shapeIdx: number, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_set_shape_transform"], [body, shapeIdx, transform]);
   }
   static bodyGetShapeCount(body: GodotVariant): number {
@@ -190046,8 +190046,8 @@ export class PhysicsServer2D extends Object {
   static bodyGetShape(body: GodotVariant, shapeIdx: number): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_shape"], [body, shapeIdx]) as GodotVariant;
   }
-  static bodyGetShapeTransform(body: GodotVariant, shapeIdx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_shape_transform"], [body, shapeIdx]) as GodotVariant;
+  static bodyGetShapeTransform(body: GodotVariant, shapeIdx: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_shape_transform"], [body, shapeIdx]) as Transform2D;
   }
   static bodyRemoveShape(body: GodotVariant, shapeIdx: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_remove_shape"], [body, shapeIdx]);
@@ -190362,7 +190362,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.callDirectTypedMethod("shapeGetCustomSolverBias", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._shape_get_custom_solver_bias"], [shape]) as number;
   }
-  shapeCollide(shapeA: GodotVariant, xformA: GodotVariant, motionA: Vector2, shapeB: GodotVariant, xformB: GodotVariant, motionB: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
+  shapeCollide(shapeA: GodotVariant, xformA: Transform2D, motionA: Vector2, shapeB: GodotVariant, xformB: Transform2D, motionB: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapeCollide"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -190470,7 +190470,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.callDirectTypedMethod("areaGetSpace2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_space"], [area]) as GodotVariant;
   }
-  areaAddShape2(area: GodotVariant, shape: GodotVariant, transform: GodotVariant, disabled: boolean): void {
+  areaAddShape2(area: GodotVariant, shape: GodotVariant, transform: Transform2D, disabled: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["areaAddShape2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -190488,7 +190488,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     this.callDirectTypedMethod("areaSetShape2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_set_shape"], [area, shapeIdx, shape]);
   }
-  areaSetShapeTransform2(area: GodotVariant, shapeIdx: number, transform: GodotVariant): void {
+  areaSetShapeTransform2(area: GodotVariant, shapeIdx: number, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["areaSetShapeTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -190522,13 +190522,13 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.callDirectTypedMethod("areaGetShape2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_shape"], [area, shapeIdx]) as GodotVariant;
   }
-  areaGetShapeTransform2(area: GodotVariant, shapeIdx: number): GodotVariant {
+  areaGetShapeTransform2(area: GodotVariant, shapeIdx: number): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["areaGetShapeTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, area, shapeIdx) as GodotVariant;
+      return nativeMethod.call(nativeObject, area, shapeIdx) as Transform2D;
     }
-    return this.callDirectTypedMethod("areaGetShapeTransform2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_shape_transform"], [area, shapeIdx]) as GodotVariant;
+    return this.callDirectTypedMethod("areaGetShapeTransform2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_shape_transform"], [area, shapeIdx]) as Transform2D;
   }
   areaRemoveShape2(area: GodotVariant, shapeIdx: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -190591,7 +190591,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     this.callDirectTypedMethod("areaSetParam2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_set_param"], [area, param, value]);
   }
-  areaSetTransform2(area: GodotVariant, transform: GodotVariant): void {
+  areaSetTransform2(area: GodotVariant, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["areaSetTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -190608,13 +190608,13 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.callDirectTypedMethod("areaGetParam2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_param"], [area, param]) as GodotVariant;
   }
-  areaGetTransform2(area: GodotVariant): GodotVariant {
+  areaGetTransform2(area: GodotVariant): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["areaGetTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, area) as GodotVariant;
+      return nativeMethod.call(nativeObject, area) as Transform2D;
     }
-    return this.callDirectTypedMethod("areaGetTransform2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_transform"], [area]) as GodotVariant;
+    return this.callDirectTypedMethod("areaGetTransform2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._area_get_transform"], [area]) as Transform2D;
   }
   areaSetCollisionLayer2(area: GodotVariant, layer: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -190728,7 +190728,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.callDirectTypedMethod("bodyGetMode2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_mode"], [body]) as GodotVariant;
   }
-  bodyAddShape2(body: GodotVariant, shape: GodotVariant, transform: GodotVariant, disabled: boolean): void {
+  bodyAddShape2(body: GodotVariant, shape: GodotVariant, transform: Transform2D, disabled: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodyAddShape2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -190746,7 +190746,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     this.callDirectTypedMethod("bodySetShape2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_set_shape"], [body, shapeIdx, shape]);
   }
-  bodySetShapeTransform2(body: GodotVariant, shapeIdx: number, transform: GodotVariant): void {
+  bodySetShapeTransform2(body: GodotVariant, shapeIdx: number, transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodySetShapeTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -190771,13 +190771,13 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.callDirectTypedMethod("bodyGetShape2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_shape"], [body, shapeIdx]) as GodotVariant;
   }
-  bodyGetShapeTransform2(body: GodotVariant, shapeIdx: number): GodotVariant {
+  bodyGetShapeTransform2(body: GodotVariant, shapeIdx: number): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodyGetShapeTransform2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body, shapeIdx) as GodotVariant;
+      return nativeMethod.call(nativeObject, body, shapeIdx) as Transform2D;
     }
-    return this.callDirectTypedMethod("bodyGetShapeTransform2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_shape_transform"], [body, shapeIdx]) as GodotVariant;
+    return this.callDirectTypedMethod("bodyGetShapeTransform2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_shape_transform"], [body, shapeIdx]) as Transform2D;
   }
   bodySetShapeDisabled2(body: GodotVariant, shapeIdx: number, disabled: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -191179,7 +191179,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     this.callDirectTypedMethod("bodySetForceIntegrationCallback2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_set_force_integration_callback"], [body, callable, userdata]);
   }
-  bodyCollideShape(body: GodotVariant, bodyShape: number, shape: GodotVariant, shapeXform: GodotVariant, motion: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
+  bodyCollideShape(body: GodotVariant, bodyShape: number, shape: GodotVariant, shapeXform: Transform2D, motion: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodyCollideShape"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -191204,7 +191204,7 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     return this.wrapTypedObject(PhysicsDirectBodyState2D, this.callDirectTypedMethod("bodyGetDirectState2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_direct_state"], [body]));
   }
-  bodyTestMotion2(body: GodotVariant, from: GodotVariant, motion: Vector2, margin: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean {
+  bodyTestMotion2(body: GodotVariant, from: Transform2D, motion: Vector2, margin: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodyTestMotion2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -192471,7 +192471,7 @@ export class MovieWriter extends Object {
     }
     return this.callDirectTypedMethod("handlesFile", GODOT_TYPED_METHOD_IDS["MovieWriter._handles_file"], [path]) as boolean;
   }
-  writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotVariant {
+  writeBegin(movieSize: Vector2i, fps: number, basePath: string): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["writeBegin"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -192550,14 +192550,14 @@ export class CameraFeed extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.feed_is_active"], value);
   }
-  get feedTransform(): GodotVariant {
+  get feedTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "feedTransform" in nativeObject) {
-      return nativeObject.feedTransform as GodotVariant;
+      return nativeObject.feedTransform as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.feed_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.feed_transform"]) as Transform2D;
   }
-  set feedTransform(value: GodotVariant) {
+  set feedTransform(value: Transform2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "feedTransform" in nativeObject) {
       nativeObject.feedTransform = value;
@@ -192565,14 +192565,14 @@ export class CameraFeed extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.feed_transform"], value);
   }
-  getFeedTransform(): GodotVariant {
+  getFeedTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFeedTransform === "function") {
-      return nativeObject.getFeedTransform() as GodotVariant;
+      return nativeObject.getFeedTransform() as Transform2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.feed_transform"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.feed_transform"]) as Transform2D;
   }
-  setFeedTransform(value: GodotVariant): void {
+  setFeedTransform(value: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFeedTransform === "function") {
       nativeObject.setFeedTransform(value);
@@ -192695,15 +192695,15 @@ export class CameraFeed extends RefCounted {
     }
     this.callDirectTypedMethod("setPosition", GODOT_TYPED_METHOD_IDS["CameraFeed.set_position"], [position]);
   }
-  getTransform(): GodotVariant {
+  getTransform(): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTransform"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Transform2D;
     }
-    return this.callDirectTypedMethod("getTransform", GODOT_TYPED_METHOD_IDS["CameraFeed.get_transform"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTransform", GODOT_TYPED_METHOD_IDS["CameraFeed.get_transform"], []) as Transform2D;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTransform"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -192873,7 +192873,7 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     }
     return this.callDirectTypedMethod("hasTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.has_texture"], [context, name]) as boolean;
   }
-  createTexture(context: string, name: string, dataFormat: GodotVariant, usageBits: number, textureSamples: GodotVariant, size: GodotVariant, layers: number, mipmaps: number, unique: boolean, discardable: boolean): GodotVariant {
+  createTexture(context: string, name: string, dataFormat: GodotVariant, usageBits: number, textureSamples: GodotVariant, size: Vector2i, layers: number, mipmaps: number, unique: boolean, discardable: boolean): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createTexture"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -192929,13 +192929,13 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     }
     return this.callDirectTypedMethod("getTextureSliceView", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_texture_slice_view"], [context, name, layer, mipmap, layers, mipmaps, view]) as GodotVariant;
   }
-  getTextureSliceSize(context: string, name: string, mipmap: number): GodotVariant {
+  getTextureSliceSize(context: string, name: string, mipmap: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureSliceSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, context, name, mipmap) as GodotVariant;
+      return nativeMethod.call(nativeObject, context, name, mipmap) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTextureSliceSize", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_texture_slice_size"], [context, name, mipmap]) as GodotVariant;
+    return this.callDirectTypedMethod("getTextureSliceSize", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_texture_slice_size"], [context, name, mipmap]) as Vector2i;
   }
   clearContext(context: string): void {
     const nativeObject = this.getDirectNativeObject();
@@ -193010,21 +193010,21 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     }
     return this.callDirectTypedMethod("getViewCount", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_view_count"], []) as number;
   }
-  getInternalSize(): GodotVariant {
+  getInternalSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getInternalSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getInternalSize", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_internal_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getInternalSize", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_internal_size"], []) as Vector2i;
   }
-  getTargetSize(): GodotVariant {
+  getTargetSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTargetSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTargetSize", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_target_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTargetSize", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_target_size"], []) as Vector2i;
   }
   getScaling3dMode(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -193187,14 +193187,14 @@ export class RenderSceneBuffersConfiguration extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.render_target"], value);
   }
-  get internalSize(): GodotVariant {
+  get internalSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "internalSize" in nativeObject) {
-      return nativeObject.internalSize as GodotVariant;
+      return nativeObject.internalSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"]) as Vector2i;
   }
-  set internalSize(value: GodotVariant) {
+  set internalSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "internalSize" in nativeObject) {
       nativeObject.internalSize = value;
@@ -193202,14 +193202,14 @@ export class RenderSceneBuffersConfiguration extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"], value);
   }
-  getInternalSize(): GodotVariant {
+  getInternalSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getInternalSize === "function") {
-      return nativeObject.getInternalSize() as GodotVariant;
+      return nativeObject.getInternalSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"]) as Vector2i;
   }
-  setInternalSize(value: GodotVariant): void {
+  setInternalSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setInternalSize === "function") {
       nativeObject.setInternalSize(value);
@@ -193217,14 +193217,14 @@ export class RenderSceneBuffersConfiguration extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"], value);
   }
-  get targetSize(): GodotVariant {
+  get targetSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "targetSize" in nativeObject) {
-      return nativeObject.targetSize as GodotVariant;
+      return nativeObject.targetSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"]) as Vector2i;
   }
-  set targetSize(value: GodotVariant) {
+  set targetSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "targetSize" in nativeObject) {
       nativeObject.targetSize = value;
@@ -193232,14 +193232,14 @@ export class RenderSceneBuffersConfiguration extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"], value);
   }
-  getTargetSize(): GodotVariant {
+  getTargetSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTargetSize === "function") {
-      return nativeObject.getTargetSize() as GodotVariant;
+      return nativeObject.getTargetSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"]) as Vector2i;
   }
-  setTargetSize(value: GodotVariant): void {
+  setTargetSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTargetSize === "function") {
       nativeObject.setTargetSize(value);
@@ -193474,15 +193474,15 @@ export class RenderSceneBuffersConfiguration extends RefCounted {
     }
     this.callDirectTypedMethod("setRenderTarget2", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersConfiguration.set_render_target"], [renderTarget]);
   }
-  getInternalSize2(): GodotVariant {
+  getInternalSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getInternalSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getInternalSize2", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersConfiguration.get_internal_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getInternalSize2", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersConfiguration.get_internal_size"], []) as Vector2i;
   }
-  setInternalSize2(internalSize: GodotVariant): void {
+  setInternalSize2(internalSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setInternalSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -193491,15 +193491,15 @@ export class RenderSceneBuffersConfiguration extends RefCounted {
     }
     this.callDirectTypedMethod("setInternalSize2", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersConfiguration.set_internal_size"], [internalSize]);
   }
-  getTargetSize2(): GodotVariant {
+  getTargetSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTargetSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTargetSize2", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersConfiguration.get_target_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTargetSize2", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersConfiguration.get_target_size"], []) as Vector2i;
   }
-  setTargetSize2(targetSize: GodotVariant): void {
+  setTargetSize2(targetSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTargetSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -193650,13 +193650,13 @@ export class RenderSceneData extends Object {
     }
     return this.callDirectTypedMethod("getCamTransform", GODOT_TYPED_METHOD_IDS["RenderSceneData.get_cam_transform"], []) as Transform3D;
   }
-  getCamProjection(): GodotVariant {
+  getCamProjection(): Projection {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCamProjection"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Projection;
     }
-    return this.callDirectTypedMethod("getCamProjection", GODOT_TYPED_METHOD_IDS["RenderSceneData.get_cam_projection"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCamProjection", GODOT_TYPED_METHOD_IDS["RenderSceneData.get_cam_projection"], []) as Projection;
   }
   getViewCount(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -193674,13 +193674,13 @@ export class RenderSceneData extends Object {
     }
     return this.callDirectTypedMethod("getViewEyeOffset", GODOT_TYPED_METHOD_IDS["RenderSceneData.get_view_eye_offset"], [view]) as Vector3;
   }
-  getViewProjection(view: number): GodotVariant {
+  getViewProjection(view: number): Projection {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getViewProjection"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, view) as GodotVariant;
+      return nativeMethod.call(nativeObject, view) as Projection;
     }
-    return this.callDirectTypedMethod("getViewProjection", GODOT_TYPED_METHOD_IDS["RenderSceneData.get_view_projection"], [view]) as GodotVariant;
+    return this.callDirectTypedMethod("getViewProjection", GODOT_TYPED_METHOD_IDS["RenderSceneData.get_view_projection"], [view]) as Projection;
   }
   getUniformBuffer(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -193729,13 +193729,13 @@ export class RenderSceneDataExtension extends RenderSceneData {
     }
     return this.callDirectTypedMethod("getCamTransform2", GODOT_TYPED_METHOD_IDS["RenderSceneDataExtension._get_cam_transform"], []) as Transform3D;
   }
-  getCamProjection2(): GodotVariant {
+  getCamProjection2(): Projection {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCamProjection2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Projection;
     }
-    return this.callDirectTypedMethod("getCamProjection2", GODOT_TYPED_METHOD_IDS["RenderSceneDataExtension._get_cam_projection"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCamProjection2", GODOT_TYPED_METHOD_IDS["RenderSceneDataExtension._get_cam_projection"], []) as Projection;
   }
   getViewCount2(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -193753,13 +193753,13 @@ export class RenderSceneDataExtension extends RenderSceneData {
     }
     return this.callDirectTypedMethod("getViewEyeOffset2", GODOT_TYPED_METHOD_IDS["RenderSceneDataExtension._get_view_eye_offset"], [view]) as Vector3;
   }
-  getViewProjection2(view: number): GodotVariant {
+  getViewProjection2(view: number): Projection {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getViewProjection2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, view) as GodotVariant;
+      return nativeMethod.call(nativeObject, view) as Projection;
     }
-    return this.callDirectTypedMethod("getViewProjection2", GODOT_TYPED_METHOD_IDS["RenderSceneDataExtension._get_view_projection"], [view]) as GodotVariant;
+    return this.callDirectTypedMethod("getViewProjection2", GODOT_TYPED_METHOD_IDS["RenderSceneDataExtension._get_view_projection"], [view]) as Projection;
   }
   getUniformBuffer2(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -209037,14 +209037,14 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.texture"], value);
   }
-  get margins(): GodotVariant {
+  get margins(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "margins" in nativeObject) {
-      return nativeObject.margins as GodotVariant;
+      return nativeObject.margins as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.margins"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.margins"]) as Vector2i;
   }
-  set margins(value: GodotVariant) {
+  set margins(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "margins" in nativeObject) {
       nativeObject.margins = value;
@@ -209052,14 +209052,14 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.margins"], value);
   }
-  getMargins(): GodotVariant {
+  getMargins(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getMargins === "function") {
-      return nativeObject.getMargins() as GodotVariant;
+      return nativeObject.getMargins() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.margins"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.margins"]) as Vector2i;
   }
-  setMargins(value: GodotVariant): void {
+  setMargins(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setMargins === "function") {
       nativeObject.setMargins(value);
@@ -209067,14 +209067,14 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.margins"], value);
   }
-  get separation(): GodotVariant {
+  get separation(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "separation" in nativeObject) {
-      return nativeObject.separation as GodotVariant;
+      return nativeObject.separation as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.separation"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.separation"]) as Vector2i;
   }
-  set separation(value: GodotVariant) {
+  set separation(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "separation" in nativeObject) {
       nativeObject.separation = value;
@@ -209082,14 +209082,14 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.separation"], value);
   }
-  getSeparation(): GodotVariant {
+  getSeparation(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSeparation === "function") {
-      return nativeObject.getSeparation() as GodotVariant;
+      return nativeObject.getSeparation() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.separation"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.separation"]) as Vector2i;
   }
-  setSeparation(value: GodotVariant): void {
+  setSeparation(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSeparation === "function") {
       nativeObject.setSeparation(value);
@@ -209097,14 +209097,14 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.separation"], value);
   }
-  get textureRegionSize(): GodotVariant {
+  get textureRegionSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "textureRegionSize" in nativeObject) {
-      return nativeObject.textureRegionSize as GodotVariant;
+      return nativeObject.textureRegionSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"]) as Vector2i;
   }
-  set textureRegionSize(value: GodotVariant) {
+  set textureRegionSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "textureRegionSize" in nativeObject) {
       nativeObject.textureRegionSize = value;
@@ -209112,14 +209112,14 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"], value);
   }
-  getTextureRegionSize(): GodotVariant {
+  getTextureRegionSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTextureRegionSize === "function") {
-      return nativeObject.getTextureRegionSize() as GodotVariant;
+      return nativeObject.getTextureRegionSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"]) as Vector2i;
   }
-  setTextureRegionSize(value: GodotVariant): void {
+  setTextureRegionSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTextureRegionSize === "function") {
       nativeObject.setTextureRegionSize(value);
@@ -209174,7 +209174,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getTexture2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_texture"], []));
   }
-  setMargins2(margins: GodotVariant): void {
+  setMargins2(margins: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMargins2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209183,15 +209183,15 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setMargins2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_margins"], [margins]);
   }
-  getMargins2(): GodotVariant {
+  getMargins2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMargins2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getMargins2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_margins"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMargins2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_margins"], []) as Vector2i;
   }
-  setSeparation2(separation: GodotVariant): void {
+  setSeparation2(separation: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSeparation2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209200,15 +209200,15 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setSeparation2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_separation"], [separation]);
   }
-  getSeparation2(): GodotVariant {
+  getSeparation2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSeparation2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSeparation2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_separation"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSeparation2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_separation"], []) as Vector2i;
   }
-  setTextureRegionSize2(textureRegionSize: GodotVariant): void {
+  setTextureRegionSize2(textureRegionSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTextureRegionSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209217,13 +209217,13 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTextureRegionSize2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_texture_region_size"], [textureRegionSize]);
   }
-  getTextureRegionSize2(): GodotVariant {
+  getTextureRegionSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureRegionSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTextureRegionSize2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_texture_region_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTextureRegionSize2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_texture_region_size"], []) as Vector2i;
   }
   setUseTexturePadding2(useTexturePadding: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -209242,7 +209242,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getUseTexturePadding2", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_use_texture_padding"], []) as boolean;
   }
-  createTile(atlasCoords: GodotVariant, size: GodotVariant): void {
+  createTile(atlasCoords: Vector2i, size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209251,7 +209251,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("createTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.create_tile"], [atlasCoords, size]);
   }
-  removeTile(atlasCoords: GodotVariant): void {
+  removeTile(atlasCoords: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209260,7 +209260,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("removeTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.remove_tile"], [atlasCoords]);
   }
-  moveTileInAtlas(atlasCoords: GodotVariant, newAtlasCoords: GodotVariant, newSize: GodotVariant): void {
+  moveTileInAtlas(atlasCoords: Vector2i, newAtlasCoords: Vector2i, newSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["moveTileInAtlas"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209269,15 +209269,15 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("moveTileInAtlas", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.move_tile_in_atlas"], [atlasCoords, newAtlasCoords, newSize]);
   }
-  getTileSizeInAtlas(atlasCoords: GodotVariant): GodotVariant {
+  getTileSizeInAtlas(atlasCoords: Vector2i): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileSizeInAtlas"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, atlasCoords) as GodotVariant;
+      return nativeMethod.call(nativeObject, atlasCoords) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTileSizeInAtlas", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_size_in_atlas"], [atlasCoords]) as GodotVariant;
+    return this.callDirectTypedMethod("getTileSizeInAtlas", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_size_in_atlas"], [atlasCoords]) as Vector2i;
   }
-  hasRoomForTile(atlasCoords: GodotVariant, size: GodotVariant, animationColumns: number, animationSeparation: GodotVariant, framesCount: number, ignoredTile: GodotVariant): boolean {
+  hasRoomForTile(atlasCoords: Vector2i, size: Vector2i, animationColumns: number, animationSeparation: Vector2i, framesCount: number, ignoredTile: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasRoomForTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209285,7 +209285,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("hasRoomForTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.has_room_for_tile"], [atlasCoords, size, animationColumns, animationSeparation, framesCount, ignoredTile]) as boolean;
   }
-  getTilesToBeRemovedOnChange(texture: Texture2D, margins: GodotVariant, separation: GodotVariant, textureRegionSize: GodotVariant): GodotVariant {
+  getTilesToBeRemovedOnChange(texture: Texture2D, margins: Vector2i, separation: Vector2i, textureRegionSize: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTilesToBeRemovedOnChange"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209293,13 +209293,13 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTilesToBeRemovedOnChange", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tiles_to_be_removed_on_change"], [texture, margins, separation, textureRegionSize]) as GodotVariant;
   }
-  getTileAtCoords(atlasCoords: GodotVariant): GodotVariant {
+  getTileAtCoords(atlasCoords: Vector2i): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAtCoords"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, atlasCoords) as GodotVariant;
+      return nativeMethod.call(nativeObject, atlasCoords) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTileAtCoords", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_at_coords"], [atlasCoords]) as GodotVariant;
+    return this.callDirectTypedMethod("getTileAtCoords", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_at_coords"], [atlasCoords]) as Vector2i;
   }
   hasTilesOutsideTexture(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -209318,7 +209318,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("clearTilesOutsideTexture", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.clear_tiles_outside_texture"], []);
   }
-  setTileAnimationColumns(atlasCoords: GodotVariant, frameColumns: number): void {
+  setTileAnimationColumns(atlasCoords: Vector2i, frameColumns: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileAnimationColumns"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209327,7 +209327,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTileAnimationColumns", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_tile_animation_columns"], [atlasCoords, frameColumns]);
   }
-  getTileAnimationColumns(atlasCoords: GodotVariant): number {
+  getTileAnimationColumns(atlasCoords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationColumns"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209335,7 +209335,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTileAnimationColumns", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_columns"], [atlasCoords]) as number;
   }
-  setTileAnimationSeparation(atlasCoords: GodotVariant, separation: GodotVariant): void {
+  setTileAnimationSeparation(atlasCoords: Vector2i, separation: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileAnimationSeparation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209344,15 +209344,15 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTileAnimationSeparation", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_tile_animation_separation"], [atlasCoords, separation]);
   }
-  getTileAnimationSeparation(atlasCoords: GodotVariant): GodotVariant {
+  getTileAnimationSeparation(atlasCoords: Vector2i): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationSeparation"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, atlasCoords) as GodotVariant;
+      return nativeMethod.call(nativeObject, atlasCoords) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTileAnimationSeparation", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_separation"], [atlasCoords]) as GodotVariant;
+    return this.callDirectTypedMethod("getTileAnimationSeparation", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_separation"], [atlasCoords]) as Vector2i;
   }
-  setTileAnimationSpeed(atlasCoords: GodotVariant, speed: number): void {
+  setTileAnimationSpeed(atlasCoords: Vector2i, speed: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileAnimationSpeed"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209361,7 +209361,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTileAnimationSpeed", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_tile_animation_speed"], [atlasCoords, speed]);
   }
-  getTileAnimationSpeed(atlasCoords: GodotVariant): number {
+  getTileAnimationSpeed(atlasCoords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationSpeed"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209369,7 +209369,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTileAnimationSpeed", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_speed"], [atlasCoords]) as number;
   }
-  setTileAnimationMode(atlasCoords: GodotVariant, mode: GodotVariant): void {
+  setTileAnimationMode(atlasCoords: Vector2i, mode: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileAnimationMode"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209378,7 +209378,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTileAnimationMode", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_tile_animation_mode"], [atlasCoords, mode]);
   }
-  getTileAnimationMode(atlasCoords: GodotVariant): GodotVariant {
+  getTileAnimationMode(atlasCoords: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationMode"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209386,7 +209386,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTileAnimationMode", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_mode"], [atlasCoords]) as GodotVariant;
   }
-  setTileAnimationFramesCount(atlasCoords: GodotVariant, framesCount: number): void {
+  setTileAnimationFramesCount(atlasCoords: Vector2i, framesCount: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileAnimationFramesCount"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209395,7 +209395,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTileAnimationFramesCount", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_tile_animation_frames_count"], [atlasCoords, framesCount]);
   }
-  getTileAnimationFramesCount(atlasCoords: GodotVariant): number {
+  getTileAnimationFramesCount(atlasCoords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationFramesCount"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209403,7 +209403,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTileAnimationFramesCount", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_frames_count"], [atlasCoords]) as number;
   }
-  setTileAnimationFrameDuration(atlasCoords: GodotVariant, frameIndex: number, duration: number): void {
+  setTileAnimationFrameDuration(atlasCoords: Vector2i, frameIndex: number, duration: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileAnimationFrameDuration"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209412,7 +209412,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setTileAnimationFrameDuration", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_tile_animation_frame_duration"], [atlasCoords, frameIndex, duration]);
   }
-  getTileAnimationFrameDuration(atlasCoords: GodotVariant, frameIndex: number): number {
+  getTileAnimationFrameDuration(atlasCoords: Vector2i, frameIndex: number): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationFrameDuration"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209420,7 +209420,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTileAnimationFrameDuration", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_frame_duration"], [atlasCoords, frameIndex]) as number;
   }
-  getTileAnimationTotalDuration(atlasCoords: GodotVariant): number {
+  getTileAnimationTotalDuration(atlasCoords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileAnimationTotalDuration"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209428,7 +209428,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getTileAnimationTotalDuration", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_animation_total_duration"], [atlasCoords]) as number;
   }
-  createAlternativeTile(atlasCoords: GodotVariant, alternativeIdOverride: number = -1): number {
+  createAlternativeTile(atlasCoords: Vector2i, alternativeIdOverride: number = -1): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209436,7 +209436,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("createAlternativeTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.create_alternative_tile"], [atlasCoords, alternativeIdOverride]) as number;
   }
-  removeAlternativeTile(atlasCoords: GodotVariant, alternativeTile: number): void {
+  removeAlternativeTile(atlasCoords: Vector2i, alternativeTile: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209445,7 +209445,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("removeAlternativeTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.remove_alternative_tile"], [atlasCoords, alternativeTile]);
   }
-  setAlternativeTileId(atlasCoords: GodotVariant, alternativeTile: number, newId: number): void {
+  setAlternativeTileId(atlasCoords: Vector2i, alternativeTile: number, newId: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAlternativeTileId"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209454,7 +209454,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     this.callDirectTypedMethod("setAlternativeTileId", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.set_alternative_tile_id"], [atlasCoords, alternativeTile, newId]);
   }
-  getNextAlternativeTileId(atlasCoords: GodotVariant): number {
+  getNextAlternativeTileId(atlasCoords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNextAlternativeTileId"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209462,7 +209462,7 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.callDirectTypedMethod("getNextAlternativeTileId", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_next_alternative_tile_id"], [atlasCoords]) as number;
   }
-  getTileData(atlasCoords: GodotVariant, alternativeTile: number): TileData {
+  getTileData(atlasCoords: Vector2i, alternativeTile: number): TileData {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileData"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209470,21 +209470,21 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.wrapTypedObject(TileData, this.callDirectTypedMethod("getTileData", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_data"], [atlasCoords, alternativeTile]));
   }
-  getAtlasGridSize(): GodotVariant {
+  getAtlasGridSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAtlasGridSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getAtlasGridSize", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_atlas_grid_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAtlasGridSize", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_atlas_grid_size"], []) as Vector2i;
   }
-  getTileTextureRegion(atlasCoords: GodotVariant, frame: number = 0): GodotVariant {
+  getTileTextureRegion(atlasCoords: Vector2i, frame: number = 0): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileTextureRegion"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, atlasCoords, frame) as GodotVariant;
+      return nativeMethod.call(nativeObject, atlasCoords, frame) as Rect2i;
     }
-    return this.callDirectTypedMethod("getTileTextureRegion", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_texture_region"], [atlasCoords, frame]) as GodotVariant;
+    return this.callDirectTypedMethod("getTileTextureRegion", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_texture_region"], [atlasCoords, frame]) as Rect2i;
   }
   getRuntimeTexture(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
@@ -209494,13 +209494,13 @@ export class TileSetAtlasSource extends TileSetSource {
     }
     return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getRuntimeTexture", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_runtime_texture"], []));
   }
-  getRuntimeTileTextureRegion(atlasCoords: GodotVariant, frame: number): GodotVariant {
+  getRuntimeTileTextureRegion(atlasCoords: Vector2i, frame: number): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRuntimeTileTextureRegion"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, atlasCoords, frame) as GodotVariant;
+      return nativeMethod.call(nativeObject, atlasCoords, frame) as Rect2i;
     }
-    return this.callDirectTypedMethod("getRuntimeTileTextureRegion", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_runtime_tile_texture_region"], [atlasCoords, frame]) as GodotVariant;
+    return this.callDirectTypedMethod("getRuntimeTileTextureRegion", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_runtime_tile_texture_region"], [atlasCoords, frame]) as Rect2i;
   }
 }
 
@@ -209607,14 +209607,14 @@ export class TileSet extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSet.tile_offset_axis"], value);
   }
-  get tileSize(): GodotVariant {
+  get tileSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "tileSize" in nativeObject) {
-      return nativeObject.tileSize as GodotVariant;
+      return nativeObject.tileSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSet.tile_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSet.tile_size"]) as Vector2i;
   }
-  set tileSize(value: GodotVariant) {
+  set tileSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "tileSize" in nativeObject) {
       nativeObject.tileSize = value;
@@ -209622,14 +209622,14 @@ export class TileSet extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSet.tile_size"], value);
   }
-  getTileSize(): GodotVariant {
+  getTileSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getTileSize === "function") {
-      return nativeObject.getTileSize() as GodotVariant;
+      return nativeObject.getTileSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSet.tile_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["TileSet.tile_size"]) as Vector2i;
   }
-  setTileSize(value: GodotVariant): void {
+  setTileSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTileSize === "function") {
       nativeObject.setTileSize(value);
@@ -209784,7 +209784,7 @@ export class TileSet extends Resource {
     }
     return this.callDirectTypedMethod("getTileOffsetAxis2", GODOT_TYPED_METHOD_IDS["TileSet.get_tile_offset_axis"], []) as GodotVariant;
   }
-  setTileSize2(size: GodotVariant): void {
+  setTileSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTileSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -209793,13 +209793,13 @@ export class TileSet extends Resource {
     }
     this.callDirectTypedMethod("setTileSize2", GODOT_TYPED_METHOD_IDS["TileSet.set_tile_size"], [size]);
   }
-  getTileSize2(): GodotVariant {
+  getTileSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getTileSize2", GODOT_TYPED_METHOD_IDS["TileSet.get_tile_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTileSize2", GODOT_TYPED_METHOD_IDS["TileSet.get_tile_size"], []) as Vector2i;
   }
   setUvClipping2(uvClipping: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -210299,7 +210299,7 @@ export class TileSet extends Resource {
     }
     this.callDirectTypedMethod("removeSourceLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.remove_source_level_tile_proxy"], [sourceFrom]);
   }
-  setCoordsLevelTileProxy(pSourceFrom: number, coordsFrom: GodotVariant, sourceTo: number, coordsTo: GodotVariant): void {
+  setCoordsLevelTileProxy(pSourceFrom: number, coordsFrom: Vector2i, sourceTo: number, coordsTo: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCoordsLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210308,7 +210308,7 @@ export class TileSet extends Resource {
     }
     this.callDirectTypedMethod("setCoordsLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.set_coords_level_tile_proxy"], [pSourceFrom, coordsFrom, sourceTo, coordsTo]);
   }
-  getCoordsLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant): GodotVariant {
+  getCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCoordsLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210316,7 +210316,7 @@ export class TileSet extends Resource {
     }
     return this.callDirectTypedMethod("getCoordsLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.get_coords_level_tile_proxy"], [sourceFrom, coordsFrom]) as GodotVariant;
   }
-  hasCoordsLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant): boolean {
+  hasCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasCoordsLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210324,7 +210324,7 @@ export class TileSet extends Resource {
     }
     return this.callDirectTypedMethod("hasCoordsLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.has_coords_level_tile_proxy"], [sourceFrom, coordsFrom]) as boolean;
   }
-  removeCoordsLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant): void {
+  removeCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeCoordsLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210333,7 +210333,7 @@ export class TileSet extends Resource {
     }
     this.callDirectTypedMethod("removeCoordsLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.remove_coords_level_tile_proxy"], [sourceFrom, coordsFrom]);
   }
-  setAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number, sourceTo: number, coordsTo: GodotVariant, alternativeTo: number): void {
+  setAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number, sourceTo: number, coordsTo: Vector2i, alternativeTo: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAlternativeLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210342,7 +210342,7 @@ export class TileSet extends Resource {
     }
     this.callDirectTypedMethod("setAlternativeLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.set_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom, sourceTo, coordsTo, alternativeTo]);
   }
-  getAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): GodotVariant {
+  getAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAlternativeLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210350,7 +210350,7 @@ export class TileSet extends Resource {
     }
     return this.callDirectTypedMethod("getAlternativeLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.get_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]) as GodotVariant;
   }
-  hasAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): boolean {
+  hasAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasAlternativeLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210358,7 +210358,7 @@ export class TileSet extends Resource {
     }
     return this.callDirectTypedMethod("hasAlternativeLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.has_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]) as boolean;
   }
-  removeAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): void {
+  removeAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeAlternativeLevelTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210367,7 +210367,7 @@ export class TileSet extends Resource {
     }
     this.callDirectTypedMethod("removeAlternativeLevelTileProxy", GODOT_TYPED_METHOD_IDS["TileSet.remove_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]);
   }
-  mapTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): GodotVariant {
+  mapTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mapTileProxy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210441,7 +210441,7 @@ export class TileMapPattern extends Resource {
     }
     super(nativeObject, classId);
   }
-  setCell(coords: GodotVariant, sourceId: number = -1, atlasCoords: GodotVariant, alternativeTile: number = -1): void {
+  setCell(coords: Vector2i, sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210450,7 +210450,7 @@ export class TileMapPattern extends Resource {
     }
     this.callDirectTypedMethod("setCell", GODOT_TYPED_METHOD_IDS["TileMapPattern.set_cell"], [coords, sourceId, atlasCoords, alternativeTile]);
   }
-  hasCell(coords: GodotVariant): boolean {
+  hasCell(coords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210458,7 +210458,7 @@ export class TileMapPattern extends Resource {
     }
     return this.callDirectTypedMethod("hasCell", GODOT_TYPED_METHOD_IDS["TileMapPattern.has_cell"], [coords]) as boolean;
   }
-  removeCell(coords: GodotVariant, updateSize: boolean): void {
+  removeCell(coords: Vector2i, updateSize: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210467,7 +210467,7 @@ export class TileMapPattern extends Resource {
     }
     this.callDirectTypedMethod("removeCell", GODOT_TYPED_METHOD_IDS["TileMapPattern.remove_cell"], [coords, updateSize]);
   }
-  getCellSourceId(coords: GodotVariant): number {
+  getCellSourceId(coords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellSourceId"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210475,15 +210475,15 @@ export class TileMapPattern extends Resource {
     }
     return this.callDirectTypedMethod("getCellSourceId", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_cell_source_id"], [coords]) as number;
   }
-  getCellAtlasCoords(coords: GodotVariant): GodotVariant {
+  getCellAtlasCoords(coords: Vector2i): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAtlasCoords"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, coords) as GodotVariant;
+      return nativeMethod.call(nativeObject, coords) as Vector2i;
     }
-    return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_cell_atlas_coords"], [coords]) as GodotVariant;
+    return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_cell_atlas_coords"], [coords]) as Vector2i;
   }
-  getCellAlternativeTile(coords: GodotVariant): number {
+  getCellAlternativeTile(coords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210499,15 +210499,15 @@ export class TileMapPattern extends Resource {
     }
     return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_used_cells"], []) as GodotVariant;
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_size"], []) as Vector2i;
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210935,7 +210935,7 @@ export class TileMapLayer extends Node2D {
   connectChanged(callback: TypedSignalCallback | string): void {
     this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileMapLayer.changed"], callback);
   }
-  useTileDataRuntimeUpdate(coords: GodotVariant): boolean {
+  useTileDataRuntimeUpdate(coords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["useTileDataRuntimeUpdate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210943,7 +210943,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("useTileDataRuntimeUpdate", GODOT_TYPED_METHOD_IDS["TileMapLayer._use_tile_data_runtime_update"], [coords]) as boolean;
   }
-  tileDataRuntimeUpdate(coords: GodotVariant, tileData: TileData): void {
+  tileDataRuntimeUpdate(coords: Vector2i, tileData: TileData): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tileDataRuntimeUpdate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210961,7 +210961,7 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("updateCells", GODOT_TYPED_METHOD_IDS["TileMapLayer._update_cells"], [coords, forcedCleanup]);
   }
-  setCell(coords: GodotVariant, sourceId: number = -1, atlasCoords: GodotVariant, alternativeTile: number = 0): void {
+  setCell(coords: Vector2i, sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = 0): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210970,7 +210970,7 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("setCell", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cell"], [coords, sourceId, atlasCoords, alternativeTile]);
   }
-  eraseCell(coords: GodotVariant): void {
+  eraseCell(coords: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["eraseCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210997,7 +210997,7 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["TileMapLayer.clear"], []);
   }
-  getCellSourceId(coords: GodotVariant): number {
+  getCellSourceId(coords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellSourceId"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211005,15 +211005,15 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("getCellSourceId", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_cell_source_id"], [coords]) as number;
   }
-  getCellAtlasCoords(coords: GodotVariant): GodotVariant {
+  getCellAtlasCoords(coords: Vector2i): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAtlasCoords"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, coords) as GodotVariant;
+      return nativeMethod.call(nativeObject, coords) as Vector2i;
     }
-    return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_cell_atlas_coords"], [coords]) as GodotVariant;
+    return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_cell_atlas_coords"], [coords]) as Vector2i;
   }
-  getCellAlternativeTile(coords: GodotVariant): number {
+  getCellAlternativeTile(coords: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211021,7 +211021,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("getCellAlternativeTile", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_cell_alternative_tile"], [coords]) as number;
   }
-  getCellTileData(coords: GodotVariant): TileData {
+  getCellTileData(coords: Vector2i): TileData {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellTileData"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211029,7 +211029,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.wrapTypedObject(TileData, this.callDirectTypedMethod("getCellTileData", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_cell_tile_data"], [coords]));
   }
-  isCellFlippedH(coords: GodotVariant): boolean {
+  isCellFlippedH(coords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellFlippedH"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211037,7 +211037,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("isCellFlippedH", GODOT_TYPED_METHOD_IDS["TileMapLayer.is_cell_flipped_h"], [coords]) as boolean;
   }
-  isCellFlippedV(coords: GodotVariant): boolean {
+  isCellFlippedV(coords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellFlippedV"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211045,7 +211045,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("isCellFlippedV", GODOT_TYPED_METHOD_IDS["TileMapLayer.is_cell_flipped_v"], [coords]) as boolean;
   }
-  isCellTransposed(coords: GodotVariant): boolean {
+  isCellTransposed(coords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellTransposed"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211061,7 +211061,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells"], []) as GodotVariant;
   }
-  getUsedCellsById(sourceId: number = -1, atlasCoords: GodotVariant, alternativeTile: number = -1): GodotVariant {
+  getUsedCellsById(sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsById"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211069,13 +211069,13 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile]) as GodotVariant;
   }
-  getUsedRect(): GodotVariant {
+  getUsedRect(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedRect"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_rect"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_rect"], []) as Rect2i;
   }
   getPattern(coordsArray: GodotVariant): TileMapPattern {
     const nativeObject = this.getDirectNativeObject();
@@ -211085,7 +211085,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.wrapTypedObject(TileMapPattern, this.callDirectTypedMethod("getPattern", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_pattern"], [coordsArray]));
   }
-  setPattern(position: GodotVariant, pattern: TileMapPattern): void {
+  setPattern(position: Vector2i, pattern: TileMapPattern): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPattern"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211120,13 +211120,13 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("hasBodyRid", GODOT_TYPED_METHOD_IDS["TileMapLayer.has_body_rid"], [body]) as boolean;
   }
-  getCoordsForBodyRid(body: GodotVariant): GodotVariant {
+  getCoordsForBodyRid(body: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCoordsForBodyRid"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body) as GodotVariant;
+      return nativeMethod.call(nativeObject, body) as Vector2i;
     }
-    return this.callDirectTypedMethod("getCoordsForBodyRid", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_coords_for_body_rid"], [body]) as GodotVariant;
+    return this.callDirectTypedMethod("getCoordsForBodyRid", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_coords_for_body_rid"], [body]) as Vector2i;
   }
   updateInternals(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -211146,15 +211146,15 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("notifyRuntimeTileDataUpdate", GODOT_TYPED_METHOD_IDS["TileMapLayer.notify_runtime_tile_data_update"], []);
   }
-  mapPattern(positionInTilemap: GodotVariant, coordsInPattern: GodotVariant, pattern: TileMapPattern): GodotVariant {
+  mapPattern(positionInTilemap: Vector2i, coordsInPattern: Vector2i, pattern: TileMapPattern): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mapPattern"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, positionInTilemap, coordsInPattern, pattern.toNativeTypedObject()) as GodotVariant;
+      return nativeMethod.call(nativeObject, positionInTilemap, coordsInPattern, pattern.toNativeTypedObject()) as Vector2i;
     }
-    return this.callDirectTypedMethod("mapPattern", GODOT_TYPED_METHOD_IDS["TileMapLayer.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as GodotVariant;
+    return this.callDirectTypedMethod("mapPattern", GODOT_TYPED_METHOD_IDS["TileMapLayer.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as Vector2i;
   }
-  getSurroundingCells(coords: GodotVariant): GodotVariant {
+  getSurroundingCells(coords: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSurroundingCells"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211162,15 +211162,15 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("getSurroundingCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_surrounding_cells"], [coords]) as GodotVariant;
   }
-  getNeighborCell(coords: GodotVariant, neighbor: GodotVariant): GodotVariant {
+  getNeighborCell(coords: Vector2i, neighbor: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNeighborCell"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, coords, neighbor) as GodotVariant;
+      return nativeMethod.call(nativeObject, coords, neighbor) as Vector2i;
     }
-    return this.callDirectTypedMethod("getNeighborCell", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_neighbor_cell"], [coords, neighbor]) as GodotVariant;
+    return this.callDirectTypedMethod("getNeighborCell", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_neighbor_cell"], [coords, neighbor]) as Vector2i;
   }
-  mapToLocal(mapPosition: GodotVariant): Vector2 {
+  mapToLocal(mapPosition: Vector2i): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mapToLocal"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211178,13 +211178,13 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("mapToLocal", GODOT_TYPED_METHOD_IDS["TileMapLayer.map_to_local"], [mapPosition]) as Vector2;
   }
-  localToMap(localPosition: Vector2): GodotVariant {
+  localToMap(localPosition: Vector2): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["localToMap"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, localPosition) as GodotVariant;
+      return nativeMethod.call(nativeObject, localPosition) as Vector2i;
     }
-    return this.callDirectTypedMethod("localToMap", GODOT_TYPED_METHOD_IDS["TileMapLayer.local_to_map"], [localPosition]) as GodotVariant;
+    return this.callDirectTypedMethod("localToMap", GODOT_TYPED_METHOD_IDS["TileMapLayer.local_to_map"], [localPosition]) as Vector2i;
   }
   setTileMapDataFromArray(tileMapLayerData: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -211595,7 +211595,7 @@ export class TileMap extends Node2D {
   connectChanged(callback: TypedSignalCallback | string): void {
     this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["TileMap.changed"], callback);
   }
-  useTileDataRuntimeUpdate(layer: number, coords: GodotVariant): boolean {
+  useTileDataRuntimeUpdate(layer: number, coords: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["useTileDataRuntimeUpdate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211603,7 +211603,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("useTileDataRuntimeUpdate", GODOT_TYPED_METHOD_IDS["TileMap._use_tile_data_runtime_update"], [layer, coords]) as boolean;
   }
-  tileDataRuntimeUpdate(layer: number, coords: GodotVariant, tileData: TileData): void {
+  tileDataRuntimeUpdate(layer: number, coords: Vector2i, tileData: TileData): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tileDataRuntimeUpdate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211894,7 +211894,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("getNavigationVisibilityMode2", GODOT_TYPED_METHOD_IDS["TileMap.get_navigation_visibility_mode"], []) as GodotVariant;
   }
-  setCell(layer: number, coords: GodotVariant, sourceId: number = -1, atlasCoords: GodotVariant, alternativeTile: number = 0): void {
+  setCell(layer: number, coords: Vector2i, sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = 0): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211903,7 +211903,7 @@ export class TileMap extends Node2D {
     }
     this.callDirectTypedMethod("setCell", GODOT_TYPED_METHOD_IDS["TileMap.set_cell"], [layer, coords, sourceId, atlasCoords, alternativeTile]);
   }
-  eraseCell(layer: number, coords: GodotVariant): void {
+  eraseCell(layer: number, coords: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["eraseCell"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211912,7 +211912,7 @@ export class TileMap extends Node2D {
     }
     this.callDirectTypedMethod("eraseCell", GODOT_TYPED_METHOD_IDS["TileMap.erase_cell"], [layer, coords]);
   }
-  getCellSourceId(layer: number, coords: GodotVariant, useProxies: boolean = false): number {
+  getCellSourceId(layer: number, coords: Vector2i, useProxies: boolean = false): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellSourceId"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211920,15 +211920,15 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("getCellSourceId", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_source_id"], [layer, coords, useProxies]) as number;
   }
-  getCellAtlasCoords(layer: number, coords: GodotVariant, useProxies: boolean = false): GodotVariant {
+  getCellAtlasCoords(layer: number, coords: Vector2i, useProxies: boolean = false): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAtlasCoords"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, layer, coords, useProxies) as GodotVariant;
+      return nativeMethod.call(nativeObject, layer, coords, useProxies) as Vector2i;
     }
-    return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies]) as GodotVariant;
+    return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies]) as Vector2i;
   }
-  getCellAlternativeTile(layer: number, coords: GodotVariant, useProxies: boolean = false): number {
+  getCellAlternativeTile(layer: number, coords: Vector2i, useProxies: boolean = false): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211936,7 +211936,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("getCellAlternativeTile", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_alternative_tile"], [layer, coords, useProxies]) as number;
   }
-  getCellTileData(layer: number, coords: GodotVariant, useProxies: boolean = false): TileData {
+  getCellTileData(layer: number, coords: Vector2i, useProxies: boolean = false): TileData {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellTileData"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211944,7 +211944,7 @@ export class TileMap extends Node2D {
     }
     return this.wrapTypedObject(TileData, this.callDirectTypedMethod("getCellTileData", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_tile_data"], [layer, coords, useProxies]));
   }
-  isCellFlippedH(layer: number, coords: GodotVariant, useProxies: boolean = false): boolean {
+  isCellFlippedH(layer: number, coords: Vector2i, useProxies: boolean = false): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellFlippedH"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211952,7 +211952,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("isCellFlippedH", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_h"], [layer, coords, useProxies]) as boolean;
   }
-  isCellFlippedV(layer: number, coords: GodotVariant, useProxies: boolean = false): boolean {
+  isCellFlippedV(layer: number, coords: Vector2i, useProxies: boolean = false): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellFlippedV"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211960,7 +211960,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("isCellFlippedV", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_v"], [layer, coords, useProxies]) as boolean;
   }
-  isCellTransposed(layer: number, coords: GodotVariant, useProxies: boolean = false): boolean {
+  isCellTransposed(layer: number, coords: Vector2i, useProxies: boolean = false): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellTransposed"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211968,13 +211968,13 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("isCellTransposed", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_transposed"], [layer, coords, useProxies]) as boolean;
   }
-  getCoordsForBodyRid(body: GodotVariant): GodotVariant {
+  getCoordsForBodyRid(body: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCoordsForBodyRid"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body) as GodotVariant;
+      return nativeMethod.call(nativeObject, body) as Vector2i;
     }
-    return this.callDirectTypedMethod("getCoordsForBodyRid", GODOT_TYPED_METHOD_IDS["TileMap.get_coords_for_body_rid"], [body]) as GodotVariant;
+    return this.callDirectTypedMethod("getCoordsForBodyRid", GODOT_TYPED_METHOD_IDS["TileMap.get_coords_for_body_rid"], [body]) as Vector2i;
   }
   getLayerForBodyRid(body: GodotVariant): number {
     const nativeObject = this.getDirectNativeObject();
@@ -211992,15 +211992,15 @@ export class TileMap extends Node2D {
     }
     return this.wrapTypedObject(TileMapPattern, this.callDirectTypedMethod("getPattern", GODOT_TYPED_METHOD_IDS["TileMap.get_pattern"], [layer, coordsArray]));
   }
-  mapPattern(positionInTilemap: GodotVariant, coordsInPattern: GodotVariant, pattern: TileMapPattern): GodotVariant {
+  mapPattern(positionInTilemap: Vector2i, coordsInPattern: Vector2i, pattern: TileMapPattern): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mapPattern"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, positionInTilemap, coordsInPattern, pattern.toNativeTypedObject()) as GodotVariant;
+      return nativeMethod.call(nativeObject, positionInTilemap, coordsInPattern, pattern.toNativeTypedObject()) as Vector2i;
     }
-    return this.callDirectTypedMethod("mapPattern", GODOT_TYPED_METHOD_IDS["TileMap.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as GodotVariant;
+    return this.callDirectTypedMethod("mapPattern", GODOT_TYPED_METHOD_IDS["TileMap.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as Vector2i;
   }
-  setPattern(layer: number, position: GodotVariant, pattern: TileMapPattern): void {
+  setPattern(layer: number, position: Vector2i, pattern: TileMapPattern): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPattern"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -212072,7 +212072,7 @@ export class TileMap extends Node2D {
     }
     this.callDirectTypedMethod("notifyRuntimeTileDataUpdate", GODOT_TYPED_METHOD_IDS["TileMap.notify_runtime_tile_data_update"], [layer]);
   }
-  getSurroundingCells(coords: GodotVariant): GodotVariant {
+  getSurroundingCells(coords: Vector2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSurroundingCells"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -212088,7 +212088,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells"], [layer]) as GodotVariant;
   }
-  getUsedCellsById(layer: number, sourceId: number = -1, atlasCoords: GodotVariant, alternativeTile: number = -1): GodotVariant {
+  getUsedCellsById(layer: number, sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsById"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -212096,15 +212096,15 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile]) as GodotVariant;
   }
-  getUsedRect(): GodotVariant {
+  getUsedRect(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedRect"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["TileMap.get_used_rect"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["TileMap.get_used_rect"], []) as Rect2i;
   }
-  mapToLocal(mapPosition: GodotVariant): Vector2 {
+  mapToLocal(mapPosition: Vector2i): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mapToLocal"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -212112,21 +212112,21 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("mapToLocal", GODOT_TYPED_METHOD_IDS["TileMap.map_to_local"], [mapPosition]) as Vector2;
   }
-  localToMap(localPosition: Vector2): GodotVariant {
+  localToMap(localPosition: Vector2): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["localToMap"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, localPosition) as GodotVariant;
+      return nativeMethod.call(nativeObject, localPosition) as Vector2i;
     }
-    return this.callDirectTypedMethod("localToMap", GODOT_TYPED_METHOD_IDS["TileMap.local_to_map"], [localPosition]) as GodotVariant;
+    return this.callDirectTypedMethod("localToMap", GODOT_TYPED_METHOD_IDS["TileMap.local_to_map"], [localPosition]) as Vector2i;
   }
-  getNeighborCell(coords: GodotVariant, neighbor: GodotVariant): GodotVariant {
+  getNeighborCell(coords: Vector2i, neighbor: GodotVariant): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNeighborCell"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, coords, neighbor) as GodotVariant;
+      return nativeMethod.call(nativeObject, coords, neighbor) as Vector2i;
     }
-    return this.callDirectTypedMethod("getNeighborCell", GODOT_TYPED_METHOD_IDS["TileMap.get_neighbor_cell"], [coords, neighbor]) as GodotVariant;
+    return this.callDirectTypedMethod("getNeighborCell", GODOT_TYPED_METHOD_IDS["TileMap.get_neighbor_cell"], [coords, neighbor]) as Vector2i;
   }
 }
 
@@ -212852,13 +212852,13 @@ export class TextParagraph extends RefCounted {
     }
     return this.callDirectTypedMethod("getDropcapRid", GODOT_TYPED_METHOD_IDS["TextParagraph.get_dropcap_rid"], []) as GodotVariant;
   }
-  getRange(): GodotVariant {
+  getRange(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRange"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getRange", GODOT_TYPED_METHOD_IDS["TextParagraph.get_range"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getRange", GODOT_TYPED_METHOD_IDS["TextParagraph.get_range"], []) as Vector2i;
   }
   getLineCount(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -212926,13 +212926,13 @@ export class TextParagraph extends RefCounted {
     }
     return this.callDirectTypedMethod("getLineSize", GODOT_TYPED_METHOD_IDS["TextParagraph.get_line_size"], [line]) as Vector2;
   }
-  getLineRange(line: number): GodotVariant {
+  getLineRange(line: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineRange"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, line) as GodotVariant;
+      return nativeMethod.call(nativeObject, line) as Vector2i;
     }
-    return this.callDirectTypedMethod("getLineRange", GODOT_TYPED_METHOD_IDS["TextParagraph.get_line_range"], [line]) as GodotVariant;
+    return this.callDirectTypedMethod("getLineRange", GODOT_TYPED_METHOD_IDS["TextParagraph.get_line_range"], [line]) as Vector2i;
   }
   getLineAscent(line: number): number {
     const nativeObject = this.getDirectNativeObject();
@@ -215659,13 +215659,13 @@ export class TextEdit extends Control {
     }
     return this.callDirectTypedMethod("getNextVisibleLineOffsetFrom", GODOT_TYPED_METHOD_IDS["TextEdit.get_next_visible_line_offset_from"], [line, visibleAmount]) as number;
   }
-  getNextVisibleLineIndexOffsetFrom(line: number, wrapIndex: number, visibleAmount: number): GodotVariant {
+  getNextVisibleLineIndexOffsetFrom(line: number, wrapIndex: number, visibleAmount: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNextVisibleLineIndexOffsetFrom"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, line, wrapIndex, visibleAmount) as GodotVariant;
+      return nativeMethod.call(nativeObject, line, wrapIndex, visibleAmount) as Vector2i;
     }
-    return this.callDirectTypedMethod("getNextVisibleLineIndexOffsetFrom", GODOT_TYPED_METHOD_IDS["TextEdit.get_next_visible_line_index_offset_from"], [line, wrapIndex, visibleAmount]) as GodotVariant;
+    return this.callDirectTypedMethod("getNextVisibleLineIndexOffsetFrom", GODOT_TYPED_METHOD_IDS["TextEdit.get_next_visible_line_index_offset_from"], [line, wrapIndex, visibleAmount]) as Vector2i;
   }
   backspace2(caretIndex: number = -1): void {
     const nativeObject = this.getDirectNativeObject();
@@ -215834,13 +215834,13 @@ export class TextEdit extends Control {
     }
     this.callDirectTypedMethod("setSearchFlags", GODOT_TYPED_METHOD_IDS["TextEdit.set_search_flags"], [flags]);
   }
-  search(text: string, flags: number, fromLine: number, fromColumn: number): GodotVariant {
+  search(text: string, flags: number, fromLine: number, fromColumn: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["search"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, text, flags, fromLine, fromColumn) as GodotVariant;
+      return nativeMethod.call(nativeObject, text, flags, fromLine, fromColumn) as Vector2i;
     }
-    return this.callDirectTypedMethod("search", GODOT_TYPED_METHOD_IDS["TextEdit.search"], [text, flags, fromLine, fromColumn]) as GodotVariant;
+    return this.callDirectTypedMethod("search", GODOT_TYPED_METHOD_IDS["TextEdit.search"], [text, flags, fromLine, fromColumn]) as Vector2i;
   }
   setTooltipRequestFunc(callback: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -215867,31 +215867,31 @@ export class TextEdit extends Control {
     }
     return this.callDirectTypedMethod("getWordAtPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_word_at_pos"], [position]) as string;
   }
-  getLineColumnAtPos(position: GodotVariant, clampLine: boolean = true, clampColumn: boolean = true): GodotVariant {
+  getLineColumnAtPos(position: Vector2i, clampLine: boolean = true, clampColumn: boolean = true): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineColumnAtPos"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, position, clampLine, clampColumn) as GodotVariant;
+      return nativeMethod.call(nativeObject, position, clampLine, clampColumn) as Vector2i;
     }
-    return this.callDirectTypedMethod("getLineColumnAtPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_column_at_pos"], [position, clampLine, clampColumn]) as GodotVariant;
+    return this.callDirectTypedMethod("getLineColumnAtPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_column_at_pos"], [position, clampLine, clampColumn]) as Vector2i;
   }
-  getPosAtLineColumn(line: number, column: number): GodotVariant {
+  getPosAtLineColumn(line: number, column: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPosAtLineColumn"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, line, column) as GodotVariant;
+      return nativeMethod.call(nativeObject, line, column) as Vector2i;
     }
-    return this.callDirectTypedMethod("getPosAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_pos_at_line_column"], [line, column]) as GodotVariant;
+    return this.callDirectTypedMethod("getPosAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_pos_at_line_column"], [line, column]) as Vector2i;
   }
-  getRectAtLineColumn(line: number, column: number): GodotVariant {
+  getRectAtLineColumn(line: number, column: number): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRectAtLineColumn"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, line, column) as GodotVariant;
+      return nativeMethod.call(nativeObject, line, column) as Rect2i;
     }
-    return this.callDirectTypedMethod("getRectAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_rect_at_line_column"], [line, column]) as GodotVariant;
+    return this.callDirectTypedMethod("getRectAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_rect_at_line_column"], [line, column]) as Rect2i;
   }
-  getMinimapLineAtPos(position: GodotVariant): number {
+  getMinimapLineAtPos(position: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMinimapLineAtPos"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -217352,7 +217352,7 @@ export class SurfaceTool extends RefCounted {
     }
     this.callDirectTypedMethod("setNormal", GODOT_TYPED_METHOD_IDS["SurfaceTool.set_normal"], [normal]);
   }
-  setTangent(tangent: GodotVariant): void {
+  setTangent(tangent: Plane): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTangent"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -217478,13 +217478,13 @@ export class SurfaceTool extends RefCounted {
     }
     this.callDirectTypedMethod("optimizeIndicesForCache", GODOT_TYPED_METHOD_IDS["SurfaceTool.optimize_indices_for_cache"], []);
   }
-  getAabb(): GodotVariant {
+  getAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAabb"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["SurfaceTool.get_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAabb", GODOT_TYPED_METHOD_IDS["SurfaceTool.get_aabb"], []) as AABB;
   }
   generateLod(ndThreshold: number, targetIndexCount: number = 3): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -221766,13 +221766,13 @@ export class RichTextLabel extends Control {
     }
     return this.callDirectTypedMethod("getLineCount", GODOT_TYPED_METHOD_IDS["RichTextLabel.get_line_count"], []) as number;
   }
-  getLineRange(line: number): GodotVariant {
+  getLineRange(line: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineRange"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, line) as GodotVariant;
+      return nativeMethod.call(nativeObject, line) as Vector2i;
     }
-    return this.callDirectTypedMethod("getLineRange", GODOT_TYPED_METHOD_IDS["RichTextLabel.get_line_range"], [line]) as GodotVariant;
+    return this.callDirectTypedMethod("getLineRange", GODOT_TYPED_METHOD_IDS["RichTextLabel.get_line_range"], [line]) as Vector2i;
   }
   getVisibleLineCount(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -221830,13 +221830,13 @@ export class RichTextLabel extends Control {
     }
     return this.callDirectTypedMethod("getLineWidth", GODOT_TYPED_METHOD_IDS["RichTextLabel.get_line_width"], [line]) as number;
   }
-  getVisibleContentRect(): GodotVariant {
+  getVisibleContentRect(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVisibleContentRect"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getVisibleContentRect", GODOT_TYPED_METHOD_IDS["RichTextLabel.get_visible_content_rect"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getVisibleContentRect", GODOT_TYPED_METHOD_IDS["RichTextLabel.get_visible_content_rect"], []) as Rect2i;
   }
   getLineOffset(line: number): number {
     const nativeObject = this.getDirectNativeObject();
@@ -222237,11 +222237,11 @@ export class RenderingServer extends Object {
   static meshGetSurfaceCount(mesh: GodotVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_get_surface_count"], [mesh]) as number;
   }
-  static meshSetCustomAabb(mesh: GodotVariant, aabb: GodotVariant): void {
+  static meshSetCustomAabb(mesh: GodotVariant, aabb: AABB): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_set_custom_aabb"], [mesh, aabb]);
   }
-  static meshGetCustomAabb(mesh: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_get_custom_aabb"], [mesh]) as GodotVariant;
+  static meshGetCustomAabb(mesh: GodotVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_get_custom_aabb"], [mesh]) as AABB;
   }
   static meshSurfaceRemove(mesh: GodotVariant, surface: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_surface_remove"], [mesh, surface]);
@@ -222279,7 +222279,7 @@ export class RenderingServer extends Object {
   static multimeshInstanceSetTransform(multimesh: GodotVariant, index: number, transform: Transform3D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_instance_set_transform"], [multimesh, index, transform]);
   }
-  static multimeshInstanceSetTransform2d(multimesh: GodotVariant, index: number, transform: GodotVariant): void {
+  static multimeshInstanceSetTransform2d(multimesh: GodotVariant, index: number, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_instance_set_transform_2d"], [multimesh, index, transform]);
   }
   static multimeshInstanceSetColor(multimesh: GodotVariant, index: number, color: Color): void {
@@ -222291,20 +222291,20 @@ export class RenderingServer extends Object {
   static multimeshGetMesh(multimesh: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_get_mesh"], [multimesh]) as GodotVariant;
   }
-  static multimeshGetAabb(multimesh: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_get_aabb"], [multimesh]) as GodotVariant;
+  static multimeshGetAabb(multimesh: GodotVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_get_aabb"], [multimesh]) as AABB;
   }
-  static multimeshSetCustomAabb(multimesh: GodotVariant, aabb: GodotVariant): void {
+  static multimeshSetCustomAabb(multimesh: GodotVariant, aabb: AABB): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_set_custom_aabb"], [multimesh, aabb]);
   }
-  static multimeshGetCustomAabb(multimesh: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_get_custom_aabb"], [multimesh]) as GodotVariant;
+  static multimeshGetCustomAabb(multimesh: GodotVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_get_custom_aabb"], [multimesh]) as AABB;
   }
   static multimeshInstanceGetTransform(multimesh: GodotVariant, index: number): Transform3D {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_instance_get_transform"], [multimesh, index]) as Transform3D;
   }
-  static multimeshInstanceGetTransform2d(multimesh: GodotVariant, index: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_instance_get_transform_2d"], [multimesh, index]) as GodotVariant;
+  static multimeshInstanceGetTransform2d(multimesh: GodotVariant, index: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_instance_get_transform_2d"], [multimesh, index]) as Transform2D;
   }
   static multimeshInstanceGetColor(multimesh: GodotVariant, index: number): Color {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.multimesh_instance_get_color"], [multimesh, index]) as Color;
@@ -222360,13 +222360,13 @@ export class RenderingServer extends Object {
   static skeletonBoneGetTransform(skeleton: GodotVariant, bone: number): Transform3D {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_bone_get_transform"], [skeleton, bone]) as Transform3D;
   }
-  static skeletonBoneSetTransform2d(skeleton: GodotVariant, bone: number, transform: GodotVariant): void {
+  static skeletonBoneSetTransform2d(skeleton: GodotVariant, bone: number, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_bone_set_transform_2d"], [skeleton, bone, transform]);
   }
-  static skeletonBoneGetTransform2d(skeleton: GodotVariant, bone: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_bone_get_transform_2d"], [skeleton, bone]) as GodotVariant;
+  static skeletonBoneGetTransform2d(skeleton: GodotVariant, bone: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_bone_get_transform_2d"], [skeleton, bone]) as Transform2D;
   }
-  static skeletonSetBaseTransform2d(skeleton: GodotVariant, baseTransform: GodotVariant): void {
+  static skeletonSetBaseTransform2d(skeleton: GodotVariant, baseTransform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.skeleton_set_base_transform_2d"], [skeleton, baseTransform]);
   }
   static directionalLightCreate(): GodotVariant {
@@ -222528,11 +222528,11 @@ export class RenderingServer extends Object {
   static voxelGiCreate(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.voxel_gi_create"], []) as GodotVariant;
   }
-  static voxelGiAllocateData(voxelGi: GodotVariant, toCellXform: Transform3D, aabb: GodotVariant, octreeSize: GodotVariant, octreeCells: GodotVariant, dataCells: GodotVariant, distanceField: GodotVariant, levelCounts: GodotVariant): void {
+  static voxelGiAllocateData(voxelGi: GodotVariant, toCellXform: Transform3D, aabb: AABB, octreeSize: Vector3i, octreeCells: GodotVariant, dataCells: GodotVariant, distanceField: GodotVariant, levelCounts: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.voxel_gi_allocate_data"], [voxelGi, toCellXform, aabb, octreeSize, octreeCells, dataCells, distanceField, levelCounts]);
   }
-  static voxelGiGetOctreeSize(voxelGi: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.voxel_gi_get_octree_size"], [voxelGi]) as GodotVariant;
+  static voxelGiGetOctreeSize(voxelGi: GodotVariant): Vector3i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.voxel_gi_get_octree_size"], [voxelGi]) as Vector3i;
   }
   static voxelGiGetOctreeCells(voxelGi: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.voxel_gi_get_octree_cells"], [voxelGi]) as GodotVariant;
@@ -222582,7 +222582,7 @@ export class RenderingServer extends Object {
   static lightmapSetTextures(lightmap: GodotVariant, light: GodotVariant, usesSh: boolean): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.lightmap_set_textures"], [lightmap, light, usesSh]);
   }
-  static lightmapSetProbeBounds(lightmap: GodotVariant, bounds: GodotVariant): void {
+  static lightmapSetProbeBounds(lightmap: GodotVariant, bounds: AABB): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.lightmap_set_probe_bounds"], [lightmap, bounds]);
   }
   static lightmapSetProbeInterior(lightmap: GodotVariant, interior: boolean): void {
@@ -222651,7 +222651,7 @@ export class RenderingServer extends Object {
   static particlesSetEmitterVelocity(particles: GodotVariant, velocity: Vector3): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_set_emitter_velocity"], [particles, velocity]);
   }
-  static particlesSetCustomAabb(particles: GodotVariant, aabb: GodotVariant): void {
+  static particlesSetCustomAabb(particles: GodotVariant, aabb: AABB): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_set_custom_aabb"], [particles, aabb]);
   }
   static particlesSetSpeedScale(particles: GodotVariant, scale: number): void {
@@ -222708,8 +222708,8 @@ export class RenderingServer extends Object {
   static particlesSetDrawPassMesh(particles: GodotVariant, pass: number, mesh: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_set_draw_pass_mesh"], [particles, pass, mesh]);
   }
-  static particlesGetCurrentAabb(particles: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_get_current_aabb"], [particles]) as GodotVariant;
+  static particlesGetCurrentAabb(particles: GodotVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_get_current_aabb"], [particles]) as AABB;
   }
   static particlesSetEmissionTransform(particles: GodotVariant, transform: Transform3D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_set_emission_transform"], [particles, transform]);
@@ -222765,7 +222765,7 @@ export class RenderingServer extends Object {
   static visibilityNotifierCreate(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.visibility_notifier_create"], []) as GodotVariant;
   }
-  static visibilityNotifierSetAabb(notifier: GodotVariant, aabb: GodotVariant): void {
+  static visibilityNotifierSetAabb(notifier: GodotVariant, aabb: AABB): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.visibility_notifier_set_aabb"], [notifier, aabb]);
   }
   static visibilityNotifierSetCallbacks(notifier: GodotVariant, enterCallable: GodotVariant, exitCallable: GodotVariant): void {
@@ -222894,7 +222894,7 @@ export class RenderingServer extends Object {
   static viewportSetDefaultCanvasItemTextureRepeat(viewport: GodotVariant, repeat: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_default_canvas_item_texture_repeat"], [viewport, repeat]);
   }
-  static viewportSetCanvasTransform(viewport: GodotVariant, canvas: GodotVariant, offset: GodotVariant): void {
+  static viewportSetCanvasTransform(viewport: GodotVariant, canvas: GodotVariant, offset: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_canvas_transform"], [viewport, canvas, offset]);
   }
   static viewportSetCanvasStacking(viewport: GodotVariant, canvas: GodotVariant, layer: number, sublayer: number): void {
@@ -222903,7 +222903,7 @@ export class RenderingServer extends Object {
   static viewportSetTransparentBackground(viewport: GodotVariant, enabled: boolean): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_transparent_background"], [viewport, enabled]);
   }
-  static viewportSetGlobalCanvasTransform(viewport: GodotVariant, transform: GodotVariant): void {
+  static viewportSetGlobalCanvasTransform(viewport: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.viewport_set_global_canvas_transform"], [viewport, transform]);
   }
   static viewportSetSdfOversizeAndScale(viewport: GodotVariant, oversize: GodotVariant, scale: GodotVariant): void {
@@ -222978,7 +222978,7 @@ export class RenderingServer extends Object {
   static skySetMaterial(sky: GodotVariant, material: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.sky_set_material"], [sky, material]);
   }
-  static skyBakePanorama(sky: GodotVariant, energy: number, bakeIrradiance: boolean, size: GodotVariant): Image {
+  static skyBakePanorama(sky: GodotVariant, energy: number, bakeIrradiance: boolean, size: Vector2i): Image {
     return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.sky_bake_panorama"], [sky, energy, bakeIrradiance, size]) as TypedObjectHandle | NativeTypedGodotObject);
   }
   static compositorEffectCreate(): GodotVariant {
@@ -223089,7 +223089,7 @@ export class RenderingServer extends Object {
   static environmentSetVolumetricFogFilterActive(active: boolean): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_set_volumetric_fog_filter_active"], [active]);
   }
-  static environmentBakePanorama(environment: GodotVariant, bakeIrradiance: boolean, size: GodotVariant): Image {
+  static environmentBakePanorama(environment: GodotVariant, bakeIrradiance: boolean, size: Vector2i): Image {
     return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_bake_panorama"], [environment, bakeIrradiance, size]) as TypedObjectHandle | NativeTypedGodotObject);
   }
   static screenSpaceRoughnessLimiterSetActive(enable: boolean, amount: number, limit: number): void {
@@ -223173,7 +223173,7 @@ export class RenderingServer extends Object {
   static instanceTeleport(instance: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instance_teleport"], [instance]);
   }
-  static instanceSetCustomAabb(instance: GodotVariant, aabb: GodotVariant): void {
+  static instanceSetCustomAabb(instance: GodotVariant, aabb: AABB): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instance_set_custom_aabb"], [instance, aabb]);
   }
   static instanceAttachSkeleton(instance: GodotVariant, skeleton: GodotVariant): void {
@@ -223221,7 +223221,7 @@ export class RenderingServer extends Object {
   static instanceGeometryGetShaderParameterList(instance: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_list"], [instance]) as GodotVariant;
   }
-  static instancesCullAabb(aabb: GodotVariant, scenario: GodotVariant): GodotVariant {
+  static instancesCullAabb(aabb: AABB, scenario: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instances_cull_aabb"], [aabb, scenario]) as GodotVariant;
   }
   static instancesCullRay(from: Vector3, to: Vector3, scenario: GodotVariant): GodotVariant {
@@ -223230,7 +223230,7 @@ export class RenderingServer extends Object {
   static instancesCullConvex(convex: GodotVariant, scenario: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instances_cull_convex"], [convex, scenario]) as GodotVariant;
   }
-  static bakeRenderUv2(base: GodotVariant, materialOverrides: GodotVariant, imageSize: GodotVariant): GodotVariant {
+  static bakeRenderUv2(base: GodotVariant, materialOverrides: GodotVariant, imageSize: Vector2i): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.bake_render_uv2"], [base, materialOverrides, imageSize]) as GodotVariant;
   }
   static canvasCreate(): GodotVariant {
@@ -223284,7 +223284,7 @@ export class RenderingServer extends Object {
   static canvasItemSetVisibilityLayer(item: GodotVariant, visibilityLayer: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_set_visibility_layer"], [item, visibilityLayer]);
   }
-  static canvasItemSetTransform(item: GodotVariant, transform: GodotVariant): void {
+  static canvasItemSetTransform(item: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_set_transform"], [item, transform]);
   }
   static canvasItemSetClip(item: GodotVariant, clip: boolean): void {
@@ -223311,7 +223311,7 @@ export class RenderingServer extends Object {
   static canvasItemResetPhysicsInterpolation(item: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_reset_physics_interpolation"], [item]);
   }
-  static canvasItemTransformPhysicsInterpolation(item: GodotVariant, transform: GodotVariant): void {
+  static canvasItemTransformPhysicsInterpolation(item: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_transform_physics_interpolation"], [item, transform]);
   }
   static canvasItemAddLine(item: GodotVariant, from: Vector2, to: Vector2, color: Color, width: number = -1.0, antialiased: boolean = false): void {
@@ -223356,7 +223356,7 @@ export class RenderingServer extends Object {
   static canvasItemAddTriangleArray(item: GodotVariant, indices: GodotVariant, points: GodotVariant, colors: GodotVariant, uvs: GodotVariant, bones: GodotVariant, weights: GodotVariant, texture: GodotVariant, count: number = -1): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_triangle_array"], [item, indices, points, colors, uvs, bones, weights, texture, count]);
   }
-  static canvasItemAddMesh(item: GodotVariant, mesh: GodotVariant, transform: GodotVariant, modulate: Color, texture: GodotVariant): void {
+  static canvasItemAddMesh(item: GodotVariant, mesh: GodotVariant, transform: Transform2D, modulate: Color, texture: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_mesh"], [item, mesh, transform, modulate, texture]);
   }
   static canvasItemAddMultimesh(item: GodotVariant, mesh: GodotVariant, texture: GodotVariant): void {
@@ -223365,7 +223365,7 @@ export class RenderingServer extends Object {
   static canvasItemAddParticles(item: GodotVariant, particles: GodotVariant, texture: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_particles"], [item, particles, texture]);
   }
-  static canvasItemAddSetTransform(item: GodotVariant, transform: GodotVariant): void {
+  static canvasItemAddSetTransform(item: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_item_add_set_transform"], [item, transform]);
   }
   static canvasItemAddClipIgnore(item: GodotVariant, ignore: boolean): void {
@@ -223434,7 +223434,7 @@ export class RenderingServer extends Object {
   static canvasLightSetTextureScale(light: GodotVariant, scale: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_set_texture_scale"], [light, scale]);
   }
-  static canvasLightSetTransform(light: GodotVariant, transform: GodotVariant): void {
+  static canvasLightSetTransform(light: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_set_transform"], [light, transform]);
   }
   static canvasLightSetTexture(light: GodotVariant, texture: GodotVariant): void {
@@ -223488,7 +223488,7 @@ export class RenderingServer extends Object {
   static canvasLightResetPhysicsInterpolation(light: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_reset_physics_interpolation"], [light]);
   }
-  static canvasLightTransformPhysicsInterpolation(light: GodotVariant, transform: GodotVariant): void {
+  static canvasLightTransformPhysicsInterpolation(light: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_transform_physics_interpolation"], [light, transform]);
   }
   static canvasLightOccluderCreate(): GodotVariant {
@@ -223506,7 +223506,7 @@ export class RenderingServer extends Object {
   static canvasLightOccluderSetAsSdfCollision(occluder: GodotVariant, enable: boolean): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_occluder_set_as_sdf_collision"], [occluder, enable]);
   }
-  static canvasLightOccluderSetTransform(occluder: GodotVariant, transform: GodotVariant): void {
+  static canvasLightOccluderSetTransform(occluder: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_occluder_set_transform"], [occluder, transform]);
   }
   static canvasLightOccluderSetLightMask(occluder: GodotVariant, mask: number): void {
@@ -223518,7 +223518,7 @@ export class RenderingServer extends Object {
   static canvasLightOccluderResetPhysicsInterpolation(occluder: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_occluder_reset_physics_interpolation"], [occluder]);
   }
-  static canvasLightOccluderTransformPhysicsInterpolation(occluder: GodotVariant, transform: GodotVariant): void {
+  static canvasLightOccluderTransformPhysicsInterpolation(occluder: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_light_occluder_transform_physics_interpolation"], [occluder, transform]);
   }
   static canvasOccluderPolygonCreate(): GodotVariant {
@@ -223844,7 +223844,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("framebufferCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create_multipass"], [textures, passes, validateWithFormat, viewCount]) as GodotVariant;
   }
-  framebufferCreateEmpty(size: GodotVariant, samples: GodotVariant = 0, validateWithFormat: number = -1): GodotVariant {
+  framebufferCreateEmpty(size: Vector2i, samples: GodotVariant = 0, validateWithFormat: number = -1): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferCreateEmpty"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -228547,7 +228547,7 @@ export class OpenXRAPIExtension extends RefCounted {
     }
     this.callDirectTypedMethod("setVelocityDepthTexture", GODOT_TYPED_METHOD_IDS["OpenXRAPIExtension.set_velocity_depth_texture"], [renderTarget]);
   }
-  setVelocityTargetSize(targetSize: GodotVariant): void {
+  setVelocityTargetSize(targetSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setVelocityTargetSize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -228623,7 +228623,7 @@ export class OpenXRAPIExtension extends RefCounted {
     }
     return this.callDirectTypedMethod("getProjectionLayer", GODOT_TYPED_METHOD_IDS["OpenXRAPIExtension.get_projection_layer"], []) as number;
   }
-  setRenderRegion(renderRegion: GodotVariant): void {
+  setRenderRegion(renderRegion: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setRenderRegion"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -229228,8 +229228,8 @@ export class NavigationServer3D extends Object {
   static regionGetRandomPoint(region: GodotVariant, navigationLayers: number, uniformly: boolean): Vector3 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.region_get_random_point"], [region, navigationLayers, uniformly]) as Vector3;
   }
-  static regionGetBounds(region: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.region_get_bounds"], [region]) as GodotVariant;
+  static regionGetBounds(region: GodotVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.region_get_bounds"], [region]) as AABB;
   }
   static linkCreate(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.link_create"], []) as GodotVariant;
@@ -229666,11 +229666,11 @@ export class NavigationServer2D extends Object {
   static regionGetNavigationLayers(region: GodotVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.region_get_navigation_layers"], [region]) as number;
   }
-  static regionSetTransform(region: GodotVariant, transform: GodotVariant): void {
+  static regionSetTransform(region: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.region_set_transform"], [region, transform]);
   }
-  static regionGetTransform(region: GodotVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.region_get_transform"], [region]) as GodotVariant;
+  static regionGetTransform(region: GodotVariant): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.region_get_transform"], [region]) as Transform2D;
   }
   static regionSetNavigationPolygon(region: GodotVariant, navigationPolygon: NavigationPolygon): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.region_set_navigation_polygon"], [region, navigationPolygon]);
@@ -230011,7 +230011,7 @@ export class NativeMenu extends Object {
   static getSize(rid: GodotVariant): Vector2 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.get_size"], [rid]) as Vector2;
   }
-  static popup(rid: GodotVariant, position: GodotVariant): void {
+  static popup(rid: GodotVariant, position: Vector2i): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.popup"], [rid, position]);
   }
   static setInterfaceDirection(rid: GodotVariant, isRtl: boolean): void {
@@ -231486,14 +231486,14 @@ export class ItemList extends Control {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.icon_scale"], value);
   }
-  get fixedIconSize(): GodotVariant {
+  get fixedIconSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "fixedIconSize" in nativeObject) {
-      return nativeObject.fixedIconSize as GodotVariant;
+      return nativeObject.fixedIconSize as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.fixed_icon_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.fixed_icon_size"]) as Vector2i;
   }
-  set fixedIconSize(value: GodotVariant) {
+  set fixedIconSize(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "fixedIconSize" in nativeObject) {
       nativeObject.fixedIconSize = value;
@@ -231501,14 +231501,14 @@ export class ItemList extends Control {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.fixed_icon_size"], value);
   }
-  getFixedIconSize(): GodotVariant {
+  getFixedIconSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFixedIconSize === "function") {
-      return nativeObject.getFixedIconSize() as GodotVariant;
+      return nativeObject.getFixedIconSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.fixed_icon_size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ItemList.fixed_icon_size"]) as Vector2i;
   }
-  setFixedIconSize(value: GodotVariant): void {
+  setFixedIconSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFixedIconSize === "function") {
       nativeObject.setFixedIconSize(value);
@@ -232011,7 +232011,7 @@ export class ItemList extends Control {
     }
     return this.callDirectTypedMethod("getIconMode2", GODOT_TYPED_METHOD_IDS["ItemList.get_icon_mode"], []) as GodotVariant;
   }
-  setFixedIconSize2(size: GodotVariant): void {
+  setFixedIconSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFixedIconSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -232020,13 +232020,13 @@ export class ItemList extends Control {
     }
     this.callDirectTypedMethod("setFixedIconSize2", GODOT_TYPED_METHOD_IDS["ItemList.set_fixed_icon_size"], [size]);
   }
-  getFixedIconSize2(): GodotVariant {
+  getFixedIconSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFixedIconSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getFixedIconSize2", GODOT_TYPED_METHOD_IDS["ItemList.get_fixed_icon_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFixedIconSize2", GODOT_TYPED_METHOD_IDS["ItemList.get_fixed_icon_size"], []) as Vector2i;
   }
   setIconScale2(scale: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -232818,7 +232818,7 @@ export class ImporterMesh extends Resource {
     }
     this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["ImporterMesh.clear"], []);
   }
-  setLightmapSizeHint(size: GodotVariant): void {
+  setLightmapSizeHint(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLightmapSizeHint"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -232827,13 +232827,13 @@ export class ImporterMesh extends Resource {
     }
     this.callDirectTypedMethod("setLightmapSizeHint", GODOT_TYPED_METHOD_IDS["ImporterMesh.set_lightmap_size_hint"], [size]);
   }
-  getLightmapSizeHint(): GodotVariant {
+  getLightmapSizeHint(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLightmapSizeHint"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getLightmapSizeHint", GODOT_TYPED_METHOD_IDS["ImporterMesh.get_lightmap_size_hint"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getLightmapSizeHint", GODOT_TYPED_METHOD_IDS["ImporterMesh.get_lightmap_size_hint"], []) as Vector2i;
   }
 }
 
@@ -232877,7 +232877,7 @@ export class ImmediateMesh extends Mesh {
     }
     this.callDirectTypedMethod("surfaceSetNormal", GODOT_TYPED_METHOD_IDS["ImmediateMesh.surface_set_normal"], [normal]);
   }
-  surfaceSetTangent(tangent: GodotVariant): void {
+  surfaceSetTangent(tangent: Plane): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["surfaceSetTangent"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -233999,7 +233999,7 @@ export class GridMap extends Node3D {
     }
     return this.callDirectTypedMethod("getOctantSize", GODOT_TYPED_METHOD_IDS["GridMap.get_octant_size"], []) as number;
   }
-  setCellItem(position: GodotVariant, item: number, orientation: number = 0): void {
+  setCellItem(position: Vector3i, item: number, orientation: number = 0): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellItem"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -234008,7 +234008,7 @@ export class GridMap extends Node3D {
     }
     this.callDirectTypedMethod("setCellItem", GODOT_TYPED_METHOD_IDS["GridMap.set_cell_item"], [position, item, orientation]);
   }
-  getCellItem(position: GodotVariant): number {
+  getCellItem(position: Vector3i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellItem"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -234016,7 +234016,7 @@ export class GridMap extends Node3D {
     }
     return this.callDirectTypedMethod("getCellItem", GODOT_TYPED_METHOD_IDS["GridMap.get_cell_item"], [position]) as number;
   }
-  getCellItemOrientation(position: GodotVariant): number {
+  getCellItemOrientation(position: Vector3i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellItemOrientation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -234024,7 +234024,7 @@ export class GridMap extends Node3D {
     }
     return this.callDirectTypedMethod("getCellItemOrientation", GODOT_TYPED_METHOD_IDS["GridMap.get_cell_item_orientation"], [position]) as number;
   }
-  getCellItemBasis(position: GodotVariant): Basis {
+  getCellItemBasis(position: Vector3i): Basis {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellItemBasis"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -234048,15 +234048,15 @@ export class GridMap extends Node3D {
     }
     return this.callDirectTypedMethod("getOrthogonalIndexFromBasis", GODOT_TYPED_METHOD_IDS["GridMap.get_orthogonal_index_from_basis"], [basis]) as number;
   }
-  localToMap(localPosition: Vector3): GodotVariant {
+  localToMap(localPosition: Vector3): Vector3i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["localToMap"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, localPosition) as GodotVariant;
+      return nativeMethod.call(nativeObject, localPosition) as Vector3i;
     }
-    return this.callDirectTypedMethod("localToMap", GODOT_TYPED_METHOD_IDS["GridMap.local_to_map"], [localPosition]) as GodotVariant;
+    return this.callDirectTypedMethod("localToMap", GODOT_TYPED_METHOD_IDS["GridMap.local_to_map"], [localPosition]) as Vector3i;
   }
-  mapToLocal(mapPosition: GodotVariant): Vector3 {
+  mapToLocal(mapPosition: Vector3i): Vector3 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mapToLocal"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -234305,7 +234305,7 @@ export class GraphNode extends GraphElement {
   connectSlotSizesChanged(callback: TypedSignalCallback | string): void {
     this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["GraphNode.slot_sizes_changed"], callback);
   }
-  drawPort(slotIndex: number, position: GodotVariant, left: boolean, color: Color): void {
+  drawPort(slotIndex: number, position: Vector2i, left: boolean, color: Color): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawPort"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -234721,7 +234721,7 @@ export class Geometry3D extends Object {
   static segmentIntersectsConvex(from: Vector3, to: Vector3, planes: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.segment_intersects_convex"], [from, to, planes]) as GodotVariant;
   }
-  static clipPolygon(points: GodotVariant, plane: GodotVariant): GodotVariant {
+  static clipPolygon(points: GodotVariant, plane: Plane): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.clip_polygon"], [points, plane]) as GodotVariant;
   }
   static tetrahedralizeDelaunay(points: GodotVariant): GodotVariant {
@@ -234811,7 +234811,7 @@ export class Geometry2D extends Object {
   static makeAtlas(sizes: GodotVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.make_atlas"], [sizes]) as GodotVariant;
   }
-  static bresenhamLine(from: GodotVariant, to: GodotVariant): GodotVariant {
+  static bresenhamLine(from: Vector2i, to: Vector2i): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.bresenham_line"], [from, to]) as GodotVariant;
   }
 }
@@ -236551,11 +236551,11 @@ export class DisplayServer extends Object {
   static mouseGetMode(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.mouse_get_mode"], []) as GodotVariant;
   }
-  static warpMouse(position: GodotVariant): void {
+  static warpMouse(position: Vector2i): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.warp_mouse"], [position]);
   }
-  static mouseGetPosition(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.mouse_get_position"], []) as GodotVariant;
+  static mouseGetPosition(): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.mouse_get_position"], []) as Vector2i;
   }
   static mouseGetButtonState(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.mouse_get_button_state"], []) as GodotVariant;
@@ -236584,8 +236584,8 @@ export class DisplayServer extends Object {
   static getDisplayCutouts(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_display_cutouts"], []) as GodotVariant;
   }
-  static getDisplaySafeArea(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_display_safe_area"], []) as GodotVariant;
+  static getDisplaySafeArea(): Rect2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_display_safe_area"], []) as Rect2i;
   }
   static getScreenCount(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_screen_count"], []) as number;
@@ -236599,14 +236599,14 @@ export class DisplayServer extends Object {
   static getScreenFromRect(rect: Rect2): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_screen_from_rect"], [rect]) as number;
   }
-  static screenGetPosition(screen: number = -1): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_position"], [screen]) as GodotVariant;
+  static screenGetPosition(screen: number = -1): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_position"], [screen]) as Vector2i;
   }
-  static screenGetSize(screen: number = -1): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_size"], [screen]) as GodotVariant;
+  static screenGetSize(screen: number = -1): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_size"], [screen]) as Vector2i;
   }
-  static screenGetUsableRect(screen: number = -1): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_usable_rect"], [screen]) as GodotVariant;
+  static screenGetUsableRect(screen: number = -1): Rect2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_usable_rect"], [screen]) as Rect2i;
   }
   static screenGetDpi(screen: number = -1): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_dpi"], [screen]) as number;
@@ -236623,13 +236623,13 @@ export class DisplayServer extends Object {
   static screenGetRefreshRate(screen: number = -1): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_refresh_rate"], [screen]) as number;
   }
-  static screenGetPixel(position: GodotVariant): Color {
+  static screenGetPixel(position: Vector2i): Color {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_pixel"], [position]) as Color;
   }
   static screenGetImage(screen: number = -1): Image {
     return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image"], [screen]) as TypedObjectHandle | NativeTypedGodotObject);
   }
-  static screenGetImageRect(rect: GodotVariant): Image {
+  static screenGetImageRect(rect: Rect2i): Image {
     return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image_rect"], [rect]) as TypedObjectHandle | NativeTypedGodotObject);
   }
   static screenSetOrientation(orientation: GodotVariant, screen: number = -1): void {
@@ -236647,7 +236647,7 @@ export class DisplayServer extends Object {
   static getWindowList(): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_window_list"], []) as GodotVariant;
   }
-  static getWindowAtScreenPosition(position: GodotVariant): number {
+  static getWindowAtScreenPosition(position: Vector2i): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_window_at_screen_position"], [position]) as number;
   }
   static windowGetNativeHandle(handleType: GodotVariant, windowId: number = 0): number {
@@ -236656,17 +236656,17 @@ export class DisplayServer extends Object {
   static windowGetActivePopup(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_active_popup"], []) as number;
   }
-  static windowSetPopupSafeRect(window: number, rect: GodotVariant): void {
+  static windowSetPopupSafeRect(window: number, rect: Rect2i): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_popup_safe_rect"], [window, rect]);
   }
-  static windowGetPopupSafeRect(window: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_popup_safe_rect"], [window]) as GodotVariant;
+  static windowGetPopupSafeRect(window: number): Rect2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_popup_safe_rect"], [window]) as Rect2i;
   }
   static windowSetTitle(title: string, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_title"], [title, windowId]);
   }
-  static windowGetTitleSize(title: string, windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_title_size"], [title, windowId]) as GodotVariant;
+  static windowGetTitleSize(title: string, windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_title_size"], [title, windowId]) as Vector2i;
   }
   static windowSetMousePassthrough(region: GodotVariant, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_mouse_passthrough"], [region, windowId]);
@@ -236677,19 +236677,19 @@ export class DisplayServer extends Object {
   static windowSetCurrentScreen(screen: number, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_current_screen"], [screen, windowId]);
   }
-  static windowGetPosition(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_position"], [windowId]) as GodotVariant;
+  static windowGetPosition(windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_position"], [windowId]) as Vector2i;
   }
-  static windowGetPositionWithDecorations(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_position_with_decorations"], [windowId]) as GodotVariant;
+  static windowGetPositionWithDecorations(windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_position_with_decorations"], [windowId]) as Vector2i;
   }
-  static windowSetPosition(position: GodotVariant, windowId: number = 0): void {
+  static windowSetPosition(position: Vector2i, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_position"], [position, windowId]);
   }
-  static windowGetSize(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_size"], [windowId]) as GodotVariant;
+  static windowGetSize(windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_size"], [windowId]) as Vector2i;
   }
-  static windowSetSize(size: GodotVariant, windowId: number = 0): void {
+  static windowSetSize(size: Vector2i, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_size"], [size, windowId]);
   }
   static windowSetRectChangedCallback(callback: GodotVariant, windowId: number = 0): void {
@@ -236710,20 +236710,20 @@ export class DisplayServer extends Object {
   static windowGetAttachedInstanceId(windowId: number = 0): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_attached_instance_id"], [windowId]) as number;
   }
-  static windowGetMaxSize(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_max_size"], [windowId]) as GodotVariant;
+  static windowGetMaxSize(windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_max_size"], [windowId]) as Vector2i;
   }
-  static windowSetMaxSize(maxSize: GodotVariant, windowId: number = 0): void {
+  static windowSetMaxSize(maxSize: Vector2i, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_max_size"], [maxSize, windowId]);
   }
-  static windowGetMinSize(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_min_size"], [windowId]) as GodotVariant;
+  static windowGetMinSize(windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_min_size"], [windowId]) as Vector2i;
   }
-  static windowSetMinSize(minSize: GodotVariant, windowId: number = 0): void {
+  static windowSetMinSize(minSize: Vector2i, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_min_size"], [minSize, windowId]);
   }
-  static windowGetSizeWithDecorations(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_size_with_decorations"], [windowId]) as GodotVariant;
+  static windowGetSizeWithDecorations(windowId: number = 0): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_size_with_decorations"], [windowId]) as Vector2i;
   }
   static windowGetMode(windowId: number = 0): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_mode"], [windowId]) as GodotVariant;
@@ -236737,11 +236737,11 @@ export class DisplayServer extends Object {
   static windowGetFlag(flag: GodotVariant, windowId: number = 0): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_flag"], [flag, windowId]) as boolean;
   }
-  static windowSetWindowButtonsOffset(offset: GodotVariant, windowId: number = 0): void {
+  static windowSetWindowButtonsOffset(offset: Vector2i, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_window_buttons_offset"], [offset, windowId]);
   }
-  static windowGetSafeTitleMargins(windowId: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_safe_title_margins"], [windowId]) as GodotVariant;
+  static windowGetSafeTitleMargins(windowId: number = 0): Vector3i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_get_safe_title_margins"], [windowId]) as Vector3i;
   }
   static windowRequestAttention(windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_request_attention"], [windowId]);
@@ -236764,7 +236764,7 @@ export class DisplayServer extends Object {
   static windowSetImeActive(active: boolean, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_ime_active"], [active, windowId]);
   }
-  static windowSetImePosition(position: GodotVariant, windowId: number = 0): void {
+  static windowSetImePosition(position: Vector2i, windowId: number = 0): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.window_set_ime_position"], [position, windowId]);
   }
   static windowSetVsyncMode(vsyncMode: GodotVariant, windowId: number = 0): void {
@@ -236857,7 +236857,7 @@ export class DisplayServer extends Object {
   static accessibilityUpdateSetBounds(id: GodotVariant, pRect: Rect2): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.accessibility_update_set_bounds"], [id, pRect]);
   }
-  static accessibilityUpdateSetTransform(id: GodotVariant, transform: GodotVariant): void {
+  static accessibilityUpdateSetTransform(id: GodotVariant, transform: Transform2D): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.accessibility_update_set_transform"], [id, transform]);
   }
   static accessibilityUpdateAddChild(id: GodotVariant, childId: GodotVariant): void {
@@ -237019,8 +237019,8 @@ export class DisplayServer extends Object {
   static accessibilityUpdateSetForegroundColor(id: GodotVariant, color: Color): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.accessibility_update_set_foreground_color"], [id, color]);
   }
-  static imeGetSelection(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.ime_get_selection"], []) as GodotVariant;
+  static imeGetSelection(): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.ime_get_selection"], []) as Vector2i;
   }
   static imeGetText(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.ime_get_text"], []) as string;
@@ -237775,13 +237775,13 @@ export class Curve2D extends Resource {
     }
     return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked"], [offset, cubic]) as Vector2;
   }
-  sampleBakedWithRotation(offset: number = 0.0, cubic: boolean = false): GodotVariant {
+  sampleBakedWithRotation(offset: number = 0.0, cubic: boolean = false): Transform2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sampleBakedWithRotation"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, offset, cubic) as GodotVariant;
+      return nativeMethod.call(nativeObject, offset, cubic) as Transform2D;
     }
-    return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked_with_rotation"], [offset, cubic]) as GodotVariant;
+    return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked_with_rotation"], [offset, cubic]) as Transform2D;
   }
   getBakedPoints(): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -240027,7 +240027,7 @@ export class BitMap extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["BitMap.data"], value);
   }
-  create(size: GodotVariant): void {
+  create(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["create"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240045,7 +240045,7 @@ export class BitMap extends Resource {
     }
     this.callDirectTypedMethod("createFromImageAlpha", GODOT_TYPED_METHOD_IDS["BitMap.create_from_image_alpha"], [image, threshold]);
   }
-  setBitv(position: GodotVariant, bit: boolean): void {
+  setBitv(position: Vector2i, bit: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBitv"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240063,7 +240063,7 @@ export class BitMap extends Resource {
     }
     this.callDirectTypedMethod("setBit", GODOT_TYPED_METHOD_IDS["BitMap.set_bit"], [x, y, bit]);
   }
-  getBitv(position: GodotVariant): boolean {
+  getBitv(position: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBitv"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240079,7 +240079,7 @@ export class BitMap extends Resource {
     }
     return this.callDirectTypedMethod("getBit", GODOT_TYPED_METHOD_IDS["BitMap.get_bit"], [x, y]) as boolean;
   }
-  setBitRect(rect: GodotVariant, bit: boolean): void {
+  setBitRect(rect: Rect2i, bit: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBitRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240096,15 +240096,15 @@ export class BitMap extends Resource {
     }
     return this.callDirectTypedMethod("getTrueBitCount", GODOT_TYPED_METHOD_IDS["BitMap.get_true_bit_count"], []) as number;
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["BitMap.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["BitMap.get_size"], []) as Vector2i;
   }
-  resize(newSize: GodotVariant): void {
+  resize(newSize: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["resize"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240113,7 +240113,7 @@ export class BitMap extends Resource {
     }
     this.callDirectTypedMethod("resize", GODOT_TYPED_METHOD_IDS["BitMap.resize"], [newSize]);
   }
-  growMask(pixels: number, rect: GodotVariant): void {
+  growMask(pixels: number, rect: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["growMask"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240130,7 +240130,7 @@ export class BitMap extends Resource {
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("convertToImage", GODOT_TYPED_METHOD_IDS["BitMap.convert_to_image"], []));
   }
-  opaqueToPolygons(rect: GodotVariant, epsilon: number = 2.0): GodotVariant {
+  opaqueToPolygons(rect: Rect2i, epsilon: number = 2.0): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["opaqueToPolygons"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -240890,14 +240890,14 @@ export class ArrayMesh extends Mesh {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ArrayMesh.blend_shape_mode"], value);
   }
-  get customAabb(): GodotVariant {
+  get customAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
-      return nativeObject.customAabb as GodotVariant;
+      return nativeObject.customAabb as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ArrayMesh.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ArrayMesh.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customAabb" in nativeObject) {
       nativeObject.customAabb = value;
@@ -240905,14 +240905,14 @@ export class ArrayMesh extends Mesh {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ArrayMesh.custom_aabb"], value);
   }
-  getCustomAabb(): GodotVariant {
+  getCustomAabb(): AABB {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomAabb === "function") {
-      return nativeObject.getCustomAabb() as GodotVariant;
+      return nativeObject.getCustomAabb() as AABB;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ArrayMesh.custom_aabb"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ArrayMesh.custom_aabb"]) as AABB;
   }
-  setCustomAabb(value: GodotVariant): void {
+  setCustomAabb(value: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomAabb === "function") {
       nativeObject.setCustomAabb(value);
@@ -241138,7 +241138,7 @@ export class ArrayMesh extends Mesh {
     }
     return this.callDirectTypedMethod("lightmapUnwrap", GODOT_TYPED_METHOD_IDS["ArrayMesh.lightmap_unwrap"], [transform, texelSize]) as GodotVariant;
   }
-  setCustomAabb2(aabb: GodotVariant): void {
+  setCustomAabb2(aabb: AABB): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -241147,13 +241147,13 @@ export class ArrayMesh extends Mesh {
     }
     this.callDirectTypedMethod("setCustomAabb2", GODOT_TYPED_METHOD_IDS["ArrayMesh.set_custom_aabb"], [aabb]);
   }
-  getCustomAabb2(): GodotVariant {
+  getCustomAabb2(): AABB {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCustomAabb2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as AABB;
     }
-    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["ArrayMesh.get_custom_aabb"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCustomAabb2", GODOT_TYPED_METHOD_IDS["ArrayMesh.get_custom_aabb"], []) as AABB;
   }
   setShadowMesh2(mesh: ArrayMesh): void {
     const nativeObject = this.getDirectNativeObject();
@@ -245939,14 +245939,14 @@ export class AStarGrid2D extends RefCounted {
     }
     super(nativeObject, classId);
   }
-  get region(): GodotVariant {
+  get region(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "region" in nativeObject) {
-      return nativeObject.region as GodotVariant;
+      return nativeObject.region as Rect2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.region"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.region"]) as Rect2i;
   }
-  set region(value: GodotVariant) {
+  set region(value: Rect2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "region" in nativeObject) {
       nativeObject.region = value;
@@ -245954,14 +245954,14 @@ export class AStarGrid2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.region"], value);
   }
-  getRegion(): GodotVariant {
+  getRegion(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getRegion === "function") {
-      return nativeObject.getRegion() as GodotVariant;
+      return nativeObject.getRegion() as Rect2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.region"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.region"]) as Rect2i;
   }
-  setRegion(value: GodotVariant): void {
+  setRegion(value: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setRegion === "function") {
       nativeObject.setRegion(value);
@@ -245969,14 +245969,14 @@ export class AStarGrid2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.region"], value);
   }
-  get size(): GodotVariant {
+  get size(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
-      return nativeObject.size as GodotVariant;
+      return nativeObject.size as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "size" in nativeObject) {
       nativeObject.size = value;
@@ -245984,14 +245984,14 @@ export class AStarGrid2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.size"], value);
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSize === "function") {
-      return nativeObject.getSize() as GodotVariant;
+      return nativeObject.getSize() as Vector2i;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.size"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.size"]) as Vector2i;
   }
-  setSize(value: GodotVariant): void {
+  setSize(value: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSize === "function") {
       nativeObject.setSize(value);
@@ -246209,7 +246209,7 @@ export class AStarGrid2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AStarGrid2D.diagonal_mode"], value);
   }
-  estimateCost(fromId: GodotVariant, endId: GodotVariant): number {
+  estimateCost(fromId: Vector2i, endId: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["estimateCost"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246217,7 +246217,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("estimateCost", GODOT_TYPED_METHOD_IDS["AStarGrid2D._estimate_cost"], [fromId, endId]) as number;
   }
-  computeCost(fromId: GodotVariant, toId: GodotVariant): number {
+  computeCost(fromId: Vector2i, toId: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["computeCost"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246225,7 +246225,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("computeCost", GODOT_TYPED_METHOD_IDS["AStarGrid2D._compute_cost"], [fromId, toId]) as number;
   }
-  setRegion2(region: GodotVariant): void {
+  setRegion2(region: Rect2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setRegion2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246234,15 +246234,15 @@ export class AStarGrid2D extends RefCounted {
     }
     this.callDirectTypedMethod("setRegion2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.set_region"], [region]);
   }
-  getRegion2(): GodotVariant {
+  getRegion2(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRegion2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getRegion2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_region"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getRegion2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_region"], []) as Rect2i;
   }
-  setSize2(size: GodotVariant): void {
+  setSize2(size: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246251,13 +246251,13 @@ export class AStarGrid2D extends RefCounted {
     }
     this.callDirectTypedMethod("setSize2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.set_size"], [size]);
   }
-  getSize2(): GodotVariant {
+  getSize2(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_size"], []) as Vector2i;
   }
   setOffset2(offset: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
@@ -246318,7 +246318,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("isInBounds", GODOT_TYPED_METHOD_IDS["AStarGrid2D.is_in_bounds"], [x, y]) as boolean;
   }
-  isInBoundsv(id: GodotVariant): boolean {
+  isInBoundsv(id: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isInBoundsv"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246411,7 +246411,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getDefaultEstimateHeuristic2", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_default_estimate_heuristic"], []) as GodotVariant;
   }
-  setPointSolid(id: GodotVariant, solid: boolean = true): void {
+  setPointSolid(id: Vector2i, solid: boolean = true): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPointSolid"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246420,7 +246420,7 @@ export class AStarGrid2D extends RefCounted {
     }
     this.callDirectTypedMethod("setPointSolid", GODOT_TYPED_METHOD_IDS["AStarGrid2D.set_point_solid"], [id, solid]);
   }
-  isPointSolid(id: GodotVariant): boolean {
+  isPointSolid(id: Vector2i): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isPointSolid"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246428,7 +246428,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("isPointSolid", GODOT_TYPED_METHOD_IDS["AStarGrid2D.is_point_solid"], [id]) as boolean;
   }
-  setPointWeightScale(id: GodotVariant, weightScale: number): void {
+  setPointWeightScale(id: Vector2i, weightScale: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPointWeightScale"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246437,7 +246437,7 @@ export class AStarGrid2D extends RefCounted {
     }
     this.callDirectTypedMethod("setPointWeightScale", GODOT_TYPED_METHOD_IDS["AStarGrid2D.set_point_weight_scale"], [id, weightScale]);
   }
-  getPointWeightScale(id: GodotVariant): number {
+  getPointWeightScale(id: Vector2i): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointWeightScale"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246445,7 +246445,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPointWeightScale", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_weight_scale"], [id]) as number;
   }
-  fillSolidRegion(region: GodotVariant, solid: boolean = true): void {
+  fillSolidRegion(region: Rect2i, solid: boolean = true): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fillSolidRegion"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246454,7 +246454,7 @@ export class AStarGrid2D extends RefCounted {
     }
     this.callDirectTypedMethod("fillSolidRegion", GODOT_TYPED_METHOD_IDS["AStarGrid2D.fill_solid_region"], [region, solid]);
   }
-  fillWeightScaleRegion(region: GodotVariant, weightScale: number): void {
+  fillWeightScaleRegion(region: Rect2i, weightScale: number): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fillWeightScaleRegion"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246472,7 +246472,7 @@ export class AStarGrid2D extends RefCounted {
     }
     this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["AStarGrid2D.clear"], []);
   }
-  getPointPosition(id: GodotVariant): Vector2 {
+  getPointPosition(id: Vector2i): Vector2 {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointPosition"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246480,7 +246480,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPointPosition", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_position"], [id]) as Vector2;
   }
-  getPointDataInRegion(region: GodotVariant): GodotVariant {
+  getPointDataInRegion(region: Rect2i): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointDataInRegion"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246488,7 +246488,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPointDataInRegion", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_data_in_region"], [region]) as GodotVariant;
   }
-  getPointPath(fromId: GodotVariant, toId: GodotVariant, allowPartialPath: boolean = false): GodotVariant {
+  getPointPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean = false): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointPath"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -246496,7 +246496,7 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath]) as GodotVariant;
   }
-  getIdPath(fromId: GodotVariant, toId: GodotVariant, allowPartialPath: boolean = false): GodotVariant {
+  getIdPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean = false): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIdPath"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -252156,7 +252156,7 @@ export class InputEvent extends Resource {
     }
     return this.callDirectTypedMethod("accumulate", GODOT_TYPED_METHOD_IDS["InputEvent.accumulate"], [withEvent]) as boolean;
   }
-  xformedBy(xform: GodotVariant, localOfs: Vector2): InputEvent {
+  xformedBy(xform: Transform2D, localOfs: Vector2): InputEvent {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["xformedBy"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -255520,13 +255520,13 @@ export class Image extends Resource {
     }
     return this.callDirectTypedMethod("getHeight", GODOT_TYPED_METHOD_IDS["Image.get_height"], []) as number;
   }
-  getSize(): GodotVariant {
+  getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSize"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Vector2i;
     }
-    return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["Image.get_size"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSize", GODOT_TYPED_METHOD_IDS["Image.get_size"], []) as Vector2i;
   }
   hasMipmaps(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -255937,7 +255937,7 @@ export class Image extends Resource {
     }
     return this.callDirectTypedMethod("computeImageMetrics", GODOT_TYPED_METHOD_IDS["Image.compute_image_metrics"], [comparedImage, useLuma]) as GodotVariant;
   }
-  blitRect(src: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blitRect(src: Image, srcRect: Rect2i, dst: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blitRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -255946,7 +255946,7 @@ export class Image extends Resource {
     }
     this.callDirectTypedMethod("blitRect", GODOT_TYPED_METHOD_IDS["Image.blit_rect"], [src, srcRect, dst]);
   }
-  blitRectMask(src: Image, mask: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blitRectMask(src: Image, mask: Image, srcRect: Rect2i, dst: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blitRectMask"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -255955,7 +255955,7 @@ export class Image extends Resource {
     }
     this.callDirectTypedMethod("blitRectMask", GODOT_TYPED_METHOD_IDS["Image.blit_rect_mask"], [src, mask, srcRect, dst]);
   }
-  blendRect(src: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blendRect(src: Image, srcRect: Rect2i, dst: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blendRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -255964,7 +255964,7 @@ export class Image extends Resource {
     }
     this.callDirectTypedMethod("blendRect", GODOT_TYPED_METHOD_IDS["Image.blend_rect"], [src, srcRect, dst]);
   }
-  blendRectMask(src: Image, mask: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blendRectMask(src: Image, mask: Image, srcRect: Rect2i, dst: Vector2i): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blendRectMask"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -255982,7 +255982,7 @@ export class Image extends Resource {
     }
     this.callDirectTypedMethod("fill", GODOT_TYPED_METHOD_IDS["Image.fill"], [color]);
   }
-  fillRect(rect: GodotVariant, color: Color): void {
+  fillRect(rect: Rect2i, color: Color): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fillRect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -255991,15 +255991,15 @@ export class Image extends Resource {
     }
     this.callDirectTypedMethod("fillRect", GODOT_TYPED_METHOD_IDS["Image.fill_rect"], [rect, color]);
   }
-  getUsedRect(): GodotVariant {
+  getUsedRect(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedRect"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as Rect2i;
     }
-    return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["Image.get_used_rect"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["Image.get_used_rect"], []) as Rect2i;
   }
-  getRegion(region: GodotVariant): Image {
+  getRegion(region: Rect2i): Image {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRegion"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -256016,7 +256016,7 @@ export class Image extends Resource {
     }
     this.callDirectTypedMethod("copyFrom", GODOT_TYPED_METHOD_IDS["Image.copy_from"], [src]);
   }
-  getPixelv(point: GodotVariant): Color {
+  getPixelv(point: Vector2i): Color {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPixelv"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -256032,7 +256032,7 @@ export class Image extends Resource {
     }
     return this.callDirectTypedMethod("getPixel", GODOT_TYPED_METHOD_IDS["Image.get_pixel"], [x, y]) as Color;
   }
-  setPixelv(point: GodotVariant, color: Color): void {
+  setPixelv(point: Vector2i, color: Color): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPixelv"] : undefined;
     if (typeof nativeMethod === "function") {

@@ -2,14 +2,22 @@
 
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/plane.hpp>
+#include <godot_cpp/variant/projection.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/variant/vector4.hpp>
+#include <godot_cpp/variant/vector4i.hpp>
 
 #include <cstdint>
 
@@ -22,13 +30,21 @@ enum class JsBradgeTypedValueKind {
   FLOAT,
   STRING,
   VECTOR2,
+  VECTOR2I,
   VECTOR3,
+  VECTOR3I,
   VECTOR4,
+  VECTOR4I,
   QUATERNION,
+  PLANE,
   BASIS,
+  TRANSFORM2D,
   TRANSFORM3D,
   RECT2,
+  RECT2I,
+  AABB,
   COLOR,
+  PROJECTION,
   OBJECT,
   VARIANT,
 };
@@ -38,10 +54,21 @@ struct JsBradgeTypedVector2 {
   real_t y = 0.0;
 };
 
+struct JsBradgeTypedVector2i {
+  int32_t x = 0;
+  int32_t y = 0;
+};
+
 struct JsBradgeTypedVector3 {
   real_t x = 0.0;
   real_t y = 0.0;
   real_t z = 0.0;
+};
+
+struct JsBradgeTypedVector3i {
+  int32_t x = 0;
+  int32_t y = 0;
+  int32_t z = 0;
 };
 
 struct JsBradgeTypedVector4 {
@@ -49,6 +76,13 @@ struct JsBradgeTypedVector4 {
   real_t y = 0.0;
   real_t z = 0.0;
   real_t w = 0.0;
+};
+
+struct JsBradgeTypedVector4i {
+  int32_t x = 0;
+  int32_t y = 0;
+  int32_t z = 0;
+  int32_t w = 0;
 };
 
 struct JsBradgeTypedQuaternion {
@@ -64,6 +98,17 @@ struct JsBradgeTypedBasis {
   JsBradgeTypedVector3 z;
 };
 
+struct JsBradgeTypedPlane {
+  JsBradgeTypedVector3 normal;
+  real_t d = 0.0;
+};
+
+struct JsBradgeTypedTransform2D {
+  JsBradgeTypedVector2 x;
+  JsBradgeTypedVector2 y;
+  JsBradgeTypedVector2 origin;
+};
+
 struct JsBradgeTypedTransform3D {
   JsBradgeTypedBasis basis;
   JsBradgeTypedVector3 origin;
@@ -74,11 +119,28 @@ struct JsBradgeTypedRect2 {
   JsBradgeTypedVector2 size;
 };
 
+struct JsBradgeTypedRect2i {
+  JsBradgeTypedVector2i position;
+  JsBradgeTypedVector2i size;
+};
+
+struct JsBradgeTypedAABB {
+  JsBradgeTypedVector3 position;
+  JsBradgeTypedVector3 size;
+};
+
 struct JsBradgeTypedColor {
   real_t r = 0.0;
   real_t g = 0.0;
   real_t b = 0.0;
   real_t a = 1.0;
+};
+
+struct JsBradgeTypedProjection {
+  JsBradgeTypedVector4 x;
+  JsBradgeTypedVector4 y;
+  JsBradgeTypedVector4 z;
+  JsBradgeTypedVector4 w;
 };
 
 struct JsBradgeTypedValue {
@@ -88,13 +150,21 @@ struct JsBradgeTypedValue {
   double float_value = 0.0;
   String string_value;
   JsBradgeTypedVector2 vector2;
+  JsBradgeTypedVector2i vector2i;
   JsBradgeTypedVector3 vector3;
+  JsBradgeTypedVector3i vector3i;
   JsBradgeTypedVector4 vector4;
+  JsBradgeTypedVector4i vector4i;
   JsBradgeTypedQuaternion quaternion;
+  JsBradgeTypedPlane plane;
   JsBradgeTypedBasis basis;
+  JsBradgeTypedTransform2D transform2d;
   JsBradgeTypedTransform3D transform3d;
   JsBradgeTypedRect2 rect2;
+  JsBradgeTypedRect2i rect2i;
+  JsBradgeTypedAABB aabb;
   JsBradgeTypedColor color;
+  JsBradgeTypedProjection projection;
   uint32_t object_class_id = 0;
   uint64_t object_handle = 0;
   Variant variant_value;
@@ -107,13 +177,21 @@ public:
   static JsBradgeTypedValue encode_float(double value);
   static JsBradgeTypedValue encode_string(const String &value);
   static JsBradgeTypedValue encode_vector2(const Vector2 &value);
+  static JsBradgeTypedValue encode_vector2i(const Vector2i &value);
   static JsBradgeTypedValue encode_vector3(const Vector3 &value);
+  static JsBradgeTypedValue encode_vector3i(const Vector3i &value);
   static JsBradgeTypedValue encode_vector4(const Vector4 &value);
+  static JsBradgeTypedValue encode_vector4i(const Vector4i &value);
   static JsBradgeTypedValue encode_quaternion(const Quaternion &value);
+  static JsBradgeTypedValue encode_plane(const Plane &value);
   static JsBradgeTypedValue encode_basis(const Basis &value);
+  static JsBradgeTypedValue encode_transform2d(const Transform2D &value);
   static JsBradgeTypedValue encode_transform3d(const Transform3D &value);
   static JsBradgeTypedValue encode_rect2(const Rect2 &value);
+  static JsBradgeTypedValue encode_rect2i(const Rect2i &value);
+  static JsBradgeTypedValue encode_aabb(const AABB &value);
   static JsBradgeTypedValue encode_color(const Color &value);
+  static JsBradgeTypedValue encode_projection(const Projection &value);
   static JsBradgeTypedValue encode_object(uint32_t class_id, uint64_t object_handle);
   static JsBradgeTypedValue encode_variant(const Variant &value);
   static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value);
@@ -121,13 +199,21 @@ public:
   static bool decode_float(const JsBradgeTypedValue &value, double &out_value);
   static bool decode_string(const JsBradgeTypedValue &value, String &out_value);
   static bool decode_vector2(const JsBradgeTypedValue &value, Vector2 &out_value);
+  static bool decode_vector2i(const JsBradgeTypedValue &value, Vector2i &out_value);
   static bool decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value);
+  static bool decode_vector3i(const JsBradgeTypedValue &value, Vector3i &out_value);
   static bool decode_vector4(const JsBradgeTypedValue &value, Vector4 &out_value);
+  static bool decode_vector4i(const JsBradgeTypedValue &value, Vector4i &out_value);
   static bool decode_quaternion(const JsBradgeTypedValue &value, Quaternion &out_value);
+  static bool decode_plane(const JsBradgeTypedValue &value, Plane &out_value);
   static bool decode_basis(const JsBradgeTypedValue &value, Basis &out_value);
+  static bool decode_transform2d(const JsBradgeTypedValue &value, Transform2D &out_value);
   static bool decode_transform3d(const JsBradgeTypedValue &value, Transform3D &out_value);
   static bool decode_rect2(const JsBradgeTypedValue &value, Rect2 &out_value);
+  static bool decode_rect2i(const JsBradgeTypedValue &value, Rect2i &out_value);
+  static bool decode_aabb(const JsBradgeTypedValue &value, AABB &out_value);
   static bool decode_color(const JsBradgeTypedValue &value, Color &out_value);
+  static bool decode_projection(const JsBradgeTypedValue &value, Projection &out_value);
   static Variant to_variant(const JsBradgeTypedValue &value);
   static bool from_variant(const Variant &value, JsBradgeTypedValue &out_value);
 };

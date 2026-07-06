@@ -39,12 +39,29 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector2(const Vector2 &value)
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector2i(const Vector2i &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::VECTOR2I;
+  encoded.vector2i.x = value.x;
+  encoded.vector2i.y = value.y;
+  return encoded;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector3(const Vector3 &value) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::VECTOR3;
   encoded.vector3.x = value.x;
   encoded.vector3.y = value.y;
   encoded.vector3.z = value.z;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector3i(const Vector3i &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::VECTOR3I;
+  encoded.vector3i.x = value.x;
+  encoded.vector3i.y = value.y;
+  encoded.vector3i.z = value.z;
   return encoded;
 }
 
@@ -58,6 +75,16 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector4(const Vector4 &value)
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector4i(const Vector4i &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::VECTOR4I;
+  encoded.vector4i.x = value.x;
+  encoded.vector4i.y = value.y;
+  encoded.vector4i.z = value.z;
+  encoded.vector4i.w = value.w;
+  return encoded;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_quaternion(const Quaternion &value) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::QUATERNION;
@@ -65,6 +92,14 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_quaternion(const Quaternion &
   encoded.quaternion.y = value.y;
   encoded.quaternion.z = value.z;
   encoded.quaternion.w = value.w;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_plane(const Plane &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PLANE;
+  encoded.plane.normal = JsBradgeTypedVector3{value.normal.x, value.normal.y, value.normal.z};
+  encoded.plane.d = value.d;
   return encoded;
 }
 
@@ -77,6 +112,16 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_basis(const Basis &value) {
   encoded.basis.x = JsBradgeTypedVector3{x.x, x.y, x.z};
   encoded.basis.y = JsBradgeTypedVector3{y.x, y.y, y.z};
   encoded.basis.z = JsBradgeTypedVector3{z.x, z.y, z.z};
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_transform2d(const Transform2D &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::TRANSFORM2D;
+  encoded.transform2d.x = JsBradgeTypedVector2{value[0].x, value[0].y};
+  encoded.transform2d.y = JsBradgeTypedVector2{value[1].x, value[1].y};
+  const Vector2 origin = value.get_origin();
+  encoded.transform2d.origin = JsBradgeTypedVector2{origin.x, origin.y};
   return encoded;
 }
 
@@ -97,6 +142,22 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_rect2(const Rect2 &value) {
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_rect2i(const Rect2i &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::RECT2I;
+  encoded.rect2i.position = JsBradgeTypedVector2i{value.position.x, value.position.y};
+  encoded.rect2i.size = JsBradgeTypedVector2i{value.size.x, value.size.y};
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_aabb(const AABB &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::AABB;
+  encoded.aabb.position = JsBradgeTypedVector3{value.position.x, value.position.y, value.position.z};
+  encoded.aabb.size = JsBradgeTypedVector3{value.size.x, value.size.y, value.size.z};
+  return encoded;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_color(const Color &value) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::COLOR;
@@ -104,6 +165,16 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_color(const Color &value) {
   encoded.color.g = value.g;
   encoded.color.b = value.b;
   encoded.color.a = value.a;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_projection(const Projection &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PROJECTION;
+  encoded.projection.x = JsBradgeTypedVector4{value[0].x, value[0].y, value[0].z, value[0].w};
+  encoded.projection.y = JsBradgeTypedVector4{value[1].x, value[1].y, value[1].z, value[1].w};
+  encoded.projection.z = JsBradgeTypedVector4{value[2].x, value[2].y, value[2].z, value[2].w};
+  encoded.projection.w = JsBradgeTypedVector4{value[3].x, value[3].y, value[3].z, value[3].w};
   return encoded;
 }
 
@@ -170,12 +241,30 @@ bool JsBradgeTypedValueCodec::decode_vector2(const JsBradgeTypedValue &value, Ve
   return true;
 }
 
+bool JsBradgeTypedValueCodec::decode_vector2i(const JsBradgeTypedValue &value, Vector2i &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::VECTOR2I) {
+    return false;
+  }
+
+  out_value = Vector2i(value.vector2i.x, value.vector2i.y);
+  return true;
+}
+
 bool JsBradgeTypedValueCodec::decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value) {
   if (value.kind != JsBradgeTypedValueKind::VECTOR3) {
     return false;
   }
 
   out_value = Vector3(value.vector3.x, value.vector3.y, value.vector3.z);
+  return true;
+}
+
+bool JsBradgeTypedValueCodec::decode_vector3i(const JsBradgeTypedValue &value, Vector3i &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::VECTOR3I) {
+    return false;
+  }
+
+  out_value = Vector3i(value.vector3i.x, value.vector3i.y, value.vector3i.z);
   return true;
 }
 
@@ -188,12 +277,30 @@ bool JsBradgeTypedValueCodec::decode_vector4(const JsBradgeTypedValue &value, Ve
   return true;
 }
 
+bool JsBradgeTypedValueCodec::decode_vector4i(const JsBradgeTypedValue &value, Vector4i &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::VECTOR4I) {
+    return false;
+  }
+
+  out_value = Vector4i(value.vector4i.x, value.vector4i.y, value.vector4i.z, value.vector4i.w);
+  return true;
+}
+
 bool JsBradgeTypedValueCodec::decode_quaternion(const JsBradgeTypedValue &value, Quaternion &out_value) {
   if (value.kind != JsBradgeTypedValueKind::QUATERNION) {
     return false;
   }
 
   out_value = Quaternion(value.quaternion.x, value.quaternion.y, value.quaternion.z, value.quaternion.w);
+  return true;
+}
+
+bool JsBradgeTypedValueCodec::decode_plane(const JsBradgeTypedValue &value, Plane &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::PLANE) {
+    return false;
+  }
+
+  out_value = Plane(Vector3(value.plane.normal.x, value.plane.normal.y, value.plane.normal.z), value.plane.d);
   return true;
 }
 
@@ -206,6 +313,18 @@ bool JsBradgeTypedValueCodec::decode_basis(const JsBradgeTypedValue &value, Basi
       Vector3(value.basis.x.x, value.basis.x.y, value.basis.x.z),
       Vector3(value.basis.y.x, value.basis.y.y, value.basis.y.z),
       Vector3(value.basis.z.x, value.basis.z.y, value.basis.z.z));
+  return true;
+}
+
+bool JsBradgeTypedValueCodec::decode_transform2d(const JsBradgeTypedValue &value, Transform2D &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::TRANSFORM2D) {
+    return false;
+  }
+
+  out_value = Transform2D(
+      Vector2(value.transform2d.x.x, value.transform2d.x.y),
+      Vector2(value.transform2d.y.x, value.transform2d.y.y),
+      Vector2(value.transform2d.origin.x, value.transform2d.origin.y));
   return true;
 }
 
@@ -234,12 +353,47 @@ bool JsBradgeTypedValueCodec::decode_rect2(const JsBradgeTypedValue &value, Rect
   return true;
 }
 
+bool JsBradgeTypedValueCodec::decode_rect2i(const JsBradgeTypedValue &value, Rect2i &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::RECT2I) {
+    return false;
+  }
+
+  out_value = Rect2i(
+      Vector2i(value.rect2i.position.x, value.rect2i.position.y),
+      Vector2i(value.rect2i.size.x, value.rect2i.size.y));
+  return true;
+}
+
+bool JsBradgeTypedValueCodec::decode_aabb(const JsBradgeTypedValue &value, AABB &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::AABB) {
+    return false;
+  }
+
+  out_value = AABB(
+      Vector3(value.aabb.position.x, value.aabb.position.y, value.aabb.position.z),
+      Vector3(value.aabb.size.x, value.aabb.size.y, value.aabb.size.z));
+  return true;
+}
+
 bool JsBradgeTypedValueCodec::decode_color(const JsBradgeTypedValue &value, Color &out_value) {
   if (value.kind != JsBradgeTypedValueKind::COLOR) {
     return false;
   }
 
   out_value = Color(value.color.r, value.color.g, value.color.b, value.color.a);
+  return true;
+}
+
+bool JsBradgeTypedValueCodec::decode_projection(const JsBradgeTypedValue &value, Projection &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::PROJECTION) {
+    return false;
+  }
+
+  out_value = Projection(
+      Vector4(value.projection.x.x, value.projection.x.y, value.projection.x.z, value.projection.x.w),
+      Vector4(value.projection.y.x, value.projection.y.y, value.projection.y.z, value.projection.y.w),
+      Vector4(value.projection.z.x, value.projection.z.y, value.projection.z.z, value.projection.z.w),
+      Vector4(value.projection.w.x, value.projection.w.y, value.projection.w.z, value.projection.w.w));
   return true;
 }
 
@@ -255,17 +409,30 @@ Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
       return Variant(value.string_value);
     case JsBradgeTypedValueKind::VECTOR2:
       return Vector2(value.vector2.x, value.vector2.y);
+    case JsBradgeTypedValueKind::VECTOR2I:
+      return Vector2i(value.vector2i.x, value.vector2i.y);
     case JsBradgeTypedValueKind::VECTOR3:
       return Vector3(value.vector3.x, value.vector3.y, value.vector3.z);
+    case JsBradgeTypedValueKind::VECTOR3I:
+      return Vector3i(value.vector3i.x, value.vector3i.y, value.vector3i.z);
     case JsBradgeTypedValueKind::VECTOR4:
       return Vector4(value.vector4.x, value.vector4.y, value.vector4.z, value.vector4.w);
+    case JsBradgeTypedValueKind::VECTOR4I:
+      return Vector4i(value.vector4i.x, value.vector4i.y, value.vector4i.z, value.vector4i.w);
     case JsBradgeTypedValueKind::QUATERNION:
       return Quaternion(value.quaternion.x, value.quaternion.y, value.quaternion.z, value.quaternion.w);
+    case JsBradgeTypedValueKind::PLANE:
+      return Plane(Vector3(value.plane.normal.x, value.plane.normal.y, value.plane.normal.z), value.plane.d);
     case JsBradgeTypedValueKind::BASIS:
       return Basis(
           Vector3(value.basis.x.x, value.basis.x.y, value.basis.x.z),
           Vector3(value.basis.y.x, value.basis.y.y, value.basis.y.z),
           Vector3(value.basis.z.x, value.basis.z.y, value.basis.z.z));
+    case JsBradgeTypedValueKind::TRANSFORM2D:
+      return Transform2D(
+          Vector2(value.transform2d.x.x, value.transform2d.x.y),
+          Vector2(value.transform2d.y.x, value.transform2d.y.y),
+          Vector2(value.transform2d.origin.x, value.transform2d.origin.y));
     case JsBradgeTypedValueKind::TRANSFORM3D:
       return Transform3D(
           Basis(
@@ -277,8 +444,22 @@ Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
       return Rect2(
           Vector2(value.rect2.position.x, value.rect2.position.y),
           Vector2(value.rect2.size.x, value.rect2.size.y));
+    case JsBradgeTypedValueKind::RECT2I:
+      return Rect2i(
+          Vector2i(value.rect2i.position.x, value.rect2i.position.y),
+          Vector2i(value.rect2i.size.x, value.rect2i.size.y));
+    case JsBradgeTypedValueKind::AABB:
+      return AABB(
+          Vector3(value.aabb.position.x, value.aabb.position.y, value.aabb.position.z),
+          Vector3(value.aabb.size.x, value.aabb.size.y, value.aabb.size.z));
     case JsBradgeTypedValueKind::COLOR:
       return Color(value.color.r, value.color.g, value.color.b, value.color.a);
+    case JsBradgeTypedValueKind::PROJECTION:
+      return Projection(
+          Vector4(value.projection.x.x, value.projection.x.y, value.projection.x.z, value.projection.x.w),
+          Vector4(value.projection.y.x, value.projection.y.y, value.projection.y.z, value.projection.y.w),
+          Vector4(value.projection.z.x, value.projection.z.y, value.projection.z.z, value.projection.z.w),
+          Vector4(value.projection.w.x, value.projection.w.y, value.projection.w.z, value.projection.w.w));
     case JsBradgeTypedValueKind::VARIANT:
       return value.variant_value;
     case JsBradgeTypedValueKind::OBJECT:
@@ -307,17 +488,32 @@ bool JsBradgeTypedValueCodec::from_variant(const Variant &value, JsBradgeTypedVa
     case Variant::VECTOR2:
       out_value = encode_vector2(Vector2(value));
       return true;
+    case Variant::VECTOR2I:
+      out_value = encode_vector2i(Vector2i(value));
+      return true;
     case Variant::VECTOR3:
       out_value = encode_vector3(Vector3(value));
+      return true;
+    case Variant::VECTOR3I:
+      out_value = encode_vector3i(Vector3i(value));
       return true;
     case Variant::VECTOR4:
       out_value = encode_vector4(Vector4(value));
       return true;
+    case Variant::VECTOR4I:
+      out_value = encode_vector4i(Vector4i(value));
+      return true;
     case Variant::QUATERNION:
       out_value = encode_quaternion(Quaternion(value));
       return true;
+    case Variant::PLANE:
+      out_value = encode_plane(Plane(value));
+      return true;
     case Variant::BASIS:
       out_value = encode_basis(Basis(value));
+      return true;
+    case Variant::TRANSFORM2D:
+      out_value = encode_transform2d(Transform2D(value));
       return true;
     case Variant::TRANSFORM3D:
       out_value = encode_transform3d(Transform3D(value));
@@ -325,8 +521,17 @@ bool JsBradgeTypedValueCodec::from_variant(const Variant &value, JsBradgeTypedVa
     case Variant::RECT2:
       out_value = encode_rect2(Rect2(value));
       return true;
+    case Variant::RECT2I:
+      out_value = encode_rect2i(Rect2i(value));
+      return true;
+    case Variant::AABB:
+      out_value = encode_aabb(AABB(value));
+      return true;
     case Variant::COLOR:
       out_value = encode_color(Color(value));
+      return true;
+    case Variant::PROJECTION:
+      out_value = encode_projection(Projection(value));
       return true;
     case Variant::NIL:
       out_value = JsBradgeTypedValue();

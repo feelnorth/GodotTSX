@@ -1,6 +1,7 @@
 #include "native_godot_variant_codec.h"
 
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/color.hpp>
@@ -190,6 +191,14 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       encoded["size"] = encode_variant(rect.size);
       return encoded;
     }
+    case Variant::AABB: {
+      const AABB aabb = value;
+      Dictionary encoded;
+      encoded["__godotType"] = "AABB";
+      encoded["position"] = encode_variant(aabb.position);
+      encoded["size"] = encode_variant(aabb.size);
+      return encoded;
+    }
     case Variant::COLOR: {
       const Color color = value;
       Dictionary encoded;
@@ -361,6 +370,11 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
     const Variant position = decode_variant(dict.get("position", encoded_vector2i(0, 0)));
     const Variant size = decode_variant(dict.get("size", encoded_vector2i(0, 0)));
     return Rect2i(decode_vector2i_value(position), decode_vector2i_value(size));
+  }
+  if (godot_type == "AABB") {
+    const Variant position = decode_variant(dict.get("position", encoded_vector3(0.0, 0.0, 0.0)));
+    const Variant size = decode_variant(dict.get("size", encoded_vector3(0.0, 0.0, 0.0)));
+    return AABB(decode_vector3_value(position), decode_vector3_value(size));
   }
   if (godot_type == "Color") {
     return Color(get_real(dict, "r"), get_real(dict, "g"), get_real(dict, "b"), get_real(dict, "a", 1.0));

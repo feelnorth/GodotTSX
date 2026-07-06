@@ -8,16 +8,24 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/plane.hpp>
+#include <godot_cpp/variant/projection.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/rect2i.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/variant/vector4.hpp>
+#include <godot_cpp/variant/vector4i.hpp>
 
 #include <algorithm>
 #include <mutex>
@@ -197,6 +205,30 @@ bool read_jsc_vector3_object(JSContextRef context, JSObjectRef object, Vector3 &
   return true;
 }
 
+bool read_jsc_vector2i_object(JSContextRef context, JSObjectRef object, Vector2i &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  if (!read_jsc_number(context, object, "x", x) ||
+      !read_jsc_number(context, object, "y", y)) {
+    return false;
+  }
+  out_value = Vector2i(int32_t(x), int32_t(y));
+  return true;
+}
+
+bool read_jsc_vector3i_object(JSContextRef context, JSObjectRef object, Vector3i &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  if (!read_jsc_number(context, object, "x", x) ||
+      !read_jsc_number(context, object, "y", y) ||
+      !read_jsc_number(context, object, "z", z)) {
+    return false;
+  }
+  out_value = Vector3i(int32_t(x), int32_t(y), int32_t(z));
+  return true;
+}
+
 bool read_jsc_vector4_object(JSContextRef context, JSObjectRef object, Vector4 &out_value) {
   double x = 0.0;
   double y = 0.0;
@@ -209,6 +241,21 @@ bool read_jsc_vector4_object(JSContextRef context, JSObjectRef object, Vector4 &
     return false;
   }
   out_value = Vector4(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_jsc_vector4i_object(JSContextRef context, JSObjectRef object, Vector4i &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 0.0;
+  if (!read_jsc_number(context, object, "x", x) ||
+      !read_jsc_number(context, object, "y", y) ||
+      !read_jsc_number(context, object, "z", z) ||
+      !read_jsc_number(context, object, "w", w)) {
+    return false;
+  }
+  out_value = Vector4i(int32_t(x), int32_t(y), int32_t(z), int32_t(w));
   return true;
 }
 
@@ -237,6 +284,38 @@ bool read_jsc_basis_object(JSContextRef context, JSObjectRef object, Basis &out_
     return false;
   }
   out_value = Basis(x, y, z);
+  return true;
+}
+
+bool read_jsc_plane_object(JSContextRef context, JSObjectRef object, Plane &out_value) {
+  JSObjectRef normal_object = nullptr;
+  Vector3 normal;
+  double d = 0.0;
+  if (!read_jsc_object_property(context, object, "normal", normal_object) ||
+      !read_jsc_vector3_object(context, normal_object, normal) ||
+      !read_jsc_number(context, object, "d", d)) {
+    return false;
+  }
+  out_value = Plane(normal, real_t(d));
+  return true;
+}
+
+bool read_jsc_transform2d_object(JSContextRef context, JSObjectRef object, Transform2D &out_value) {
+  JSObjectRef x_object = nullptr;
+  JSObjectRef y_object = nullptr;
+  JSObjectRef origin_object = nullptr;
+  Vector2 x;
+  Vector2 y;
+  Vector2 origin;
+  if (!read_jsc_object_property(context, object, "x", x_object) ||
+      !read_jsc_object_property(context, object, "y", y_object) ||
+      !read_jsc_object_property(context, object, "origin", origin_object) ||
+      !read_jsc_vector2_object(context, x_object, x) ||
+      !read_jsc_vector2_object(context, y_object, y) ||
+      !read_jsc_vector2_object(context, origin_object, origin)) {
+    return false;
+  }
+  out_value = Transform2D(x, y, origin);
   return true;
 }
 
@@ -270,13 +349,90 @@ bool read_jsc_rect2_object(JSContextRef context, JSObjectRef object, Rect2 &out_
   return true;
 }
 
+bool read_jsc_rect2i_object(JSContextRef context, JSObjectRef object, Rect2i &out_value) {
+  JSObjectRef position_object = nullptr;
+  JSObjectRef size_object = nullptr;
+  Vector2i position;
+  Vector2i size;
+  if (!read_jsc_object_property(context, object, "position", position_object) ||
+      !read_jsc_object_property(context, object, "size", size_object) ||
+      !read_jsc_vector2i_object(context, position_object, position) ||
+      !read_jsc_vector2i_object(context, size_object, size)) {
+    return false;
+  }
+  out_value = Rect2i(position, size);
+  return true;
+}
+
+bool read_jsc_aabb_object(JSContextRef context, JSObjectRef object, AABB &out_value) {
+  JSObjectRef position_object = nullptr;
+  JSObjectRef size_object = nullptr;
+  Vector3 position;
+  Vector3 size;
+  if (!read_jsc_object_property(context, object, "position", position_object) ||
+      !read_jsc_object_property(context, object, "size", size_object) ||
+      !read_jsc_vector3_object(context, position_object, position) ||
+      !read_jsc_vector3_object(context, size_object, size)) {
+    return false;
+  }
+  out_value = AABB(position, size);
+  return true;
+}
+
+bool read_jsc_projection_object(JSContextRef context, JSObjectRef object, Projection &out_value) {
+  JSObjectRef x_object = nullptr;
+  JSObjectRef y_object = nullptr;
+  JSObjectRef z_object = nullptr;
+  JSObjectRef w_object = nullptr;
+  Vector4 x;
+  Vector4 y;
+  Vector4 z;
+  Vector4 w;
+  if (!read_jsc_object_property(context, object, "x", x_object) ||
+      !read_jsc_object_property(context, object, "y", y_object) ||
+      !read_jsc_object_property(context, object, "z", z_object) ||
+      !read_jsc_object_property(context, object, "w", w_object) ||
+      !read_jsc_vector4_object(context, x_object, x) ||
+      !read_jsc_vector4_object(context, y_object, y) ||
+      !read_jsc_vector4_object(context, z_object, z) ||
+      !read_jsc_vector4_object(context, w_object, w)) {
+    return false;
+  }
+  out_value = Projection(x, y, z, w);
+  return true;
+}
+
 bool jsc_builtin_object_to_typed_value(JSContextRef context, JSObjectRef object, const String &godot_type, JsBradgeTypedValue &out_value) {
+  if (godot_type == "Vector2i") {
+    Vector2i value;
+    if (!read_jsc_vector2i_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector2i(value);
+    return true;
+  }
+  if (godot_type == "Vector3i") {
+    Vector3i value;
+    if (!read_jsc_vector3i_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector3i(value);
+    return true;
+  }
   if (godot_type == "Vector4") {
     Vector4 value;
     if (!read_jsc_vector4_object(context, object, value)) {
       return false;
     }
     out_value = JsBradgeTypedValueCodec::encode_vector4(value);
+    return true;
+  }
+  if (godot_type == "Vector4i") {
+    Vector4i value;
+    if (!read_jsc_vector4i_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector4i(value);
     return true;
   }
   if (godot_type == "Quaternion") {
@@ -287,12 +443,28 @@ bool jsc_builtin_object_to_typed_value(JSContextRef context, JSObjectRef object,
     out_value = JsBradgeTypedValueCodec::encode_quaternion(value);
     return true;
   }
+  if (godot_type == "Plane") {
+    Plane value;
+    if (!read_jsc_plane_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_plane(value);
+    return true;
+  }
   if (godot_type == "Basis") {
     Basis value;
     if (!read_jsc_basis_object(context, object, value)) {
       return false;
     }
     out_value = JsBradgeTypedValueCodec::encode_basis(value);
+    return true;
+  }
+  if (godot_type == "Transform2D") {
+    Transform2D value;
+    if (!read_jsc_transform2d_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_transform2d(value);
     return true;
   }
   if (godot_type == "Transform3D") {
@@ -309,6 +481,30 @@ bool jsc_builtin_object_to_typed_value(JSContextRef context, JSObjectRef object,
       return false;
     }
     out_value = JsBradgeTypedValueCodec::encode_rect2(value);
+    return true;
+  }
+  if (godot_type == "Rect2i") {
+    Rect2i value;
+    if (!read_jsc_rect2i_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_rect2i(value);
+    return true;
+  }
+  if (godot_type == "AABB") {
+    AABB value;
+    if (!read_jsc_aabb_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_aabb(value);
+    return true;
+  }
+  if (godot_type == "Projection") {
+    Projection value;
+    if (!read_jsc_projection_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_projection(value);
     return true;
   }
   return false;
@@ -389,6 +585,14 @@ JSObjectRef make_jsc_vector2_object(JSContextRef context, real_t x, real_t y) {
   return object;
 }
 
+JSObjectRef make_jsc_vector2i_object(JSContextRef context, int32_t x, int32_t y) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Vector2i");
+  set_jsc_property_number(context, object, "x", x);
+  set_jsc_property_number(context, object, "y", y);
+  return object;
+}
+
 JSObjectRef make_jsc_vector3_object(JSContextRef context, real_t x, real_t y, real_t z) {
   JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
   set_jsc_godot_type(context, object, "Vector3");
@@ -398,9 +602,28 @@ JSObjectRef make_jsc_vector3_object(JSContextRef context, real_t x, real_t y, re
   return object;
 }
 
+JSObjectRef make_jsc_vector3i_object(JSContextRef context, int32_t x, int32_t y, int32_t z) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Vector3i");
+  set_jsc_property_number(context, object, "x", x);
+  set_jsc_property_number(context, object, "y", y);
+  set_jsc_property_number(context, object, "z", z);
+  return object;
+}
+
 JSObjectRef make_jsc_vector4_object(JSContextRef context, real_t x, real_t y, real_t z, real_t w) {
   JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
   set_jsc_godot_type(context, object, "Vector4");
+  set_jsc_property_number(context, object, "x", x);
+  set_jsc_property_number(context, object, "y", y);
+  set_jsc_property_number(context, object, "z", z);
+  set_jsc_property_number(context, object, "w", w);
+  return object;
+}
+
+JSObjectRef make_jsc_vector4i_object(JSContextRef context, int32_t x, int32_t y, int32_t z, int32_t w) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Vector4i");
   set_jsc_property_number(context, object, "x", x);
   set_jsc_property_number(context, object, "y", y);
   set_jsc_property_number(context, object, "z", z);
@@ -433,6 +656,23 @@ JSObjectRef make_jsc_basis_object(JSContextRef context, const JsBradgeTypedBasis
   return object;
 }
 
+JSObjectRef make_jsc_plane_object(JSContextRef context, const JsBradgeTypedPlane &plane) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Plane");
+  set_jsc_property_value(context, object, "normal", make_jsc_vector3_object(context, plane.normal.x, plane.normal.y, plane.normal.z));
+  set_jsc_property_number(context, object, "d", plane.d);
+  return object;
+}
+
+JSObjectRef make_jsc_transform2d_object(JSContextRef context, const JsBradgeTypedTransform2D &transform) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Transform2D");
+  set_jsc_property_value(context, object, "x", make_jsc_vector2_object(context, transform.x.x, transform.x.y));
+  set_jsc_property_value(context, object, "y", make_jsc_vector2_object(context, transform.y.x, transform.y.y));
+  set_jsc_property_value(context, object, "origin", make_jsc_vector2_object(context, transform.origin.x, transform.origin.y));
+  return object;
+}
+
 JSObjectRef make_jsc_transform3d_object(JSContextRef context, const JsBradgeTypedTransform3D &transform) {
   JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
   set_jsc_godot_type(context, object, "Transform3D");
@@ -446,6 +686,32 @@ JSObjectRef make_jsc_rect2_object(JSContextRef context, const JsBradgeTypedRect2
   set_jsc_godot_type(context, object, "Rect2");
   set_jsc_property_value(context, object, "position", make_jsc_vector2_object(context, rect.position.x, rect.position.y));
   set_jsc_property_value(context, object, "size", make_jsc_vector2_object(context, rect.size.x, rect.size.y));
+  return object;
+}
+
+JSObjectRef make_jsc_rect2i_object(JSContextRef context, const JsBradgeTypedRect2i &rect) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Rect2i");
+  set_jsc_property_value(context, object, "position", make_jsc_vector2i_object(context, rect.position.x, rect.position.y));
+  set_jsc_property_value(context, object, "size", make_jsc_vector2i_object(context, rect.size.x, rect.size.y));
+  return object;
+}
+
+JSObjectRef make_jsc_aabb_object(JSContextRef context, const JsBradgeTypedAABB &aabb) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "AABB");
+  set_jsc_property_value(context, object, "position", make_jsc_vector3_object(context, aabb.position.x, aabb.position.y, aabb.position.z));
+  set_jsc_property_value(context, object, "size", make_jsc_vector3_object(context, aabb.size.x, aabb.size.y, aabb.size.z));
+  return object;
+}
+
+JSObjectRef make_jsc_projection_object(JSContextRef context, const JsBradgeTypedProjection &projection) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "Projection");
+  set_jsc_property_value(context, object, "x", make_jsc_vector4_object(context, projection.x.x, projection.x.y, projection.x.z, projection.x.w));
+  set_jsc_property_value(context, object, "y", make_jsc_vector4_object(context, projection.y.x, projection.y.y, projection.y.z, projection.y.w));
+  set_jsc_property_value(context, object, "z", make_jsc_vector4_object(context, projection.z.x, projection.z.y, projection.z.z, projection.z.w));
+  set_jsc_property_value(context, object, "w", make_jsc_vector4_object(context, projection.w.x, projection.w.y, projection.w.z, projection.w.w));
   return object;
 }
 
@@ -469,21 +735,41 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
       Vector2 vector = value;
       return make_jsc_vector2_object(context, vector.x, vector.y);
     }
+    case Variant::VECTOR2I: {
+      Vector2i vector = value;
+      return make_jsc_vector2i_object(context, vector.x, vector.y);
+    }
     case Variant::VECTOR3: {
       Vector3 vector = value;
       return make_jsc_vector3_object(context, vector.x, vector.y, vector.z);
+    }
+    case Variant::VECTOR3I: {
+      Vector3i vector = value;
+      return make_jsc_vector3i_object(context, vector.x, vector.y, vector.z);
     }
     case Variant::VECTOR4: {
       Vector4 vector = value;
       return make_jsc_vector4_object(context, vector.x, vector.y, vector.z, vector.w);
     }
+    case Variant::VECTOR4I: {
+      Vector4i vector = value;
+      return make_jsc_vector4i_object(context, vector.x, vector.y, vector.z, vector.w);
+    }
     case Variant::QUATERNION: {
       Quaternion quaternion = value;
       return make_jsc_quaternion_object(context, quaternion.x, quaternion.y, quaternion.z, quaternion.w);
     }
+    case Variant::PLANE: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_plane(Plane(value));
+      return make_jsc_plane_object(context, typed.plane);
+    }
     case Variant::BASIS: {
       const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_basis(Basis(value));
       return make_jsc_basis_object(context, typed.basis);
+    }
+    case Variant::TRANSFORM2D: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform2d(Transform2D(value));
+      return make_jsc_transform2d_object(context, typed.transform2d);
     }
     case Variant::TRANSFORM3D: {
       const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform3d(Transform3D(value));
@@ -493,9 +779,21 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
       const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2(Rect2(value));
       return make_jsc_rect2_object(context, typed.rect2);
     }
+    case Variant::RECT2I: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2i(Rect2i(value));
+      return make_jsc_rect2i_object(context, typed.rect2i);
+    }
+    case Variant::AABB: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_aabb(AABB(value));
+      return make_jsc_aabb_object(context, typed.aabb);
+    }
     case Variant::COLOR: {
       Color color = value;
       return make_jsc_color_object(context, color.r, color.g, color.b, color.a);
+    }
+    case Variant::PROJECTION: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_projection(Projection(value));
+      return make_jsc_projection_object(context, typed.projection);
     }
     case Variant::OBJECT: {
       Object *object = value;
@@ -534,17 +832,32 @@ JSValueRef typed_return_to_jsc_value(
     case JsBradgeTypedReturnKind::VECTOR2: {
       return make_jsc_vector2_object(context, typed.vector2.x, typed.vector2.y);
     }
+    case JsBradgeTypedReturnKind::VECTOR2I: {
+      return make_jsc_vector2i_object(context, typed.vector2i.x, typed.vector2i.y);
+    }
     case JsBradgeTypedReturnKind::VECTOR3: {
       return make_jsc_vector3_object(context, typed.vector3.x, typed.vector3.y, typed.vector3.z);
+    }
+    case JsBradgeTypedReturnKind::VECTOR3I: {
+      return make_jsc_vector3i_object(context, typed.vector3i.x, typed.vector3i.y, typed.vector3i.z);
     }
     case JsBradgeTypedReturnKind::VECTOR4: {
       return make_jsc_vector4_object(context, typed.vector4.x, typed.vector4.y, typed.vector4.z, typed.vector4.w);
     }
+    case JsBradgeTypedReturnKind::VECTOR4I: {
+      return make_jsc_vector4i_object(context, typed.vector4i.x, typed.vector4i.y, typed.vector4i.z, typed.vector4i.w);
+    }
     case JsBradgeTypedReturnKind::QUATERNION: {
       return make_jsc_quaternion_object(context, typed.quaternion.x, typed.quaternion.y, typed.quaternion.z, typed.quaternion.w);
     }
+    case JsBradgeTypedReturnKind::PLANE: {
+      return make_jsc_plane_object(context, typed.plane);
+    }
     case JsBradgeTypedReturnKind::BASIS: {
       return make_jsc_basis_object(context, typed.basis);
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM2D: {
+      return make_jsc_transform2d_object(context, typed.transform2d);
     }
     case JsBradgeTypedReturnKind::TRANSFORM3D: {
       return make_jsc_transform3d_object(context, typed.transform3d);
@@ -552,8 +865,17 @@ JSValueRef typed_return_to_jsc_value(
     case JsBradgeTypedReturnKind::RECT2: {
       return make_jsc_rect2_object(context, typed.rect2);
     }
+    case JsBradgeTypedReturnKind::RECT2I: {
+      return make_jsc_rect2i_object(context, typed.rect2i);
+    }
+    case JsBradgeTypedReturnKind::AABB: {
+      return make_jsc_aabb_object(context, typed.aabb);
+    }
     case JsBradgeTypedReturnKind::COLOR: {
       return make_jsc_color_object(context, typed.color.r, typed.color.g, typed.color.b, typed.color.a);
+    }
+    case JsBradgeTypedReturnKind::PROJECTION: {
+      return make_jsc_projection_object(context, typed.projection);
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle, true);
