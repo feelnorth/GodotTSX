@@ -42,6 +42,9 @@ assert.match(runnerSource, /JSBRADGE_SOAK_SAMPLE_INTERVAL/);
 assert.match(runnerSource, /JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS/);
 assert.match(runnerSource, /JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES/);
 assert.match(runnerSource, /JSBRADGE_SOAK_MIN_SAMPLES/);
+assert.match(runnerSource, /writeNativeTypedBindingSoakPerformanceReport/);
+assert.match(runnerSource, /native-typed-binding-soak-performance\/report-writer\.cjs/);
+assert.doesNotMatch(runnerSource, /native-papi-performance|writeNativePapiPerformanceReport/);
 
 assert.ok(fs.existsSync(headlessPath), "Godot native runtime soak validation script is missing.");
 const headlessSource = fs.readFileSync(headlessPath, "utf8");

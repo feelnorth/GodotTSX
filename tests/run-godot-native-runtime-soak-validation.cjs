@@ -5,7 +5,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { writeNativePapiPerformanceReport } = require("../tools/native-papi-performance/report-writer.cjs");
+const {
+  writeNativeTypedBindingSoakPerformanceReport,
+} = require("../tools/native-typed-binding-soak-performance/report-writer.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -56,7 +58,7 @@ const output = result.stdout + result.stderr;
 assert.match(output, /runtime_soak_validation_passed/);
 assert.doesNotMatch(output, /\b(?:ERROR|SCRIPT ERROR):/);
 
-const performanceReport = writeNativePapiPerformanceReport({
+const performanceReport = writeNativeTypedBindingSoakPerformanceReport({
   output,
   command: {
     executable: godot,

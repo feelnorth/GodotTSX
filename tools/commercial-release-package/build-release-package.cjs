@@ -58,18 +58,6 @@ const manifest = {
       },
     ],
   },
-  legacyExcluded: {
-    papi: [
-      "native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp",
-      "native/jsbradge_runtime/core/native_godot_papi_dispatcher.h",
-      "js-core/godot-papi-runtime.ts",
-      "js-core/godot-api.ts",
-      "js-core/generated/godot.generated.ts",
-      "tools/web-wasm-papi-performance",
-      "tests/native-godot-papi-dispatcher-regression.cjs",
-      "tests/web-wasm-cpp-dispatcher-regression.cjs",
-    ],
-  },
   docs: {
     overview: "docs/product/README.md",
     runtimeBackends: "docs/product/runtime-backends.md",

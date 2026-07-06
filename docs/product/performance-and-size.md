@@ -16,13 +16,13 @@ iOS、macOS 方向优先使用系统 JavaScriptCore，避免把 V8 动态库打�
 
 当前 typed binding 与 web-wasm typed ABI 性能报告只能证明 JsBradge 自身基线。没有同设备、同场景、同数据规模基准时，不允许声明优于 Puerts 或 GodotJS。
 
-`native-papi-performance` 目录和脚本名仅作为历史兼容路径保留；报告内容必须证明当前 `native-typed-binding` soak 性能基线，不能作为 PAPI 热路径存在的证据。
+原生 soak 性能报告路径已经统一为 `native-typed-binding-soak-performance`，用于证明当前 `native-typed-binding` 在真实 Godot headless 负载下的 dispatch 与内存趋势。旧 `native-papi-performance` 路径不再作为商业公开入口保留。
 
 ## 验证命令
 
 ```powershell
 npm.cmd run test:commercial-package-size-report
-npm.cmd run test:native-papi-performance-report
+npm.cmd run test:native-typed-binding-soak-performance-report
 npm.cmd run test:native-typed-binding-performance-report
 npm.cmd run test:minigame-typed-abi-performance-report
 ```

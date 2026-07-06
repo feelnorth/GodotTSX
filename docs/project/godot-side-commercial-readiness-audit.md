@@ -28,12 +28,12 @@
 
 ### Godot API 导出
 
-- 默认生成器：`tools/generate-godot-api/generate-godot-api.cjs`
-- 商业 exposure：`tools/generate-godot-api/commercial-api.exposure.json`
+- 默认生成器：`tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs`
+- 商业 profile：`tools/godot-full-api-registry/full-api.profile.json`
 - 真实 Godot API dump 验证：`tests/real-godot-api-generation.cjs`
 - `InputApi` 已覆盖鼠标按钮、鼠标位置、触点数量、触点位置、键盘边沿、键盘持续状态、action 和 vector 查询。
 
-状态：默认商业 facade 和真实 Godot API dump 生成链路均纳入自动门禁。
+状态：商业 facade 已统一为 typed binding / generated typed API，真实 Godot API dump 生成链路纳入自动门禁；旧 `generate-godot-api` / `GodotPapiRuntime` 路径不再作为商业公开入口保留。
 
 ### TS 脚本挂载
 

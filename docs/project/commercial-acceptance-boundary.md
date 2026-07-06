@@ -2,10 +2,10 @@
 
 > 本文档由 `tools/commercial-acceptance-boundary/generate-commercial-acceptance-boundary.cjs` 生成。
 
-最终商业闭合：已闭合
-最终阻断项：none
-最终阻断项列表：
-最终证据阻断项列表：
+最终商业闭合：未闭合
+最终阻断项：final-evidence-validation-required
+最终阻断项列表：native-v8-target-evidence
+最终证据阻断项列表：native-v8-target-evidence
 最终平台阻断项列表：
 
 ## 当前商业基线证据范围
@@ -82,9 +82,9 @@
 | `npm run test:native-typed-binding-performance-report` | native-typed-binding 性能报告 | native-typed-binding 性能报告：avgDispatchMs、peakMemory、dispatcherBackend=native-typed-binding；PAPI 只作为 baselinePapi 指标，不属于商业热路径。 |
 | `npm run test:minigame-typed-abi-performance-report` | web-wasm-typed-abi 性能报告 | web-wasm-typed-abi 性能报告：微信/抖音、wechat-jsvm、douyin-jsvm、typed-abi-smoke-passed；PAPI 只作为 baselinePapi 指标，不属于商业热路径。 |
 | `npm run test:commercial-no-papi-hotpath` | 商业热路径 PAPI 禁入门禁 | PAPI 不属于商业热路径；商业 runtime、typed facade、小游戏 typed ABI 和原生 runtime 主路径不得依赖 papi.object.call/get/set 或 NativeGodotPapiDispatcher。 |
-| `npm run test:native-v8-target-evidence` | V8 目标构建、启动日志、TS dispatch smoke 和 typed binding smoke 证据包门禁 | V8 Windows/Android 目标证据已闭合；该门禁用于复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。 |
+| `npm run test:native-v8-target-evidence` | V8 目标构建、启动日志、TS dispatch smoke 和 typed binding smoke 证据包门禁 | Windows V8 目标证据已闭合；Android V8 目标证据尚未闭合时，必须使用 primaryAbi=x86_64 的目标设备或模拟器采集证据，native bridge 或 abiList 中的其他 ABI 不能替代 x86_64 runtime 证据；该门禁用于采集并复验 artifact、runtimeBackend=v8、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok；未通过前不能声明 V8 可选商业后端聚合闭合。 |
 | `npm run test:native-jsc-target-evidence` | JavaScriptCore 目标运行证据包门禁 | JavaScriptCore 适配类和 Apple framework 构建接入存在不等于商业可选；必须提供 iOS/macOS artifact、runtimeBackend=javascriptcore、runtimeKind=embedded-js、dispatcherBackend=native-typed-binding 启动日志、TS dispatch smoke 和 typed binding smoke；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。 |
-| `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 Windows/Android 目标证据已闭合；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。 |
+| `npm run test:native-runtime-backend-implementation` | 原生 JS Runtime 后端真实实现证据 | QuickJS-ng、V8 和 JavaScriptCore 均具备真实 NativeJsRuntimeBackend 适配类、selector 接入和 no-fallback 实现门禁；V8 实现存在，Windows V8 目标证据已闭合；Android V8 目标证据只接受 primaryAbi=x86_64 的目标设备或模拟器闭合，native bridge 不能替代 x86_64 runtime 证据；JavaScriptCore 商业可选仍需 iOS/macOS 目标运行证据。 |
 | `npm run test:native-runtime-build-toolchain` | 原生 runtime 可复现构建工具链与 artifact 新鲜度 | Python/SCons/godot-cpp、native 源码清单、Windows/Android artifact SHA256 与源码 mtime 新鲜度报告。 |
 | `npm run test:macos-embedded-runtime` | macOS 导出静态门禁 | macOS export preset、GDExtension dylib 映射、SCons macOS 分支和目标机导出 runner 规则 |
 | `npm run test:native-target-platform-evidence` | iOS/macOS 目标机证据包门禁 | 证据包 schema、模板检查、artifact SHA256、启动日志、QuickJS-ng embedded runtime、TS dispatch smoke、typed binding smoke 和设备/runner 信息；typed binding smoke 必须证明 BasketballController 经由 native-typed-binding 访问 Godot 对象句柄，objectStore=ok 且 result=ok。 |
@@ -107,9 +107,12 @@
 | `ios-device` | deferred-out-of-current-final-scope | 当前没有 iOS 目标设备或 runner，按用户确认不纳入本轮最终商业级验证范围；后续有设备后补目标运行证据。 |
 | `macos-runner` | deferred-out-of-current-final-scope | 当前没有 macOS 目标机或 runner，按用户确认不纳入本轮最终商业级验证范围；后续有机器后补目标运行证据。 |
 | `jsc-target-validation` | deferred-out-of-current-final-scope | JavaScriptCore 后端实现与依赖可审计，但商业目标证据依赖 iOS/macOS 目标运行环境；随 Apple 平台后续扩展验证。 |
+| `v8-target-validation` | implemented-awaiting-target-validation | V8 原生 JS runtime 后端已有真实适配类、selector 接入和 Puerts backend-v8 依赖扫描；Windows V8 目标证据已闭合；最终聚合闭合仍需 Android V8 x86_64 目标构建、启动日志、dispatcherBackend=native-typed-binding、TS dispatch smoke、typed binding smoke 和当前 APK/runtime artifact 匹配证据，Android 证据只接受 primaryAbi=x86_64 的目标设备或模拟器；native bridge 不能替代 x86_64 runtime 证据。 |
 
 ## 声明策略
 
 - 当前商业基线证据：可复核
-- 当前范围最终商业级闭合：可声明
+- 当前范围最终商业级闭合：不可声明
+- 不得声明完整最终商业级全平台闭合，直到上述最终证据全部闭合。
 - 当前范围最终闭合仍需：
+  - native-v8-target-evidence：Android V8 目标运行证据闭合，并复验 Windows/Android V8 聚合报告；Android 证据只接受 primaryAbi=x86_64 的目标设备或模拟器，native bridge 不能替代 x86_64 runtime 证据；必须证明 dispatcherBackend=native-typed-binding、TS dispatch smoke 和 typed binding smoke

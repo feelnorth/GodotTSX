@@ -14,7 +14,7 @@
 | Godot 全 API 覆盖 | 已由 Full API Registry 生成当前运行时 API，并补齐 non-class API 入口 | `generatedClasses=944`、`generatedMethods=15678`、`generatedProperties=4018`、`generatedSignals=416`、`globalEnums=22`、`utilityFunctions=114`、`builtinClasses=38` |
 | 值类型 | 已覆盖 `Vector2`、`Vector3`、`Color`，并补齐 `Vector4`、`Quaternion`、`Basis`、`Transform3D`、`Rect2` 等 builtin value 的一等 TS class、Full API facade 返回值、signal payload 归一化和 native typed ABI slot | TS、native codec、QuickJS/V8/JSC direct wrapper、小游戏 typed ABI |
 | Worker 与 async module | 已形成协议基线 | `test:worker-async-module-commercial` |
-| 性能路径 | 高频成员走 typed fast path，首批静态签名 utility function 走 native fast path，`Vector4/Quaternion/Basis/Transform3D/Rect2` 已从复杂 builtin slow path 推进到 typed ABI；其余复杂容器与未覆盖签名进入 generic variant path | `typedFastPathMembers=9836`、`utilityNativeFastPathFunctions=78`、`utilityPtrcallCandidates=67`、`genericVariantMembers=10272`、`unsupportedMembers=0` |
+| 性能路径 | 高频成员走 typed fast path，首批静态签名 utility function 走 native fast path，`Vector4/Quaternion/Basis/Transform3D/Rect2` 已从复杂 builtin slow path 推进到 typed ABI；其余复杂容器与未覆盖签名进入 generic variant path | `typedFastPathMembers=10133`、`utilityNativeFastPathFunctions=78`、`utilityPtrcallCandidates=67`、`genericVariantMembers=9975`、`unsupportedMembers=0` |
 
 ## 仍弱于 GodotJS 的地方
 

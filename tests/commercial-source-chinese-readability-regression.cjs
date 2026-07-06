@@ -164,7 +164,6 @@ const commercialRunnerOutputFiles = [
     "tests/run-godot-ios-embedded-export.cjs",
     "tests/run-godot-jsbradge-script-template-validation.cjs",
     "tests/run-godot-macos-embedded-export.cjs",
-    "tests/run-godot-native-papi-dispatcher-validation.cjs",
     "tests/run-godot-native-runtime-hardening-validation.cjs",
     "tests/run-godot-native-runtime-stability-validation.cjs",
     "tests/run-godot-native-ts-script-slot-validation.cjs",
@@ -318,11 +317,11 @@ assertFileContains(".generated-checks/commercial-final-acceptance/android-v8-tar
     "不代表最终商业闭合",
     "JSBRADGE_ANDROID_V8_SERIAL",
 ]);
-assertFileContains("tests/web-wasm-cpp-dispatcher-regression.cjs", [
-    "Web/WASM typed ABI dispatcher regression passed.",
-]);
 assertFileContains("tests/web-minigame-native-runtime-isolation-regression.cjs", [
     "Web 小游戏原生 runtime 隔离回归通过。",
+]);
+assertFileContains("tests/commercial-public-no-legacy-papi-entrypoints-regression.cjs", [
+    "商业公开面 legacy PAPI 入口禁入门禁通过。",
 ]);
 assertFileContains("tests/commercial-high-performance-path-gates-regression.cjs", [
     "商业高性能路径门禁回归通过。",

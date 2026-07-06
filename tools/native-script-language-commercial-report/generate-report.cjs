@@ -210,13 +210,11 @@ function readSources() {
     scriptInstance: read("native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"),
     loaderHeader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h"),
     loader: read("native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp"),
-    nativePapiDispatcher: read("native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp"),
     runtimeHeader: read("native/jsbradge_runtime/core/jsbradge_runtime.h"),
     runtime: read("native/jsbradge_runtime/core/jsbradge_runtime.cpp"),
     v8RuntimeHeader: read("native/jsbradge_runtime/backends/v8/v8_runtime.h"),
     v8Runtime: read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp"),
     debuggerPanel: read("godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd"),
-    nativePapiValidation: read("godot-js-bridge-demo/tests/headless_native_godot_papi_dispatcher_validation.gd"),
     nativeSlotValidation: read("godot-js-bridge-demo/tests/headless_native_ts_script_slot_validation.gd"),
     behaviourRuntime: read("js-core/behaviour-runtime.ts"),
   };

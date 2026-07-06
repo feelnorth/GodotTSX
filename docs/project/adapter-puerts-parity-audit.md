@@ -37,8 +37,7 @@ wx/tt.onTouch*
   -> 平台 adapter 派发 DOM/canvas TouchEvent/MouseEvent
   -> Godot Web runtime 接收 canvas 输入
   -> Godot InputEvent / _input
-  -> bridge_runtime.gd 记录 Godot Input facade 状态
-  -> TS GeneratedGodotApi.InputApi 读取 mouse/touch/key/action/vector
+  -> Godot Input facade / typed API 读取 mouse/touch/key/action/vector
   -> TS 玩法逻辑发球
 ```
 
@@ -47,8 +46,8 @@ wx/tt.onTouch*
 当前相关证据：
 
 - `godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd` 接收 `InputEventMouseButton`、`InputEventMouseMotion`、`InputEventScreenTouch` 与 `InputEventKey`，并暴露鼠标按钮、鼠标位置、触点数量、触点位置、键盘边沿、键盘持续状态、action 和 vector 查询。
-- `js-core/generated/godot.generated.ts` 的 `InputApi` 已包含 `callGetMouseButtonDown`、`callGetMouseButtonUp`、`callGetMouseButton`、`callGetMousePosition`、`callGetTouchCount`、`callGetTouchPosition`、`callGetTouchPositions`、`callGetKeyDown`、`callGetKeyUp`、`callIsKeyPressed`、`callIsPhysicalKeyPressed`、`callIsActionPressed`、`callGetVector`。
-- `tests/godot-input-facade-regression.mjs` 验证 TS 侧 Input facade。
+- `js-core/generated/godot.typed.generated.ts` 与 `js-core/godot-typed-api.ts` 提供当前商业 typed facade。
+- `tests/godot-typed-api-regression.mjs`、`tests/minigame-typed-abi-regression.cjs` 与篮球 TS 回归验证 TS 侧通过 Godot typed API / typed ABI，而不是平台 touch 直连业务状态。
 - `tests/puerts-basketball-port-regression.mjs` 与 `tests/basketball-local-ts-first-regression.mjs` 验证篮球玩法 TS 通过 Godot Input/PAPI，而不是读取平台输入 context。
 - `tests/commercial-package-boundary-regression.cjs`、微信/抖音包校验脚本禁止商业包出现平台 touch 直连业务路径。
 

@@ -17,6 +17,14 @@ const status = json(".generated/godot-ts-commercial-core/current-status.json");
 assert.equal(status.closed, true);
 
 const coverage = json(".generated/godot-typed-bindings/godot-typed-api-coverage.json");
+const fastPath = json(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
+const fastPathCounts = {
+  typedFastPathMembers: Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typedFastPathMembers.length : 0,
+  genericVariantMembers: Array.isArray(fastPath.genericVariantMembers) ? fastPath.genericVariantMembers.length : 0,
+  unsupportedMembers: Array.isArray(fastPath.unsupportedMembers) ? fastPath.unsupportedMembers.length : 0,
+  utilityNativeFastPathFunctions: Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0,
+  utilityPtrcallCandidates: Array.isArray(fastPath.utilityPtrcallCandidates) ? fastPath.utilityPtrcallCandidates.length : 0,
+};
 assert.ok(coverage.generatedClasses >= 900, `expected full Godot API class coverage, got ${coverage.generatedClasses}`);
 assert.ok(coverage.generatedMethods >= 15000, `expected full Godot API method coverage, got ${coverage.generatedMethods}`);
 assert.ok(coverage.generatedProperties >= 4000, `expected full Godot API property coverage, got ${coverage.generatedProperties}`);
@@ -68,9 +76,11 @@ for (const token of [
   "Full API Registry",
   "Godot 全 API 覆盖",
   `generatedClasses=${coverage.generatedClasses}`,
-  `typedFastPathMembers=${coverage.typedFastPathMembers}`,
-  `variantSlowPathMembers=${coverage.variantSlowPathMembers}`,
-  "unsupportedMembers=0",
+  `typedFastPathMembers=${fastPathCounts.typedFastPathMembers}`,
+  `utilityNativeFastPathFunctions=${fastPathCounts.utilityNativeFastPathFunctions}`,
+  `utilityPtrcallCandidates=${fastPathCounts.utilityPtrcallCandidates}`,
+  `genericVariantMembers=${fastPathCounts.genericVariantMembers}`,
+  `unsupportedMembers=${fastPathCounts.unsupportedMembers}`,
 ]) {
   assert.match(godotJsGapAudit, new RegExp(token));
 }

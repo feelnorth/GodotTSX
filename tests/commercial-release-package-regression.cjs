@@ -79,9 +79,7 @@ assert.ok(demoSample.includes.includes("godot-js-bridge-demo/scenes/basketball")
 assert.ok(demoSample.excludes.includes("godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd"));
 assert.ok(demoSample.excludes.includes("godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd"));
 assert.ok(demoSample.excludes.includes("godot-js-bridge-demo/native-js/puerts-basketball/Base/godot.js"));
-assert.ok(manifest.legacyExcluded.papi.includes("native/jsbradge_runtime/core/native_godot_papi_dispatcher.cpp"));
-assert.ok(manifest.legacyExcluded.papi.includes("js-core/godot-papi-runtime.ts"));
-assert.ok(manifest.legacyExcluded.papi.includes("js-core/godot-api.ts"));
+assert.equal(Object.hasOwn(manifest, "legacyExcluded"), false);
 assert.equal(manifest.docs.runtimeBackends, "docs/product/runtime-backends.md");
 assert.equal(manifest.docs.releaseChecklist, "docs/product/release-checklist.md");
 assert.equal(manifest.docs.godotEditorWorkflow, "docs/product/godot-editor-workflow.md");
