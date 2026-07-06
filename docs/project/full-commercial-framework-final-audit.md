@@ -40,33 +40,33 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=9287，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=12243，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- methodBindPtrcallHotspots=12325，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
 - methodBindDispatchValidationScript=true
 - methodBindMethodDispatchValidationScript=true
 - methodBindSignatureFamilyDispatch=true
-- methodBindSignatureFamilyCandidates=12240
-- methodBindSignatureFamilyCandidateSignatures=method:Animation(StringName), method:AnimationLibrary(StringName), method:AnimationNode(StringName), method:AnimationNodeStateMachineTransition(int), method:AnimationPlayer(int), method:AnimationRootNode(), method:AnimationRootNode(int), method:Array(), method:Array(NodePath), method:Array(PackedByteArray) 等 1664 项
+- methodBindSignatureFamilyCandidates=12322
+- methodBindSignatureFamilyCandidateSignatures=method:Animation(StringName), method:AnimationLibrary(StringName), method:AnimationNode(StringName), method:AnimationNodeStateMachineTransition(int), method:AnimationPlayer(int), method:AnimationRootNode(), method:AnimationRootNode(int), method:Array(), method:Array(NodePath), method:Array(PackedByteArray) 等 1699 项
 - methodBindSignatureFamilyExpansion=true
 - methodBindMultiArgSignatureFamilyDispatch=true
 - methodBindMultiArgSignatureFamilyExpansion=true
-- methodBindMultiArgSignatureFamilyCandidates=2090
+- methodBindMultiArgSignatureFamilyCandidates=2150
 - methodBindMultiArgSignatureFamilyMaxArgs=3
 - methodBindObjectHandleSignatureFamilyDispatch=true
 - methodBindObjectHandleSignatureFamilyExpansion=true
-- methodBindObjectHandleSignatureFamilyCandidates=1092
+- methodBindObjectHandleSignatureFamilyCandidates=1107
 - methodBindObjectHandleSignatureFamilyMembers=Node.add_child, Node.get_node
-- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable、Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
+- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable 已作为独立 Variant 类型进入签名族，Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
 - methodBindRidSignatureFamilyDispatch=true
 - methodBindRidSignatureFamilyExpansion=true
-- methodBindRidSignatureFamilyCandidates=1300
+- methodBindRidSignatureFamilyCandidates=1326
 - methodBindRidSignatureFamilyMembers=CanvasLayer.get_canvas, NavigationAgent3D.set_navigation_map, NavigationAgent3D.get_navigation_map
 - methodBindRidSignatureFamilyBoundary=当前 RID 签名族覆盖 MethodBind::ptrcall 的 RID 参数和 RID 返回值；RID 通过真实 Variant::RID 编码，不伪装成 int handle。
 - methodBindVariantContainerSignatureFamilyDispatch=true
 - methodBindVariantContainerSignatureFamilyExpansion=true
-- methodBindVariantContainerSignatureFamilyCandidates=365
+- methodBindVariantContainerSignatureFamilyCandidates=367
 - methodBindVariantContainerSignatureFamilyMembers=Object.set_meta, Object.get_meta, LineEdit.set_structured_text_bidi_override_options, LineEdit.get_structured_text_bidi_override_options, GraphEdit.set_type_names, GraphEdit.get_type_names
 - methodBindVariantContainerSignatureFamilyBoundary=当前 Variant/Array/Dictionary 签名族覆盖 MethodBind::ptrcall 的真实 Variant 容器参数和返回值；容器通过 Variant slow path 编码，不伪装成 JSON 字符串。
 - methodBindPackedArraySignatureFamilyDispatch=true
@@ -74,7 +74,12 @@ autoEvidenceClosed=true
 - methodBindPackedArraySignatureFamilyCandidates=432
 - methodBindPackedArraySignatureFamilyMembers=Gradient.set_offsets, Gradient.get_offsets, Gradient.set_colors, Gradient.get_colors, Polygon2D.set_polygon, Polygon2D.get_polygon, NavigationObstacle3D.set_vertices, NavigationObstacle3D.get_vertices, VisualShaderNodeFrame.set_attached_nodes, VisualShaderNodeFrame.get_attached_nodes, VisualShaderNodeIntParameter.set_enum_names, VisualShaderNodeIntParameter.get_enum_names, GLTFAccessor.set_min, GLTFAccessor.get_min, OggPacketSequence.set_packet_granule_positions, OggPacketSequence.get_packet_granule_positions, AudioStreamWAV.set_data, AudioStreamWAV.get_data
 - methodBindPackedArraySignatureFamilyBoundary=当前 PackedArray 签名族覆盖 MethodBind::ptrcall 的 Packed*Array 参数和返回值；PackedArray 使用真实 Godot Packed*Array Variant 值，不伪装成 JSON 或普通 Array。
-- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray 的 2/3 参数方法；Callable、Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
+- methodBindCallableSignatureFamilyDispatch=true
+- methodBindCallableSignatureFamilyExpansion=true
+- methodBindCallableSignatureFamilyCandidates=82
+- methodBindCallableSignatureFamilyMembers=MultiplayerSpawner.set_spawn_function, MultiplayerSpawner.get_spawn_function, SceneMultiplayer.set_auth_callback, SceneMultiplayer.get_auth_callback
+- methodBindCallableSignatureFamilyBoundary=当前 Callable 签名族覆盖 MethodBind::ptrcall 的 Callable 参数和 Callable 返回值；Callable 通过真实 Godot Variant::CALLABLE 编码，不伪装成字符串、JSON 或 int handle。
+- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2/3 参数方法；Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
 - methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。
 - methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing
 - profilePtrcallDispatchClosed=true

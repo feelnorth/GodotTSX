@@ -69,6 +69,7 @@ const methodBindPtrcallValueTypes = new Set([
   "Variant",
   "Array",
   "Dictionary",
+  "Callable",
   "PackedByteArray",
   "PackedInt32Array",
   "PackedInt64Array",

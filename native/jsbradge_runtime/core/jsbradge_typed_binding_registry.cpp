@@ -9,6 +9,7 @@
 #include <godot_cpp/core/method_ptrcall.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
@@ -81,6 +82,7 @@ struct PtrcallArgSlot {
   Vector3 vector3_value;
   Color color_value;
   RID rid_value;
+  Callable callable_value;
   Variant variant_value;
   Array array_value;
   Dictionary dictionary_value;
@@ -108,6 +110,7 @@ struct PtrcallReturnSlot {
   Vector3 vector3_value;
   Color color_value;
   RID rid_value;
+  Callable callable_value;
   Variant variant_value;
   Array array_value;
   Dictionary dictionary_value;
@@ -159,6 +162,10 @@ bool is_ptrcall_rid_type(const String &type) {
   return type == "RID";
 }
 
+bool is_ptrcall_callable_type(const String &type) {
+  return type == "Callable";
+}
+
 bool is_ptrcall_variant_container_type(const String &type) {
   return type == "Variant" || type == "Array" || type == "Dictionary";
 }
@@ -181,6 +188,7 @@ bool is_ptrcall_object_type(const String &type, uint32_t class_id) {
       !is_ptrcall_value_type(type) &&
       !is_ptrcall_enum_type(type) &&
       !is_ptrcall_rid_type(type) &&
+      !is_ptrcall_callable_type(type) &&
       !is_ptrcall_variant_container_type(type) &&
       !is_ptrcall_packed_array_type(type);
 }
@@ -190,6 +198,7 @@ bool is_ptrcall_return_type(const String &type, uint32_t class_id) {
       type == "Nil" ||
       is_ptrcall_value_type(type) ||
       is_ptrcall_rid_type(type) ||
+      is_ptrcall_callable_type(type) ||
       is_ptrcall_variant_container_type(type) ||
       is_ptrcall_packed_array_type(type) ||
       is_ptrcall_object_type(type, class_id);
@@ -199,6 +208,7 @@ bool is_ptrcall_argument_type(const String &type, uint32_t class_id) {
   return is_ptrcall_value_type(type) ||
       is_ptrcall_enum_type(type) ||
       is_ptrcall_rid_type(type) ||
+      is_ptrcall_callable_type(type) ||
       is_ptrcall_variant_container_type(type) ||
       is_ptrcall_packed_array_type(type) ||
       is_ptrcall_object_type(type, class_id);
@@ -300,6 +310,17 @@ bool decode_ptrcall_rid_arg(const JsBradgeTypedValue &value, PtrcallArgSlot &slo
   const RID decoded = value.variant_value;
   slot.rid_value = decoded;
   slot.ptr = &slot.rid_value;
+  return true;
+}
+
+bool decode_ptrcall_callable_arg(const JsBradgeTypedValue &value, PtrcallArgSlot &slot) {
+  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::CALLABLE) {
+    return false;
+  }
+
+  const Callable decoded = value.variant_value;
+  slot.callable_value = decoded;
+  slot.ptr = &slot.callable_value;
   return true;
 }
 
@@ -441,6 +462,9 @@ bool decode_ptrcall_arg(
   if (is_ptrcall_rid_type(type)) {
     return decode_ptrcall_rid_arg(value, slot);
   }
+  if (is_ptrcall_callable_type(type)) {
+    return decode_ptrcall_callable_arg(value, slot);
+  }
   if (is_ptrcall_variant_container_type(type)) {
     return decode_ptrcall_variant_container_arg(handle_store, value, type, slot);
   }
@@ -532,6 +556,11 @@ bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, P
   if (is_ptrcall_rid_type(type)) {
     slot.rid_value = RID();
     slot.ptr = &slot.rid_value;
+    return true;
+  }
+  if (is_ptrcall_callable_type(type)) {
+    slot.callable_value = Callable();
+    slot.ptr = &slot.callable_value;
     return true;
   }
   if (type == "Variant") {
@@ -668,6 +697,12 @@ bool encode_ptrcall_rid_return(const PtrcallReturnSlot &slot, JsBradgeTypedRetur
   return true;
 }
 
+bool encode_ptrcall_callable_return(const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
+  out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  out_return.variant_slow_path = Variant(slot.callable_value);
+  return true;
+}
+
 bool encode_ptrcall_variant_container_return(const String &type, const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
   out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
   if (type == "Variant") {
@@ -741,6 +776,9 @@ bool encode_ptrcall_return(
   }
   if (is_ptrcall_rid_type(type)) {
     return encode_ptrcall_rid_return(slot, out_return);
+  }
+  if (is_ptrcall_callable_type(type)) {
+    return encode_ptrcall_callable_return(slot, out_return);
   }
   if (is_ptrcall_variant_container_type(type)) {
     return encode_ptrcall_variant_container_return(type, slot, out_return);
