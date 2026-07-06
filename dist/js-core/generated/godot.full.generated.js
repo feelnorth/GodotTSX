@@ -23966,7 +23966,7 @@ export class GraphEdit extends TypedGodotObject {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.node_deselected"], callback, [(value) => this.wrapTypedObject(Node, value)]);
     }
     connectFrameRectChanged(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback, [(value) => this.wrapTypedObject(GraphFrame, value), undefined]);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback, [(value) => this.wrapTypedObject(GraphFrame, value), (value) => this.normalizeTypedSignalPayload(value)]);
     }
     connectPopupRequest(callback) {
         this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.popup_request"], callback, [normalizeTypedSignalVector2]);
@@ -29144,7 +29144,7 @@ export class StatusIndicator extends TypedGodotObject {
         this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["StatusIndicator.visible"], value);
     }
     connectPressed(callback) {
-        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["StatusIndicator.pressed"], callback);
+        this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["StatusIndicator.pressed"], callback, [undefined, (value) => this.normalizeTypedSignalPayload(value)]);
     }
     setTooltip(tooltip) {
         return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StatusIndicator.set_tooltip"], [tooltip]);

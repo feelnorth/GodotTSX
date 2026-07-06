@@ -2,6 +2,7 @@
 
 #include "../../core/jsbradge_typed_call_frame.h"
 #include "../../core/jsbradge_typed_class_id.h"
+#include "../../core/native_godot_variant_codec.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -270,6 +271,63 @@ bool read_quickjs_int_property(JSContext *ctx, JSValueConst object, const char *
   return ok;
 }
 
+bool is_native_codec_builtin_godot_type(const String &godot_type) {
+  return godot_type == "Vector2i" ||
+      godot_type == "Vector3i" ||
+      godot_type == "Vector4" ||
+      godot_type == "Vector4i" ||
+      godot_type == "Rect2" ||
+      godot_type == "Rect2i" ||
+      godot_type == "Quaternion" ||
+      godot_type == "Plane" ||
+      godot_type == "Basis" ||
+      godot_type == "Transform2D" ||
+      godot_type == "Transform3D" ||
+      godot_type == "Projection";
+}
+
+bool quickjs_object_to_dictionary_slow_path(JSContext *ctx, JSValueConst value, Dictionary &out_dictionary) {
+  JSPropertyEnum *properties = nullptr;
+  uint32_t property_count = 0;
+  if (JS_GetOwnPropertyNames(ctx, &properties, &property_count, value, JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) != 0) {
+    return false;
+  }
+
+  for (uint32_t index = 0; index < property_count; index += 1) {
+    JSValue key_value = JS_AtomToString(ctx, properties[index].atom);
+    JSValue item_value = JS_GetProperty(ctx, value, properties[index].atom);
+    Variant item_variant;
+    if (quickjs_value_to_variant_slow_path(ctx, item_value, item_variant)) {
+      out_dictionary[quickjs_value_to_godot_string(ctx, key_value)] = item_variant;
+    }
+    JS_FreeValue(ctx, key_value);
+    JS_FreeValue(ctx, item_value);
+    JS_FreeAtom(ctx, properties[index].atom);
+  }
+  js_free(ctx, properties);
+  return true;
+}
+
+bool quickjs_decode_native_codec_builtin_object(
+    JSContext *ctx,
+    JSValueConst value,
+    const String &godot_type,
+    Variant &out_value) {
+  if (!is_native_codec_builtin_godot_type(godot_type)) {
+    return false;
+  }
+
+  Dictionary dictionary;
+  if (!quickjs_object_to_dictionary_slow_path(ctx, value, dictionary)) {
+    return false;
+  }
+  dictionary["__godotType"] = godot_type;
+
+  NativeGodotVariantCodec codec(nullptr);
+  out_value = codec.decode_variant(dictionary);
+  return true;
+}
+
 bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value) {
   if (JS_IsUndefined(value) || JS_IsNull(value)) {
     out_value = Variant();
@@ -381,6 +439,9 @@ bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Vari
       return true;
     }
   }
+  if (has_godot_type && quickjs_decode_native_codec_builtin_object(ctx, value, godot_type, out_value)) {
+    return true;
+  }
   if (has_godot_type && godot_type == "TypedObjectRef") {
     int64_t handle = 0;
     int64_t class_id = 0;
@@ -423,24 +484,10 @@ bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Vari
     return false;
   }
 
-  JSPropertyEnum *properties = nullptr;
-  uint32_t property_count = 0;
-  if (JS_GetOwnPropertyNames(ctx, &properties, &property_count, value, JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) != 0) {
+  Dictionary dictionary;
+  if (!quickjs_object_to_dictionary_slow_path(ctx, value, dictionary)) {
     return false;
   }
-  Dictionary dictionary;
-  for (uint32_t index = 0; index < property_count; index += 1) {
-    JSValue key_value = JS_AtomToString(ctx, properties[index].atom);
-    JSValue item_value = JS_GetProperty(ctx, value, properties[index].atom);
-    Variant item_variant;
-    if (quickjs_value_to_variant_slow_path(ctx, item_value, item_variant)) {
-      dictionary[quickjs_value_to_godot_string(ctx, key_value)] = item_variant;
-    }
-    JS_FreeValue(ctx, key_value);
-    JS_FreeValue(ctx, item_value);
-    JS_FreeAtom(ctx, properties[index].atom);
-  }
-  js_free(ctx, properties);
   out_value = dictionary;
   return true;
 }
@@ -473,6 +520,15 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
         static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
     if (typed_object != nullptr && typed_object->object_handle != 0) {
       return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+    }
+
+    String godot_type;
+    if (read_quickjs_string_property(ctx, value, "__godotType", godot_type) &&
+        is_native_codec_builtin_godot_type(godot_type)) {
+      Variant variant_value;
+      if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
+        return JsBradgeTypedValueCodec::encode_variant(variant_value);
+      }
     }
 
     JSValue x_value = JS_GetPropertyStr(ctx, value, "x");

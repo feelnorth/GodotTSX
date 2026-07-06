@@ -118,6 +118,165 @@ export declare class Color {
         readonly a: number;
     };
 }
+export declare class Vector2i {
+    readonly x: number;
+    readonly y: number;
+    readonly __godotType = "Vector2i";
+    constructor(x: number, y: number);
+    toArray(): [number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Vector2i";
+        readonly x: number;
+        readonly y: number;
+    };
+}
+export declare class Vector3i {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly __godotType = "Vector3i";
+    constructor(x: number, y: number, z: number);
+    toArray(): [number, number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Vector3i";
+        readonly x: number;
+        readonly y: number;
+        readonly z: number;
+    };
+}
+export declare class Vector4 {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+    readonly __godotType = "Vector4";
+    constructor(x: number, y: number, z: number, w: number);
+    toArray(): [number, number, number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Vector4";
+        readonly x: number;
+        readonly y: number;
+        readonly z: number;
+        readonly w: number;
+    };
+}
+export declare class Vector4i {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+    readonly __godotType = "Vector4i";
+    constructor(x: number, y: number, z: number, w: number);
+    toArray(): [number, number, number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Vector4i";
+        readonly x: number;
+        readonly y: number;
+        readonly z: number;
+        readonly w: number;
+    };
+}
+export declare class Rect2 {
+    readonly position: Vector2;
+    readonly size: Vector2;
+    readonly __godotType = "Rect2";
+    constructor(position: Vector2, size: Vector2);
+    toGodotVariant(): {
+        readonly __godotType: "Rect2";
+        readonly position: ReturnType<Vector2["toGodotVariant"]>;
+        readonly size: ReturnType<Vector2["toGodotVariant"]>;
+    };
+}
+export declare class Rect2i {
+    readonly position: Vector2i;
+    readonly size: Vector2i;
+    readonly __godotType = "Rect2i";
+    constructor(position: Vector2i, size: Vector2i);
+    toGodotVariant(): {
+        readonly __godotType: "Rect2i";
+        readonly position: ReturnType<Vector2i["toGodotVariant"]>;
+        readonly size: ReturnType<Vector2i["toGodotVariant"]>;
+    };
+}
+export declare class Quaternion {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+    readonly __godotType = "Quaternion";
+    constructor(x: number, y: number, z: number, w: number);
+    toArray(): [number, number, number, number];
+    toGodotVariant(): {
+        readonly __godotType: "Quaternion";
+        readonly x: number;
+        readonly y: number;
+        readonly z: number;
+        readonly w: number;
+    };
+}
+export declare class Plane {
+    readonly normal: Vector3;
+    readonly d: number;
+    readonly __godotType = "Plane";
+    constructor(normal: Vector3, d: number);
+    toGodotVariant(): {
+        readonly __godotType: "Plane";
+        readonly normal: ReturnType<Vector3["toGodotVariant"]>;
+        readonly d: number;
+    };
+}
+export declare class Basis {
+    readonly x: Vector3;
+    readonly y: Vector3;
+    readonly z: Vector3;
+    readonly __godotType = "Basis";
+    constructor(x: Vector3, y: Vector3, z: Vector3);
+    toGodotVariant(): {
+        readonly __godotType: "Basis";
+        readonly x: ReturnType<Vector3["toGodotVariant"]>;
+        readonly y: ReturnType<Vector3["toGodotVariant"]>;
+        readonly z: ReturnType<Vector3["toGodotVariant"]>;
+    };
+}
+export declare class Transform2D {
+    readonly x: Vector2;
+    readonly y: Vector2;
+    readonly origin: Vector2;
+    readonly __godotType = "Transform2D";
+    constructor(x: Vector2, y: Vector2, origin: Vector2);
+    toGodotVariant(): {
+        readonly __godotType: "Transform2D";
+        readonly x: ReturnType<Vector2["toGodotVariant"]>;
+        readonly y: ReturnType<Vector2["toGodotVariant"]>;
+        readonly origin: ReturnType<Vector2["toGodotVariant"]>;
+    };
+}
+export declare class Transform3D {
+    readonly basis: Basis;
+    readonly origin: Vector3;
+    readonly __godotType = "Transform3D";
+    constructor(basis: Basis, origin: Vector3);
+    toGodotVariant(): {
+        readonly __godotType: "Transform3D";
+        readonly basis: ReturnType<Basis["toGodotVariant"]>;
+        readonly origin: ReturnType<Vector3["toGodotVariant"]>;
+    };
+}
+export declare class Projection {
+    readonly x: Vector4;
+    readonly y: Vector4;
+    readonly z: Vector4;
+    readonly w: Vector4;
+    readonly __godotType = "Projection";
+    constructor(x: Vector4, y: Vector4, z: Vector4, w: Vector4);
+    toGodotVariant(): {
+        readonly __godotType: "Projection";
+        readonly x: ReturnType<Vector4["toGodotVariant"]>;
+        readonly y: ReturnType<Vector4["toGodotVariant"]>;
+        readonly z: ReturnType<Vector4["toGodotVariant"]>;
+        readonly w: ReturnType<Vector4["toGodotVariant"]>;
+    };
+}
 export declare function isDirectNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject;
 export declare function normalizeTypedSignalVector2(value: GodotVariant): GodotVariant;
 export declare function normalizeTypedSignalVector3(value: GodotVariant): GodotVariant;

@@ -316,6 +316,18 @@ const nonClassFacadeEvidence = [
 const complexFacadeEvidence = ["GodotArray<", "GodotDictionary", "CallableVariant", "SignalVariant", "PackedVector3Array"].every((token) =>
   checks.fullTsApi.value.includes(token),
 );
+const builtinValueFacadeEvidence = [
+  checks.typedApi.value.includes("export class Vector4"),
+  checks.typedApi.value.includes("export class Quaternion"),
+  checks.typedApi.value.includes("export class Basis"),
+  checks.typedApi.value.includes("export class Transform3D"),
+  checks.typedApi.value.includes("export class Rect2"),
+  checks.complexTypes.value.includes("export type PackedVector4Array = readonly Vector4[];"),
+  checks.fullTsApi.value.includes("getQuaternion(): Quaternion"),
+  checks.fullTsApi.value.includes("getBasis(): Basis"),
+  checks.fullTsApi.value.includes("getGlobalTransform(): Transform3D"),
+  checks.fullTsApi.value.includes("GraphEditFrameRectChangedHandler = (frame: GraphFrame, newRect: Rect2) => void"),
+].every(Boolean);
 const signalCallbackFacadeEvidence = [
   "export type TimerTimeoutHandler = () => void;",
   "export type NavigationAgent3DWaypointReachedHandler = (details: GodotDictionary) => void;",
@@ -337,6 +349,12 @@ const recursiveSignalPayloadNormalizerEvidence = [
   checks.signalPayloadNormalizerTest.value.includes("NavigationAgent3D"),
   checks.signalPayloadNormalizerTest.value.includes("GraphEdit"),
   checks.signalPayloadNormalizerTest.value.includes("GraphElement"),
+  checks.signalPayloadNormalizerTest.value.includes("GraphFrame"),
+  checks.signalPayloadNormalizerTest.value.includes("newRect instanceof Rect2"),
+  checks.signalPayloadNormalizerTest.value.includes("rotation instanceof Quaternion"),
+  checks.signalPayloadNormalizerTest.value.includes("basis instanceof Basis"),
+  checks.signalPayloadNormalizerTest.value.includes("transform instanceof Transform3D"),
+  checks.signalPayloadNormalizerTest.value.includes("projectionColumn instanceof Vector4"),
   checks.signalPayloadNormalizerTest.value.includes("waypointDetails[0].nested[0] instanceof Color"),
   checks.signalPayloadNormalizerTest.value.includes("linkedElements[0].elements[0] instanceof GraphElement"),
 ].every(Boolean);
@@ -353,6 +371,9 @@ const nativeV8ComplexArgumentEvidence = [
   "value->IsFunction()",
   "value->IsArray()",
   "__godotType",
+  "NativeGodotVariantCodec codec(nullptr)",
+  "is_native_codec_builtin_godot_type",
+  "godot_type == \"Vector4\"",
   "JsBradgeTypedValueCodec::encode_variant",
 ].every((token) => checks.v8TypedBindings.value.includes(token));
 const nativeQuickJsComplexArgumentEvidence = [
@@ -361,6 +382,9 @@ const nativeQuickJsComplexArgumentEvidence = [
   "JS_IsFunction",
   "JS_IsArray",
   "__godotType",
+  "NativeGodotVariantCodec codec(nullptr)",
+  "is_native_codec_builtin_godot_type",
+  "godot_type == \"Vector4\"",
   "JsBradgeTypedValueCodec::encode_variant",
 ].every((token) => checks.quickjsTypedBindings.value.includes(token));
 
@@ -396,12 +420,13 @@ const lines = [
   `- 证据文件：${status(checks.complexTypes)} ${rel("js-core/godot-variant-types.ts")}`,
   "- 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。",
   `- Full API facade 强类型：complexFacadeEvidence=${complexFacadeEvidence}，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。`,
+  `- Builtin value facade：builtinValueFacadeEvidence=${builtinValueFacadeEvidence}，Vector4/Quaternion/Basis/Transform3D/Rect2 已作为一等 TS class 暴露；PackedVector4Array、Node3D quaternion/basis/transform 返回值和 GraphEdit Rect2 signal payload 已进入 generated facade。`,
   `- Signal payload handler：signalCallbackFacadeEvidence=${signalCallbackFacadeEvidence}，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法支持 handler 函数或 callbackId 字符串。`,
   `- Signal payload 自动转换：signalPayloadNormalizerEvidence=${signalPayloadNormalizerEvidence}；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。`,
-  `- Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=${recursiveSignalPayloadNormalizerEvidence}；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color 和携带 typedClassId 的 TypedObjectRef。`,
+  `- Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=${recursiveSignalPayloadNormalizerEvidence}；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color、Rect2、Quaternion、Basis、Transform3D、Vector4 和携带 typedClassId 的 TypedObjectRef。`,
   `- Native complex Variant slot：nativeComplexVariantSlotEvidence=${nativeComplexVariantSlotEvidence}，typed ABI 已提供 \`VARIANT\` 参数槽，复杂参数不再降级为 nil。`,
-  `- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=${nativeV8ComplexArgumentEvidence}，JS Function 通过 \`V8JsFunctionCallable\` 转 Godot \`CallableCustom\`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。`,
-  `- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=${nativeQuickJsComplexArgumentEvidence}，JS Function 通过 \`QuickJsFunctionCallable\` 转 Godot \`CallableCustom\`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。`,
+  `- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=${nativeV8ComplexArgumentEvidence}，JS Function 通过 \`V8JsFunctionCallable\` 转 Godot \`CallableCustom\`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path；复杂 builtin value 通过 \`NativeGodotVariantCodec\` 解码为真实 Godot Variant，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
+  `- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=${nativeQuickJsComplexArgumentEvidence}，JS Function 通过 \`QuickJsFunctionCallable\` 转 Godot \`CallableCustom\`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path；复杂 builtin value 通过 \`NativeGodotVariantCodec\` 解码为真实 Godot Variant，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
   "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂 utility/builtin/更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。",
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",

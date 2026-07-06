@@ -2,6 +2,7 @@
 
 #include "../../core/jsbradge_typed_call_frame.h"
 #include "../../core/jsbradge_typed_class_id.h"
+#include "../../core/native_godot_variant_codec.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -528,6 +529,68 @@ bool read_v8_int_property(
   return true;
 }
 
+bool is_native_codec_builtin_godot_type(const String &godot_type) {
+  return godot_type == "Vector2i" ||
+      godot_type == "Vector3i" ||
+      godot_type == "Vector4" ||
+      godot_type == "Vector4i" ||
+      godot_type == "Rect2" ||
+      godot_type == "Rect2i" ||
+      godot_type == "Quaternion" ||
+      godot_type == "Plane" ||
+      godot_type == "Basis" ||
+      godot_type == "Transform2D" ||
+      godot_type == "Transform3D" ||
+      godot_type == "Projection";
+}
+
+bool v8_object_to_dictionary_slow_path(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Object> object,
+    Dictionary &out_dictionary) {
+  v8::Local<v8::Array> property_names;
+  if (!object->GetOwnPropertyNames(context).ToLocal(&property_names)) {
+    return false;
+  }
+  const uint32_t property_count = property_names->Length();
+  for (uint32_t index = 0; index < property_count; index += 1) {
+    v8::Local<v8::Value> key_value;
+    v8::Local<v8::Value> item_value;
+    Variant item_variant;
+    if (!property_names->Get(context, index).ToLocal(&key_value) ||
+        !object->Get(context, key_value).ToLocal(&item_value) ||
+        !v8_value_to_variant_slow_path(isolate, context, registry, item_value, item_variant)) {
+      continue;
+    }
+    out_dictionary[String(v8_value_to_godot(isolate, key_value))] = item_variant;
+  }
+  return true;
+}
+
+bool v8_decode_native_codec_builtin_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Object> object,
+    const String &godot_type,
+    Variant &out_value) {
+  if (!is_native_codec_builtin_godot_type(godot_type)) {
+    return false;
+  }
+
+  Dictionary dictionary;
+  if (!v8_object_to_dictionary_slow_path(isolate, context, registry, object, dictionary)) {
+    return false;
+  }
+  dictionary["__godotType"] = godot_type;
+
+  NativeGodotVariantCodec codec(nullptr);
+  out_value = codec.decode_variant(dictionary);
+  return true;
+}
+
 bool v8_value_to_variant_slow_path(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -642,6 +705,10 @@ bool v8_value_to_variant_slow_path(
       return true;
     }
   }
+  if (has_godot_type &&
+      v8_decode_native_codec_builtin_object(isolate, context, registry, object, godot_type, out_value)) {
+    return true;
+  }
   if (has_godot_type && godot_type == "TypedObjectRef") {
     int64_t handle = 0;
     int64_t class_id = 0;
@@ -681,21 +748,8 @@ bool v8_value_to_variant_slow_path(
   }
 
   Dictionary dictionary;
-  v8::Local<v8::Array> property_names;
-  if (!object->GetOwnPropertyNames(context).ToLocal(&property_names)) {
+  if (!v8_object_to_dictionary_slow_path(isolate, context, registry, object, dictionary)) {
     return false;
-  }
-  const uint32_t property_count = property_names->Length();
-  for (uint32_t index = 0; index < property_count; index += 1) {
-    v8::Local<v8::Value> key_value;
-    v8::Local<v8::Value> item_value;
-    Variant item_variant;
-    if (!property_names->Get(context, index).ToLocal(&key_value) ||
-        !object->Get(context, key_value).ToLocal(&item_value) ||
-        !v8_value_to_variant_slow_path(isolate, context, registry, item_value, item_variant)) {
-      continue;
-    }
-    dictionary[String(v8_value_to_godot(isolate, key_value))] = item_variant;
   }
   out_value = dictionary;
   return true;
@@ -737,6 +791,15 @@ JsBradgeTypedValue v8_value_to_typed_value(
       }
       if (typed_object != nullptr && typed_object->object_handle != 0) {
         return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+      }
+    }
+
+    String godot_type;
+    if (read_v8_string_property(isolate, context, object, "__godotType", godot_type) &&
+        is_native_codec_builtin_godot_type(godot_type)) {
+      Variant variant_value;
+      if (v8_value_to_variant_slow_path(isolate, context, registry, value, variant_value)) {
+        return JsBradgeTypedValueCodec::encode_variant(variant_value);
       }
     }
 

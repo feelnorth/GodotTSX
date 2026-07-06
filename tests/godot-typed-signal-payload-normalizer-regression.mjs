@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 
 import {
   Color,
+  Basis,
   GodotTypedApi,
+  Quaternion,
+  Rect2,
   Vector2,
   Vector3,
+  Vector4,
+  Transform3D,
   createMemoryTypedBindingBridge,
   dispatchTypedSignalCallback,
 } from "../dist/js-core/index.js";
@@ -13,6 +18,7 @@ import {
   ColorPickerButton,
   GraphEdit,
   GraphElement,
+  GraphFrame,
   NavigationAgent3D,
   Node3D,
 } from "../dist/js-core/generated/godot.full.generated.js";
@@ -136,6 +142,80 @@ assert.equal(linkedElements[0].elements[0] instanceof GraphElement, true);
 assert.equal(linkedElements[0].elements[0].typedObjectHandle, "graph_element_1");
 assert.equal(linkedElements[0].elements[1].offset instanceof Vector2, true);
 assert.equal(linkedElements[0].frame, "frame_a");
+
+const frameRects = [];
+
+graph.connectFrameRectChanged((frame, newRect) => {
+  frameRects.push({ frame, newRect });
+});
+
+const frameRectConnection = bridge.signalConnections.at(-1);
+assert.ok(frameRectConnection);
+assert.equal(
+  dispatchTypedSignalCallback({
+    callbackId: frameRectConnection.callbackId,
+    signalName: "frame_rect_changed",
+    args: [
+      {
+        __godotType: "TypedObjectRef",
+        typedClassId: GraphElement.typedClassId,
+        typedObjectHandle: "frame_1",
+      },
+      {
+        __godotType: "Rect2",
+        position: { __godotType: "Vector2", x: 1, y: 2 },
+        size: { __godotType: "Vector2", x: 3, y: 4 },
+      },
+    ],
+  }),
+  true,
+);
+assert.equal(frameRects[0].frame instanceof GraphFrame, true);
+assert.equal(frameRects[0].newRect instanceof Rect2, true);
+assert.deepEqual(frameRects[0].newRect.position.toArray(), [1, 2]);
+assert.deepEqual(frameRects[0].newRect.size.toArray(), [3, 4]);
+
+const complexPayloadEvents = [];
+
+agent.connectWaypointReached((details) => {
+  complexPayloadEvents.push(details);
+});
+
+const complexPayloadConnection = bridge.signalConnections.at(-1);
+assert.ok(complexPayloadConnection);
+assert.equal(
+  dispatchTypedSignalCallback({
+    callbackId: complexPayloadConnection.callbackId,
+    signalName: "waypoint_reached",
+    args: [{
+      rotation: { __godotType: "Quaternion", x: 0, y: 0.25, z: 0.5, w: 1 },
+      basis: {
+        __godotType: "Basis",
+        x: { __godotType: "Vector3", x: 1, y: 0, z: 0 },
+        y: { __godotType: "Vector3", x: 0, y: 1, z: 0 },
+        z: { __godotType: "Vector3", x: 0, y: 0, z: 1 },
+      },
+      transform: {
+        __godotType: "Transform3D",
+        basis: {
+          __godotType: "Basis",
+          x: { __godotType: "Vector3", x: 1, y: 0, z: 0 },
+          y: { __godotType: "Vector3", x: 0, y: 1, z: 0 },
+          z: { __godotType: "Vector3", x: 0, y: 0, z: 1 },
+        },
+        origin: { __godotType: "Vector3", x: 5, y: 6, z: 7 },
+      },
+      projectionColumn: { __godotType: "Vector4", x: 8, y: 9, z: 10, w: 11 },
+    }],
+  }),
+  true,
+);
+assert.equal(complexPayloadEvents[0].rotation instanceof Quaternion, true);
+assert.equal(complexPayloadEvents[0].basis instanceof Basis, true);
+assert.equal(complexPayloadEvents[0].transform instanceof Transform3D, true);
+assert.equal(complexPayloadEvents[0].transform.origin instanceof Vector3, true);
+assert.equal(complexPayloadEvents[0].projectionColumn instanceof Vector4, true);
+assert.deepEqual(complexPayloadEvents[0].projectionColumn.toArray(), [8, 9, 10, 11]);
 
 const sharedPayloadContainer = {
   target: { __godotType: "Vector3", x: 14, y: 15, z: 16 },

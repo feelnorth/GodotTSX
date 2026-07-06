@@ -29,12 +29,13 @@ autoEvidenceClosed=true
 - 证据文件：存在 `js-core/godot-variant-types.ts`
 - 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。
 - Full API facade 强类型：complexFacadeEvidence=true，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。
+- Builtin value facade：builtinValueFacadeEvidence=true，Vector4/Quaternion/Basis/Transform3D/Rect2 已作为一等 TS class 暴露；PackedVector4Array、Node3D quaternion/basis/transform 返回值和 GraphEdit Rect2 signal payload 已进入 generated facade。
 - Signal payload handler：signalCallbackFacadeEvidence=true，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法支持 handler 函数或 callbackId 字符串。
 - Signal payload 自动转换：signalPayloadNormalizerEvidence=true；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。
-- Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=true；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color 和携带 typedClassId 的 TypedObjectRef。
+- Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=true；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color、Rect2、Quaternion、Basis、Transform3D、Vector4 和携带 typedClassId 的 TypedObjectRef。
 - Native complex Variant slot：nativeComplexVariantSlotEvidence=true，typed ABI 已提供 `VARIANT` 参数槽，复杂参数不再降级为 nil。
-- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。
-- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path。
+- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path；复杂 builtin value 通过 `NativeGodotVariantCodec` 解码为真实 Godot Variant，避免 Vector4 被 x/y/z 形状误判为 Vector3。
+- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`，Array/Dictionary/TypedObjectRef/Callable target+method 进入 Godot Variant slow path；复杂 builtin value 通过 `NativeGodotVariantCodec` 解码为真实 Godot Variant，避免 Vector4 被 x/y/z 形状误判为 Vector3。
 - 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂 utility/builtin/更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。
 
 ## 阶段 4：ptrcall/direct call 高性能路径

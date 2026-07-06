@@ -67,6 +67,163 @@ export class Color {
         return { __godotType: "Color", r: this.r, g: this.g, b: this.b, a: this.a };
     }
 }
+export class Vector2i {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.__godotType = "Vector2i";
+    }
+    toArray() {
+        return [this.x, this.y];
+    }
+    toGodotVariant() {
+        return { __godotType: "Vector2i", x: this.x, y: this.y };
+    }
+}
+export class Vector3i {
+    constructor(x, y, z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.__godotType = "Vector3i";
+    }
+    toArray() {
+        return [this.x, this.y, this.z];
+    }
+    toGodotVariant() {
+        return { __godotType: "Vector3i", x: this.x, y: this.y, z: this.z };
+    }
+}
+export class Vector4 {
+    constructor(x, y, z, w) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.w = w;
+        this.__godotType = "Vector4";
+    }
+    toArray() {
+        return [this.x, this.y, this.z, this.w];
+    }
+    toGodotVariant() {
+        return { __godotType: "Vector4", x: this.x, y: this.y, z: this.z, w: this.w };
+    }
+}
+export class Vector4i {
+    constructor(x, y, z, w) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.w = w;
+        this.__godotType = "Vector4i";
+    }
+    toArray() {
+        return [this.x, this.y, this.z, this.w];
+    }
+    toGodotVariant() {
+        return { __godotType: "Vector4i", x: this.x, y: this.y, z: this.z, w: this.w };
+    }
+}
+export class Rect2 {
+    constructor(position, size) {
+        this.position = position;
+        this.size = size;
+        this.__godotType = "Rect2";
+    }
+    toGodotVariant() {
+        return { __godotType: "Rect2", position: this.position.toGodotVariant(), size: this.size.toGodotVariant() };
+    }
+}
+export class Rect2i {
+    constructor(position, size) {
+        this.position = position;
+        this.size = size;
+        this.__godotType = "Rect2i";
+    }
+    toGodotVariant() {
+        return { __godotType: "Rect2i", position: this.position.toGodotVariant(), size: this.size.toGodotVariant() };
+    }
+}
+export class Quaternion {
+    constructor(x, y, z, w) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.w = w;
+        this.__godotType = "Quaternion";
+    }
+    toArray() {
+        return [this.x, this.y, this.z, this.w];
+    }
+    toGodotVariant() {
+        return { __godotType: "Quaternion", x: this.x, y: this.y, z: this.z, w: this.w };
+    }
+}
+export class Plane {
+    constructor(normal, d) {
+        this.normal = normal;
+        this.d = d;
+        this.__godotType = "Plane";
+    }
+    toGodotVariant() {
+        return { __godotType: "Plane", normal: this.normal.toGodotVariant(), d: this.d };
+    }
+}
+export class Basis {
+    constructor(x, y, z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.__godotType = "Basis";
+    }
+    toGodotVariant() {
+        return { __godotType: "Basis", x: this.x.toGodotVariant(), y: this.y.toGodotVariant(), z: this.z.toGodotVariant() };
+    }
+}
+export class Transform2D {
+    constructor(x, y, origin) {
+        this.x = x;
+        this.y = y;
+        this.origin = origin;
+        this.__godotType = "Transform2D";
+    }
+    toGodotVariant() {
+        return {
+            __godotType: "Transform2D",
+            x: this.x.toGodotVariant(),
+            y: this.y.toGodotVariant(),
+            origin: this.origin.toGodotVariant(),
+        };
+    }
+}
+export class Transform3D {
+    constructor(basis, origin) {
+        this.basis = basis;
+        this.origin = origin;
+        this.__godotType = "Transform3D";
+    }
+    toGodotVariant() {
+        return { __godotType: "Transform3D", basis: this.basis.toGodotVariant(), origin: this.origin.toGodotVariant() };
+    }
+}
+export class Projection {
+    constructor(x, y, z, w) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.w = w;
+        this.__godotType = "Projection";
+    }
+    toGodotVariant() {
+        return {
+            __godotType: "Projection",
+            x: this.x.toGodotVariant(),
+            y: this.y.toGodotVariant(),
+            z: this.z.toGodotVariant(),
+            w: this.w.toGodotVariant(),
+        };
+    }
+}
 function isNativeTypedGodotObject(value) {
     return value !== null && typeof value === "object" && typeof value.call === "function";
 }
@@ -115,6 +272,158 @@ export function normalizeTypedSignalColor(value) {
     }
     return new Color(value.r, value.g, value.b, typeof value.a === "number" ? value.a : 1);
 }
+function isTypedBuiltinValue(value) {
+    return value instanceof Vector2 ||
+        value instanceof Vector2i ||
+        value instanceof Vector3 ||
+        value instanceof Vector3i ||
+        value instanceof Vector4 ||
+        value instanceof Vector4i ||
+        value instanceof Color ||
+        value instanceof Rect2 ||
+        value instanceof Rect2i ||
+        value instanceof Quaternion ||
+        value instanceof Plane ||
+        value instanceof Basis ||
+        value instanceof Transform2D ||
+        value instanceof Transform3D ||
+        value instanceof Projection;
+}
+function finiteNumber(value) {
+    return typeof value === "number" && Number.isFinite(value);
+}
+function normalizeBuiltinVector2(value) {
+    if (value instanceof Vector2)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector2")
+        return undefined;
+    return finiteNumber(value.x) && finiteNumber(value.y) ? new Vector2(value.x, value.y) : undefined;
+}
+function normalizeBuiltinVector2i(value) {
+    if (value instanceof Vector2i)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector2i")
+        return undefined;
+    return finiteNumber(value.x) && finiteNumber(value.y) ? new Vector2i(value.x, value.y) : undefined;
+}
+function normalizeBuiltinVector3(value) {
+    if (value instanceof Vector3)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector3")
+        return undefined;
+    return finiteNumber(value.x) && finiteNumber(value.y) && finiteNumber(value.z)
+        ? new Vector3(value.x, value.y, value.z)
+        : undefined;
+}
+function normalizeBuiltinVector3i(value) {
+    if (value instanceof Vector3i)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector3i")
+        return undefined;
+    return finiteNumber(value.x) && finiteNumber(value.y) && finiteNumber(value.z)
+        ? new Vector3i(value.x, value.y, value.z)
+        : undefined;
+}
+function normalizeBuiltinVector4(value) {
+    if (value instanceof Vector4)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector4")
+        return undefined;
+    return finiteNumber(value.x) && finiteNumber(value.y) && finiteNumber(value.z) && finiteNumber(value.w)
+        ? new Vector4(value.x, value.y, value.z, value.w)
+        : undefined;
+}
+function normalizeBuiltinVector4i(value) {
+    if (value instanceof Vector4i)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Vector4i")
+        return undefined;
+    return finiteNumber(value.x) && finiteNumber(value.y) && finiteNumber(value.z) && finiteNumber(value.w)
+        ? new Vector4i(value.x, value.y, value.z, value.w)
+        : undefined;
+}
+function normalizeBuiltinColor(value) {
+    if (value instanceof Color)
+        return value;
+    if (!isGodotVariantRecord(value) || value.__godotType !== "Color")
+        return undefined;
+    return finiteNumber(value.r) && finiteNumber(value.g) && finiteNumber(value.b)
+        ? new Color(value.r, value.g, value.b, finiteNumber(value.a) ? value.a : 1)
+        : undefined;
+}
+function normalizeTypedBuiltinVariant(value) {
+    if (isTypedBuiltinValue(value)) {
+        return value;
+    }
+    const vector2 = normalizeBuiltinVector2(value);
+    if (vector2)
+        return vector2;
+    const vector2i = normalizeBuiltinVector2i(value);
+    if (vector2i)
+        return vector2i;
+    const vector3 = normalizeBuiltinVector3(value);
+    if (vector3)
+        return vector3;
+    const vector3i = normalizeBuiltinVector3i(value);
+    if (vector3i)
+        return vector3i;
+    const vector4 = normalizeBuiltinVector4(value);
+    if (vector4)
+        return vector4;
+    const vector4i = normalizeBuiltinVector4i(value);
+    if (vector4i)
+        return vector4i;
+    const color = normalizeBuiltinColor(value);
+    if (color)
+        return color;
+    if (!isGodotVariantRecord(value)) {
+        return value;
+    }
+    if (value.__godotType === "Rect2") {
+        const position = normalizeBuiltinVector2(value.position);
+        const size = normalizeBuiltinVector2(value.size);
+        return position && size ? new Rect2(position, size) : value;
+    }
+    if (value.__godotType === "Rect2i") {
+        const position = normalizeBuiltinVector2i(value.position);
+        const size = normalizeBuiltinVector2i(value.size);
+        return position && size ? new Rect2i(position, size) : value;
+    }
+    if (value.__godotType === "Quaternion") {
+        return finiteNumber(value.x) && finiteNumber(value.y) && finiteNumber(value.z) && finiteNumber(value.w)
+            ? new Quaternion(value.x, value.y, value.z, value.w)
+            : value;
+    }
+    if (value.__godotType === "Plane") {
+        const normal = normalizeBuiltinVector3(value.normal);
+        return normal && finiteNumber(value.d) ? new Plane(normal, value.d) : value;
+    }
+    if (value.__godotType === "Basis") {
+        const x = normalizeBuiltinVector3(value.x);
+        const y = normalizeBuiltinVector3(value.y);
+        const z = normalizeBuiltinVector3(value.z);
+        return x && y && z ? new Basis(x, y, z) : value;
+    }
+    if (value.__godotType === "Transform2D") {
+        const x = normalizeBuiltinVector2(value.x);
+        const y = normalizeBuiltinVector2(value.y);
+        const origin = normalizeBuiltinVector2(value.origin);
+        return x && y && origin ? new Transform2D(x, y, origin) : value;
+    }
+    if (value.__godotType === "Transform3D") {
+        const basisValue = normalizeTypedBuiltinVariant(value.basis);
+        const origin = normalizeBuiltinVector3(value.origin);
+        return basisValue instanceof Basis && origin ? new Transform3D(basisValue, origin) : value;
+    }
+    if (value.__godotType === "Projection") {
+        const x = normalizeBuiltinVector4(value.x);
+        const y = normalizeBuiltinVector4(value.y);
+        const z = normalizeBuiltinVector4(value.z);
+        const w = normalizeBuiltinVector4(value.w);
+        return x && y && z && w ? new Projection(x, y, z, w) : value;
+    }
+    return value;
+}
 function readTypedObjectHandle(value) {
     if (value === null || typeof value !== "object") {
         return undefined;
@@ -143,20 +452,12 @@ function readTypedClassId(value) {
     return undefined;
 }
 function normalizeTypedSignalPayloadValue(value, wrapObject, normalizedContainers) {
-    if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color || value instanceof TypedGodotObject) {
+    if (isTypedBuiltinValue(value) || value instanceof TypedGodotObject) {
         return value;
     }
-    const vector2 = normalizeTypedSignalVector2(value);
-    if (vector2 !== value) {
-        return vector2;
-    }
-    const vector3 = normalizeTypedSignalVector3(value);
-    if (vector3 !== value) {
-        return vector3;
-    }
-    const color = normalizeTypedSignalColor(value);
-    if (color !== value) {
-        return color;
+    const builtinValue = normalizeTypedBuiltinVariant(value);
+    if (builtinValue !== value) {
+        return builtinValue;
     }
     if (isGodotVariantRecord(value) && value.__godotType === "TypedObjectRef") {
         const typedClassId = readTypedClassId(value);

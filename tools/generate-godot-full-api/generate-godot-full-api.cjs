@@ -63,6 +63,25 @@ const reservedWords = new Set([
 let registryClassNames = new Set();
 let registryEnumTypeNames = new Map();
 
+const GODOT_TYPED_API_VALUE_TYPES = [
+  "Vector2",
+  "Vector2i",
+  "Vector3",
+  "Vector3i",
+  "Vector4",
+  "Vector4i",
+  "Color",
+  "Rect2",
+  "Rect2i",
+  "Quaternion",
+  "Plane",
+  "Basis",
+  "Transform2D",
+  "Transform3D",
+  "Projection",
+];
+const GODOT_TYPED_API_VALUE_TYPE_SET = new Set(GODOT_TYPED_API_VALUE_TYPES);
+
 function pascal(value) {
   const result = String(value)
     .split(/[^A-Za-z0-9]+/)
@@ -150,9 +169,7 @@ function tsType(type) {
   if (normalized === "PackedVector3Array") return "PackedVector3Array";
   if (normalized === "PackedVector4Array") return "PackedVector4Array";
   if (normalized === "PackedColorArray") return "PackedColorArray";
-  if (normalized === "Vector2") return "Vector2";
-  if (normalized === "Vector3") return "Vector3";
-  if (normalized === "Color") return "Color";
+  if (GODOT_TYPED_API_VALUE_TYPE_SET.has(normalized)) return normalized;
   if (registryClassNames.has(normalized)) return normalized;
   return "GodotVariant";
 }
@@ -517,6 +534,9 @@ function signalArgumentNormalizer(arg) {
   if (normalized === "Vector2") return "normalizeTypedSignalVector2";
   if (normalized === "Vector3") return "normalizeTypedSignalVector3";
   if (normalized === "Color") return "normalizeTypedSignalColor";
+  if (GODOT_TYPED_API_VALUE_TYPE_SET.has(normalized)) {
+    return "(value) => this.normalizeTypedSignalPayload(value)";
+  }
   if (registryClassNames.has(normalized)) return `(value) => this.wrapTypedObject(${normalized}, value)`;
   if (normalized === "Array" || normalized === "Dictionary" || normalized === "Variant") {
     return "(value) => this.normalizeTypedSignalPayload(value)";
@@ -638,8 +658,9 @@ function main() {
   const singletonTypes = new Set((registry.singletons || []).map((singleton) => singleton.type || singleton.name));
   emitIds(registry);
 
+  const typedApiValueImports = GODOT_TYPED_API_VALUE_TYPES.join(", ");
   const header = [
-    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";',
+    `import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, ${typedApiValueImports}, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";`,
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
@@ -681,7 +702,7 @@ function main() {
   );
 
   const declarationHeader = [
-    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color } from "../godot-typed-api.js";',
+    `import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, ${typedApiValueImports} } from "../godot-typed-api.js";`,
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     "",

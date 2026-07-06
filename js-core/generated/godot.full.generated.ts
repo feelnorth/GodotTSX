@@ -1,4 +1,4 @@
-import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
+import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
@@ -24979,7 +24979,7 @@ export type GraphEditDuplicateNodesRequestHandler = () => void;
 export type GraphEditDeleteNodesRequestHandler = (nodes: GodotArray<string>) => void;
 export type GraphEditNodeSelectedHandler = (node: Node) => void;
 export type GraphEditNodeDeselectedHandler = (node: Node) => void;
-export type GraphEditFrameRectChangedHandler = (frame: GraphFrame, newRect: GodotVariant) => void;
+export type GraphEditFrameRectChangedHandler = (frame: GraphFrame, newRect: Rect2) => void;
 export type GraphEditPopupRequestHandler = (atPosition: Vector2) => void;
 export type GraphEditBeginNodeMoveHandler = () => void;
 export type GraphEditEndNodeMoveHandler = () => void;
@@ -25040,7 +25040,7 @@ export type BaseButtonPressedHandler = () => void;
 export type BaseButtonButtonUpHandler = () => void;
 export type BaseButtonButtonDownHandler = () => void;
 export type BaseButtonToggledHandler = (toggledOn: boolean) => void;
-export type StatusIndicatorPressedHandler = (mouseButton: number, mousePosition: GodotVariant) => void;
+export type StatusIndicatorPressedHandler = (mouseButton: number, mousePosition: Vector2i) => void;
 export type CanvasLayerVisibilityChangedHandler = () => void;
 export type TimerTimeoutHandler = () => void;
 export type TileDataChangedHandler = () => void;
@@ -25608,8 +25608,8 @@ export class AnimationMixer extends TypedGodotObject {
   getRootMotionPosition(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_position"], []) as Vector3;
   }
-  getRootMotionRotation(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_rotation"], []) as GodotVariant;
+  getRootMotionRotation(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_rotation"], []) as Quaternion;
   }
   getRootMotionScale(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_scale"], []) as Vector3;
@@ -25617,8 +25617,8 @@ export class AnimationMixer extends TypedGodotObject {
   getRootMotionPositionAccumulator(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_position_accumulator"], []) as Vector3;
   }
-  getRootMotionRotationAccumulator(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_rotation_accumulator"], []) as GodotVariant;
+  getRootMotionRotationAccumulator(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_rotation_accumulator"], []) as Quaternion;
   }
   getRootMotionScaleAccumulator(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AnimationMixer.get_root_motion_scale_accumulator"], []) as Vector3;
@@ -26188,7 +26188,7 @@ export class GraphEdit extends TypedGodotObject {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.node_deselected"], callback, [(value) => this.wrapTypedObject(Node, value)]);
   }
   connectFrameRectChanged(callback: GraphEditFrameRectChangedHandler | string): void {
-    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback, [(value) => this.wrapTypedObject(GraphFrame, value), undefined]);
+    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.frame_rect_changed"], callback, [(value) => this.wrapTypedObject(GraphFrame, value), (value) => this.normalizeTypedSignalPayload(value)]);
   }
   connectPopupRequest(callback: GraphEditPopupRequestHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphEdit.popup_request"], callback, [normalizeTypedSignalVector2]);
@@ -26244,7 +26244,7 @@ export class GraphEdit extends TypedGodotObject {
   getConnectionListFromNode(node: string): GodotArray<GodotDictionary> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list_from_node"], [node]) as GodotArray<GodotDictionary>;
   }
-  getConnectionsIntersectingWithRect(rect: GodotVariant): GodotArray<GodotDictionary> {
+  getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotDictionary> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connections_intersecting_with_rect"], [rect]) as GodotArray<GodotDictionary>;
   }
   clearConnections(): void {
@@ -26869,16 +26869,16 @@ export class CharFXTransform extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "CharFXTransform"));
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.transform"]) as GodotVariant;
+  get transform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.transform"], value);
   }
-  get range(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.range"]) as GodotVariant;
+  get range(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.range"]) as Vector2i;
   }
-  set range(value: GodotVariant) {
+  set range(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.range"], value);
   }
   get elapsedTime(): number {
@@ -26947,16 +26947,16 @@ export class CharFXTransform extends TypedGodotObject {
   set font(value: RidVariant) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CharFXTransform.font"], value);
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CharFXTransform.get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CharFXTransform.get_transform"], []) as Transform2D;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CharFXTransform.set_transform"], [transform]) as void;
   }
-  getRange(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CharFXTransform.get_range"], []) as GodotVariant;
+  getRange(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CharFXTransform.get_range"], []) as Vector2i;
   }
-  setRange(range: GodotVariant): void {
+  setRange(range: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CharFXTransform.set_range"], [range]) as void;
   }
   getElapsedTime(): number {
@@ -29393,8 +29393,8 @@ export class TabBar extends TypedGodotObject {
   ensureTabVisible(idx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TabBar.ensure_tab_visible"], [idx]) as void;
   }
-  getTabRect(tabIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TabBar.get_tab_rect"], [tabIdx]) as GodotVariant;
+  getTabRect(tabIdx: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TabBar.get_tab_rect"], [tabIdx]) as Rect2;
   }
   moveTab(from: number, to: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TabBar.move_tab"], [from, to]) as void;
@@ -29844,10 +29844,10 @@ export class NinePatchRect extends TypedGodotObject {
   set drawCenter(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["NinePatchRect.draw_center"], value);
   }
-  get regionRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NinePatchRect.region_rect"]) as GodotVariant;
+  get regionRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NinePatchRect.region_rect"]) as Rect2;
   }
-  set regionRect(value: GodotVariant) {
+  set regionRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["NinePatchRect.region_rect"], value);
   }
   get patchMarginLeft(): number {
@@ -29901,11 +29901,11 @@ export class NinePatchRect extends TypedGodotObject {
   getPatchMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.get_patch_margin"], [margin]) as number;
   }
-  setRegionRect(rect: GodotVariant): void {
+  setRegionRect(rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.set_region_rect"], [rect]) as void;
   }
-  getRegionRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.get_region_rect"], []) as GodotVariant;
+  getRegionRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.get_region_rect"], []) as Rect2;
   }
   setDrawCenter(drawCenter: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NinePatchRect.set_draw_center"], [drawCenter]) as void;
@@ -30043,7 +30043,7 @@ export class Container extends TypedGodotObject {
   queueSort(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Container.queue_sort"], []) as void;
   }
-  fitChildInRect(child: Control, rect: GodotVariant): void {
+  fitChildInRect(child: Control, rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Container.fit_child_in_rect"], [child, rect]) as void;
   }
 }
@@ -31037,8 +31037,8 @@ export class Label extends TypedGodotObject {
   getStructuredTextBidiOverrideOptions(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_structured_text_bidi_override_options"], []) as GodotArray;
   }
-  getCharacterBounds(pos: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_character_bounds"], [pos]) as GodotVariant;
+  getCharacterBounds(pos: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Label.get_character_bounds"], [pos]) as Rect2;
   }
 }
 
@@ -31427,7 +31427,7 @@ export class StatusIndicator extends TypedGodotObject {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["StatusIndicator.visible"], value);
   }
   connectPressed(callback: StatusIndicatorPressedHandler | string): void {
-    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["StatusIndicator.pressed"], callback);
+    this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["StatusIndicator.pressed"], callback, [undefined, (value) => this.normalizeTypedSignalPayload(value)]);
   }
   setTooltip(tooltip: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StatusIndicator.set_tooltip"], [tooltip]) as void;
@@ -31453,8 +31453,8 @@ export class StatusIndicator extends TypedGodotObject {
   getMenu(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StatusIndicator.get_menu"], []) as string;
   }
-  getRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StatusIndicator.get_rect"], []) as GodotVariant;
+  getRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StatusIndicator.get_rect"], []) as Rect2;
   }
 }
 
@@ -31763,10 +31763,10 @@ export class CanvasLayer extends TypedGodotObject {
   set scale(value: Vector2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CanvasLayer.scale"], value);
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CanvasLayer.transform"]) as GodotVariant;
+  get transform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CanvasLayer.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CanvasLayer.transform"], value);
   }
   get customViewport(): Viewport {
@@ -31808,14 +31808,14 @@ export class CanvasLayer extends TypedGodotObject {
   hide(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.hide"], []) as void;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.get_transform"], []) as Transform2D;
   }
-  getFinalTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.get_final_transform"], []) as GodotVariant;
+  getFinalTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.get_final_transform"], []) as Transform2D;
   }
   setOffset(offset: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasLayer.set_offset"], [offset]) as void;
@@ -32202,16 +32202,16 @@ export class SubViewport extends TypedGodotObject {
   }
   static readonly SubViewportClearMode = SubViewportClearMode;
   static readonly SubViewportUpdateMode = SubViewportUpdateMode;
-  get size(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size"]) as GodotVariant;
+  get size(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size"], value);
   }
-  get size2dOverride(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size_2d_override"]) as GodotVariant;
+  get size2dOverride(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size_2d_override"]) as Vector2i;
   }
-  set size2dOverride(value: GodotVariant) {
+  set size2dOverride(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.size_2d_override"], value);
   }
   get size2dOverrideStretch(): boolean {
@@ -32232,17 +32232,17 @@ export class SubViewport extends TypedGodotObject {
   set renderTargetUpdateMode(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SubViewport.render_target_update_mode"], value);
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.set_size"], [size]) as void;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.get_size"], []) as Vector2i;
   }
-  setSize2dOverride(size: GodotVariant): void {
+  setSize2dOverride(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.set_size_2d_override"], [size]) as void;
   }
-  getSize2dOverride(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.get_size_2d_override"], []) as GodotVariant;
+  getSize2dOverride(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.get_size_2d_override"], []) as Vector2i;
   }
   setSize2dOverrideStretch(enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SubViewport.set_size_2d_override_stretch"], [enable]) as void;
@@ -33093,10 +33093,10 @@ export class TileData extends TypedGodotObject {
   set transpose(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileData.transpose"], value);
   }
-  get textureOrigin(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileData.texture_origin"]) as GodotVariant;
+  get textureOrigin(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileData.texture_origin"]) as Vector2i;
   }
-  set textureOrigin(value: GodotVariant) {
+  set textureOrigin(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileData.texture_origin"], value);
   }
   get modulate(): Color {
@@ -33168,11 +33168,11 @@ export class TileData extends TypedGodotObject {
   getMaterial(): Material {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileData.get_material"], []) as Material;
   }
-  setTextureOrigin(textureOrigin: GodotVariant): void {
+  setTextureOrigin(textureOrigin: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileData.set_texture_origin"], [textureOrigin]) as void;
   }
-  getTextureOrigin(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileData.get_texture_origin"], []) as GodotVariant;
+  getTextureOrigin(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileData.get_texture_origin"], []) as Vector2i;
   }
   setModulate(modulate: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileData.set_modulate"], [modulate]) as void;
@@ -33317,19 +33317,19 @@ export class TileSetSource extends TypedGodotObject {
   getTilesCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.get_tiles_count"], []) as number;
   }
-  getTileId(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.get_tile_id"], [index]) as GodotVariant;
+  getTileId(index: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.get_tile_id"], [index]) as Vector2i;
   }
-  hasTile(atlasCoords: GodotVariant): boolean {
+  hasTile(atlasCoords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.has_tile"], [atlasCoords]) as boolean;
   }
-  getAlternativeTilesCount(atlasCoords: GodotVariant): number {
+  getAlternativeTilesCount(atlasCoords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.get_alternative_tiles_count"], [atlasCoords]) as number;
   }
-  getAlternativeTileId(atlasCoords: GodotVariant, index: number): number {
+  getAlternativeTileId(atlasCoords: Vector2i, index: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.get_alternative_tile_id"], [atlasCoords, index]) as number;
   }
-  hasAlternativeTile(atlasCoords: GodotVariant, alternativeTile: number): boolean {
+  hasAlternativeTile(atlasCoords: Vector2i, alternativeTile: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetSource.has_alternative_tile"], [atlasCoords, alternativeTile]) as boolean;
   }
 }
@@ -34079,17 +34079,17 @@ export class BackBufferCopy extends TypedGodotObject {
   set copyMode(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["BackBufferCopy.copy_mode"], value);
   }
-  get rect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BackBufferCopy.rect"]) as GodotVariant;
+  get rect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["BackBufferCopy.rect"]) as Rect2;
   }
-  set rect(value: GodotVariant) {
+  set rect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["BackBufferCopy.rect"], value);
   }
-  setRect(rect: GodotVariant): void {
+  setRect(rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BackBufferCopy.set_rect"], [rect]) as void;
   }
-  getRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BackBufferCopy.get_rect"], []) as GodotVariant;
+  getRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BackBufferCopy.get_rect"], []) as Rect2;
   }
   setCopyMode(copyMode: BackBufferCopyCopyMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BackBufferCopy.set_copy_mode"], [copyMode]) as void;
@@ -34471,23 +34471,23 @@ export class Bone2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Bone2D"));
   }
-  get rest(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Bone2D.rest"]) as GodotVariant;
+  get rest(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Bone2D.rest"]) as Transform2D;
   }
-  set rest(value: GodotVariant) {
+  set rest(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Bone2D.rest"], value);
   }
-  setRest(rest: GodotVariant): void {
+  setRest(rest: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.set_rest"], [rest]) as void;
   }
-  getRest(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.get_rest"], []) as GodotVariant;
+  getRest(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.get_rest"], []) as Transform2D;
   }
   applyRest(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.apply_rest"], []) as void;
   }
-  getSkeletonRest(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.get_skeleton_rest"], []) as GodotVariant;
+  getSkeletonRest(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.get_skeleton_rest"], []) as Transform2D;
   }
   getIndexInSkeleton(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Bone2D.get_index_in_skeleton"], []) as number;
@@ -34540,11 +34540,11 @@ export class Skeleton2D extends TypedGodotObject {
   executeModifications(delta: number, executionMode: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton2D.execute_modifications"], [delta, executionMode]) as void;
   }
-  setBoneLocalPoseOverride(boneIdx: number, overridePose: GodotVariant, strength: number, persistent: boolean): void {
+  setBoneLocalPoseOverride(boneIdx: number, overridePose: Transform2D, strength: number, persistent: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton2D.set_bone_local_pose_override"], [boneIdx, overridePose, strength, persistent]) as void;
   }
-  getBoneLocalPoseOverride(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton2D.get_bone_local_pose_override"], [boneIdx]) as GodotVariant;
+  getBoneLocalPoseOverride(boneIdx: number): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton2D.get_bone_local_pose_override"], [boneIdx]) as Transform2D;
   }
 }
 
@@ -34808,10 +34808,10 @@ export class VisibleOnScreenNotifier2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisibleOnScreenNotifier2D"));
   }
-  get rect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenNotifier2D.rect"]) as GodotVariant;
+  get rect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenNotifier2D.rect"]) as Rect2;
   }
-  set rect(value: GodotVariant) {
+  set rect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenNotifier2D.rect"], value);
   }
   get showRect(): boolean {
@@ -34826,11 +34826,11 @@ export class VisibleOnScreenNotifier2D extends TypedGodotObject {
   connectScreenExited(callback: VisibleOnScreenNotifier2DScreenExitedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["VisibleOnScreenNotifier2D.screen_exited"], callback);
   }
-  setRect(rect: GodotVariant): void {
+  setRect(rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisibleOnScreenNotifier2D.set_rect"], [rect]) as void;
   }
-  getRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisibleOnScreenNotifier2D.get_rect"], []) as GodotVariant;
+  getRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisibleOnScreenNotifier2D.get_rect"], []) as Rect2;
   }
   setShowRect(showRect: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisibleOnScreenNotifier2D.set_show_rect"], [showRect]) as void;
@@ -36006,11 +36006,11 @@ export class CollisionObject2D extends TypedGodotObject {
   getShapeOwners(): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject2D.get_shape_owners"], []) as PackedInt32Array;
   }
-  shapeOwnerSetTransform(ownerId: number, transform: GodotVariant): void {
+  shapeOwnerSetTransform(ownerId: number, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject2D.shape_owner_set_transform"], [ownerId, transform]) as void;
   }
-  shapeOwnerGetTransform(ownerId: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject2D.shape_owner_get_transform"], [ownerId]) as GodotVariant;
+  shapeOwnerGetTransform(ownerId: number): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject2D.shape_owner_get_transform"], [ownerId]) as Transform2D;
   }
   shapeOwnerGetOwner(ownerId: number): Object {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject2D.shape_owner_get_owner"], [ownerId]) as Object;
@@ -36204,10 +36204,10 @@ export class Sprite2D extends TypedGodotObject {
   set frame(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.frame"], value);
   }
-  get frameCoords(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.frame_coords"]) as GodotVariant;
+  get frameCoords(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.frame_coords"]) as Vector2i;
   }
-  set frameCoords(value: GodotVariant) {
+  set frameCoords(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.frame_coords"], value);
   }
   get regionEnabled(): boolean {
@@ -36216,10 +36216,10 @@ export class Sprite2D extends TypedGodotObject {
   set regionEnabled(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.region_enabled"], value);
   }
-  get regionRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.region_rect"]) as GodotVariant;
+  get regionRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.region_rect"]) as Rect2;
   }
-  set regionRect(value: GodotVariant) {
+  set regionRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite2D.region_rect"], value);
   }
   get regionFilterClipEnabled(): boolean {
@@ -36273,11 +36273,11 @@ export class Sprite2D extends TypedGodotObject {
   isPixelOpaque(pos: Vector2): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.is_pixel_opaque"], [pos]) as boolean;
   }
-  setRegionRect(rect: GodotVariant): void {
+  setRegionRect(rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.set_region_rect"], [rect]) as void;
   }
-  getRegionRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_region_rect"], []) as GodotVariant;
+  getRegionRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_region_rect"], []) as Rect2;
   }
   setRegionFilterClipEnabled(enabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.set_region_filter_clip_enabled"], [enabled]) as void;
@@ -36291,11 +36291,11 @@ export class Sprite2D extends TypedGodotObject {
   getFrame(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_frame"], []) as number;
   }
-  setFrameCoords(coords: GodotVariant): void {
+  setFrameCoords(coords: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.set_frame_coords"], [coords]) as void;
   }
-  getFrameCoords(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_frame_coords"], []) as GodotVariant;
+  getFrameCoords(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_frame_coords"], []) as Vector2i;
   }
   setVframes(vframes: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.set_vframes"], [vframes]) as void;
@@ -36309,8 +36309,8 @@ export class Sprite2D extends TypedGodotObject {
   getHframes(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_hframes"], []) as number;
   }
-  getRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_rect"], []) as GodotVariant;
+  getRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite2D.get_rect"], []) as Rect2;
   }
 }
 
@@ -36431,10 +36431,10 @@ export class GPUParticles2D extends TypedGodotObject {
   set collisionBaseSize(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles2D.collision_base_size"], value);
   }
-  get visibilityRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles2D.visibility_rect"]) as GodotVariant;
+  get visibilityRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles2D.visibility_rect"]) as Rect2;
   }
-  set visibilityRect(value: GodotVariant) {
+  set visibilityRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles2D.visibility_rect"], value);
   }
   get localCoords(): boolean {
@@ -36503,7 +36503,7 @@ export class GPUParticles2D extends TypedGodotObject {
   setRandomnessRatio(ratio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.set_randomness_ratio"], [ratio]) as void;
   }
-  setVisibilityRect(visibilityRect: GodotVariant): void {
+  setVisibilityRect(visibilityRect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.set_visibility_rect"], [visibilityRect]) as void;
   }
   setUseLocalCoordinates(enable: boolean): void {
@@ -36554,8 +36554,8 @@ export class GPUParticles2D extends TypedGodotObject {
   getRandomnessRatio(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.get_randomness_ratio"], []) as number;
   }
-  getVisibilityRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.get_visibility_rect"], []) as GodotVariant;
+  getVisibilityRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.get_visibility_rect"], []) as Rect2;
   }
   getUseLocalCoordinates(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.get_use_local_coordinates"], []) as boolean;
@@ -36593,8 +36593,8 @@ export class GPUParticles2D extends TypedGodotObject {
   getTexture(): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.get_texture"], []) as Texture2D;
   }
-  captureRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.capture_rect"], []) as GodotVariant;
+  captureRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.capture_rect"], []) as Rect2;
   }
   restart(keepSeed: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.restart"], [keepSeed]) as void;
@@ -36605,7 +36605,7 @@ export class GPUParticles2D extends TypedGodotObject {
   getSubEmitter(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.get_sub_emitter"], []) as string;
   }
-  emitParticle(xform: GodotVariant, velocity: Vector2, color: Color, custom: Color, flags: number): void {
+  emitParticle(xform: Transform2D, velocity: Vector2, color: Color, custom: Color, flags: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles2D.emit_particle"], [xform, velocity, color, custom, flags]) as void;
   }
   setTrailEnabled(enabled: boolean): void {
@@ -37398,10 +37398,10 @@ export class Node2D extends TypedGodotObject {
   set skew(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.skew"], value);
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.transform"]) as GodotVariant;
+  get transform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.transform"], value);
   }
   get globalPosition(): Vector2 {
@@ -37434,10 +37434,10 @@ export class Node2D extends TypedGodotObject {
   set globalSkew(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.global_skew"], value);
   }
-  get globalTransform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.global_transform"]) as GodotVariant;
+  get globalTransform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.global_transform"]) as Transform2D;
   }
-  set globalTransform(value: GodotVariant) {
+  set globalTransform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node2D.global_transform"], value);
   }
   setPosition(position: Vector2): void {
@@ -37518,10 +37518,10 @@ export class Node2D extends TypedGodotObject {
   getGlobalScale(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node2D.get_global_scale"], []) as Vector2;
   }
-  setTransform(xform: GodotVariant): void {
+  setTransform(xform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node2D.set_transform"], [xform]) as void;
   }
-  setGlobalTransform(xform: GodotVariant): void {
+  setGlobalTransform(xform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node2D.set_global_transform"], [xform]) as void;
   }
   lookAt(point: Vector2): void {
@@ -37536,8 +37536,8 @@ export class Node2D extends TypedGodotObject {
   toGlobal(localPoint: Vector2): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node2D.to_global"], [localPoint]) as Vector2;
   }
-  getRelativeTransformToParent(parent: Node): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node2D.get_relative_transform_to_parent"], [parent]) as GodotVariant;
+  getRelativeTransformToParent(parent: Node): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node2D.get_relative_transform_to_parent"], [parent]) as Transform2D;
   }
 }
 
@@ -38466,10 +38466,10 @@ export class VisualShaderNodeTransformParameter extends TypedGodotObject {
   set defaultValueEnabled(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformParameter.default_value_enabled"], value);
   }
-  get defaultValue(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformParameter.default_value"]) as GodotVariant;
+  get defaultValue(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformParameter.default_value"]) as Transform3D;
   }
-  set defaultValue(value: GodotVariant) {
+  set defaultValue(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformParameter.default_value"], value);
   }
   setDefaultValueEnabled(enabled: boolean): void {
@@ -38478,11 +38478,11 @@ export class VisualShaderNodeTransformParameter extends TypedGodotObject {
   isDefaultValueEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformParameter.is_default_value_enabled"], []) as boolean;
   }
-  setDefaultValue(value: GodotVariant): void {
+  setDefaultValue(value: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformParameter.set_default_value"], [value]) as void;
   }
-  getDefaultValue(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformParameter.get_default_value"], []) as GodotVariant;
+  getDefaultValue(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformParameter.get_default_value"], []) as Transform3D;
   }
 }
 
@@ -38499,10 +38499,10 @@ export class VisualShaderNodeVec4Parameter extends TypedGodotObject {
   set defaultValueEnabled(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Parameter.default_value_enabled"], value);
   }
-  get defaultValue(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Parameter.default_value"]) as GodotVariant;
+  get defaultValue(): Vector4 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Parameter.default_value"]) as Vector4;
   }
-  set defaultValue(value: GodotVariant) {
+  set defaultValue(value: Vector4) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Parameter.default_value"], value);
   }
   setDefaultValueEnabled(enabled: boolean): void {
@@ -38511,11 +38511,11 @@ export class VisualShaderNodeVec4Parameter extends TypedGodotObject {
   isDefaultValueEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Parameter.is_default_value_enabled"], []) as boolean;
   }
-  setDefaultValue(value: GodotVariant): void {
+  setDefaultValue(value: Vector4): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Parameter.set_default_value"], [value]) as void;
   }
-  getDefaultValue(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Parameter.get_default_value"], []) as GodotVariant;
+  getDefaultValue(): Vector4 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Parameter.get_default_value"], []) as Vector4;
   }
 }
 
@@ -39787,17 +39787,17 @@ export class VisualShaderNodeTransformConstant extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeTransformConstant"));
   }
-  get constant(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformConstant.constant"]) as GodotVariant;
+  get constant(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformConstant.constant"]) as Transform3D;
   }
-  set constant(value: GodotVariant) {
+  set constant(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeTransformConstant.constant"], value);
   }
-  setConstant(constant: GodotVariant): void {
+  setConstant(constant: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformConstant.set_constant"], [constant]) as void;
   }
-  getConstant(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformConstant.get_constant"], []) as GodotVariant;
+  getConstant(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeTransformConstant.get_constant"], []) as Transform3D;
   }
 }
 
@@ -39808,23 +39808,23 @@ export class VisualShaderNodeVec4Constant extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeVec4Constant"));
   }
-  get constant(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Constant.constant"]) as GodotVariant;
+  get constant(): Quaternion {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Constant.constant"]) as Quaternion;
   }
-  set constant(value: GodotVariant) {
+  set constant(value: Quaternion) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Constant.constant"], value);
   }
-  get constantV4(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Constant.constant_v4"]) as GodotVariant;
+  get constantV4(): Vector4 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Constant.constant_v4"]) as Vector4;
   }
-  set constantV4(value: GodotVariant) {
+  set constantV4(value: Vector4) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualShaderNodeVec4Constant.constant_v4"], value);
   }
-  setConstant(constant: GodotVariant): void {
+  setConstant(constant: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Constant.set_constant"], [constant]) as void;
   }
-  getConstant(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Constant.get_constant"], []) as GodotVariant;
+  getConstant(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShaderNodeVec4Constant.get_constant"], []) as Quaternion;
   }
 }
 
@@ -41723,13 +41723,13 @@ export class NavigationMeshSourceGeometryData3D extends TypedGodotObject {
   hasData(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.has_data"], []) as boolean;
   }
-  addMesh(mesh: Mesh, xform: GodotVariant): void {
+  addMesh(mesh: Mesh, xform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.add_mesh"], [mesh, xform]) as void;
   }
-  addMeshArray(meshArray: GodotArray, xform: GodotVariant): void {
+  addMeshArray(meshArray: GodotArray, xform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.add_mesh_array"], [meshArray, xform]) as void;
   }
-  addFaces(faces: PackedVector3Array, xform: GodotVariant): void {
+  addFaces(faces: PackedVector3Array, xform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.add_faces"], [faces, xform]) as void;
   }
   merge(otherGeometry: NavigationMeshSourceGeometryData3D): void {
@@ -42379,8 +42379,8 @@ export class PathFollow3D extends TypedGodotObject {
   isTiltEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PathFollow3D.is_tilt_enabled"], []) as boolean;
   }
-  correctPosture(transform: GodotVariant, rotationMode: PathFollow3DRotationMode): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PathFollow3D.correct_posture"], [transform, rotationMode]) as GodotVariant;
+  correctPosture(transform: Transform3D, rotationMode: PathFollow3DRotationMode): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PathFollow3D.correct_posture"], [transform, rotationMode]) as Transform3D;
   }
 }
 
@@ -42552,17 +42552,17 @@ export class MultiMesh extends TypedGodotObject {
   getPhysicsInterpolationQuality(): MultiMeshPhysicsInterpolationQuality {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_physics_interpolation_quality"], []) as MultiMeshPhysicsInterpolationQuality;
   }
-  setInstanceTransform(instance: number, transform: GodotVariant): void {
+  setInstanceTransform(instance: number, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.set_instance_transform"], [instance, transform]) as void;
   }
-  setInstanceTransform2d(instance: number, transform: GodotVariant): void {
+  setInstanceTransform2d(instance: number, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.set_instance_transform_2d"], [instance, transform]) as void;
   }
-  getInstanceTransform(instance: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_instance_transform"], [instance]) as GodotVariant;
+  getInstanceTransform(instance: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_instance_transform"], [instance]) as Transform3D;
   }
-  getInstanceTransform2d(instance: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_instance_transform_2d"], [instance]) as GodotVariant;
+  getInstanceTransform2d(instance: number): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_instance_transform_2d"], [instance]) as Transform2D;
   }
   setInstanceColor(instance: number, color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.set_instance_color"], [instance, color]) as void;
@@ -43708,10 +43708,10 @@ export class SkeletonIK3D extends TypedGodotObject {
   set tipBone(value: string) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SkeletonIK3D.tip_bone"], value);
   }
-  get target(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SkeletonIK3D.target"]) as GodotVariant;
+  get target(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SkeletonIK3D.target"]) as Transform3D;
   }
-  set target(value: GodotVariant) {
+  set target(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SkeletonIK3D.target"], value);
   }
   get overrideTipBasis(): boolean {
@@ -43768,11 +43768,11 @@ export class SkeletonIK3D extends TypedGodotObject {
   getTipBone(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonIK3D.get_tip_bone"], []) as string;
   }
-  setTargetTransform(target: GodotVariant): void {
+  setTargetTransform(target: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonIK3D.set_target_transform"], [target]) as void;
   }
-  getTargetTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonIK3D.get_target_transform"], []) as GodotVariant;
+  getTargetTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonIK3D.get_target_transform"], []) as Transform3D;
   }
   setTargetNode(node: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonIK3D.set_target_node"], [node]) as void;
@@ -45119,11 +45119,11 @@ export class CollisionObject3D extends TypedGodotObject {
   getShapeOwners(): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject3D.get_shape_owners"], []) as PackedInt32Array;
   }
-  shapeOwnerSetTransform(ownerId: number, transform: GodotVariant): void {
+  shapeOwnerSetTransform(ownerId: number, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject3D.shape_owner_set_transform"], [ownerId, transform]) as void;
   }
-  shapeOwnerGetTransform(ownerId: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject3D.shape_owner_get_transform"], [ownerId]) as GodotVariant;
+  shapeOwnerGetTransform(ownerId: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject3D.shape_owner_get_transform"], [ownerId]) as Transform3D;
   }
   shapeOwnerGetOwner(ownerId: number): Object {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CollisionObject3D.shape_owner_get_owner"], [ownerId]) as Object;
@@ -45314,8 +45314,8 @@ export class XRAnchor3D extends TypedGodotObject {
   getSize(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRAnchor3D.get_size"], []) as Vector3;
   }
-  getPlane(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRAnchor3D.get_plane"], []) as GodotVariant;
+  getPlane(): Plane {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRAnchor3D.get_plane"], []) as Plane;
   }
 }
 
@@ -45510,11 +45510,11 @@ export class BoneTwistDisperser3D extends TypedGodotObject {
   isTwistFromRest(index: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BoneTwistDisperser3D.is_twist_from_rest"], [index]) as boolean;
   }
-  setTwistFrom(index: number, from: GodotVariant): void {
+  setTwistFrom(index: number, from: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BoneTwistDisperser3D.set_twist_from"], [index, from]) as void;
   }
-  getTwistFrom(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BoneTwistDisperser3D.get_twist_from"], [index]) as GodotVariant;
+  getTwistFrom(index: number): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BoneTwistDisperser3D.get_twist_from"], [index]) as Quaternion;
   }
   setDisperseMode(index: number, disperseMode: BoneTwistDisperser3DDisperseMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BoneTwistDisperser3D.set_disperse_mode"], [index, disperseMode]) as void;
@@ -45755,11 +45755,11 @@ export class IterateIK3D extends TypedGodotObject {
   getJointLimitationRightAxisVector(index: number, joint: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["IterateIK3D.get_joint_limitation_right_axis_vector"], [index, joint]) as Vector3;
   }
-  setJointLimitationRotationOffset(index: number, joint: number, offset: GodotVariant): void {
+  setJointLimitationRotationOffset(index: number, joint: number, offset: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["IterateIK3D.set_joint_limitation_rotation_offset"], [index, joint, offset]) as void;
   }
-  getJointLimitationRotationOffset(index: number, joint: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["IterateIK3D.get_joint_limitation_rotation_offset"], [index, joint]) as GodotVariant;
+  getJointLimitationRotationOffset(index: number, joint: number): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["IterateIK3D.get_joint_limitation_rotation_offset"], [index, joint]) as Quaternion;
   }
 }
 
@@ -46399,10 +46399,10 @@ export class SpringBoneCollision3D extends TypedGodotObject {
   set positionOffset(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SpringBoneCollision3D.position_offset"], value);
   }
-  get rotationOffset(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SpringBoneCollision3D.rotation_offset"]) as GodotVariant;
+  get rotationOffset(): Quaternion {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["SpringBoneCollision3D.rotation_offset"]) as Quaternion;
   }
-  set rotationOffset(value: GodotVariant) {
+  set rotationOffset(value: Quaternion) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["SpringBoneCollision3D.rotation_offset"], value);
   }
   getSkeleton(): Skeleton3D {
@@ -46426,11 +46426,11 @@ export class SpringBoneCollision3D extends TypedGodotObject {
   getPositionOffset(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpringBoneCollision3D.get_position_offset"], []) as Vector3;
   }
-  setRotationOffset(offset: GodotVariant): void {
+  setRotationOffset(offset: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpringBoneCollision3D.set_rotation_offset"], [offset]) as void;
   }
-  getRotationOffset(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpringBoneCollision3D.get_rotation_offset"], []) as GodotVariant;
+  getRotationOffset(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpringBoneCollision3D.get_rotation_offset"], []) as Quaternion;
   }
 }
 
@@ -46839,10 +46839,10 @@ export class SkeletonProfile extends TypedGodotObject {
   setBoneTail(boneIdx: number, boneTail: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonProfile.set_bone_tail"], [boneIdx, boneTail]) as void;
   }
-  getReferencePose(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonProfile.get_reference_pose"], [boneIdx]) as GodotVariant;
+  getReferencePose(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonProfile.get_reference_pose"], [boneIdx]) as Transform3D;
   }
-  setReferencePose(boneIdx: number, boneName: GodotVariant): void {
+  setReferencePose(boneIdx: number, boneName: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SkeletonProfile.set_reference_pose"], [boneIdx, boneName]) as void;
   }
   getHandleOffset(boneIdx: number): Vector2 {
@@ -48673,7 +48673,7 @@ export class GPUParticles3D extends TypedGodotObject {
   getSubEmitter(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.get_sub_emitter"], []) as string;
   }
-  emitParticle(xform: GodotVariant, velocity: Vector3, color: Color, custom: Color, flags: number): void {
+  emitParticle(xform: Transform3D, velocity: Vector3, color: Color, custom: Color, flags: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.emit_particle"], [xform, velocity, color, custom, flags]) as void;
   }
   setTrailEnabled(enabled: boolean): void {
@@ -48845,7 +48845,7 @@ export class LightmapGIData extends TypedGodotObject {
   isUsingSphericalHarmonics(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LightmapGIData.is_using_spherical_harmonics"], []) as boolean;
   }
-  addUser(path: string, uvScale: GodotVariant, sliceIndex: number, subInstance: number): void {
+  addUser(path: string, uvScale: Rect2, sliceIndex: number, subInstance: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["LightmapGIData.add_user"], [path, uvScale, sliceIndex, subInstance]) as void;
   }
   getUserCount(): number {
@@ -49238,7 +49238,7 @@ export class VoxelGIData extends TypedGodotObject {
   set interior(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VoxelGIData.interior"], value);
   }
-  allocate(toCellXform: GodotVariant, aabb: GodotVariant, octreeSize: Vector3, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
+  allocate(toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.allocate"], [toCellXform, aabb, octreeSize, octreeCells, dataCells, distanceField, levelCounts]) as void;
   }
   getBounds(): GodotVariant {
@@ -49247,8 +49247,8 @@ export class VoxelGIData extends TypedGodotObject {
   getOctreeSize(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_octree_size"], []) as Vector3;
   }
-  getToCellXform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_to_cell_xform"], []) as GodotVariant;
+  getToCellXform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_to_cell_xform"], []) as Transform3D;
   }
   getOctreeCells(): PackedByteArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_octree_cells"], []) as PackedByteArray;
@@ -50568,10 +50568,10 @@ export class Sprite3D extends TypedGodotObject {
   set frame(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.frame"], value);
   }
-  get frameCoords(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.frame_coords"]) as GodotVariant;
+  get frameCoords(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.frame_coords"]) as Vector2i;
   }
-  set frameCoords(value: GodotVariant) {
+  set frameCoords(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.frame_coords"], value);
   }
   get regionEnabled(): boolean {
@@ -50580,10 +50580,10 @@ export class Sprite3D extends TypedGodotObject {
   set regionEnabled(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.region_enabled"], value);
   }
-  get regionRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.region_rect"]) as GodotVariant;
+  get regionRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.region_rect"]) as Rect2;
   }
-  set regionRect(value: GodotVariant) {
+  set regionRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Sprite3D.region_rect"], value);
   }
   connectFrameChanged(callback: Sprite3DFrameChangedHandler | string): void {
@@ -50604,11 +50604,11 @@ export class Sprite3D extends TypedGodotObject {
   isRegionEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.is_region_enabled"], []) as boolean;
   }
-  setRegionRect(rect: GodotVariant): void {
+  setRegionRect(rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.set_region_rect"], [rect]) as void;
   }
-  getRegionRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.get_region_rect"], []) as GodotVariant;
+  getRegionRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.get_region_rect"], []) as Rect2;
   }
   setFrame(frame: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.set_frame"], [frame]) as void;
@@ -50616,11 +50616,11 @@ export class Sprite3D extends TypedGodotObject {
   getFrame(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.get_frame"], []) as number;
   }
-  setFrameCoords(coords: GodotVariant): void {
+  setFrameCoords(coords: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.set_frame_coords"], [coords]) as void;
   }
-  getFrameCoords(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.get_frame_coords"], []) as GodotVariant;
+  getFrameCoords(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.get_frame_coords"], []) as Vector2i;
   }
   setVframes(vframes: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Sprite3D.set_vframes"], [vframes]) as void;
@@ -50860,8 +50860,8 @@ export class SpriteBase3D extends TypedGodotObject {
   getTextureFilter(): BaseMaterial3DTextureFilter {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpriteBase3D.get_texture_filter"], []) as BaseMaterial3DTextureFilter;
   }
-  getItemRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpriteBase3D.get_item_rect"], []) as GodotVariant;
+  getItemRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpriteBase3D.get_item_rect"], []) as Rect2;
   }
   generateTriangleMesh(): TriangleMesh {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SpriteBase3D.generate_triangle_mesh"], []) as TriangleMesh;
@@ -51059,10 +51059,10 @@ export class Mesh extends TypedGodotObject {
   static readonly MeshArrayCustomFormat = MeshArrayCustomFormat;
   static readonly MeshArrayFormat = MeshArrayFormat;
   static readonly MeshBlendShapeMode = MeshBlendShapeMode;
-  get lightmapSizeHint(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as GodotVariant;
+  get lightmapSizeHint(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Mesh.lightmap_size_hint"]) as Vector2i;
   }
-  set lightmapSizeHint(value: GodotVariant) {
+  set lightmapSizeHint(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Mesh.lightmap_size_hint"], value);
   }
   getSurfaceCount(): number {
@@ -51107,11 +51107,11 @@ export class Mesh extends TypedGodotObject {
   getAabb(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._get_aabb"], []) as GodotVariant;
   }
-  setLightmapSizeHint(size: GodotVariant): void {
+  setLightmapSizeHint(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.set_lightmap_size_hint"], [size]) as void;
   }
-  getLightmapSizeHint(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_lightmap_size_hint"], []) as GodotVariant;
+  getLightmapSizeHint(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_lightmap_size_hint"], []) as Vector2i;
   }
   getAabb2(): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_aabb"], []) as GodotVariant;
@@ -51264,8 +51264,8 @@ export class AudioListener3D extends TypedGodotObject {
   isCurrent(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioListener3D.is_current"], []) as boolean;
   }
-  getListenerTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioListener3D.get_listener_transform"], []) as GodotVariant;
+  getListenerTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioListener3D.get_listener_transform"], []) as Transform3D;
   }
   setDopplerTracking(mode: AudioListener3DDopplerTracking): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioListener3D.set_doppler_tracking"], [mode]) as void;
@@ -52573,11 +52573,11 @@ export class Camera3D extends TypedGodotObject {
   isCurrent(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.is_current"], []) as boolean;
   }
-  getCameraTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_camera_transform"], []) as GodotVariant;
+  getCameraTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_camera_transform"], []) as Transform3D;
   }
-  getCameraProjection(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_camera_projection"], []) as GodotVariant;
+  getCameraProjection(): Projection {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_camera_projection"], []) as Projection;
   }
   getFov(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_fov"], []) as number;
@@ -52663,8 +52663,8 @@ export class Camera3D extends TypedGodotObject {
   getDopplerTracking(): Camera3DDopplerTracking {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_doppler_tracking"], []) as Camera3DDopplerTracking;
   }
-  getFrustum(): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_frustum"], []) as GodotArray<GodotVariant>;
+  getFrustum(): GodotArray<Plane> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.get_frustum"], []) as GodotArray<Plane>;
   }
   isPositionInFrustum(worldPoint: Vector3): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Camera3D.is_position_in_frustum"], [worldPoint]) as boolean;
@@ -53116,17 +53116,17 @@ export class Skin extends TypedGodotObject {
   getBindCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.get_bind_count"], []) as number;
   }
-  addBind(bone: number, pose: GodotVariant): void {
+  addBind(bone: number, pose: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.add_bind"], [bone, pose]) as void;
   }
-  addNamedBind(name: string, pose: GodotVariant): void {
+  addNamedBind(name: string, pose: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.add_named_bind"], [name, pose]) as void;
   }
-  setBindPose(bindIndex: number, pose: GodotVariant): void {
+  setBindPose(bindIndex: number, pose: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.set_bind_pose"], [bindIndex, pose]) as void;
   }
-  getBindPose(bindIndex: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.get_bind_pose"], [bindIndex]) as GodotVariant;
+  getBindPose(bindIndex: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.get_bind_pose"], [bindIndex]) as Transform3D;
   }
   setBindName(bindIndex: number, name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skin.set_bind_name"], [bindIndex, name]) as void;
@@ -53870,16 +53870,16 @@ export class GLTFPhysicsBody extends TypedGodotObject {
   set inertiaDiagonal(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_diagonal"], value);
   }
-  get inertiaOrientation(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_orientation"]) as GodotVariant;
+  get inertiaOrientation(): Quaternion {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_orientation"]) as Quaternion;
   }
-  set inertiaOrientation(value: GodotVariant) {
+  set inertiaOrientation(value: Quaternion) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_orientation"], value);
   }
-  get inertiaTensor(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_tensor"]) as GodotVariant;
+  get inertiaTensor(): Basis {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_tensor"]) as Basis;
   }
-  set inertiaTensor(value: GodotVariant) {
+  set inertiaTensor(value: Basis) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFPhysicsBody.inertia_tensor"], value);
   }
   fromNode(bodyNode: CollisionObject3D): GLTFPhysicsBody {
@@ -53930,16 +53930,16 @@ export class GLTFPhysicsBody extends TypedGodotObject {
   setInertiaDiagonal(inertiaDiagonal: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.set_inertia_diagonal"], [inertiaDiagonal]) as void;
   }
-  getInertiaOrientation(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.get_inertia_orientation"], []) as GodotVariant;
+  getInertiaOrientation(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.get_inertia_orientation"], []) as Quaternion;
   }
-  setInertiaOrientation(inertiaOrientation: GodotVariant): void {
+  setInertiaOrientation(inertiaOrientation: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.set_inertia_orientation"], [inertiaOrientation]) as void;
   }
-  getInertiaTensor(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.get_inertia_tensor"], []) as GodotVariant;
+  getInertiaTensor(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.get_inertia_tensor"], []) as Basis;
   }
-  setInertiaTensor(inertiaTensor: GodotVariant): void {
+  setInertiaTensor(inertiaTensor: Basis): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFPhysicsBody.set_inertia_tensor"], [inertiaTensor]) as void;
   }
 }
@@ -54671,10 +54671,10 @@ export class GLTFNode extends TypedGodotObject {
   set height(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.height"], value);
   }
-  get xform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.xform"]) as GodotVariant;
+  get xform(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.xform"]) as Transform3D;
   }
-  set xform(value: GodotVariant) {
+  set xform(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.xform"], value);
   }
   get mesh(): number {
@@ -54707,10 +54707,10 @@ export class GLTFNode extends TypedGodotObject {
   set position(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.position"], value);
   }
-  get rotation(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.rotation"]) as GodotVariant;
+  get rotation(): Quaternion {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.rotation"]) as Quaternion;
   }
-  set rotation(value: GodotVariant) {
+  set rotation(value: Quaternion) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFNode.rotation"], value);
   }
   get scale(): Vector3 {
@@ -54755,10 +54755,10 @@ export class GLTFNode extends TypedGodotObject {
   setHeight(height: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.set_height"], [height]) as void;
   }
-  getXform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.get_xform"], []) as GodotVariant;
+  getXform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.get_xform"], []) as Transform3D;
   }
-  setXform(xform: GodotVariant): void {
+  setXform(xform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.set_xform"], [xform]) as void;
   }
   getMesh(): number {
@@ -54791,10 +54791,10 @@ export class GLTFNode extends TypedGodotObject {
   setPosition(position: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.set_position"], [position]) as void;
   }
-  getRotation(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.get_rotation"], []) as GodotVariant;
+  getRotation(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.get_rotation"], []) as Quaternion;
   }
-  setRotation(rotation: GodotVariant): void {
+  setRotation(rotation: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFNode.set_rotation"], [rotation]) as void;
   }
   getScale(): Vector3 {
@@ -56658,8 +56658,8 @@ export class PolygonPathFinder extends TypedGodotObject {
   getPointPenalty(idx: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PolygonPathFinder.get_point_penalty"], [idx]) as number;
   }
-  getBounds(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PolygonPathFinder.get_bounds"], []) as GodotVariant;
+  getBounds(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PolygonPathFinder.get_bounds"], []) as Rect2;
   }
 }
 
@@ -57447,8 +57447,8 @@ export class NavigationRegion2D extends TypedGodotObject {
   isBaking(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationRegion2D.is_baking"], []) as boolean;
   }
-  getBounds(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationRegion2D.get_bounds"], []) as GodotVariant;
+  getBounds(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationRegion2D.get_bounds"], []) as Rect2;
   }
 }
 
@@ -57528,10 +57528,10 @@ export class NavigationPolygon extends TypedGodotObject {
   set agentRadius(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPolygon.agent_radius"], value);
   }
-  get bakingRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPolygon.baking_rect"]) as GodotVariant;
+  get bakingRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPolygon.baking_rect"]) as Rect2;
   }
-  set bakingRect(value: GodotVariant) {
+  set bakingRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationPolygon.baking_rect"], value);
   }
   get bakingRectOffset(): Vector2 {
@@ -57639,11 +57639,11 @@ export class NavigationPolygon extends TypedGodotObject {
   getAgentRadius(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationPolygon.get_agent_radius"], []) as number;
   }
-  setBakingRect(rect: GodotVariant): void {
+  setBakingRect(rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationPolygon.set_baking_rect"], [rect]) as void;
   }
-  getBakingRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationPolygon.get_baking_rect"], []) as GodotVariant;
+  getBakingRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationPolygon.get_baking_rect"], []) as Rect2;
   }
   setBakingRectOffset(rectOffset: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationPolygon.set_baking_rect_offset"], [rectOffset]) as void;
@@ -57726,8 +57726,8 @@ export class NavigationMeshSourceGeometryData2D extends TypedGodotObject {
   getProjectedObstructions(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_projected_obstructions"], []) as GodotArray;
   }
-  getBounds(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_bounds"], []) as GodotVariant;
+  getBounds(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_bounds"], []) as Rect2;
   }
 }
 
@@ -59005,10 +59005,10 @@ export class StyleBoxTexture extends TypedGodotObject {
   set axisStretchVertical(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["StyleBoxTexture.axis_stretch_vertical"], value);
   }
-  get regionRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["StyleBoxTexture.region_rect"]) as GodotVariant;
+  get regionRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["StyleBoxTexture.region_rect"]) as Rect2;
   }
-  set regionRect(value: GodotVariant) {
+  set regionRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["StyleBoxTexture.region_rect"], value);
   }
   get modulateColor(): Color {
@@ -59047,11 +59047,11 @@ export class StyleBoxTexture extends TypedGodotObject {
   getExpandMargin(margin: GodotGlobalSide): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.get_expand_margin"], [margin]) as number;
   }
-  setRegionRect(region: GodotVariant): void {
+  setRegionRect(region: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.set_region_rect"], [region]) as void;
   }
-  getRegionRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.get_region_rect"], []) as GodotVariant;
+  getRegionRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.get_region_rect"], []) as Rect2;
   }
   setDrawCenter(enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBoxTexture.set_draw_center"], [enable]) as void;
@@ -59347,10 +59347,10 @@ export class FontVariation extends TypedGodotObject {
   set variationEmbolden(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["FontVariation.variation_embolden"], value);
   }
-  get variationTransform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FontVariation.variation_transform"]) as GodotVariant;
+  get variationTransform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["FontVariation.variation_transform"]) as Transform2D;
   }
-  set variationTransform(value: GodotVariant) {
+  set variationTransform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["FontVariation.variation_transform"], value);
   }
   get opentypeFeatures(): GodotDictionary {
@@ -59413,11 +59413,11 @@ export class FontVariation extends TypedGodotObject {
   getVariationFaceIndex(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontVariation.get_variation_face_index"], []) as number;
   }
-  setVariationTransform(transform: GodotVariant): void {
+  setVariationTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontVariation.set_variation_transform"], [transform]) as void;
   }
-  getVariationTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontVariation.get_variation_transform"], []) as GodotVariant;
+  getVariationTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontVariation.get_variation_transform"], []) as Transform2D;
   }
   setOpentypeFeatures(features: GodotDictionary): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontVariation.set_opentype_features"], [features]) as void;
@@ -59698,13 +59698,13 @@ export class FontFile extends TypedGodotObject {
   removeCache(cacheIndex: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.remove_cache"], [cacheIndex]) as void;
   }
-  getSizeCacheList(cacheIndex: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_size_cache_list"], [cacheIndex]) as GodotArray<GodotVariant>;
+  getSizeCacheList(cacheIndex: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_size_cache_list"], [cacheIndex]) as GodotArray<Vector2i>;
   }
   clearSizeCache(cacheIndex: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.clear_size_cache"], [cacheIndex]) as void;
   }
-  removeSizeCache(cacheIndex: number, size: GodotVariant): void {
+  removeSizeCache(cacheIndex: number, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.remove_size_cache"], [cacheIndex, size]) as void;
   }
   setVariationCoordinates(cacheIndex: number, variationCoordinates: GodotDictionary): void {
@@ -59719,11 +59719,11 @@ export class FontFile extends TypedGodotObject {
   getEmbolden(cacheIndex: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_embolden"], [cacheIndex]) as number;
   }
-  setTransform(cacheIndex: number, transform: GodotVariant): void {
+  setTransform(cacheIndex: number, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_transform"], [cacheIndex, transform]) as void;
   }
-  getTransform(cacheIndex: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_transform"], [cacheIndex]) as GodotVariant;
+  getTransform(cacheIndex: number): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_transform"], [cacheIndex]) as Transform2D;
   }
   setExtraSpacing(cacheIndex: number, spacing: TextServerSpacingType, value: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_extra_spacing"], [cacheIndex, spacing, value]) as void;
@@ -59773,34 +59773,34 @@ export class FontFile extends TypedGodotObject {
   getCacheScale(cacheIndex: number, size: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_cache_scale"], [cacheIndex, size]) as number;
   }
-  getTextureCount(cacheIndex: number, size: GodotVariant): number {
+  getTextureCount(cacheIndex: number, size: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_texture_count"], [cacheIndex, size]) as number;
   }
-  clearTextures(cacheIndex: number, size: GodotVariant): void {
+  clearTextures(cacheIndex: number, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.clear_textures"], [cacheIndex, size]) as void;
   }
-  removeTexture(cacheIndex: number, size: GodotVariant, textureIndex: number): void {
+  removeTexture(cacheIndex: number, size: Vector2i, textureIndex: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.remove_texture"], [cacheIndex, size, textureIndex]) as void;
   }
-  setTextureImage(cacheIndex: number, size: GodotVariant, textureIndex: number, image: Image): void {
+  setTextureImage(cacheIndex: number, size: Vector2i, textureIndex: number, image: Image): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_texture_image"], [cacheIndex, size, textureIndex, image]) as void;
   }
-  getTextureImage(cacheIndex: number, size: GodotVariant, textureIndex: number): Image {
+  getTextureImage(cacheIndex: number, size: Vector2i, textureIndex: number): Image {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_texture_image"], [cacheIndex, size, textureIndex]) as Image;
   }
-  setTextureOffsets(cacheIndex: number, size: GodotVariant, textureIndex: number, offset: PackedInt32Array): void {
+  setTextureOffsets(cacheIndex: number, size: Vector2i, textureIndex: number, offset: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_texture_offsets"], [cacheIndex, size, textureIndex, offset]) as void;
   }
-  getTextureOffsets(cacheIndex: number, size: GodotVariant, textureIndex: number): PackedInt32Array {
+  getTextureOffsets(cacheIndex: number, size: Vector2i, textureIndex: number): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_texture_offsets"], [cacheIndex, size, textureIndex]) as PackedInt32Array;
   }
-  getGlyphList(cacheIndex: number, size: GodotVariant): PackedInt32Array {
+  getGlyphList(cacheIndex: number, size: Vector2i): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_list"], [cacheIndex, size]) as PackedInt32Array;
   }
-  clearGlyphs(cacheIndex: number, size: GodotVariant): void {
+  clearGlyphs(cacheIndex: number, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.clear_glyphs"], [cacheIndex, size]) as void;
   }
-  removeGlyph(cacheIndex: number, size: GodotVariant, glyph: number): void {
+  removeGlyph(cacheIndex: number, size: Vector2i, glyph: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.remove_glyph"], [cacheIndex, size, glyph]) as void;
   }
   setGlyphAdvance(cacheIndex: number, size: number, glyph: number, advance: Vector2): void {
@@ -59809,49 +59809,49 @@ export class FontFile extends TypedGodotObject {
   getGlyphAdvance(cacheIndex: number, size: number, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_advance"], [cacheIndex, size, glyph]) as Vector2;
   }
-  setGlyphOffset(cacheIndex: number, size: GodotVariant, glyph: number, offset: Vector2): void {
+  setGlyphOffset(cacheIndex: number, size: Vector2i, glyph: number, offset: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_glyph_offset"], [cacheIndex, size, glyph, offset]) as void;
   }
-  getGlyphOffset(cacheIndex: number, size: GodotVariant, glyph: number): Vector2 {
+  getGlyphOffset(cacheIndex: number, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_offset"], [cacheIndex, size, glyph]) as Vector2;
   }
-  setGlyphSize(cacheIndex: number, size: GodotVariant, glyph: number, glSize: Vector2): void {
+  setGlyphSize(cacheIndex: number, size: Vector2i, glyph: number, glSize: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_glyph_size"], [cacheIndex, size, glyph, glSize]) as void;
   }
-  getGlyphSize(cacheIndex: number, size: GodotVariant, glyph: number): Vector2 {
+  getGlyphSize(cacheIndex: number, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_size"], [cacheIndex, size, glyph]) as Vector2;
   }
-  setGlyphUvRect(cacheIndex: number, size: GodotVariant, glyph: number, uvRect: GodotVariant): void {
+  setGlyphUvRect(cacheIndex: number, size: Vector2i, glyph: number, uvRect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_glyph_uv_rect"], [cacheIndex, size, glyph, uvRect]) as void;
   }
-  getGlyphUvRect(cacheIndex: number, size: GodotVariant, glyph: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_uv_rect"], [cacheIndex, size, glyph]) as GodotVariant;
+  getGlyphUvRect(cacheIndex: number, size: Vector2i, glyph: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_uv_rect"], [cacheIndex, size, glyph]) as Rect2;
   }
-  setGlyphTextureIdx(cacheIndex: number, size: GodotVariant, glyph: number, textureIdx: number): void {
+  setGlyphTextureIdx(cacheIndex: number, size: Vector2i, glyph: number, textureIdx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_glyph_texture_idx"], [cacheIndex, size, glyph, textureIdx]) as void;
   }
-  getGlyphTextureIdx(cacheIndex: number, size: GodotVariant, glyph: number): number {
+  getGlyphTextureIdx(cacheIndex: number, size: Vector2i, glyph: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_glyph_texture_idx"], [cacheIndex, size, glyph]) as number;
   }
-  getKerningList(cacheIndex: number, size: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_kerning_list"], [cacheIndex, size]) as GodotArray<GodotVariant>;
+  getKerningList(cacheIndex: number, size: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_kerning_list"], [cacheIndex, size]) as GodotArray<Vector2i>;
   }
   clearKerningMap(cacheIndex: number, size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.clear_kerning_map"], [cacheIndex, size]) as void;
   }
-  removeKerning(cacheIndex: number, size: number, glyphPair: GodotVariant): void {
+  removeKerning(cacheIndex: number, size: number, glyphPair: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.remove_kerning"], [cacheIndex, size, glyphPair]) as void;
   }
-  setKerning(cacheIndex: number, size: number, glyphPair: GodotVariant, kerning: Vector2): void {
+  setKerning(cacheIndex: number, size: number, glyphPair: Vector2i, kerning: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.set_kerning"], [cacheIndex, size, glyphPair, kerning]) as void;
   }
-  getKerning(cacheIndex: number, size: number, glyphPair: GodotVariant): Vector2 {
+  getKerning(cacheIndex: number, size: number, glyphPair: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.get_kerning"], [cacheIndex, size, glyphPair]) as Vector2;
   }
-  renderRange(cacheIndex: number, size: GodotVariant, start: number, end: number): void {
+  renderRange(cacheIndex: number, size: Vector2i, start: number, end: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.render_range"], [cacheIndex, size, start, end]) as void;
   }
-  renderGlyph(cacheIndex: number, size: GodotVariant, index: number): void {
+  renderGlyph(cacheIndex: number, size: Vector2i, index: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["FontFile.render_glyph"], [cacheIndex, size, index]) as void;
   }
   setLanguageSupportOverride(language: string, supported: boolean): void {
@@ -60157,7 +60157,7 @@ export class DPITexture extends TypedGodotObject {
   getColorMap(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DPITexture.get_color_map"], []) as GodotDictionary;
   }
-  setSizeOverride(size: GodotVariant): void {
+  setSizeOverride(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["DPITexture.set_size_override"], [size]) as void;
   }
   getScaledRid(): RidVariant {
@@ -60198,10 +60198,10 @@ export class PlaceholderTextureLayered extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PlaceholderTextureLayered) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  get size(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTextureLayered.size"]) as GodotVariant;
+  get size(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTextureLayered.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTextureLayered.size"], value);
   }
   get layers(): number {
@@ -60210,11 +60210,11 @@ export class PlaceholderTextureLayered extends TypedGodotObject {
   set layers(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTextureLayered.layers"], value);
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTextureLayered.set_size"], [size]) as void;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTextureLayered.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTextureLayered.get_size"], []) as Vector2i;
   }
   setLayers(layers: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTextureLayered.set_layers"], [layers]) as void;
@@ -60228,17 +60228,17 @@ export class PlaceholderTexture3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PlaceholderTexture3D"));
   }
-  get size(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTexture3D.size"]) as GodotVariant;
+  get size(): Vector3i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTexture3D.size"]) as Vector3i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector3i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderTexture3D.size"], value);
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector3i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTexture3D.set_size"], [size]) as void;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTexture3D.get_size"], []) as GodotVariant;
+  getSize(): Vector3i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderTexture3D.get_size"], []) as Vector3i;
   }
 }
 
@@ -60621,16 +60621,16 @@ export class AtlasTexture extends TypedGodotObject {
   set atlas(value: Texture2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.atlas"], value);
   }
-  get region(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.region"]) as GodotVariant;
+  get region(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.region"]) as Rect2;
   }
-  set region(value: GodotVariant) {
+  set region(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.region"], value);
   }
-  get margin(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.margin"]) as GodotVariant;
+  get margin(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.margin"]) as Rect2;
   }
-  set margin(value: GodotVariant) {
+  set margin(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AtlasTexture.margin"], value);
   }
   get filterClip(): boolean {
@@ -60645,17 +60645,17 @@ export class AtlasTexture extends TypedGodotObject {
   getAtlas(): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.get_atlas"], []) as Texture2D;
   }
-  setRegion(region: GodotVariant): void {
+  setRegion(region: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.set_region"], [region]) as void;
   }
-  getRegion(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.get_region"], []) as GodotVariant;
+  getRegion(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.get_region"], []) as Rect2;
   }
-  setMargin(margin: GodotVariant): void {
+  setMargin(margin: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.set_margin"], [margin]) as void;
   }
-  getMargin(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.get_margin"], []) as GodotVariant;
+  getMargin(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.get_margin"], []) as Rect2;
   }
   setFilterClip(enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AtlasTexture.set_filter_clip"], [enable]) as void;
@@ -60690,7 +60690,7 @@ export class ImageTexture extends TypedGodotObject {
   update(image: Image): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTexture.update"], [image]) as void;
   }
-  setSizeOverride(size: GodotVariant): void {
+  setSizeOverride(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImageTexture.set_size_override"], [size]) as void;
   }
 }
@@ -61071,17 +61071,17 @@ export class WorldBoundaryShape3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "WorldBoundaryShape3D"));
   }
-  get plane(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["WorldBoundaryShape3D.plane"]) as GodotVariant;
+  get plane(): Plane {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["WorldBoundaryShape3D.plane"]) as Plane;
   }
-  set plane(value: GodotVariant) {
+  set plane(value: Plane) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["WorldBoundaryShape3D.plane"], value);
   }
-  setPlane(plane: GodotVariant): void {
+  setPlane(plane: Plane): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WorldBoundaryShape3D.set_plane"], [plane]) as void;
   }
-  getPlane(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WorldBoundaryShape3D.get_plane"], []) as GodotVariant;
+  getPlane(): Plane {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["WorldBoundaryShape3D.get_plane"], []) as Plane;
   }
 }
 
@@ -61308,7 +61308,7 @@ export class MeshLibrary extends TypedGodotObject {
   setItemMesh(id: number, mesh: Mesh): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.set_item_mesh"], [id, mesh]) as void;
   }
-  setItemMeshTransform(id: number, meshTransform: GodotVariant): void {
+  setItemMeshTransform(id: number, meshTransform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.set_item_mesh_transform"], [id, meshTransform]) as void;
   }
   setItemMeshCastShadow(id: number, shadowCastingSetting: RenderingServerShadowCastingSetting): void {
@@ -61317,7 +61317,7 @@ export class MeshLibrary extends TypedGodotObject {
   setItemNavigationMesh(id: number, navigationMesh: NavigationMesh): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.set_item_navigation_mesh"], [id, navigationMesh]) as void;
   }
-  setItemNavigationMeshTransform(id: number, navigationMesh: GodotVariant): void {
+  setItemNavigationMeshTransform(id: number, navigationMesh: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.set_item_navigation_mesh_transform"], [id, navigationMesh]) as void;
   }
   setItemNavigationLayers(id: number, navigationLayers: number): void {
@@ -61335,8 +61335,8 @@ export class MeshLibrary extends TypedGodotObject {
   getItemMesh(id: number): Mesh {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_mesh"], [id]) as Mesh;
   }
-  getItemMeshTransform(id: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_mesh_transform"], [id]) as GodotVariant;
+  getItemMeshTransform(id: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_mesh_transform"], [id]) as Transform3D;
   }
   getItemMeshCastShadow(id: number): RenderingServerShadowCastingSetting {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_mesh_cast_shadow"], [id]) as RenderingServerShadowCastingSetting;
@@ -61344,8 +61344,8 @@ export class MeshLibrary extends TypedGodotObject {
   getItemNavigationMesh(id: number): NavigationMesh {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_navigation_mesh"], [id]) as NavigationMesh;
   }
-  getItemNavigationMeshTransform(id: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_navigation_mesh_transform"], [id]) as GodotVariant;
+  getItemNavigationMeshTransform(id: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_navigation_mesh_transform"], [id]) as Transform3D;
   }
   getItemNavigationLayers(id: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshLibrary.get_item_navigation_layers"], [id]) as number;
@@ -64347,11 +64347,11 @@ export class MeshDataTool extends TypedGodotObject {
   getVertexNormal(idx: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.get_vertex_normal"], [idx]) as Vector3;
   }
-  setVertexTangent(idx: number, tangent: GodotVariant): void {
+  setVertexTangent(idx: number, tangent: Plane): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.set_vertex_tangent"], [idx, tangent]) as void;
   }
-  getVertexTangent(idx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.get_vertex_tangent"], [idx]) as GodotVariant;
+  getVertexTangent(idx: number): Plane {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.get_vertex_tangent"], [idx]) as Plane;
   }
   setVertexUv(idx: number, uv: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MeshDataTool.set_vertex_uv"], [idx, uv]) as void;
@@ -66501,7 +66501,7 @@ export class OpenXRSpatialAnchorCapability extends TypedGodotObject {
   freePersistenceContext(persistenceContext: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.free_persistence_context"], [persistenceContext]) as void;
   }
-  createNewAnchor(transform: GodotVariant, spatialContext: RidVariant): OpenXRAnchorTracker {
+  createNewAnchor(transform: Transform3D, spatialContext: RidVariant): OpenXRAnchorTracker {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialAnchorCapability.create_new_anchor"], [transform, spatialContext]) as OpenXRAnchorTracker;
   }
   removeAnchor(anchorTracker: OpenXRAnchorTracker): void {
@@ -66537,8 +66537,8 @@ export class OpenXRSpatialComponentAnchorList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentAnchorList"));
   }
-  getEntityPose(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentAnchorList.get_entity_pose"], [index]) as GodotVariant;
+  getEntityPose(index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentAnchorList.get_entity_pose"], [index]) as Transform3D;
   }
 }
 
@@ -66599,8 +66599,8 @@ export class OpenXRSpatialComponentPolygon2DList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentPolygon2DList"));
   }
-  getTransform(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentPolygon2DList.get_transform"], [index]) as GodotVariant;
+  getTransform(index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentPolygon2DList.get_transform"], [index]) as Transform3D;
   }
   getVertices(snapshot: RidVariant, index: number): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentPolygon2DList.get_vertices"], [snapshot, index]) as PackedVector2Array;
@@ -66627,8 +66627,8 @@ export class OpenXRSpatialComponentMesh3DList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentMesh3DList"));
   }
-  getTransform(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMesh3DList.get_transform"], [index]) as GodotVariant;
+  getTransform(index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMesh3DList.get_transform"], [index]) as Transform3D;
   }
   getMesh(index: number): Mesh {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMesh3DList.get_mesh"], [index]) as Mesh;
@@ -66642,8 +66642,8 @@ export class OpenXRSpatialComponentMesh2DList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentMesh2DList"));
   }
-  getTransform(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMesh2DList.get_transform"], [index]) as GodotVariant;
+  getTransform(index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMesh2DList.get_transform"], [index]) as Transform3D;
   }
   getVertices(snapshot: RidVariant, index: number): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentMesh2DList.get_vertices"], [snapshot, index]) as PackedVector2Array;
@@ -66672,8 +66672,8 @@ export class OpenXRSpatialComponentBounded3DList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentBounded3DList"));
   }
-  getCenterPose(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentBounded3DList.get_center_pose"], [index]) as GodotVariant;
+  getCenterPose(index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentBounded3DList.get_center_pose"], [index]) as Transform3D;
   }
   getSize(index: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentBounded3DList.get_size"], [index]) as Vector3;
@@ -66687,8 +66687,8 @@ export class OpenXRSpatialComponentBounded2DList extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "OpenXRSpatialComponentBounded2DList"));
   }
-  getCenterPose(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentBounded2DList.get_center_pose"], [index]) as GodotVariant;
+  getCenterPose(index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentBounded2DList.get_center_pose"], [index]) as Transform3D;
   }
   getSize(index: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRSpatialComponentBounded2DList.get_size"], [index]) as Vector2;
@@ -66980,14 +66980,14 @@ export class OpenXRPlaneTracker extends TypedGodotObject {
   getPlaneLabel(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRPlaneTracker.get_plane_label"], []) as string;
   }
-  setMeshData(origin: GodotVariant, vertices: PackedVector2Array, indices: PackedInt32Array): void {
+  setMeshData(origin: Transform3D, vertices: PackedVector2Array, indices: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRPlaneTracker.set_mesh_data"], [origin, vertices, indices]) as void;
   }
   clearMeshData(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRPlaneTracker.clear_mesh_data"], []) as void;
   }
-  getMeshOffset(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRPlaneTracker.get_mesh_offset"], []) as GodotVariant;
+  getMeshOffset(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRPlaneTracker.get_mesh_offset"], []) as Transform3D;
   }
   getMesh(): Mesh {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRPlaneTracker.get_mesh"], []) as Mesh;
@@ -67474,10 +67474,10 @@ export class OpenXRCompositionLayer extends TypedGodotObject {
   set protectedContent(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRCompositionLayer.protected_content"], value);
   }
-  get androidSurfaceSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"]) as GodotVariant;
+  get androidSurfaceSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"]) as Vector2i;
   }
-  set androidSurfaceSize(value: GodotVariant) {
+  set androidSurfaceSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["OpenXRCompositionLayer.android_surface_size"], value);
   }
   get sortOrder(): number {
@@ -67576,11 +67576,11 @@ export class OpenXRCompositionLayer extends TypedGodotObject {
   getUseAndroidSurface(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRCompositionLayer.get_use_android_surface"], []) as boolean;
   }
-  setAndroidSurfaceSize(size: GodotVariant): void {
+  setAndroidSurfaceSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRCompositionLayer.set_android_surface_size"], [size]) as void;
   }
-  getAndroidSurfaceSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRCompositionLayer.get_android_surface_size"], []) as GodotVariant;
+  getAndroidSurfaceSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRCompositionLayer.get_android_surface_size"], []) as Vector2i;
   }
   setEnableHolePunch(enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRCompositionLayer.set_enable_hole_punch"], [enable]) as void;
@@ -68403,8 +68403,8 @@ export class OpenXRInterface extends TypedGodotObject {
   getHandJointFlags(hand: OpenXRInterfaceHand, joint: OpenXRInterfaceHandJoints): OpenXRInterfaceHandJointFlags {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRInterface.get_hand_joint_flags"], [hand, joint]) as OpenXRInterfaceHandJointFlags;
   }
-  getHandJointRotation(hand: OpenXRInterfaceHand, joint: OpenXRInterfaceHandJoints): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRInterface.get_hand_joint_rotation"], [hand, joint]) as GodotVariant;
+  getHandJointRotation(hand: OpenXRInterfaceHand, joint: OpenXRInterfaceHandJoints): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRInterface.get_hand_joint_rotation"], [hand, joint]) as Quaternion;
   }
   getHandJointPosition(hand: OpenXRInterfaceHand, joint: OpenXRInterfaceHandJoints): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRInterface.get_hand_joint_position"], [hand, joint]) as Vector3;
@@ -69010,10 +69010,10 @@ export class MobileVRInterface extends TypedGodotObject {
   set displayToLens(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["MobileVRInterface.display_to_lens"], value);
   }
-  get offsetRect(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MobileVRInterface.offset_rect"]) as GodotVariant;
+  get offsetRect(): Rect2 {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MobileVRInterface.offset_rect"]) as Rect2;
   }
-  set offsetRect(value: GodotVariant) {
+  set offsetRect(value: Rect2) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["MobileVRInterface.offset_rect"], value);
   }
   get oversample(): number {
@@ -69070,11 +69070,11 @@ export class MobileVRInterface extends TypedGodotObject {
   getDisplayToLens(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MobileVRInterface.get_display_to_lens"], []) as number;
   }
-  setOffsetRect(offsetRect: GodotVariant): void {
+  setOffsetRect(offsetRect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MobileVRInterface.set_offset_rect"], [offsetRect]) as void;
   }
-  getOffsetRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MobileVRInterface.get_offset_rect"], []) as GodotVariant;
+  getOffsetRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MobileVRInterface.get_offset_rect"], []) as Rect2;
   }
   setOversample(oversample: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MobileVRInterface.set_oversample"], [oversample]) as void;
@@ -69966,10 +69966,10 @@ export class GLTFSkin extends TypedGodotObject {
   setJointsOriginal(jointsOriginal: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.set_joints_original"], [jointsOriginal]) as void;
   }
-  getInverseBinds(): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.get_inverse_binds"], []) as GodotArray<GodotVariant>;
+  getInverseBinds(): GodotArray<Transform3D> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.get_inverse_binds"], []) as GodotArray<Transform3D>;
   }
-  setInverseBinds(inverseBinds: GodotArray<GodotVariant>): void {
+  setInverseBinds(inverseBinds: GodotArray<Transform3D>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.set_inverse_binds"], [inverseBinds]) as void;
   }
   getJoints(): PackedInt32Array {
@@ -70372,16 +70372,16 @@ export class Viewport extends TypedGodotObject {
   set positionalShadowAtlasQuad3(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.positional_shadow_atlas_quad_3"], value);
   }
-  get canvasTransform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.canvas_transform"]) as GodotVariant;
+  get canvasTransform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.canvas_transform"]) as Transform2D;
   }
-  set canvasTransform(value: GodotVariant) {
+  set canvasTransform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.canvas_transform"], value);
   }
-  get globalCanvasTransform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.global_canvas_transform"]) as GodotVariant;
+  get globalCanvasTransform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.global_canvas_transform"]) as Transform2D;
   }
-  set globalCanvasTransform(value: GodotVariant) {
+  set globalCanvasTransform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Viewport.global_canvas_transform"], value);
   }
   get canvasCullMask(): number {
@@ -70417,29 +70417,29 @@ export class Viewport extends TypedGodotObject {
   findWorld2d(): World2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.find_world_2d"], []) as World2D;
   }
-  setCanvasTransform(xform: GodotVariant): void {
+  setCanvasTransform(xform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.set_canvas_transform"], [xform]) as void;
   }
-  getCanvasTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_canvas_transform"], []) as GodotVariant;
+  getCanvasTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_canvas_transform"], []) as Transform2D;
   }
-  setGlobalCanvasTransform(xform: GodotVariant): void {
+  setGlobalCanvasTransform(xform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.set_global_canvas_transform"], [xform]) as void;
   }
-  getGlobalCanvasTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_global_canvas_transform"], []) as GodotVariant;
+  getGlobalCanvasTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_global_canvas_transform"], []) as Transform2D;
   }
-  getStretchTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_stretch_transform"], []) as GodotVariant;
+  getStretchTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_stretch_transform"], []) as Transform2D;
   }
-  getFinalTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_final_transform"], []) as GodotVariant;
+  getFinalTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_final_transform"], []) as Transform2D;
   }
-  getScreenTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_screen_transform"], []) as GodotVariant;
+  getScreenTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_screen_transform"], []) as Transform2D;
   }
-  getVisibleRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_visible_rect"], []) as GodotVariant;
+  getVisibleRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.get_visible_rect"], []) as Rect2;
   }
   setTransparentBackground(enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Viewport.set_transparent_background"], [enable]) as void;
@@ -70976,16 +70976,16 @@ export class StyleBox extends TypedGodotObject {
   set contentMarginBottom(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["StyleBox.content_margin_bottom"], value);
   }
-  draw(toCanvasItem: RidVariant, rect: GodotVariant): void {
+  draw(toCanvasItem: RidVariant, rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox._draw"], [toCanvasItem, rect]) as void;
   }
-  getDrawRect(rect: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox._get_draw_rect"], [rect]) as GodotVariant;
+  getDrawRect(rect: Rect2): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox._get_draw_rect"], [rect]) as Rect2;
   }
   getMinimumSize(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox._get_minimum_size"], []) as Vector2;
   }
-  testMask(point: Vector2, rect: GodotVariant): boolean {
+  testMask(point: Vector2, rect: Rect2): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox._test_mask"], [point, rect]) as boolean;
   }
   getMinimumSize2(): Vector2 {
@@ -71006,13 +71006,13 @@ export class StyleBox extends TypedGodotObject {
   getOffset(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.get_offset"], []) as Vector2;
   }
-  draw2(canvasItem: RidVariant, rect: GodotVariant): void {
+  draw2(canvasItem: RidVariant, rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.draw"], [canvasItem, rect]) as void;
   }
   getCurrentItemDrawn(): CanvasItem {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.get_current_item_drawn"], []) as CanvasItem;
   }
-  testMask2(point: Vector2, rect: GodotVariant): boolean {
+  testMask2(point: Vector2, rect: Rect2): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["StyleBox.test_mask"], [point, rect]) as boolean;
   }
 }
@@ -71096,14 +71096,14 @@ export class XRServer extends TypedGodotObject {
   static setWorldScale(scale: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.set_world_scale"], [scale]) as void;
   }
-  static getWorldOrigin(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_world_origin"], []) as GodotVariant;
+  static getWorldOrigin(): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_world_origin"], []) as Transform3D;
   }
-  static setWorldOrigin(worldOrigin: GodotVariant): void {
+  static setWorldOrigin(worldOrigin: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.set_world_origin"], [worldOrigin]) as void;
   }
-  static getReferenceFrame(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_reference_frame"], []) as GodotVariant;
+  static getReferenceFrame(): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_reference_frame"], []) as Transform3D;
   }
   static clearReferenceFrame(): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.clear_reference_frame"], []) as void;
@@ -71111,8 +71111,8 @@ export class XRServer extends TypedGodotObject {
   static centerOnHmd(rotationMode: XRServerRotationMode, keepHeight: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.center_on_hmd"], [rotationMode, keepHeight]) as void;
   }
-  static getHmdTransform(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_hmd_transform"], []) as GodotVariant;
+  static getHmdTransform(): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_hmd_transform"], []) as Transform3D;
   }
   static setCameraLockedToOrigin(enabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.set_camera_locked_to_origin"], [enabled]) as void;
@@ -71201,11 +71201,11 @@ export class XRInterfaceExtension extends TypedGodotObject {
   getViewCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._get_view_count"], []) as number;
   }
-  getCameraTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._get_camera_transform"], []) as GodotVariant;
+  getCameraTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._get_camera_transform"], []) as Transform3D;
   }
-  getTransformForView(view: number, camTransform: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._get_transform_for_view"], [view, camTransform]) as GodotVariant;
+  getTransformForView(view: number, camTransform: Transform3D): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._get_transform_for_view"], [view, camTransform]) as Transform3D;
   }
   getProjectionForView(view: number, aspect: number, zNear: number, zFar: number): PackedFloat64Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._get_projection_for_view"], [view, aspect, zNear, zFar]) as PackedFloat64Array;
@@ -71225,7 +71225,7 @@ export class XRInterfaceExtension extends TypedGodotObject {
   preDrawViewport(renderTarget: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._pre_draw_viewport"], [renderTarget]) as boolean;
   }
-  postDrawViewport(renderTarget: RidVariant, screenRect: GodotVariant): void {
+  postDrawViewport(renderTarget: RidVariant, screenRect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension._post_draw_viewport"], [renderTarget, screenRect]) as void;
   }
   endFrame(): void {
@@ -71270,7 +71270,7 @@ export class XRInterfaceExtension extends TypedGodotObject {
   getVelocityTexture2(): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension.get_velocity_texture"], []) as RidVariant;
   }
-  addBlit(renderTarget: RidVariant, srcRect: GodotVariant, dstRect: GodotVariant, useLayer: boolean, layer: number, applyLensDistortion: boolean, eyeCenter: Vector2, k1: number, k2: number, upscale: number, aspectRatio: number): void {
+  addBlit(renderTarget: RidVariant, srcRect: Rect2, dstRect: Rect2i, useLayer: boolean, layer: number, applyLensDistortion: boolean, eyeCenter: Vector2, k1: number, k2: number, upscale: number, aspectRatio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterfaceExtension.add_blit"], [renderTarget, srcRect, dstRect, useLayer, layer, applyLensDistortion, eyeCenter, k1, k2, upscale, aspectRatio]) as void;
   }
   getRenderTargetTexture(renderTarget: RidVariant): RidVariant {
@@ -71318,11 +71318,11 @@ export class XRHandTracker extends TypedGodotObject {
   getHandJointFlags(joint: XRHandTrackerHandJoint): XRHandTrackerHandJointFlags {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRHandTracker.get_hand_joint_flags"], [joint]) as XRHandTrackerHandJointFlags;
   }
-  setHandJointTransform(joint: XRHandTrackerHandJoint, transform: GodotVariant): void {
+  setHandJointTransform(joint: XRHandTrackerHandJoint, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRHandTracker.set_hand_joint_transform"], [joint, transform]) as void;
   }
-  getHandJointTransform(joint: XRHandTrackerHandJoint): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRHandTracker.get_hand_joint_transform"], [joint]) as GodotVariant;
+  getHandJointTransform(joint: XRHandTrackerHandJoint): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRHandTracker.get_hand_joint_transform"], [joint]) as Transform3D;
   }
   setHandJointRadius(joint: XRHandTrackerHandJoint, radius: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRHandTracker.set_hand_joint_radius"], [joint, radius]) as void;
@@ -71421,11 +71421,11 @@ export class XRBodyTracker extends TypedGodotObject {
   getJointFlags(joint: XRBodyTrackerJoint): XRBodyTrackerJointFlags {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRBodyTracker.get_joint_flags"], [joint]) as XRBodyTrackerJointFlags;
   }
-  setJointTransform(joint: XRBodyTrackerJoint, transform: GodotVariant): void {
+  setJointTransform(joint: XRBodyTrackerJoint, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRBodyTracker.set_joint_transform"], [joint, transform]) as void;
   }
-  getJointTransform(joint: XRBodyTrackerJoint): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRBodyTracker.get_joint_transform"], [joint]) as GodotVariant;
+  getJointTransform(joint: XRBodyTrackerJoint): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRBodyTracker.get_joint_transform"], [joint]) as Transform3D;
   }
 }
 
@@ -71485,14 +71485,14 @@ export class XRPose extends TypedGodotObject {
   getName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.get_name"], []) as string;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.get_transform"], []) as GodotVariant;
+  getTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.get_transform"], []) as Transform3D;
   }
-  getAdjustedTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.get_adjusted_transform"], []) as GodotVariant;
+  getAdjustedTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.get_adjusted_transform"], []) as Transform3D;
   }
   setLinearVelocity(velocity: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPose.set_linear_velocity"], [velocity]) as void;
@@ -71576,7 +71576,7 @@ export class XRPositionalTracker extends TypedGodotObject {
   invalidatePose(name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPositionalTracker.invalidate_pose"], [name]) as void;
   }
-  setPose(name: string, transform: GodotVariant, linearVelocity: Vector3, angularVelocity: Vector3, trackingConfidence: XRPoseTrackingConfidence): void {
+  setPose(name: string, transform: Transform3D, linearVelocity: Vector3, angularVelocity: Vector3, trackingConfidence: XRPoseTrackingConfidence): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRPositionalTracker.set_pose"], [name, transform, linearVelocity, angularVelocity, trackingConfidence]) as void;
   }
   getInput(name: string): GodotVariant {
@@ -71606,10 +71606,10 @@ export class XRVRS extends TypedGodotObject {
   set vrsStrength(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["XRVRS.vrs_strength"], value);
   }
-  get vrsRenderRegion(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRVRS.vrs_render_region"]) as GodotVariant;
+  get vrsRenderRegion(): Rect2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["XRVRS.vrs_render_region"]) as Rect2i;
   }
-  set vrsRenderRegion(value: GodotVariant) {
+  set vrsRenderRegion(value: Rect2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["XRVRS.vrs_render_region"], value);
   }
   getVrsMinRadius(): number {
@@ -71624,10 +71624,10 @@ export class XRVRS extends TypedGodotObject {
   setVrsStrength(strength: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRVRS.set_vrs_strength"], [strength]) as void;
   }
-  getVrsRenderRegion(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRVRS.get_vrs_render_region"], []) as GodotVariant;
+  getVrsRenderRegion(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRVRS.get_vrs_render_region"], []) as Rect2i;
   }
-  setVrsRenderRegion(renderRegion: GodotVariant): void {
+  setVrsRenderRegion(renderRegion: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRVRS.set_vrs_render_region"], [renderRegion]) as void;
   }
   makeVrsTexture(targetSize: Vector2, eyeFoci: PackedVector2Array): RidVariant {
@@ -71786,11 +71786,11 @@ export class XRInterface extends TypedGodotObject {
   stopPassthrough(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterface.stop_passthrough"], []) as void;
   }
-  getTransformForView(view: number, camTransform: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterface.get_transform_for_view"], [view, camTransform]) as GodotVariant;
+  getTransformForView(view: number, camTransform: Transform3D): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterface.get_transform_for_view"], [view, camTransform]) as Transform3D;
   }
-  getProjectionForView(view: number, aspect: number, near: number, far: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterface.get_projection_for_view"], [view, aspect, near, far]) as GodotVariant;
+  getProjectionForView(view: number, aspect: number, near: number, far: number): Projection {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterface.get_projection_for_view"], [view, aspect, near, far]) as Projection;
   }
   getSupportedEnvironmentBlendModes(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["XRInterface.get_supported_environment_blend_modes"], []) as GodotArray;
@@ -71861,10 +71861,10 @@ export class PhysicsTestMotionParameters3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PhysicsTestMotionParameters3D"));
   }
-  get from(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters3D.from"]) as GodotVariant;
+  get from(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters3D.from"]) as Transform3D;
   }
-  set from(value: GodotVariant) {
+  set from(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters3D.from"], value);
   }
   get motion(): Vector3 {
@@ -71909,10 +71909,10 @@ export class PhysicsTestMotionParameters3D extends TypedGodotObject {
   set recoveryAsCollision(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters3D.recovery_as_collision"], value);
   }
-  getFrom(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsTestMotionParameters3D.get_from"], []) as GodotVariant;
+  getFrom(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsTestMotionParameters3D.get_from"], []) as Transform3D;
   }
-  setFrom(from: GodotVariant): void {
+  setFrom(from: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsTestMotionParameters3D.set_from"], [from]) as void;
   }
   getMotion(): Vector3 {
@@ -72037,10 +72037,10 @@ export class PhysicsShapeQueryParameters3D extends TypedGodotObject {
   set shapeRid(value: RidVariant) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters3D.shape_rid"], value);
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters3D.transform"]) as GodotVariant;
+  get transform(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters3D.transform"]) as Transform3D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters3D.transform"], value);
   }
   get collideWithBodies(): boolean {
@@ -72067,11 +72067,11 @@ export class PhysicsShapeQueryParameters3D extends TypedGodotObject {
   getShapeRid(): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters3D.get_shape_rid"], []) as RidVariant;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters3D.set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters3D.get_transform"], []) as GodotVariant;
+  getTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters3D.get_transform"], []) as Transform3D;
   }
   setMotion(motion: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters3D.set_motion"], [motion]) as void;
@@ -72193,16 +72193,16 @@ export class PhysicsDirectSpaceState3DExtension extends TypedGodotObject {
   intersectPoint(position: Vector3, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3DExtension._intersect_point"], [position, collisionMask, collideWithBodies, collideWithAreas, results, maxResults]) as number;
   }
-  intersectShape(shapeRid: RidVariant, transform: GodotVariant, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, resultCount: GodotVariant, maxResults: number): number {
+  intersectShape(shapeRid: RidVariant, transform: Transform3D, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, resultCount: GodotVariant, maxResults: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3DExtension._intersect_shape"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, resultCount, maxResults]) as number;
   }
-  castMotion(shapeRid: RidVariant, transform: GodotVariant, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, closestSafe: GodotVariant, closestUnsafe: GodotVariant, info: GodotVariant): boolean {
+  castMotion(shapeRid: RidVariant, transform: Transform3D, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, closestSafe: GodotVariant, closestUnsafe: GodotVariant, info: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3DExtension._cast_motion"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, closestSafe, closestUnsafe, info]) as boolean;
   }
-  collideShape(shapeRid: RidVariant, transform: GodotVariant, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number, resultCount: GodotVariant): boolean {
+  collideShape(shapeRid: RidVariant, transform: Transform3D, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number, resultCount: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3DExtension._collide_shape"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, results, maxResults, resultCount]) as boolean;
   }
-  restInfo(shapeRid: RidVariant, transform: GodotVariant, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, restInfo: GodotVariant): boolean {
+  restInfo(shapeRid: RidVariant, transform: Transform3D, motion: Vector3, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, restInfo: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3DExtension._rest_info"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, restInfo]) as boolean;
   }
   getClosestPointToObjectVolume(object: RidVariant, point: Vector3): Vector3 {
@@ -72235,8 +72235,8 @@ export class PhysicsDirectBodyState3DExtension extends TypedGodotObject {
   getCenterOfMassLocal(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_center_of_mass_local"], []) as Vector3;
   }
-  getPrincipalInertiaAxes(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_principal_inertia_axes"], []) as GodotVariant;
+  getPrincipalInertiaAxes(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_principal_inertia_axes"], []) as Basis;
   }
   getInverseMass(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_inverse_mass"], []) as number;
@@ -72244,8 +72244,8 @@ export class PhysicsDirectBodyState3DExtension extends TypedGodotObject {
   getInverseInertia(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_inverse_inertia"], []) as Vector3;
   }
-  getInverseInertiaTensor(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_inverse_inertia_tensor"], []) as GodotVariant;
+  getInverseInertiaTensor(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_inverse_inertia_tensor"], []) as Basis;
   }
   setLinearVelocity(velocity: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._set_linear_velocity"], [velocity]) as void;
@@ -72259,11 +72259,11 @@ export class PhysicsDirectBodyState3DExtension extends TypedGodotObject {
   getAngularVelocity(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_angular_velocity"], []) as Vector3;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_transform"], []) as GodotVariant;
+  getTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_transform"], []) as Transform3D;
   }
   getVelocityAtLocalPosition(localPosition: Vector3): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_velocity_at_local_position"], [localPosition]) as Vector3;
@@ -72493,13 +72493,13 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   areaGetSpace(area: RidVariant): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_space"], [area]) as RidVariant;
   }
-  areaAddShape(area: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  areaAddShape(area: RidVariant, shape: RidVariant, transform: Transform3D, disabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_add_shape"], [area, shape, transform, disabled]) as void;
   }
   areaSetShape(area: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_shape"], [area, shapeIdx, shape]) as void;
   }
-  areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_shape_transform"], [area, shapeIdx, transform]) as void;
   }
   areaSetShapeDisabled(area: RidVariant, shapeIdx: number, disabled: boolean): void {
@@ -72511,8 +72511,8 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   areaGetShape(area: RidVariant, shapeIdx: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_shape"], [area, shapeIdx]) as RidVariant;
   }
-  areaGetShapeTransform(area: RidVariant, shapeIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_shape_transform"], [area, shapeIdx]) as GodotVariant;
+  areaGetShapeTransform(area: RidVariant, shapeIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_shape_transform"], [area, shapeIdx]) as Transform3D;
   }
   areaRemoveShape(area: RidVariant, shapeIdx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_remove_shape"], [area, shapeIdx]) as void;
@@ -72529,14 +72529,14 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   areaSetParam(area: RidVariant, param: PhysicsServer3DAreaParameter, value: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_param"], [area, param, value]) as void;
   }
-  areaSetTransform(area: RidVariant, transform: GodotVariant): void {
+  areaSetTransform(area: RidVariant, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_transform"], [area, transform]) as void;
   }
   areaGetParam(area: RidVariant, param: PhysicsServer3DAreaParameter): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_param"], [area, param]) as GodotVariant;
   }
-  areaGetTransform(area: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_transform"], [area]) as GodotVariant;
+  areaGetTransform(area: RidVariant): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_get_transform"], [area]) as Transform3D;
   }
   areaSetCollisionLayer(area: RidVariant, layer: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._area_set_collision_layer"], [area, layer]) as void;
@@ -72577,13 +72577,13 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   bodyGetMode(body: RidVariant): PhysicsServer3DBodyMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_get_mode"], [body]) as PhysicsServer3DBodyMode;
   }
-  bodyAddShape(body: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  bodyAddShape(body: RidVariant, shape: RidVariant, transform: Transform3D, disabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_add_shape"], [body, shape, transform, disabled]) as void;
   }
   bodySetShape(body: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_set_shape"], [body, shapeIdx, shape]) as void;
   }
-  bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_set_shape_transform"], [body, shapeIdx, transform]) as void;
   }
   bodySetShapeDisabled(body: RidVariant, shapeIdx: number, disabled: boolean): void {
@@ -72595,8 +72595,8 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   bodyGetShape(body: RidVariant, shapeIdx: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_get_shape"], [body, shapeIdx]) as RidVariant;
   }
-  bodyGetShapeTransform(body: RidVariant, shapeIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_get_shape_transform"], [body, shapeIdx]) as GodotVariant;
+  bodyGetShapeTransform(body: RidVariant, shapeIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_get_shape_transform"], [body, shapeIdx]) as Transform3D;
   }
   bodyRemoveShape(body: RidVariant, shapeIdx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_remove_shape"], [body, shapeIdx]) as void;
@@ -72739,7 +72739,7 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   bodySetRayPickable(body: RidVariant, enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_set_ray_pickable"], [body, enable]) as void;
   }
-  bodyTestMotion(body: RidVariant, from: GodotVariant, motion: Vector3, margin: number, maxCollisions: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean {
+  bodyTestMotion(body: RidVariant, from: Transform3D, motion: Vector3, margin: number, maxCollisions: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._body_test_motion"], [body, from, motion, margin, maxCollisions, collideSeparationRay, recoveryAsCollision, result]) as boolean;
   }
   bodyGetDirectState(body: RidVariant): PhysicsDirectBodyState3D {
@@ -72787,7 +72787,7 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   softBodyGetState(body: RidVariant, state: PhysicsServer3DBodyState): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_state"], [body, state]) as GodotVariant;
   }
-  softBodySetTransform(body: RidVariant, transform: GodotVariant): void {
+  softBodySetTransform(body: RidVariant, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._soft_body_set_transform"], [body, transform]) as void;
   }
   softBodySetSimulationPrecision(body: RidVariant, simulationPrecision: number): void {
@@ -72892,7 +72892,7 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   pinJointGetLocalB(joint: RidVariant): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._pin_joint_get_local_b"], [joint]) as Vector3;
   }
-  jointMakeHinge(joint: RidVariant, bodyA: RidVariant, hingeA: GodotVariant, bodyB: RidVariant, hingeB: GodotVariant): void {
+  jointMakeHinge(joint: RidVariant, bodyA: RidVariant, hingeA: Transform3D, bodyB: RidVariant, hingeB: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._joint_make_hinge"], [joint, bodyA, hingeA, bodyB, hingeB]) as void;
   }
   jointMakeHingeSimple(joint: RidVariant, bodyA: RidVariant, pivotA: Vector3, axisA: Vector3, bodyB: RidVariant, pivotB: Vector3, axisB: Vector3): void {
@@ -72910,7 +72910,7 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   hingeJointGetFlag(joint: RidVariant, flag: PhysicsServer3DHingeJointFlag): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._hinge_joint_get_flag"], [joint, flag]) as boolean;
   }
-  jointMakeSlider(joint: RidVariant, bodyA: RidVariant, localRefA: GodotVariant, bodyB: RidVariant, localRefB: GodotVariant): void {
+  jointMakeSlider(joint: RidVariant, bodyA: RidVariant, localRefA: Transform3D, bodyB: RidVariant, localRefB: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._joint_make_slider"], [joint, bodyA, localRefA, bodyB, localRefB]) as void;
   }
   sliderJointSetParam(joint: RidVariant, param: PhysicsServer3DSliderJointParam, value: number): void {
@@ -72919,7 +72919,7 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   sliderJointGetParam(joint: RidVariant, param: PhysicsServer3DSliderJointParam): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._slider_joint_get_param"], [joint, param]) as number;
   }
-  jointMakeConeTwist(joint: RidVariant, bodyA: RidVariant, localRefA: GodotVariant, bodyB: RidVariant, localRefB: GodotVariant): void {
+  jointMakeConeTwist(joint: RidVariant, bodyA: RidVariant, localRefA: Transform3D, bodyB: RidVariant, localRefB: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._joint_make_cone_twist"], [joint, bodyA, localRefA, bodyB, localRefB]) as void;
   }
   coneTwistJointSetParam(joint: RidVariant, param: PhysicsServer3DConeTwistJointParam, value: number): void {
@@ -72928,7 +72928,7 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   coneTwistJointGetParam(joint: RidVariant, param: PhysicsServer3DConeTwistJointParam): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._cone_twist_joint_get_param"], [joint, param]) as number;
   }
-  jointMakeGeneric6dof(joint: RidVariant, bodyA: RidVariant, localRefA: GodotVariant, bodyB: RidVariant, localRefB: GodotVariant): void {
+  jointMakeGeneric6dof(joint: RidVariant, bodyA: RidVariant, localRefA: Transform3D, bodyB: RidVariant, localRefB: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._joint_make_generic_6dof"], [joint, bodyA, localRefA, bodyB, localRefB]) as void;
   }
   generic6dofJointSetParam(joint: RidVariant, axis: GodotVariant, param: PhysicsServer3DG6DOFJointAxisParam, value: number): void {
@@ -73316,10 +73316,10 @@ export class PhysicsTestMotionParameters2D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PhysicsTestMotionParameters2D"));
   }
-  get from(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"]) as GodotVariant;
+  get from(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"]) as Transform2D;
   }
-  set from(value: GodotVariant) {
+  set from(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters2D.from"], value);
   }
   get motion(): Vector2 {
@@ -73358,10 +73358,10 @@ export class PhysicsTestMotionParameters2D extends TypedGodotObject {
   set recoveryAsCollision(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsTestMotionParameters2D.recovery_as_collision"], value);
   }
-  getFrom(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsTestMotionParameters2D.get_from"], []) as GodotVariant;
+  getFrom(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsTestMotionParameters2D.get_from"], []) as Transform2D;
   }
-  setFrom(from: GodotVariant): void {
+  setFrom(from: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsTestMotionParameters2D.set_from"], [from]) as void;
   }
   getMotion(): Vector2 {
@@ -73420,23 +73420,23 @@ export class Shape2D extends TypedGodotObject {
   getCustomSolverBias(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.get_custom_solver_bias"], []) as number;
   }
-  collide(localXform: GodotVariant, withShape: Shape2D, shapeXform: GodotVariant): boolean {
+  collide(localXform: Transform2D, withShape: Shape2D, shapeXform: Transform2D): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.collide"], [localXform, withShape, shapeXform]) as boolean;
   }
-  collideWithMotion(localXform: GodotVariant, localMotion: Vector2, withShape: Shape2D, shapeXform: GodotVariant, shapeMotion: Vector2): boolean {
+  collideWithMotion(localXform: Transform2D, localMotion: Vector2, withShape: Shape2D, shapeXform: Transform2D, shapeMotion: Vector2): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.collide_with_motion"], [localXform, localMotion, withShape, shapeXform, shapeMotion]) as boolean;
   }
-  collideAndGetContacts(localXform: GodotVariant, withShape: Shape2D, shapeXform: GodotVariant): PackedVector2Array {
+  collideAndGetContacts(localXform: Transform2D, withShape: Shape2D, shapeXform: Transform2D): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.collide_and_get_contacts"], [localXform, withShape, shapeXform]) as PackedVector2Array;
   }
-  collideWithMotionAndGetContacts(localXform: GodotVariant, localMotion: Vector2, withShape: Shape2D, shapeXform: GodotVariant, shapeMotion: Vector2): PackedVector2Array {
+  collideWithMotionAndGetContacts(localXform: Transform2D, localMotion: Vector2, withShape: Shape2D, shapeXform: Transform2D, shapeMotion: Vector2): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.collide_with_motion_and_get_contacts"], [localXform, localMotion, withShape, shapeXform, shapeMotion]) as PackedVector2Array;
   }
   draw(canvasItem: RidVariant, color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.draw"], [canvasItem, color]) as void;
   }
-  getRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.get_rect"], []) as GodotVariant;
+  getRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Shape2D.get_rect"], []) as Rect2;
   }
 }
 
@@ -73483,10 +73483,10 @@ export class PhysicsShapeQueryParameters2D extends TypedGodotObject {
   set shapeRid(value: RidVariant) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape_rid"], value);
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"]) as GodotVariant;
+  get transform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsShapeQueryParameters2D.transform"], value);
   }
   get collideWithBodies(): boolean {
@@ -73513,11 +73513,11 @@ export class PhysicsShapeQueryParameters2D extends TypedGodotObject {
   getShapeRid(): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters2D.get_shape_rid"], []) as RidVariant;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters2D.set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters2D.get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters2D.get_transform"], []) as Transform2D;
   }
   setMotion(motion: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsShapeQueryParameters2D.set_motion"], [motion]) as void;
@@ -73651,16 +73651,16 @@ export class PhysicsDirectSpaceState2DExtension extends TypedGodotObject {
   intersectPoint(position: Vector2, canvasInstanceId: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2DExtension._intersect_point"], [position, canvasInstanceId, collisionMask, collideWithBodies, collideWithAreas, results, maxResults]) as number;
   }
-  intersectShape(shapeRid: RidVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, result: GodotVariant, maxResults: number): number {
+  intersectShape(shapeRid: RidVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, result: GodotVariant, maxResults: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2DExtension._intersect_shape"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, result, maxResults]) as number;
   }
-  castMotion(shapeRid: RidVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, closestSafe: GodotVariant, closestUnsafe: GodotVariant): boolean {
+  castMotion(shapeRid: RidVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, closestSafe: GodotVariant, closestUnsafe: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2DExtension._cast_motion"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, closestSafe, closestUnsafe]) as boolean;
   }
-  collideShape(shapeRid: RidVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number, resultCount: GodotVariant): boolean {
+  collideShape(shapeRid: RidVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, results: GodotVariant, maxResults: number, resultCount: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2DExtension._collide_shape"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, results, maxResults, resultCount]) as boolean;
   }
-  restInfo(shapeRid: RidVariant, transform: GodotVariant, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, restInfo: GodotVariant): boolean {
+  restInfo(shapeRid: RidVariant, transform: Transform2D, motion: Vector2, margin: number, collisionMask: number, collideWithBodies: boolean, collideWithAreas: boolean, restInfo: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2DExtension._rest_info"], [shapeRid, transform, motion, margin, collisionMask, collideWithBodies, collideWithAreas, restInfo]) as boolean;
   }
   isBodyExcludedFromQuery(body: RidVariant): boolean {
@@ -73708,11 +73708,11 @@ export class PhysicsDirectBodyState2DExtension extends TypedGodotObject {
   getAngularVelocity(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_angular_velocity"], []) as number;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2DExtension._set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_transform"], []) as Transform2D;
   }
   getVelocityAtLocalPosition(localPosition: Vector2): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_velocity_at_local_position"], [localPosition]) as Vector2;
@@ -73867,7 +73867,7 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   shapeGetCustomSolverBias(shape: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._shape_get_custom_solver_bias"], [shape]) as number;
   }
-  shapeCollide(shapeA: RidVariant, xformA: GodotVariant, motionA: Vector2, shapeB: RidVariant, xformB: GodotVariant, motionB: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
+  shapeCollide(shapeA: RidVariant, xformA: Transform2D, motionA: Vector2, shapeB: RidVariant, xformB: Transform2D, motionB: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._shape_collide"], [shapeA, xformA, motionA, shapeB, xformB, motionB, results, resultMax, resultCount]) as boolean;
   }
   spaceCreate(): RidVariant {
@@ -73906,13 +73906,13 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   areaGetSpace(area: RidVariant): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_space"], [area]) as RidVariant;
   }
-  areaAddShape(area: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  areaAddShape(area: RidVariant, shape: RidVariant, transform: Transform2D, disabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_add_shape"], [area, shape, transform, disabled]) as void;
   }
   areaSetShape(area: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_shape"], [area, shapeIdx, shape]) as void;
   }
-  areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_shape_transform"], [area, shapeIdx, transform]) as void;
   }
   areaSetShapeDisabled(area: RidVariant, shapeIdx: number, disabled: boolean): void {
@@ -73924,8 +73924,8 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   areaGetShape(area: RidVariant, shapeIdx: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_shape"], [area, shapeIdx]) as RidVariant;
   }
-  areaGetShapeTransform(area: RidVariant, shapeIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_shape_transform"], [area, shapeIdx]) as GodotVariant;
+  areaGetShapeTransform(area: RidVariant, shapeIdx: number): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_shape_transform"], [area, shapeIdx]) as Transform2D;
   }
   areaRemoveShape(area: RidVariant, shapeIdx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_remove_shape"], [area, shapeIdx]) as void;
@@ -73948,14 +73948,14 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   areaSetParam(area: RidVariant, param: PhysicsServer2DAreaParameter, value: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_param"], [area, param, value]) as void;
   }
-  areaSetTransform(area: RidVariant, transform: GodotVariant): void {
+  areaSetTransform(area: RidVariant, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_transform"], [area, transform]) as void;
   }
   areaGetParam(area: RidVariant, param: PhysicsServer2DAreaParameter): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_param"], [area, param]) as GodotVariant;
   }
-  areaGetTransform(area: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_transform"], [area]) as GodotVariant;
+  areaGetTransform(area: RidVariant): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_get_transform"], [area]) as Transform2D;
   }
   areaSetCollisionLayer(area: RidVariant, layer: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._area_set_collision_layer"], [area, layer]) as void;
@@ -73996,13 +73996,13 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   bodyGetMode(body: RidVariant): PhysicsServer2DBodyMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_get_mode"], [body]) as PhysicsServer2DBodyMode;
   }
-  bodyAddShape(body: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  bodyAddShape(body: RidVariant, shape: RidVariant, transform: Transform2D, disabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_add_shape"], [body, shape, transform, disabled]) as void;
   }
   bodySetShape(body: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_set_shape"], [body, shapeIdx, shape]) as void;
   }
-  bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_set_shape_transform"], [body, shapeIdx, transform]) as void;
   }
   bodyGetShapeCount(body: RidVariant): number {
@@ -74011,8 +74011,8 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   bodyGetShape(body: RidVariant, shapeIdx: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_get_shape"], [body, shapeIdx]) as RidVariant;
   }
-  bodyGetShapeTransform(body: RidVariant, shapeIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_get_shape_transform"], [body, shapeIdx]) as GodotVariant;
+  bodyGetShapeTransform(body: RidVariant, shapeIdx: number): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_get_shape_transform"], [body, shapeIdx]) as Transform2D;
   }
   bodySetShapeDisabled(body: RidVariant, shapeIdx: number, disabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_set_shape_disabled"], [body, shapeIdx, disabled]) as void;
@@ -74152,7 +74152,7 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   bodySetForceIntegrationCallback(body: RidVariant, callable: CallableVariant | GodotCallableFunction, userdata: GodotVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_set_force_integration_callback"], [body, callable, userdata]) as void;
   }
-  bodyCollideShape(body: RidVariant, bodyShape: number, shape: RidVariant, shapeXform: GodotVariant, motion: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
+  bodyCollideShape(body: RidVariant, bodyShape: number, shape: RidVariant, shapeXform: Transform2D, motion: Vector2, results: GodotVariant, resultMax: number, resultCount: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_collide_shape"], [body, bodyShape, shape, shapeXform, motion, results, resultMax, resultCount]) as boolean;
   }
   bodySetPickable(body: RidVariant, pickable: boolean): void {
@@ -74161,7 +74161,7 @@ export class PhysicsServer2DExtension extends TypedGodotObject {
   bodyGetDirectState(body: RidVariant): PhysicsDirectBodyState2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_get_direct_state"], [body]) as PhysicsDirectBodyState2D;
   }
-  bodyTestMotion(body: RidVariant, from: GodotVariant, motion: Vector2, margin: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean {
+  bodyTestMotion(body: RidVariant, from: Transform2D, motion: Vector2, margin: number, collideSeparationRay: boolean, recoveryAsCollision: boolean, result: GodotVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer2DExtension._body_test_motion"], [body, from, motion, margin, collideSeparationRay, recoveryAsCollision, result]) as boolean;
   }
   jointCreate(): RidVariant {
@@ -74531,7 +74531,7 @@ export class MovieWriter extends TypedGodotObject {
   handlesFile(path: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._handles_file"], [path]) as boolean;
   }
-  writeBegin(movieSize: GodotVariant, fps: number, basePath: string): GodotGlobalError {
+  writeBegin(movieSize: Vector2i, fps: number, basePath: string): GodotGlobalError {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MovieWriter._write_begin"], [movieSize, fps, basePath]) as GodotGlobalError;
   }
   writeFrame(frameImage: Image, audioFrameBlock: GodotVariant): GodotGlobalError {
@@ -74560,10 +74560,10 @@ export class CameraFeed extends TypedGodotObject {
   set feedIsActive(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CameraFeed.feed_is_active"], value);
   }
-  get feedTransform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CameraFeed.feed_transform"]) as GodotVariant;
+  get feedTransform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CameraFeed.feed_transform"]) as Transform2D;
   }
-  set feedTransform(value: GodotVariant) {
+  set feedTransform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CameraFeed.feed_transform"], value);
   }
   get formats(): GodotArray {
@@ -74605,10 +74605,10 @@ export class CameraFeed extends TypedGodotObject {
   setPosition(position: CameraFeedFeedPosition): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CameraFeed.set_position"], [position]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CameraFeed.get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CameraFeed.get_transform"], []) as Transform2D;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CameraFeed.set_transform"], [transform]) as void;
   }
   setRgbImage(rgbImage: Image): void {
@@ -74671,7 +74671,7 @@ export class RenderSceneBuffersRD extends TypedGodotObject {
   hasTexture(context: string, name: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.has_texture"], [context, name]) as boolean;
   }
-  createTexture(context: string, name: string, dataFormat: RenderingDeviceDataFormat, usageBits: number, textureSamples: RenderingDeviceTextureSamples, size: GodotVariant, layers: number, mipmaps: number, unique: boolean, discardable: boolean): RidVariant {
+  createTexture(context: string, name: string, dataFormat: RenderingDeviceDataFormat, usageBits: number, textureSamples: RenderingDeviceTextureSamples, size: Vector2i, layers: number, mipmaps: number, unique: boolean, discardable: boolean): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.create_texture"], [context, name, dataFormat, usageBits, textureSamples, size, layers, mipmaps, unique, discardable]) as RidVariant;
   }
   createTextureFromFormat(context: string, name: string, format: RDTextureFormat, view: RDTextureView, unique: boolean): RidVariant {
@@ -74692,8 +74692,8 @@ export class RenderSceneBuffersRD extends TypedGodotObject {
   getTextureSliceView(context: string, name: string, layer: number, mipmap: number, layers: number, mipmaps: number, view: RDTextureView): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_texture_slice_view"], [context, name, layer, mipmap, layers, mipmaps, view]) as RidVariant;
   }
-  getTextureSliceSize(context: string, name: string, mipmap: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_texture_slice_size"], [context, name, mipmap]) as GodotVariant;
+  getTextureSliceSize(context: string, name: string, mipmap: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_texture_slice_size"], [context, name, mipmap]) as Vector2i;
   }
   clearContext(context: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.clear_context"], [context]) as void;
@@ -74722,11 +74722,11 @@ export class RenderSceneBuffersRD extends TypedGodotObject {
   getViewCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_view_count"], []) as number;
   }
-  getInternalSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_internal_size"], []) as GodotVariant;
+  getInternalSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_internal_size"], []) as Vector2i;
   }
-  getTargetSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_target_size"], []) as GodotVariant;
+  getTargetSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_target_size"], []) as Vector2i;
   }
   getScaling3dMode(): RenderingServerViewportScaling3DMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersRD.get_scaling_3d_mode"], []) as RenderingServerViewportScaling3DMode;
@@ -74788,16 +74788,16 @@ export class RenderSceneBuffersConfiguration extends TypedGodotObject {
   set renderTarget(value: RidVariant) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.render_target"], value);
   }
-  get internalSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"]) as GodotVariant;
+  get internalSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"]) as Vector2i;
   }
-  set internalSize(value: GodotVariant) {
+  set internalSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.internal_size"], value);
   }
-  get targetSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"]) as GodotVariant;
+  get targetSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"]) as Vector2i;
   }
-  set targetSize(value: GodotVariant) {
+  set targetSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RenderSceneBuffersConfiguration.target_size"], value);
   }
   get viewCount(): number {
@@ -74848,16 +74848,16 @@ export class RenderSceneBuffersConfiguration extends TypedGodotObject {
   setRenderTarget(renderTarget: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.set_render_target"], [renderTarget]) as void;
   }
-  getInternalSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.get_internal_size"], []) as GodotVariant;
+  getInternalSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.get_internal_size"], []) as Vector2i;
   }
-  setInternalSize(internalSize: GodotVariant): void {
+  setInternalSize(internalSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.set_internal_size"], [internalSize]) as void;
   }
-  getTargetSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.get_target_size"], []) as GodotVariant;
+  getTargetSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.get_target_size"], []) as Vector2i;
   }
-  setTargetSize(targetSize: GodotVariant): void {
+  setTargetSize(targetSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneBuffersConfiguration.set_target_size"], [targetSize]) as void;
   }
   getViewCount(): number {
@@ -74920,11 +74920,11 @@ export class RenderSceneDataExtension extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "RenderSceneDataExtension"));
   }
-  getCamTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_cam_transform"], []) as GodotVariant;
+  getCamTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_cam_transform"], []) as Transform3D;
   }
-  getCamProjection(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_cam_projection"], []) as GodotVariant;
+  getCamProjection(): Projection {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_cam_projection"], []) as Projection;
   }
   getViewCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_view_count"], []) as number;
@@ -74932,8 +74932,8 @@ export class RenderSceneDataExtension extends TypedGodotObject {
   getViewEyeOffset(view: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_view_eye_offset"], [view]) as Vector3;
   }
-  getViewProjection(view: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_view_projection"], [view]) as GodotVariant;
+  getViewProjection(view: number): Projection {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_view_projection"], [view]) as Projection;
   }
   getUniformBuffer(): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneDataExtension._get_uniform_buffer"], []) as RidVariant;
@@ -74955,11 +74955,11 @@ export class RenderSceneData extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.RenderSceneData) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  getCamTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_cam_transform"], []) as GodotVariant;
+  getCamTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_cam_transform"], []) as Transform3D;
   }
-  getCamProjection(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_cam_projection"], []) as GodotVariant;
+  getCamProjection(): Projection {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_cam_projection"], []) as Projection;
   }
   getViewCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_view_count"], []) as number;
@@ -74967,8 +74967,8 @@ export class RenderSceneData extends TypedGodotObject {
   getViewEyeOffset(view: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_view_eye_offset"], [view]) as Vector3;
   }
-  getViewProjection(view: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_view_projection"], [view]) as GodotVariant;
+  getViewProjection(view: number): Projection {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_view_projection"], [view]) as Projection;
   }
   getUniformBuffer(): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderSceneData.get_uniform_buffer"], []) as RidVariant;
@@ -78239,11 +78239,11 @@ export class TextServerExtension extends TypedGodotObject {
   fontGetBaselineOffset(fontRid: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_baseline_offset"], [fontRid]) as number;
   }
-  fontSetTransform(fontRid: RidVariant, transform: GodotVariant): void {
+  fontSetTransform(fontRid: RidVariant, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_transform"], [fontRid, transform]) as void;
   }
-  fontGetTransform(fontRid: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_transform"], [fontRid]) as GodotVariant;
+  fontGetTransform(fontRid: RidVariant): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_transform"], [fontRid]) as Transform2D;
   }
   fontSetVariationCoordinates(fontRid: RidVariant, variationCoordinates: GodotDictionary): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_variation_coordinates"], [fontRid, variationCoordinates]) as void;
@@ -78257,13 +78257,13 @@ export class TextServerExtension extends TypedGodotObject {
   fontGetOversampling(fontRid: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_oversampling"], [fontRid]) as number;
   }
-  fontGetSizeCacheList(fontRid: RidVariant): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_size_cache_list"], [fontRid]) as GodotArray<GodotVariant>;
+  fontGetSizeCacheList(fontRid: RidVariant): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_size_cache_list"], [fontRid]) as GodotArray<Vector2i>;
   }
   fontClearSizeCache(fontRid: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_clear_size_cache"], [fontRid]) as void;
   }
-  fontRemoveSizeCache(fontRid: RidVariant, size: GodotVariant): void {
+  fontRemoveSizeCache(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_remove_size_cache"], [fontRid, size]) as void;
   }
   fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary> {
@@ -78299,34 +78299,34 @@ export class TextServerExtension extends TypedGodotObject {
   fontGetScale(fontRid: RidVariant, size: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_scale"], [fontRid, size]) as number;
   }
-  fontGetTextureCount(fontRid: RidVariant, size: GodotVariant): number {
+  fontGetTextureCount(fontRid: RidVariant, size: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_texture_count"], [fontRid, size]) as number;
   }
-  fontClearTextures(fontRid: RidVariant, size: GodotVariant): void {
+  fontClearTextures(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_clear_textures"], [fontRid, size]) as void;
   }
-  fontRemoveTexture(fontRid: RidVariant, size: GodotVariant, textureIndex: number): void {
+  fontRemoveTexture(fontRid: RidVariant, size: Vector2i, textureIndex: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_remove_texture"], [fontRid, size, textureIndex]) as void;
   }
-  fontSetTextureImage(fontRid: RidVariant, size: GodotVariant, textureIndex: number, image: Image): void {
+  fontSetTextureImage(fontRid: RidVariant, size: Vector2i, textureIndex: number, image: Image): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_texture_image"], [fontRid, size, textureIndex, image]) as void;
   }
-  fontGetTextureImage(fontRid: RidVariant, size: GodotVariant, textureIndex: number): Image {
+  fontGetTextureImage(fontRid: RidVariant, size: Vector2i, textureIndex: number): Image {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_texture_image"], [fontRid, size, textureIndex]) as Image;
   }
-  fontSetTextureOffsets(fontRid: RidVariant, size: GodotVariant, textureIndex: number, offset: PackedInt32Array): void {
+  fontSetTextureOffsets(fontRid: RidVariant, size: Vector2i, textureIndex: number, offset: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_texture_offsets"], [fontRid, size, textureIndex, offset]) as void;
   }
-  fontGetTextureOffsets(fontRid: RidVariant, size: GodotVariant, textureIndex: number): PackedInt32Array {
+  fontGetTextureOffsets(fontRid: RidVariant, size: Vector2i, textureIndex: number): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_texture_offsets"], [fontRid, size, textureIndex]) as PackedInt32Array;
   }
-  fontGetGlyphList(fontRid: RidVariant, size: GodotVariant): PackedInt32Array {
+  fontGetGlyphList(fontRid: RidVariant, size: Vector2i): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_list"], [fontRid, size]) as PackedInt32Array;
   }
-  fontClearGlyphs(fontRid: RidVariant, size: GodotVariant): void {
+  fontClearGlyphs(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_clear_glyphs"], [fontRid, size]) as void;
   }
-  fontRemoveGlyph(fontRid: RidVariant, size: GodotVariant, glyph: number): void {
+  fontRemoveGlyph(fontRid: RidVariant, size: Vector2i, glyph: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_remove_glyph"], [fontRid, size, glyph]) as void;
   }
   fontGetGlyphAdvance(fontRid: RidVariant, size: number, glyph: number): Vector2 {
@@ -78335,52 +78335,52 @@ export class TextServerExtension extends TypedGodotObject {
   fontSetGlyphAdvance(fontRid: RidVariant, size: number, glyph: number, advance: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_glyph_advance"], [fontRid, size, glyph, advance]) as void;
   }
-  fontGetGlyphOffset(fontRid: RidVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphOffset(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_offset"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphOffset(fontRid: RidVariant, size: GodotVariant, glyph: number, offset: Vector2): void {
+  fontSetGlyphOffset(fontRid: RidVariant, size: Vector2i, glyph: number, offset: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_glyph_offset"], [fontRid, size, glyph, offset]) as void;
   }
-  fontGetGlyphSize(fontRid: RidVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphSize(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_size"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphSize(fontRid: RidVariant, size: GodotVariant, glyph: number, glSize: Vector2): void {
+  fontSetGlyphSize(fontRid: RidVariant, size: Vector2i, glyph: number, glSize: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_glyph_size"], [fontRid, size, glyph, glSize]) as void;
   }
-  fontGetGlyphUvRect(fontRid: RidVariant, size: GodotVariant, glyph: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_uv_rect"], [fontRid, size, glyph]) as GodotVariant;
+  fontGetGlyphUvRect(fontRid: RidVariant, size: Vector2i, glyph: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_uv_rect"], [fontRid, size, glyph]) as Rect2;
   }
-  fontSetGlyphUvRect(fontRid: RidVariant, size: GodotVariant, glyph: number, uvRect: GodotVariant): void {
+  fontSetGlyphUvRect(fontRid: RidVariant, size: Vector2i, glyph: number, uvRect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_glyph_uv_rect"], [fontRid, size, glyph, uvRect]) as void;
   }
-  fontGetGlyphTextureIdx(fontRid: RidVariant, size: GodotVariant, glyph: number): number {
+  fontGetGlyphTextureIdx(fontRid: RidVariant, size: Vector2i, glyph: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_texture_idx"], [fontRid, size, glyph]) as number;
   }
-  fontSetGlyphTextureIdx(fontRid: RidVariant, size: GodotVariant, glyph: number, textureIdx: number): void {
+  fontSetGlyphTextureIdx(fontRid: RidVariant, size: Vector2i, glyph: number, textureIdx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_glyph_texture_idx"], [fontRid, size, glyph, textureIdx]) as void;
   }
-  fontGetGlyphTextureRid(fontRid: RidVariant, size: GodotVariant, glyph: number): RidVariant {
+  fontGetGlyphTextureRid(fontRid: RidVariant, size: Vector2i, glyph: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_texture_rid"], [fontRid, size, glyph]) as RidVariant;
   }
-  fontGetGlyphTextureSize(fontRid: RidVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphTextureSize(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_texture_size"], [fontRid, size, glyph]) as Vector2;
   }
   fontGetGlyphContours(fontRid: RidVariant, size: number, index: number): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_glyph_contours"], [fontRid, size, index]) as GodotDictionary;
   }
-  fontGetKerningList(fontRid: RidVariant, size: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_kerning_list"], [fontRid, size]) as GodotArray<GodotVariant>;
+  fontGetKerningList(fontRid: RidVariant, size: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_kerning_list"], [fontRid, size]) as GodotArray<Vector2i>;
   }
   fontClearKerningMap(fontRid: RidVariant, size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_clear_kerning_map"], [fontRid, size]) as void;
   }
-  fontRemoveKerning(fontRid: RidVariant, size: number, glyphPair: GodotVariant): void {
+  fontRemoveKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_remove_kerning"], [fontRid, size, glyphPair]) as void;
   }
-  fontSetKerning(fontRid: RidVariant, size: number, glyphPair: GodotVariant, kerning: Vector2): void {
+  fontSetKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i, kerning: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_kerning"], [fontRid, size, glyphPair, kerning]) as void;
   }
-  fontGetKerning(fontRid: RidVariant, size: number, glyphPair: GodotVariant): Vector2 {
+  fontGetKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_kerning"], [fontRid, size, glyphPair]) as Vector2;
   }
   fontGetGlyphIndex(fontRid: RidVariant, size: number, char: number, variationSelector: number): number {
@@ -78398,10 +78398,10 @@ export class TextServerExtension extends TypedGodotObject {
   fontGetSupportedGlyphs(fontRid: RidVariant): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_supported_glyphs"], [fontRid]) as PackedInt32Array;
   }
-  fontRenderRange(fontRid: RidVariant, size: GodotVariant, start: number, end: number): void {
+  fontRenderRange(fontRid: RidVariant, size: Vector2i, start: number, end: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_render_range"], [fontRid, size, start, end]) as void;
   }
-  fontRenderGlyph(fontRid: RidVariant, size: GodotVariant, index: number): void {
+  fontRenderGlyph(fontRid: RidVariant, size: Vector2i, index: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_render_glyph"], [fontRid, size, index]) as void;
   }
   fontDrawGlyph(fontRid: RidVariant, canvas: RidVariant, size: number, pos: Vector2, index: number, color: Color, oversampling: number): void {
@@ -78566,8 +78566,8 @@ export class TextServerExtension extends TypedGodotObject {
   shapedGetRunText(shaped: RidVariant, index: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_get_run_text"], [shaped, index]) as string;
   }
-  shapedGetRunRange(shaped: RidVariant, index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_get_run_range"], [shaped, index]) as GodotVariant;
+  shapedGetRunRange(shaped: RidVariant, index: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_get_run_range"], [shaped, index]) as Vector2i;
   }
   shapedGetRunFontRid(shaped: RidVariant, index: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_get_run_font_rid"], [shaped, index]) as RidVariant;
@@ -78617,8 +78617,8 @@ export class TextServerExtension extends TypedGodotObject {
   shapedTextGetGlyphCount(shaped: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_glyph_count"], [shaped]) as number;
   }
-  shapedTextGetRange(shaped: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_range"], [shaped]) as GodotVariant;
+  shapedTextGetRange(shaped: RidVariant): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_range"], [shaped]) as Vector2i;
   }
   shapedTextGetLineBreaksAdv(shaped: RidVariant, width: PackedFloat32Array, start: number, once: boolean, breakFlags: TextServerLineBreakFlag): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_line_breaks_adv"], [shaped, width, start, once, breakFlags]) as PackedInt32Array;
@@ -78647,11 +78647,11 @@ export class TextServerExtension extends TypedGodotObject {
   shapedTextGetObjects(shaped: RidVariant): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_objects"], [shaped]) as GodotArray;
   }
-  shapedTextGetObjectRect(shaped: RidVariant, key: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_object_rect"], [shaped, key]) as GodotVariant;
+  shapedTextGetObjectRect(shaped: RidVariant, key: GodotVariant): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_object_rect"], [shaped, key]) as Rect2;
   }
-  shapedTextGetObjectRange(shaped: RidVariant, key: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_object_range"], [shaped, key]) as GodotVariant;
+  shapedTextGetObjectRange(shaped: RidVariant, key: GodotVariant): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_object_range"], [shaped, key]) as Vector2i;
   }
   shapedTextGetObjectGlyph(shaped: RidVariant, key: GodotVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._shaped_text_get_object_glyph"], [shaped, key]) as number;
@@ -78755,8 +78755,8 @@ export class TextServerExtension extends TypedGodotObject {
   stringToTitle(string: string, language: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._string_to_title"], [string, language]) as string;
   }
-  parseStructuredText(parserType: TextServerStructuredTextParser, args: GodotArray, text: string): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._parse_structured_text"], [parserType, args, text]) as GodotArray<GodotVariant>;
+  parseStructuredText(parserType: TextServerStructuredTextParser, args: GodotArray, text: string): GodotArray<Vector3i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._parse_structured_text"], [parserType, args, text]) as GodotArray<Vector3i>;
   }
   cleanup(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._cleanup"], []) as void;
@@ -78935,8 +78935,8 @@ export class OpenXRRenderModelExtension extends TypedGodotObject {
   renderModelGetConfidence(renderModel: RidVariant): XRPoseTrackingConfidence {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_confidence"], [renderModel]) as XRPoseTrackingConfidence;
   }
-  renderModelGetRootTransform(renderModel: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_root_transform"], [renderModel]) as GodotVariant;
+  renderModelGetRootTransform(renderModel: RidVariant): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_root_transform"], [renderModel]) as Transform3D;
   }
   renderModelGetAnimatableNodeCount(renderModel: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_animatable_node_count"], [renderModel]) as number;
@@ -78947,8 +78947,8 @@ export class OpenXRRenderModelExtension extends TypedGodotObject {
   renderModelIsAnimatableNodeVisible(renderModel: RidVariant, index: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_is_animatable_node_visible"], [renderModel, index]) as boolean;
   }
-  renderModelGetAnimatableNodeTransform(renderModel: RidVariant, index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_animatable_node_transform"], [renderModel, index]) as GodotVariant;
+  renderModelGetAnimatableNodeTransform(renderModel: RidVariant, index: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_animatable_node_transform"], [renderModel, index]) as Transform3D;
   }
 }
 
@@ -79547,16 +79547,16 @@ export class Window extends TypedGodotObject {
   set initialPosition(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.initial_position"], value);
   }
-  get position(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.position"]) as GodotVariant;
+  get position(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.position"]) as Vector2i;
   }
-  set position(value: GodotVariant) {
+  set position(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.position"], value);
   }
-  get size(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.size"]) as GodotVariant;
+  get size(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.size"], value);
   }
   get currentScreen(): number {
@@ -79565,10 +79565,10 @@ export class Window extends TypedGodotObject {
   set currentScreen(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.current_screen"], value);
   }
-  get nonclientArea(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.nonclient_area"]) as GodotVariant;
+  get nonclientArea(): Rect2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.nonclient_area"]) as Rect2i;
   }
-  set nonclientArea(value: GodotVariant) {
+  set nonclientArea(value: Rect2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.nonclient_area"], value);
   }
   get mousePassthroughPolygon(): PackedVector2Array {
@@ -79691,16 +79691,16 @@ export class Window extends TypedGodotObject {
   set forceNative(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.force_native"], value);
   }
-  get minSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.min_size"]) as GodotVariant;
+  get minSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.min_size"]) as Vector2i;
   }
-  set minSize(value: GodotVariant) {
+  set minSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.min_size"], value);
   }
-  get maxSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.max_size"]) as GodotVariant;
+  get maxSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.max_size"]) as Vector2i;
   }
-  set maxSize(value: GodotVariant) {
+  set maxSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.max_size"], value);
   }
   get keepTitleVisible(): boolean {
@@ -79709,10 +79709,10 @@ export class Window extends TypedGodotObject {
   set keepTitleVisible(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.keep_title_visible"], value);
   }
-  get contentScaleSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.content_scale_size"]) as GodotVariant;
+  get contentScaleSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.content_scale_size"]) as Vector2i;
   }
-  set contentScaleSize(value: GodotVariant) {
+  set contentScaleSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Window.content_scale_size"], value);
   }
   get contentScaleMode(): number {
@@ -79835,41 +79835,41 @@ export class Window extends TypedGodotObject {
   getCurrentScreen(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_current_screen"], []) as number;
   }
-  setPosition(position: GodotVariant): void {
+  setPosition(position: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_position"], [position]) as void;
   }
-  getPosition(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_position"], []) as GodotVariant;
+  getPosition(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_position"], []) as Vector2i;
   }
   moveToCenter(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.move_to_center"], []) as void;
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_size"], [size]) as void;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_size"], []) as Vector2i;
   }
   resetSize(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.reset_size"], []) as void;
   }
-  getPositionWithDecorations(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_position_with_decorations"], []) as GodotVariant;
+  getPositionWithDecorations(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_position_with_decorations"], []) as Vector2i;
   }
-  getSizeWithDecorations(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_size_with_decorations"], []) as GodotVariant;
+  getSizeWithDecorations(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_size_with_decorations"], []) as Vector2i;
   }
-  setMaxSize(maxSize: GodotVariant): void {
+  setMaxSize(maxSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_max_size"], [maxSize]) as void;
   }
-  getMaxSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_max_size"], []) as GodotVariant;
+  getMaxSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_max_size"], []) as Vector2i;
   }
-  setMinSize(minSize: GodotVariant): void {
+  setMinSize(minSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_min_size"], [minSize]) as void;
   }
-  getMinSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_min_size"], []) as GodotVariant;
+  getMinSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_min_size"], []) as Vector2i;
   }
   setMode(mode: WindowMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_mode"], [mode]) as void;
@@ -79943,7 +79943,7 @@ export class Window extends TypedGodotObject {
   setImeActive(active: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_ime_active"], [active]) as void;
   }
-  setImePosition(position: GodotVariant): void {
+  setImePosition(position: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_ime_position"], [position]) as void;
   }
   isEmbedded(): boolean {
@@ -79958,11 +79958,11 @@ export class Window extends TypedGodotObject {
   getForceNative(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_force_native"], []) as boolean;
   }
-  setContentScaleSize(size: GodotVariant): void {
+  setContentScaleSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_content_scale_size"], [size]) as void;
   }
-  getContentScaleSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_content_scale_size"], []) as GodotVariant;
+  getContentScaleSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_content_scale_size"], []) as Vector2i;
   }
   setContentScaleMode(mode: WindowContentScaleMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_content_scale_mode"], [mode]) as void;
@@ -79982,11 +79982,11 @@ export class Window extends TypedGodotObject {
   getContentScaleStretch(): WindowContentScaleStretch {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_content_scale_stretch"], []) as WindowContentScaleStretch;
   }
-  setNonclientArea(area: GodotVariant): void {
+  setNonclientArea(area: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_nonclient_area"], [area]) as void;
   }
-  getNonclientArea(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_nonclient_area"], []) as GodotVariant;
+  getNonclientArea(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.get_nonclient_area"], []) as Rect2i;
   }
   setKeepTitleVisible(titleVisible: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.set_keep_title_visible"], [titleVisible]) as void;
@@ -80171,34 +80171,34 @@ export class Window extends TypedGodotObject {
   isUsingFontOversampling(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.is_using_font_oversampling"], []) as boolean;
   }
-  popup(rect: GodotVariant): void {
+  popup(rect: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup"], [rect]) as void;
   }
-  popupOnParent(parentRect: GodotVariant): void {
+  popupOnParent(parentRect: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_on_parent"], [parentRect]) as void;
   }
-  popupCentered(minsize: GodotVariant): void {
+  popupCentered(minsize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_centered"], [minsize]) as void;
   }
   popupCenteredRatio(ratio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_centered_ratio"], [ratio]) as void;
   }
-  popupCenteredClamped(minsize: GodotVariant, fallbackRatio: number): void {
+  popupCenteredClamped(minsize: Vector2i, fallbackRatio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_centered_clamped"], [minsize, fallbackRatio]) as void;
   }
-  popupExclusive(fromNode: Node, rect: GodotVariant): void {
+  popupExclusive(fromNode: Node, rect: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_exclusive"], [fromNode, rect]) as void;
   }
-  popupExclusiveOnParent(fromNode: Node, parentRect: GodotVariant): void {
+  popupExclusiveOnParent(fromNode: Node, parentRect: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_exclusive_on_parent"], [fromNode, parentRect]) as void;
   }
-  popupExclusiveCentered(fromNode: Node, minsize: GodotVariant): void {
+  popupExclusiveCentered(fromNode: Node, minsize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_exclusive_centered"], [fromNode, minsize]) as void;
   }
   popupExclusiveCenteredRatio(fromNode: Node, ratio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_exclusive_centered_ratio"], [fromNode, ratio]) as void;
   }
-  popupExclusiveCenteredClamped(fromNode: Node, minsize: GodotVariant, fallbackRatio: number): void {
+  popupExclusiveCenteredClamped(fromNode: Node, minsize: Vector2i, fallbackRatio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Window.popup_exclusive_centered_clamped"], [fromNode, minsize, fallbackRatio]) as void;
   }
 }
@@ -80874,11 +80874,11 @@ export class TreeItem extends TypedGodotObject {
   getIconOverlay(column: number): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.get_icon_overlay"], [column]) as Texture2D;
   }
-  setIconRegion(column: number, region: GodotVariant): void {
+  setIconRegion(column: number, region: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.set_icon_region"], [column, region]) as void;
   }
-  getIconRegion(column: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.get_icon_region"], [column]) as GodotVariant;
+  getIconRegion(column: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.get_icon_region"], [column]) as Rect2;
   }
   setIconMaxWidth(column: number, width: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TreeItem.set_icon_max_width"], [column, width]) as void;
@@ -81369,11 +81369,11 @@ export class Tree extends TypedGodotObject {
   editSelected(forceEdit: boolean): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.edit_selected"], [forceEdit]) as boolean;
   }
-  getCustomPopupRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_custom_popup_rect"], []) as GodotVariant;
+  getCustomPopupRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_custom_popup_rect"], []) as Rect2;
   }
-  getItemAreaRect(item: TreeItem, column: number, buttonIndex: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_item_area_rect"], [item, column, buttonIndex]) as GodotVariant;
+  getItemAreaRect(item: TreeItem, column: number, buttonIndex: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_item_area_rect"], [item, column, buttonIndex]) as Rect2;
   }
   getItemAtPosition(position: Vector2): TreeItem {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Tree.get_item_at_position"], [position]) as TreeItem;
@@ -81675,22 +81675,22 @@ export class TileSetAtlasSource extends TypedGodotObject {
   set texture(value: Texture2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.texture"], value);
   }
-  get margins(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.margins"]) as GodotVariant;
+  get margins(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.margins"]) as Vector2i;
   }
-  set margins(value: GodotVariant) {
+  set margins(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.margins"], value);
   }
-  get separation(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.separation"]) as GodotVariant;
+  get separation(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.separation"]) as Vector2i;
   }
-  set separation(value: GodotVariant) {
+  set separation(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.separation"], value);
   }
-  get textureRegionSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"]) as GodotVariant;
+  get textureRegionSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"]) as Vector2i;
   }
-  set textureRegionSize(value: GodotVariant) {
+  set textureRegionSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSetAtlasSource.texture_region_size"], value);
   }
   get useTexturePadding(): boolean {
@@ -81705,23 +81705,23 @@ export class TileSetAtlasSource extends TypedGodotObject {
   getTexture(): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_texture"], []) as Texture2D;
   }
-  setMargins(margins: GodotVariant): void {
+  setMargins(margins: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_margins"], [margins]) as void;
   }
-  getMargins(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_margins"], []) as GodotVariant;
+  getMargins(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_margins"], []) as Vector2i;
   }
-  setSeparation(separation: GodotVariant): void {
+  setSeparation(separation: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_separation"], [separation]) as void;
   }
-  getSeparation(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_separation"], []) as GodotVariant;
+  getSeparation(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_separation"], []) as Vector2i;
   }
-  setTextureRegionSize(textureRegionSize: GodotVariant): void {
+  setTextureRegionSize(textureRegionSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_texture_region_size"], [textureRegionSize]) as void;
   }
-  getTextureRegionSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_texture_region_size"], []) as GodotVariant;
+  getTextureRegionSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_texture_region_size"], []) as Vector2i;
   }
   setUseTexturePadding(useTexturePadding: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_use_texture_padding"], [useTexturePadding]) as void;
@@ -81729,26 +81729,26 @@ export class TileSetAtlasSource extends TypedGodotObject {
   getUseTexturePadding(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_use_texture_padding"], []) as boolean;
   }
-  createTile(atlasCoords: GodotVariant, size: GodotVariant): void {
+  createTile(atlasCoords: Vector2i, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.create_tile"], [atlasCoords, size]) as void;
   }
-  removeTile(atlasCoords: GodotVariant): void {
+  removeTile(atlasCoords: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.remove_tile"], [atlasCoords]) as void;
   }
-  moveTileInAtlas(atlasCoords: GodotVariant, newAtlasCoords: GodotVariant, newSize: GodotVariant): void {
+  moveTileInAtlas(atlasCoords: Vector2i, newAtlasCoords: Vector2i, newSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.move_tile_in_atlas"], [atlasCoords, newAtlasCoords, newSize]) as void;
   }
-  getTileSizeInAtlas(atlasCoords: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_size_in_atlas"], [atlasCoords]) as GodotVariant;
+  getTileSizeInAtlas(atlasCoords: Vector2i): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_size_in_atlas"], [atlasCoords]) as Vector2i;
   }
-  hasRoomForTile(atlasCoords: GodotVariant, size: GodotVariant, animationColumns: number, animationSeparation: GodotVariant, framesCount: number, ignoredTile: GodotVariant): boolean {
+  hasRoomForTile(atlasCoords: Vector2i, size: Vector2i, animationColumns: number, animationSeparation: Vector2i, framesCount: number, ignoredTile: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.has_room_for_tile"], [atlasCoords, size, animationColumns, animationSeparation, framesCount, ignoredTile]) as boolean;
   }
-  getTilesToBeRemovedOnChange(texture: Texture2D, margins: GodotVariant, separation: GodotVariant, textureRegionSize: GodotVariant): PackedVector2Array {
+  getTilesToBeRemovedOnChange(texture: Texture2D, margins: Vector2i, separation: Vector2i, textureRegionSize: Vector2i): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tiles_to_be_removed_on_change"], [texture, margins, separation, textureRegionSize]) as PackedVector2Array;
   }
-  getTileAtCoords(atlasCoords: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_at_coords"], [atlasCoords]) as GodotVariant;
+  getTileAtCoords(atlasCoords: Vector2i): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_at_coords"], [atlasCoords]) as Vector2i;
   }
   hasTilesOutsideTexture(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.has_tiles_outside_texture"], []) as boolean;
@@ -81756,71 +81756,71 @@ export class TileSetAtlasSource extends TypedGodotObject {
   clearTilesOutsideTexture(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.clear_tiles_outside_texture"], []) as void;
   }
-  setTileAnimationColumns(atlasCoords: GodotVariant, frameColumns: number): void {
+  setTileAnimationColumns(atlasCoords: Vector2i, frameColumns: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_tile_animation_columns"], [atlasCoords, frameColumns]) as void;
   }
-  getTileAnimationColumns(atlasCoords: GodotVariant): number {
+  getTileAnimationColumns(atlasCoords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_columns"], [atlasCoords]) as number;
   }
-  setTileAnimationSeparation(atlasCoords: GodotVariant, separation: GodotVariant): void {
+  setTileAnimationSeparation(atlasCoords: Vector2i, separation: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_tile_animation_separation"], [atlasCoords, separation]) as void;
   }
-  getTileAnimationSeparation(atlasCoords: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_separation"], [atlasCoords]) as GodotVariant;
+  getTileAnimationSeparation(atlasCoords: Vector2i): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_separation"], [atlasCoords]) as Vector2i;
   }
-  setTileAnimationSpeed(atlasCoords: GodotVariant, speed: number): void {
+  setTileAnimationSpeed(atlasCoords: Vector2i, speed: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_tile_animation_speed"], [atlasCoords, speed]) as void;
   }
-  getTileAnimationSpeed(atlasCoords: GodotVariant): number {
+  getTileAnimationSpeed(atlasCoords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_speed"], [atlasCoords]) as number;
   }
-  setTileAnimationMode(atlasCoords: GodotVariant, mode: TileSetAtlasSourceTileAnimationMode): void {
+  setTileAnimationMode(atlasCoords: Vector2i, mode: TileSetAtlasSourceTileAnimationMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_tile_animation_mode"], [atlasCoords, mode]) as void;
   }
-  getTileAnimationMode(atlasCoords: GodotVariant): TileSetAtlasSourceTileAnimationMode {
+  getTileAnimationMode(atlasCoords: Vector2i): TileSetAtlasSourceTileAnimationMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_mode"], [atlasCoords]) as TileSetAtlasSourceTileAnimationMode;
   }
-  setTileAnimationFramesCount(atlasCoords: GodotVariant, framesCount: number): void {
+  setTileAnimationFramesCount(atlasCoords: Vector2i, framesCount: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_tile_animation_frames_count"], [atlasCoords, framesCount]) as void;
   }
-  getTileAnimationFramesCount(atlasCoords: GodotVariant): number {
+  getTileAnimationFramesCount(atlasCoords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_frames_count"], [atlasCoords]) as number;
   }
-  setTileAnimationFrameDuration(atlasCoords: GodotVariant, frameIndex: number, duration: number): void {
+  setTileAnimationFrameDuration(atlasCoords: Vector2i, frameIndex: number, duration: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_tile_animation_frame_duration"], [atlasCoords, frameIndex, duration]) as void;
   }
-  getTileAnimationFrameDuration(atlasCoords: GodotVariant, frameIndex: number): number {
+  getTileAnimationFrameDuration(atlasCoords: Vector2i, frameIndex: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_frame_duration"], [atlasCoords, frameIndex]) as number;
   }
-  getTileAnimationTotalDuration(atlasCoords: GodotVariant): number {
+  getTileAnimationTotalDuration(atlasCoords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_animation_total_duration"], [atlasCoords]) as number;
   }
-  createAlternativeTile(atlasCoords: GodotVariant, alternativeIdOverride: number): number {
+  createAlternativeTile(atlasCoords: Vector2i, alternativeIdOverride: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.create_alternative_tile"], [atlasCoords, alternativeIdOverride]) as number;
   }
-  removeAlternativeTile(atlasCoords: GodotVariant, alternativeTile: number): void {
+  removeAlternativeTile(atlasCoords: Vector2i, alternativeTile: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.remove_alternative_tile"], [atlasCoords, alternativeTile]) as void;
   }
-  setAlternativeTileId(atlasCoords: GodotVariant, alternativeTile: number, newId: number): void {
+  setAlternativeTileId(atlasCoords: Vector2i, alternativeTile: number, newId: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.set_alternative_tile_id"], [atlasCoords, alternativeTile, newId]) as void;
   }
-  getNextAlternativeTileId(atlasCoords: GodotVariant): number {
+  getNextAlternativeTileId(atlasCoords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_next_alternative_tile_id"], [atlasCoords]) as number;
   }
-  getTileData(atlasCoords: GodotVariant, alternativeTile: number): TileData {
+  getTileData(atlasCoords: Vector2i, alternativeTile: number): TileData {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_data"], [atlasCoords, alternativeTile]) as TileData;
   }
-  getAtlasGridSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_atlas_grid_size"], []) as GodotVariant;
+  getAtlasGridSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_atlas_grid_size"], []) as Vector2i;
   }
-  getTileTextureRegion(atlasCoords: GodotVariant, frame: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_texture_region"], [atlasCoords, frame]) as GodotVariant;
+  getTileTextureRegion(atlasCoords: Vector2i, frame: number): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_tile_texture_region"], [atlasCoords, frame]) as Rect2i;
   }
   getRuntimeTexture(): Texture2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_runtime_texture"], []) as Texture2D;
   }
-  getRuntimeTileTextureRegion(atlasCoords: GodotVariant, frame: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_runtime_tile_texture_region"], [atlasCoords, frame]) as GodotVariant;
+  getRuntimeTileTextureRegion(atlasCoords: Vector2i, frame: number): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSetAtlasSource.get_runtime_tile_texture_region"], [atlasCoords, frame]) as Rect2i;
   }
 }
 
@@ -81854,10 +81854,10 @@ export class TileSet extends TypedGodotObject {
   set tileOffsetAxis(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSet.tile_offset_axis"], value);
   }
-  get tileSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSet.tile_size"]) as GodotVariant;
+  get tileSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSet.tile_size"]) as Vector2i;
   }
-  set tileSize(value: GodotVariant) {
+  set tileSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["TileSet.tile_size"], value);
   }
   get uvClipping(): boolean {
@@ -81908,11 +81908,11 @@ export class TileSet extends TypedGodotObject {
   getTileOffsetAxis(): TileSetTileOffsetAxis {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_tile_offset_axis"], []) as TileSetTileOffsetAxis;
   }
-  setTileSize(size: GodotVariant): void {
+  setTileSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.set_tile_size"], [size]) as void;
   }
-  getTileSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_tile_size"], []) as GodotVariant;
+  getTileSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_tile_size"], []) as Vector2i;
   }
   setUvClipping(uvClipping: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.set_uv_clipping"], [uvClipping]) as void;
@@ -82088,31 +82088,31 @@ export class TileSet extends TypedGodotObject {
   removeSourceLevelTileProxy(sourceFrom: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.remove_source_level_tile_proxy"], [sourceFrom]) as void;
   }
-  setCoordsLevelTileProxy(pSourceFrom: number, coordsFrom: GodotVariant, sourceTo: number, coordsTo: GodotVariant): void {
+  setCoordsLevelTileProxy(pSourceFrom: number, coordsFrom: Vector2i, sourceTo: number, coordsTo: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.set_coords_level_tile_proxy"], [pSourceFrom, coordsFrom, sourceTo, coordsTo]) as void;
   }
-  getCoordsLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant): GodotArray {
+  getCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_coords_level_tile_proxy"], [sourceFrom, coordsFrom]) as GodotArray;
   }
-  hasCoordsLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant): boolean {
+  hasCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.has_coords_level_tile_proxy"], [sourceFrom, coordsFrom]) as boolean;
   }
-  removeCoordsLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant): void {
+  removeCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.remove_coords_level_tile_proxy"], [sourceFrom, coordsFrom]) as void;
   }
-  setAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number, sourceTo: number, coordsTo: GodotVariant, alternativeTo: number): void {
+  setAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number, sourceTo: number, coordsTo: Vector2i, alternativeTo: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.set_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom, sourceTo, coordsTo, alternativeTo]) as void;
   }
-  getAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): GodotArray {
+  getAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.get_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]) as GodotArray;
   }
-  hasAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): boolean {
+  hasAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.has_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]) as boolean;
   }
-  removeAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): void {
+  removeAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.remove_alternative_level_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]) as void;
   }
-  mapTileProxy(sourceFrom: number, coordsFrom: GodotVariant, alternativeFrom: number): GodotArray {
+  mapTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileSet.map_tile_proxy"], [sourceFrom, coordsFrom, alternativeFrom]) as GodotArray;
   }
   cleanupInvalidTileProxies(): void {
@@ -82142,31 +82142,31 @@ export class TileMapPattern extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "TileMapPattern"));
   }
-  setCell(coords: GodotVariant, sourceId: number, atlasCoords: GodotVariant, alternativeTile: number): void {
+  setCell(coords: Vector2i, sourceId: number, atlasCoords: Vector2i, alternativeTile: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.set_cell"], [coords, sourceId, atlasCoords, alternativeTile]) as void;
   }
-  hasCell(coords: GodotVariant): boolean {
+  hasCell(coords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.has_cell"], [coords]) as boolean;
   }
-  removeCell(coords: GodotVariant, updateSize: boolean): void {
+  removeCell(coords: Vector2i, updateSize: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.remove_cell"], [coords, updateSize]) as void;
   }
-  getCellSourceId(coords: GodotVariant): number {
+  getCellSourceId(coords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_cell_source_id"], [coords]) as number;
   }
-  getCellAtlasCoords(coords: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_cell_atlas_coords"], [coords]) as GodotVariant;
+  getCellAtlasCoords(coords: Vector2i): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_cell_atlas_coords"], [coords]) as Vector2i;
   }
-  getCellAlternativeTile(coords: GodotVariant): number {
+  getCellAlternativeTile(coords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_cell_alternative_tile"], [coords]) as number;
   }
-  getUsedCells(): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_used_cells"], []) as GodotArray<GodotVariant>;
+  getUsedCells(): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_used_cells"], []) as GodotArray<Vector2i>;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.get_size"], []) as Vector2i;
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapPattern.set_size"], [size]) as void;
   }
   isEmpty(): boolean {
@@ -82263,19 +82263,19 @@ export class TileMapLayer extends TypedGodotObject {
   connectChanged(callback: TileMapLayerChangedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["TileMapLayer.changed"], callback);
   }
-  useTileDataRuntimeUpdate(coords: GodotVariant): boolean {
+  useTileDataRuntimeUpdate(coords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer._use_tile_data_runtime_update"], [coords]) as boolean;
   }
-  tileDataRuntimeUpdate(coords: GodotVariant, tileData: TileData): void {
+  tileDataRuntimeUpdate(coords: Vector2i, tileData: TileData): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer._tile_data_runtime_update"], [coords, tileData]) as void;
   }
-  updateCells(coords: GodotArray<GodotVariant>, forcedCleanup: boolean): void {
+  updateCells(coords: GodotArray<Vector2i>, forcedCleanup: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer._update_cells"], [coords, forcedCleanup]) as void;
   }
-  setCell(coords: GodotVariant, sourceId: number, atlasCoords: GodotVariant, alternativeTile: number): void {
+  setCell(coords: Vector2i, sourceId: number, atlasCoords: Vector2i, alternativeTile: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.set_cell"], [coords, sourceId, atlasCoords, alternativeTile]) as void;
   }
-  eraseCell(coords: GodotVariant): void {
+  eraseCell(coords: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.erase_cell"], [coords]) as void;
   }
   fixInvalidTiles(): void {
@@ -82284,53 +82284,53 @@ export class TileMapLayer extends TypedGodotObject {
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.clear"], []) as void;
   }
-  getCellSourceId(coords: GodotVariant): number {
+  getCellSourceId(coords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_cell_source_id"], [coords]) as number;
   }
-  getCellAtlasCoords(coords: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_cell_atlas_coords"], [coords]) as GodotVariant;
+  getCellAtlasCoords(coords: Vector2i): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_cell_atlas_coords"], [coords]) as Vector2i;
   }
-  getCellAlternativeTile(coords: GodotVariant): number {
+  getCellAlternativeTile(coords: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_cell_alternative_tile"], [coords]) as number;
   }
-  getCellTileData(coords: GodotVariant): TileData {
+  getCellTileData(coords: Vector2i): TileData {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_cell_tile_data"], [coords]) as TileData;
   }
-  isCellFlippedH(coords: GodotVariant): boolean {
+  isCellFlippedH(coords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.is_cell_flipped_h"], [coords]) as boolean;
   }
-  isCellFlippedV(coords: GodotVariant): boolean {
+  isCellFlippedV(coords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.is_cell_flipped_v"], [coords]) as boolean;
   }
-  isCellTransposed(coords: GodotVariant): boolean {
+  isCellTransposed(coords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.is_cell_transposed"], [coords]) as boolean;
   }
-  getUsedCells(): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_used_cells"], []) as GodotArray<GodotVariant>;
+  getUsedCells(): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_used_cells"], []) as GodotArray<Vector2i>;
   }
-  getUsedCellsById(sourceId: number, atlasCoords: GodotVariant, alternativeTile: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile]) as GodotArray<GodotVariant>;
+  getUsedCellsById(sourceId: number, atlasCoords: Vector2i, alternativeTile: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile]) as GodotArray<Vector2i>;
   }
-  getUsedRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_used_rect"], []) as GodotVariant;
+  getUsedRect(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_used_rect"], []) as Rect2i;
   }
-  getPattern(coordsArray: GodotArray<GodotVariant>): TileMapPattern {
+  getPattern(coordsArray: GodotArray<Vector2i>): TileMapPattern {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_pattern"], [coordsArray]) as TileMapPattern;
   }
-  setPattern(position: GodotVariant, pattern: TileMapPattern): void {
+  setPattern(position: Vector2i, pattern: TileMapPattern): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.set_pattern"], [position, pattern]) as void;
   }
-  setCellsTerrainConnect(cells: GodotArray<GodotVariant>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
+  setCellsTerrainConnect(cells: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.set_cells_terrain_connect"], [cells, terrainSet, terrain, ignoreEmptyTerrains]) as void;
   }
-  setCellsTerrainPath(path: GodotArray<GodotVariant>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
+  setCellsTerrainPath(path: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.set_cells_terrain_path"], [path, terrainSet, terrain, ignoreEmptyTerrains]) as void;
   }
   hasBodyRid(body: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.has_body_rid"], [body]) as boolean;
   }
-  getCoordsForBodyRid(body: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_coords_for_body_rid"], [body]) as GodotVariant;
+  getCoordsForBodyRid(body: RidVariant): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_coords_for_body_rid"], [body]) as Vector2i;
   }
   updateInternals(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.update_internals"], []) as void;
@@ -82338,20 +82338,20 @@ export class TileMapLayer extends TypedGodotObject {
   notifyRuntimeTileDataUpdate(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.notify_runtime_tile_data_update"], []) as void;
   }
-  mapPattern(positionInTilemap: GodotVariant, coordsInPattern: GodotVariant, pattern: TileMapPattern): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as GodotVariant;
+  mapPattern(positionInTilemap: Vector2i, coordsInPattern: Vector2i, pattern: TileMapPattern): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as Vector2i;
   }
-  getSurroundingCells(coords: GodotVariant): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_surrounding_cells"], [coords]) as GodotArray<GodotVariant>;
+  getSurroundingCells(coords: Vector2i): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_surrounding_cells"], [coords]) as GodotArray<Vector2i>;
   }
-  getNeighborCell(coords: GodotVariant, neighbor: TileSetCellNeighbor): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_neighbor_cell"], [coords, neighbor]) as GodotVariant;
+  getNeighborCell(coords: Vector2i, neighbor: TileSetCellNeighbor): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.get_neighbor_cell"], [coords, neighbor]) as Vector2i;
   }
-  mapToLocal(mapPosition: GodotVariant): Vector2 {
+  mapToLocal(mapPosition: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.map_to_local"], [mapPosition]) as Vector2;
   }
-  localToMap(localPosition: Vector2): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.local_to_map"], [localPosition]) as GodotVariant;
+  localToMap(localPosition: Vector2): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.local_to_map"], [localPosition]) as Vector2i;
   }
   setTileMapDataFromArray(tileMapLayerData: PackedByteArray): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMapLayer.set_tile_map_data_from_array"], [tileMapLayerData]) as void;
@@ -82480,10 +82480,10 @@ export class TileMap extends TypedGodotObject {
   connectChanged(callback: TileMapChangedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["TileMap.changed"], callback);
   }
-  useTileDataRuntimeUpdate(layer: number, coords: GodotVariant): boolean {
+  useTileDataRuntimeUpdate(layer: number, coords: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap._use_tile_data_runtime_update"], [layer, coords]) as boolean;
   }
-  tileDataRuntimeUpdate(layer: number, coords: GodotVariant, tileData: TileData): void {
+  tileDataRuntimeUpdate(layer: number, coords: Vector2i, tileData: TileData): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap._tile_data_runtime_update"], [layer, coords, tileData]) as void;
   }
   setNavigationMap(layer: number, map: RidVariant): void {
@@ -82585,52 +82585,52 @@ export class TileMap extends TypedGodotObject {
   getNavigationVisibilityMode(): TileMapVisibilityMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_navigation_visibility_mode"], []) as TileMapVisibilityMode;
   }
-  setCell(layer: number, coords: GodotVariant, sourceId: number, atlasCoords: GodotVariant, alternativeTile: number): void {
+  setCell(layer: number, coords: Vector2i, sourceId: number, atlasCoords: Vector2i, alternativeTile: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.set_cell"], [layer, coords, sourceId, atlasCoords, alternativeTile]) as void;
   }
-  eraseCell(layer: number, coords: GodotVariant): void {
+  eraseCell(layer: number, coords: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.erase_cell"], [layer, coords]) as void;
   }
-  getCellSourceId(layer: number, coords: GodotVariant, useProxies: boolean): number {
+  getCellSourceId(layer: number, coords: Vector2i, useProxies: boolean): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_cell_source_id"], [layer, coords, useProxies]) as number;
   }
-  getCellAtlasCoords(layer: number, coords: GodotVariant, useProxies: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies]) as GodotVariant;
+  getCellAtlasCoords(layer: number, coords: Vector2i, useProxies: boolean): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies]) as Vector2i;
   }
-  getCellAlternativeTile(layer: number, coords: GodotVariant, useProxies: boolean): number {
+  getCellAlternativeTile(layer: number, coords: Vector2i, useProxies: boolean): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_cell_alternative_tile"], [layer, coords, useProxies]) as number;
   }
-  getCellTileData(layer: number, coords: GodotVariant, useProxies: boolean): TileData {
+  getCellTileData(layer: number, coords: Vector2i, useProxies: boolean): TileData {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_cell_tile_data"], [layer, coords, useProxies]) as TileData;
   }
-  isCellFlippedH(layer: number, coords: GodotVariant, useProxies: boolean): boolean {
+  isCellFlippedH(layer: number, coords: Vector2i, useProxies: boolean): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.is_cell_flipped_h"], [layer, coords, useProxies]) as boolean;
   }
-  isCellFlippedV(layer: number, coords: GodotVariant, useProxies: boolean): boolean {
+  isCellFlippedV(layer: number, coords: Vector2i, useProxies: boolean): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.is_cell_flipped_v"], [layer, coords, useProxies]) as boolean;
   }
-  isCellTransposed(layer: number, coords: GodotVariant, useProxies: boolean): boolean {
+  isCellTransposed(layer: number, coords: Vector2i, useProxies: boolean): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.is_cell_transposed"], [layer, coords, useProxies]) as boolean;
   }
-  getCoordsForBodyRid(body: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_coords_for_body_rid"], [body]) as GodotVariant;
+  getCoordsForBodyRid(body: RidVariant): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_coords_for_body_rid"], [body]) as Vector2i;
   }
   getLayerForBodyRid(body: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_layer_for_body_rid"], [body]) as number;
   }
-  getPattern(layer: number, coordsArray: GodotArray<GodotVariant>): TileMapPattern {
+  getPattern(layer: number, coordsArray: GodotArray<Vector2i>): TileMapPattern {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_pattern"], [layer, coordsArray]) as TileMapPattern;
   }
-  mapPattern(positionInTilemap: GodotVariant, coordsInPattern: GodotVariant, pattern: TileMapPattern): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as GodotVariant;
+  mapPattern(positionInTilemap: Vector2i, coordsInPattern: Vector2i, pattern: TileMapPattern): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as Vector2i;
   }
-  setPattern(layer: number, position: GodotVariant, pattern: TileMapPattern): void {
+  setPattern(layer: number, position: Vector2i, pattern: TileMapPattern): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.set_pattern"], [layer, position, pattern]) as void;
   }
-  setCellsTerrainConnect(layer: number, cells: GodotArray<GodotVariant>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
+  setCellsTerrainConnect(layer: number, cells: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.set_cells_terrain_connect"], [layer, cells, terrainSet, terrain, ignoreEmptyTerrains]) as void;
   }
-  setCellsTerrainPath(layer: number, path: GodotArray<GodotVariant>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
+  setCellsTerrainPath(layer: number, path: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.set_cells_terrain_path"], [layer, path, terrainSet, terrain, ignoreEmptyTerrains]) as void;
   }
   fixInvalidTiles(): void {
@@ -82648,26 +82648,26 @@ export class TileMap extends TypedGodotObject {
   notifyRuntimeTileDataUpdate(layer: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.notify_runtime_tile_data_update"], [layer]) as void;
   }
-  getSurroundingCells(coords: GodotVariant): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_surrounding_cells"], [coords]) as GodotArray<GodotVariant>;
+  getSurroundingCells(coords: Vector2i): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_surrounding_cells"], [coords]) as GodotArray<Vector2i>;
   }
-  getUsedCells(layer: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_used_cells"], [layer]) as GodotArray<GodotVariant>;
+  getUsedCells(layer: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_used_cells"], [layer]) as GodotArray<Vector2i>;
   }
-  getUsedCellsById(layer: number, sourceId: number, atlasCoords: GodotVariant, alternativeTile: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile]) as GodotArray<GodotVariant>;
+  getUsedCellsById(layer: number, sourceId: number, atlasCoords: Vector2i, alternativeTile: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile]) as GodotArray<Vector2i>;
   }
-  getUsedRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_used_rect"], []) as GodotVariant;
+  getUsedRect(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_used_rect"], []) as Rect2i;
   }
-  mapToLocal(mapPosition: GodotVariant): Vector2 {
+  mapToLocal(mapPosition: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.map_to_local"], [mapPosition]) as Vector2;
   }
-  localToMap(localPosition: Vector2): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.local_to_map"], [localPosition]) as GodotVariant;
+  localToMap(localPosition: Vector2): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.local_to_map"], [localPosition]) as Vector2i;
   }
-  getNeighborCell(coords: GodotVariant, neighbor: TileSetCellNeighbor): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_neighbor_cell"], [coords, neighbor]) as GodotVariant;
+  getNeighborCell(coords: Vector2i, neighbor: TileSetCellNeighbor): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TileMap.get_neighbor_cell"], [coords, neighbor]) as Vector2i;
   }
 }
 
@@ -82693,10 +82693,10 @@ export class Texture2D extends TypedGodotObject {
   draw(toCanvasItem: RidVariant, pos: Vector2, modulate: Color, transpose: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Texture2D._draw"], [toCanvasItem, pos, modulate, transpose]) as void;
   }
-  drawRect(toCanvasItem: RidVariant, rect: GodotVariant, tile: boolean, modulate: Color, transpose: boolean): void {
+  drawRect(toCanvasItem: RidVariant, rect: Rect2, tile: boolean, modulate: Color, transpose: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Texture2D._draw_rect"], [toCanvasItem, rect, tile, modulate, transpose]) as void;
   }
-  drawRectRegion(toCanvasItem: RidVariant, rect: GodotVariant, srcRect: GodotVariant, modulate: Color, transpose: boolean, clipUv: boolean): void {
+  drawRectRegion(toCanvasItem: RidVariant, rect: Rect2, srcRect: Rect2, modulate: Color, transpose: boolean, clipUv: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Texture2D._draw_rect_region"], [toCanvasItem, rect, srcRect, modulate, transpose, clipUv]) as void;
   }
   getWidth2(): number {
@@ -82714,10 +82714,10 @@ export class Texture2D extends TypedGodotObject {
   draw2(canvasItem: RidVariant, position: Vector2, modulate: Color, transpose: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Texture2D.draw"], [canvasItem, position, modulate, transpose]) as void;
   }
-  drawRect2(canvasItem: RidVariant, rect: GodotVariant, tile: boolean, modulate: Color, transpose: boolean): void {
+  drawRect2(canvasItem: RidVariant, rect: Rect2, tile: boolean, modulate: Color, transpose: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Texture2D.draw_rect"], [canvasItem, rect, tile, modulate, transpose]) as void;
   }
-  drawRectRegion2(canvasItem: RidVariant, rect: GodotVariant, srcRect: GodotVariant, modulate: Color, transpose: boolean, clipUv: boolean): void {
+  drawRectRegion2(canvasItem: RidVariant, rect: Rect2, srcRect: Rect2, modulate: Color, transpose: boolean, clipUv: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Texture2D.draw_rect_region"], [canvasItem, rect, srcRect, modulate, transpose, clipUv]) as void;
   }
   getImage(): Image {
@@ -82951,11 +82951,11 @@ export class TextServer extends TypedGodotObject {
   fontGetBaselineOffset(fontRid: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_baseline_offset"], [fontRid]) as number;
   }
-  fontSetTransform(fontRid: RidVariant, transform: GodotVariant): void {
+  fontSetTransform(fontRid: RidVariant, transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_transform"], [fontRid, transform]) as void;
   }
-  fontGetTransform(fontRid: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_transform"], [fontRid]) as GodotVariant;
+  fontGetTransform(fontRid: RidVariant): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_transform"], [fontRid]) as Transform2D;
   }
   fontSetVariationCoordinates(fontRid: RidVariant, variationCoordinates: GodotDictionary): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_variation_coordinates"], [fontRid, variationCoordinates]) as void;
@@ -82969,13 +82969,13 @@ export class TextServer extends TypedGodotObject {
   fontGetOversampling(fontRid: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_oversampling"], [fontRid]) as number;
   }
-  fontGetSizeCacheList(fontRid: RidVariant): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_size_cache_list"], [fontRid]) as GodotArray<GodotVariant>;
+  fontGetSizeCacheList(fontRid: RidVariant): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_size_cache_list"], [fontRid]) as GodotArray<Vector2i>;
   }
   fontClearSizeCache(fontRid: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_clear_size_cache"], [fontRid]) as void;
   }
-  fontRemoveSizeCache(fontRid: RidVariant, size: GodotVariant): void {
+  fontRemoveSizeCache(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_remove_size_cache"], [fontRid, size]) as void;
   }
   fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary> {
@@ -83011,34 +83011,34 @@ export class TextServer extends TypedGodotObject {
   fontGetScale(fontRid: RidVariant, size: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_scale"], [fontRid, size]) as number;
   }
-  fontGetTextureCount(fontRid: RidVariant, size: GodotVariant): number {
+  fontGetTextureCount(fontRid: RidVariant, size: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_texture_count"], [fontRid, size]) as number;
   }
-  fontClearTextures(fontRid: RidVariant, size: GodotVariant): void {
+  fontClearTextures(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_clear_textures"], [fontRid, size]) as void;
   }
-  fontRemoveTexture(fontRid: RidVariant, size: GodotVariant, textureIndex: number): void {
+  fontRemoveTexture(fontRid: RidVariant, size: Vector2i, textureIndex: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_remove_texture"], [fontRid, size, textureIndex]) as void;
   }
-  fontSetTextureImage(fontRid: RidVariant, size: GodotVariant, textureIndex: number, image: Image): void {
+  fontSetTextureImage(fontRid: RidVariant, size: Vector2i, textureIndex: number, image: Image): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_texture_image"], [fontRid, size, textureIndex, image]) as void;
   }
-  fontGetTextureImage(fontRid: RidVariant, size: GodotVariant, textureIndex: number): Image {
+  fontGetTextureImage(fontRid: RidVariant, size: Vector2i, textureIndex: number): Image {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_texture_image"], [fontRid, size, textureIndex]) as Image;
   }
-  fontSetTextureOffsets(fontRid: RidVariant, size: GodotVariant, textureIndex: number, offset: PackedInt32Array): void {
+  fontSetTextureOffsets(fontRid: RidVariant, size: Vector2i, textureIndex: number, offset: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_texture_offsets"], [fontRid, size, textureIndex, offset]) as void;
   }
-  fontGetTextureOffsets(fontRid: RidVariant, size: GodotVariant, textureIndex: number): PackedInt32Array {
+  fontGetTextureOffsets(fontRid: RidVariant, size: Vector2i, textureIndex: number): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_texture_offsets"], [fontRid, size, textureIndex]) as PackedInt32Array;
   }
-  fontGetGlyphList(fontRid: RidVariant, size: GodotVariant): PackedInt32Array {
+  fontGetGlyphList(fontRid: RidVariant, size: Vector2i): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_list"], [fontRid, size]) as PackedInt32Array;
   }
-  fontClearGlyphs(fontRid: RidVariant, size: GodotVariant): void {
+  fontClearGlyphs(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_clear_glyphs"], [fontRid, size]) as void;
   }
-  fontRemoveGlyph(fontRid: RidVariant, size: GodotVariant, glyph: number): void {
+  fontRemoveGlyph(fontRid: RidVariant, size: Vector2i, glyph: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_remove_glyph"], [fontRid, size, glyph]) as void;
   }
   fontGetGlyphAdvance(fontRid: RidVariant, size: number, glyph: number): Vector2 {
@@ -83047,52 +83047,52 @@ export class TextServer extends TypedGodotObject {
   fontSetGlyphAdvance(fontRid: RidVariant, size: number, glyph: number, advance: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_glyph_advance"], [fontRid, size, glyph, advance]) as void;
   }
-  fontGetGlyphOffset(fontRid: RidVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphOffset(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_offset"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphOffset(fontRid: RidVariant, size: GodotVariant, glyph: number, offset: Vector2): void {
+  fontSetGlyphOffset(fontRid: RidVariant, size: Vector2i, glyph: number, offset: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_glyph_offset"], [fontRid, size, glyph, offset]) as void;
   }
-  fontGetGlyphSize(fontRid: RidVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphSize(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_size"], [fontRid, size, glyph]) as Vector2;
   }
-  fontSetGlyphSize(fontRid: RidVariant, size: GodotVariant, glyph: number, glSize: Vector2): void {
+  fontSetGlyphSize(fontRid: RidVariant, size: Vector2i, glyph: number, glSize: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_glyph_size"], [fontRid, size, glyph, glSize]) as void;
   }
-  fontGetGlyphUvRect(fontRid: RidVariant, size: GodotVariant, glyph: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_uv_rect"], [fontRid, size, glyph]) as GodotVariant;
+  fontGetGlyphUvRect(fontRid: RidVariant, size: Vector2i, glyph: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_uv_rect"], [fontRid, size, glyph]) as Rect2;
   }
-  fontSetGlyphUvRect(fontRid: RidVariant, size: GodotVariant, glyph: number, uvRect: GodotVariant): void {
+  fontSetGlyphUvRect(fontRid: RidVariant, size: Vector2i, glyph: number, uvRect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_glyph_uv_rect"], [fontRid, size, glyph, uvRect]) as void;
   }
-  fontGetGlyphTextureIdx(fontRid: RidVariant, size: GodotVariant, glyph: number): number {
+  fontGetGlyphTextureIdx(fontRid: RidVariant, size: Vector2i, glyph: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_texture_idx"], [fontRid, size, glyph]) as number;
   }
-  fontSetGlyphTextureIdx(fontRid: RidVariant, size: GodotVariant, glyph: number, textureIdx: number): void {
+  fontSetGlyphTextureIdx(fontRid: RidVariant, size: Vector2i, glyph: number, textureIdx: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_glyph_texture_idx"], [fontRid, size, glyph, textureIdx]) as void;
   }
-  fontGetGlyphTextureRid(fontRid: RidVariant, size: GodotVariant, glyph: number): RidVariant {
+  fontGetGlyphTextureRid(fontRid: RidVariant, size: Vector2i, glyph: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_texture_rid"], [fontRid, size, glyph]) as RidVariant;
   }
-  fontGetGlyphTextureSize(fontRid: RidVariant, size: GodotVariant, glyph: number): Vector2 {
+  fontGetGlyphTextureSize(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_texture_size"], [fontRid, size, glyph]) as Vector2;
   }
   fontGetGlyphContours(font: RidVariant, size: number, index: number): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_glyph_contours"], [font, size, index]) as GodotDictionary;
   }
-  fontGetKerningList(fontRid: RidVariant, size: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_kerning_list"], [fontRid, size]) as GodotArray<GodotVariant>;
+  fontGetKerningList(fontRid: RidVariant, size: number): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_kerning_list"], [fontRid, size]) as GodotArray<Vector2i>;
   }
   fontClearKerningMap(fontRid: RidVariant, size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_clear_kerning_map"], [fontRid, size]) as void;
   }
-  fontRemoveKerning(fontRid: RidVariant, size: number, glyphPair: GodotVariant): void {
+  fontRemoveKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_remove_kerning"], [fontRid, size, glyphPair]) as void;
   }
-  fontSetKerning(fontRid: RidVariant, size: number, glyphPair: GodotVariant, kerning: Vector2): void {
+  fontSetKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i, kerning: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_kerning"], [fontRid, size, glyphPair, kerning]) as void;
   }
-  fontGetKerning(fontRid: RidVariant, size: number, glyphPair: GodotVariant): Vector2 {
+  fontGetKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_kerning"], [fontRid, size, glyphPair]) as Vector2;
   }
   fontGetGlyphIndex(fontRid: RidVariant, size: number, char: number, variationSelector: number): number {
@@ -83110,10 +83110,10 @@ export class TextServer extends TypedGodotObject {
   fontGetSupportedGlyphs(fontRid: RidVariant): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_supported_glyphs"], [fontRid]) as PackedInt32Array;
   }
-  fontRenderRange(fontRid: RidVariant, size: GodotVariant, start: number, end: number): void {
+  fontRenderRange(fontRid: RidVariant, size: Vector2i, start: number, end: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_render_range"], [fontRid, size, start, end]) as void;
   }
-  fontRenderGlyph(fontRid: RidVariant, size: GodotVariant, index: number): void {
+  fontRenderGlyph(fontRid: RidVariant, size: Vector2i, index: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_render_glyph"], [fontRid, size, index]) as void;
   }
   fontDrawGlyph(fontRid: RidVariant, canvas: RidVariant, size: number, pos: Vector2, index: number, color: Color, oversampling: number): void {
@@ -83272,8 +83272,8 @@ export class TextServer extends TypedGodotObject {
   shapedGetRunText(shaped: RidVariant, index: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_get_run_text"], [shaped, index]) as string;
   }
-  shapedGetRunRange(shaped: RidVariant, index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_get_run_range"], [shaped, index]) as GodotVariant;
+  shapedGetRunRange(shaped: RidVariant, index: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_get_run_range"], [shaped, index]) as Vector2i;
   }
   shapedGetRunFontRid(shaped: RidVariant, index: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_get_run_font_rid"], [shaped, index]) as RidVariant;
@@ -83320,8 +83320,8 @@ export class TextServer extends TypedGodotObject {
   shapedTextGetGlyphCount(shaped: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_glyph_count"], [shaped]) as number;
   }
-  shapedTextGetRange(shaped: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_range"], [shaped]) as GodotVariant;
+  shapedTextGetRange(shaped: RidVariant): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_range"], [shaped]) as Vector2i;
   }
   shapedTextGetLineBreaksAdv(shaped: RidVariant, width: PackedFloat32Array, start: number, once: boolean, breakFlags: TextServerLineBreakFlag): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_line_breaks_adv"], [shaped, width, start, once, breakFlags]) as PackedInt32Array;
@@ -83350,11 +83350,11 @@ export class TextServer extends TypedGodotObject {
   shapedTextGetObjects(shaped: RidVariant): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_objects"], [shaped]) as GodotArray;
   }
-  shapedTextGetObjectRect(shaped: RidVariant, key: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_object_rect"], [shaped, key]) as GodotVariant;
+  shapedTextGetObjectRect(shaped: RidVariant, key: GodotVariant): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_object_rect"], [shaped, key]) as Rect2;
   }
-  shapedTextGetObjectRange(shaped: RidVariant, key: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_object_range"], [shaped, key]) as GodotVariant;
+  shapedTextGetObjectRange(shaped: RidVariant, key: GodotVariant): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_object_range"], [shaped, key]) as Vector2i;
   }
   shapedTextGetObjectGlyph(shaped: RidVariant, key: GodotVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_object_glyph"], [shaped, key]) as number;
@@ -83458,8 +83458,8 @@ export class TextServer extends TypedGodotObject {
   stringToTitle(string: string, language: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.string_to_title"], [string, language]) as string;
   }
-  parseStructuredText(parserType: TextServerStructuredTextParser, args: GodotArray, text: string): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.parse_structured_text"], [parserType, args, text]) as GodotArray<GodotVariant>;
+  parseStructuredText(parserType: TextServerStructuredTextParser, args: GodotArray, text: string): GodotArray<Vector3i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.parse_structured_text"], [parserType, args, text]) as GodotArray<Vector3i>;
   }
 }
 
@@ -83590,7 +83590,7 @@ export class TextParagraph extends TypedGodotObject {
   setBidiOverride(override: GodotArray): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.set_bidi_override"], [override]) as void;
   }
-  setDropcap(text: string, font: Font, fontSize: number, dropcapMargins: GodotVariant, language: string): boolean {
+  setDropcap(text: string, font: Font, fontSize: number, dropcapMargins: Rect2, language: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.set_dropcap"], [text, font, fontSize, dropcapMargins, language]) as boolean;
   }
   clearDropcap(): void {
@@ -83662,8 +83662,8 @@ export class TextParagraph extends TypedGodotObject {
   getDropcapRid(): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_dropcap_rid"], []) as RidVariant;
   }
-  getRange(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_range"], []) as GodotVariant;
+  getRange(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_range"], []) as Vector2i;
   }
   getLineCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_count"], []) as number;
@@ -83683,14 +83683,14 @@ export class TextParagraph extends TypedGodotObject {
   getLineObjects(line: number): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_objects"], [line]) as GodotArray;
   }
-  getLineObjectRect(line: number, key: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_object_rect"], [line, key]) as GodotVariant;
+  getLineObjectRect(line: number, key: GodotVariant): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_object_rect"], [line, key]) as Rect2;
   }
   getLineSize(line: number): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_size"], [line]) as Vector2;
   }
-  getLineRange(line: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_range"], [line]) as GodotVariant;
+  getLineRange(line: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_range"], [line]) as Vector2i;
   }
   getLineAscent(line: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextParagraph.get_line_ascent"], [line]) as number;
@@ -83881,8 +83881,8 @@ export class TextLine extends TypedGodotObject {
   getObjects(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_objects"], []) as GodotArray;
   }
-  getObjectRect(key: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_object_rect"], [key]) as GodotVariant;
+  getObjectRect(key: GodotVariant): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_object_rect"], [key]) as Rect2;
   }
   getSize(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextLine.get_size"], []) as Vector2;
@@ -84425,8 +84425,8 @@ export class TextEdit extends TypedGodotObject {
   getNextVisibleLineOffsetFrom(line: number, visibleAmount: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_next_visible_line_offset_from"], [line, visibleAmount]) as number;
   }
-  getNextVisibleLineIndexOffsetFrom(line: number, wrapIndex: number, visibleAmount: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_next_visible_line_index_offset_from"], [line, wrapIndex, visibleAmount]) as GodotVariant;
+  getNextVisibleLineIndexOffsetFrom(line: number, wrapIndex: number, visibleAmount: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_next_visible_line_index_offset_from"], [line, wrapIndex, visibleAmount]) as Vector2i;
   }
   backspace2(caretIndex: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.backspace"], [caretIndex]) as void;
@@ -84485,8 +84485,8 @@ export class TextEdit extends TypedGodotObject {
   setSearchFlags(flags: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.set_search_flags"], [flags]) as void;
   }
-  search(text: string, flags: number, fromLine: number, fromColumn: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.search"], [text, flags, fromLine, fromColumn]) as GodotVariant;
+  search(text: string, flags: number, fromLine: number, fromColumn: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.search"], [text, flags, fromLine, fromColumn]) as Vector2i;
   }
   setTooltipRequestFunc(callback: CallableVariant | GodotCallableFunction): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.set_tooltip_request_func"], [callback]) as void;
@@ -84497,16 +84497,16 @@ export class TextEdit extends TypedGodotObject {
   getWordAtPos(position: Vector2): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_word_at_pos"], [position]) as string;
   }
-  getLineColumnAtPos(position: GodotVariant, clampLine: boolean, clampColumn: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_line_column_at_pos"], [position, clampLine, clampColumn]) as GodotVariant;
+  getLineColumnAtPos(position: Vector2i, clampLine: boolean, clampColumn: boolean): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_line_column_at_pos"], [position, clampLine, clampColumn]) as Vector2i;
   }
-  getPosAtLineColumn(line: number, column: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_pos_at_line_column"], [line, column]) as GodotVariant;
+  getPosAtLineColumn(line: number, column: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_pos_at_line_column"], [line, column]) as Vector2i;
   }
-  getRectAtLineColumn(line: number, column: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_rect_at_line_column"], [line, column]) as GodotVariant;
+  getRectAtLineColumn(line: number, column: number): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_rect_at_line_column"], [line, column]) as Rect2i;
   }
-  getMinimapLineAtPos(position: GodotVariant): number {
+  getMinimapLineAtPos(position: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_minimap_line_at_pos"], [position]) as number;
   }
   isDraggingCursor(): boolean {
@@ -84689,8 +84689,8 @@ export class TextEdit extends TypedGodotObject {
   getSelectionAtLineColumn(line: number, column: number, includeEdges: boolean, onlySelections: boolean): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_selection_at_line_column"], [line, column, includeEdges, onlySelections]) as number;
   }
-  getLineRangesFromCarets(onlySelections: boolean, mergeAdjacent: boolean): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent]) as GodotArray<GodotVariant>;
+  getLineRangesFromCarets(onlySelections: boolean, mergeAdjacent: boolean): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent]) as GodotArray<Vector2i>;
   }
   getSelectionOriginLine(caretIndex: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextEdit.get_selection_origin_line"], [caretIndex]) as number;
@@ -85030,7 +85030,7 @@ export class SurfaceTool extends TypedGodotObject {
   setNormal(normal: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.set_normal"], [normal]) as void;
   }
-  setTangent(tangent: GodotVariant): void {
+  setTangent(tangent: Plane): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.set_tangent"], [tangent]) as void;
   }
   setUv(uv: Vector2): void {
@@ -85051,7 +85051,7 @@ export class SurfaceTool extends TypedGodotObject {
   setSmoothGroup(index: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.set_smooth_group"], [index]) as void;
   }
-  addTriangleFan(vertices: PackedVector3Array, uvs: PackedVector2Array, colors: PackedColorArray, uv2s: PackedVector2Array, normals: PackedVector3Array, tangents: GodotArray<GodotVariant>): void {
+  addTriangleFan(vertices: PackedVector3Array, uvs: PackedVector2Array, colors: PackedColorArray, uv2s: PackedVector2Array, normals: PackedVector3Array, tangents: GodotArray<Plane>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.add_triangle_fan"], [vertices, uvs, colors, uv2s, normals, tangents]) as void;
   }
   addIndex(index: number): void {
@@ -85096,7 +85096,7 @@ export class SurfaceTool extends TypedGodotObject {
   createFromBlendShape(existing: Mesh, surface: number, blendShape: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.create_from_blend_shape"], [existing, surface, blendShape]) as void;
   }
-  appendFrom(existing: Mesh, surface: number, transform: GodotVariant): void {
+  appendFrom(existing: Mesh, surface: number, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.append_from"], [existing, surface, transform]) as void;
   }
   commit(existing: ArrayMesh, flags: number): ArrayMesh {
@@ -85275,14 +85275,14 @@ export class Skeleton3D extends TypedGodotObject {
   getParentlessBones(): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_parentless_bones"], []) as PackedInt32Array;
   }
-  getBoneRest(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_rest"], [boneIdx]) as GodotVariant;
+  getBoneRest(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_rest"], [boneIdx]) as Transform3D;
   }
-  setBoneRest(boneIdx: number, rest: GodotVariant): void {
+  setBoneRest(boneIdx: number, rest: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_rest"], [boneIdx, rest]) as void;
   }
-  getBoneGlobalRest(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_rest"], [boneIdx]) as GodotVariant;
+  getBoneGlobalRest(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_rest"], [boneIdx]) as Transform3D;
   }
   createSkinFromRestTransforms(): Skin {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.create_skin_from_rest_transforms"], []) as Skin;
@@ -85296,16 +85296,16 @@ export class Skeleton3D extends TypedGodotObject {
   clearBones(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.clear_bones"], []) as void;
   }
-  getBonePose(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_pose"], [boneIdx]) as GodotVariant;
+  getBonePose(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_pose"], [boneIdx]) as Transform3D;
   }
-  setBonePose(boneIdx: number, pose: GodotVariant): void {
+  setBonePose(boneIdx: number, pose: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_pose"], [boneIdx, pose]) as void;
   }
   setBonePosePosition(boneIdx: number, position: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_pose_position"], [boneIdx, position]) as void;
   }
-  setBonePoseRotation(boneIdx: number, rotation: GodotVariant): void {
+  setBonePoseRotation(boneIdx: number, rotation: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_pose_rotation"], [boneIdx, rotation]) as void;
   }
   setBonePoseScale(boneIdx: number, scale: Vector3): void {
@@ -85314,8 +85314,8 @@ export class Skeleton3D extends TypedGodotObject {
   getBonePosePosition(boneIdx: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_pose_position"], [boneIdx]) as Vector3;
   }
-  getBonePoseRotation(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_pose_rotation"], [boneIdx]) as GodotVariant;
+  getBonePoseRotation(boneIdx: number): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_pose_rotation"], [boneIdx]) as Quaternion;
   }
   getBonePoseScale(boneIdx: number): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_pose_scale"], [boneIdx]) as Vector3;
@@ -85332,10 +85332,10 @@ export class Skeleton3D extends TypedGodotObject {
   setBoneEnabled(boneIdx: number, enabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_enabled"], [boneIdx, enabled]) as void;
   }
-  getBoneGlobalPose(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_pose"], [boneIdx]) as GodotVariant;
+  getBoneGlobalPose(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_pose"], [boneIdx]) as Transform3D;
   }
-  setBoneGlobalPose(boneIdx: number, pose: GodotVariant): void {
+  setBoneGlobalPose(boneIdx: number, pose: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_global_pose"], [boneIdx, pose]) as void;
   }
   forceUpdateAllBoneTransforms(): void {
@@ -85368,14 +85368,14 @@ export class Skeleton3D extends TypedGodotObject {
   clearBonesGlobalPoseOverride(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.clear_bones_global_pose_override"], []) as void;
   }
-  setBoneGlobalPoseOverride(boneIdx: number, pose: GodotVariant, amount: number, persistent: boolean): void {
+  setBoneGlobalPoseOverride(boneIdx: number, pose: Transform3D, amount: number, persistent: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_bone_global_pose_override"], [boneIdx, pose, amount, persistent]) as void;
   }
-  getBoneGlobalPoseOverride(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_pose_override"], [boneIdx]) as GodotVariant;
+  getBoneGlobalPoseOverride(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_pose_override"], [boneIdx]) as Transform3D;
   }
-  getBoneGlobalPoseNoOverride(boneIdx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_pose_no_override"], [boneIdx]) as GodotVariant;
+  getBoneGlobalPoseNoOverride(boneIdx: number): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.get_bone_global_pose_no_override"], [boneIdx]) as Transform3D;
   }
   setAnimatePhysicalBones(enabled: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Skeleton3D.set_animate_physical_bones"], [enabled]) as void;
@@ -86067,8 +86067,8 @@ export class RigidBody3D extends TypedGodotObject {
   getAngularVelocity(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RigidBody3D.get_angular_velocity"], []) as Vector3;
   }
-  getInverseInertiaTensor(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RigidBody3D.get_inverse_inertia_tensor"], []) as GodotVariant;
+  getInverseInertiaTensor(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RigidBody3D.get_inverse_inertia_tensor"], []) as Basis;
   }
   setGravityScale(gravityScale: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RigidBody3D.set_gravity_scale"], [gravityScale]) as void;
@@ -86762,10 +86762,10 @@ export class RichTextLabel extends TypedGodotObject {
   addHr(width: number, height: number, color: Color, alignment: GodotGlobalHorizontalAlignment, widthInPercent: boolean, heightInPercent: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.add_hr"], [width, height, color, alignment, widthInPercent, heightInPercent]) as void;
   }
-  addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void {
+  addImage(image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: Rect2, key: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean, altText: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.add_image"], [image, width, height, color, inlineAlign, region, key, pad, tooltip, widthInPercent, heightInPercent, altText]) as void;
   }
-  updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: GodotVariant, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void {
+  updateImage(key: GodotVariant, mask: RichTextLabelImageUpdateMask, image: Texture2D, width: number, height: number, color: Color, inlineAlign: GodotGlobalInlineAlignment, region: Rect2, pad: boolean, tooltip: string, widthInPercent: boolean, heightInPercent: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.update_image"], [key, mask, image, width, height, color, inlineAlign, region, pad, tooltip, widthInPercent, heightInPercent]) as void;
   }
   newline(): void {
@@ -86834,7 +86834,7 @@ export class RichTextLabel extends TypedGodotObject {
   pushTable(columns: number, inlineAlign: GodotGlobalInlineAlignment, alignToRow: number, name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.push_table"], [columns, inlineAlign, alignToRow, name]) as void;
   }
-  pushDropcap(string: string, font: Font, size: number, dropcapMargins: GodotVariant, color: Color, outlineSize: number, outlineColor: Color): void {
+  pushDropcap(string: string, font: Font, size: number, dropcapMargins: Rect2, color: Color, outlineSize: number, outlineColor: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.push_dropcap"], [string, font, size, dropcapMargins, color, outlineSize, outlineColor]) as void;
   }
   setTableColumnExpand(column: number, expand: boolean, ratio: number, shrink: boolean): void {
@@ -86852,7 +86852,7 @@ export class RichTextLabel extends TypedGodotObject {
   setCellSizeOverride(minSize: Vector2, maxSize: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.set_cell_size_override"], [minSize, maxSize]) as void;
   }
-  setCellPadding(padding: GodotVariant): void {
+  setCellPadding(padding: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.set_cell_padding"], [padding]) as void;
   }
   pushCell(): void {
@@ -87107,8 +87107,8 @@ export class RichTextLabel extends TypedGodotObject {
   getLineCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_line_count"], []) as number;
   }
-  getLineRange(line: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_line_range"], [line]) as GodotVariant;
+  getLineRange(line: number): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_line_range"], [line]) as Vector2i;
   }
   getVisibleLineCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_visible_line_count"], []) as number;
@@ -87131,8 +87131,8 @@ export class RichTextLabel extends TypedGodotObject {
   getLineWidth(line: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_line_width"], [line]) as number;
   }
-  getVisibleContentRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_visible_content_rect"], []) as GodotVariant;
+  getVisibleContentRect(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_visible_content_rect"], []) as Rect2i;
   }
   getLineOffset(line: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RichTextLabel.get_line_offset"], [line]) as number;
@@ -87562,10 +87562,10 @@ export class RenderingServer extends TypedGodotObject {
   static multimeshSetMesh(multimesh: RidVariant, mesh: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_set_mesh"], [multimesh, mesh]) as void;
   }
-  static multimeshInstanceSetTransform(multimesh: RidVariant, index: number, transform: GodotVariant): void {
+  static multimeshInstanceSetTransform(multimesh: RidVariant, index: number, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_set_transform"], [multimesh, index, transform]) as void;
   }
-  static multimeshInstanceSetTransform2d(multimesh: RidVariant, index: number, transform: GodotVariant): void {
+  static multimeshInstanceSetTransform2d(multimesh: RidVariant, index: number, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_set_transform_2d"], [multimesh, index, transform]) as void;
   }
   static multimeshInstanceSetColor(multimesh: RidVariant, index: number, color: Color): void {
@@ -87586,11 +87586,11 @@ export class RenderingServer extends TypedGodotObject {
   static multimeshGetCustomAabb(multimesh: RidVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_get_custom_aabb"], [multimesh]) as GodotVariant;
   }
-  static multimeshInstanceGetTransform(multimesh: RidVariant, index: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_get_transform"], [multimesh, index]) as GodotVariant;
+  static multimeshInstanceGetTransform(multimesh: RidVariant, index: number): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_get_transform"], [multimesh, index]) as Transform3D;
   }
-  static multimeshInstanceGetTransform2d(multimesh: RidVariant, index: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_get_transform_2d"], [multimesh, index]) as GodotVariant;
+  static multimeshInstanceGetTransform2d(multimesh: RidVariant, index: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_get_transform_2d"], [multimesh, index]) as Transform2D;
   }
   static multimeshInstanceGetColor(multimesh: RidVariant, index: number): Color {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_get_color"], [multimesh, index]) as Color;
@@ -87640,19 +87640,19 @@ export class RenderingServer extends TypedGodotObject {
   static skeletonGetBoneCount(skeleton: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_get_bone_count"], [skeleton]) as number;
   }
-  static skeletonBoneSetTransform(skeleton: RidVariant, bone: number, transform: GodotVariant): void {
+  static skeletonBoneSetTransform(skeleton: RidVariant, bone: number, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_bone_set_transform"], [skeleton, bone, transform]) as void;
   }
-  static skeletonBoneGetTransform(skeleton: RidVariant, bone: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_bone_get_transform"], [skeleton, bone]) as GodotVariant;
+  static skeletonBoneGetTransform(skeleton: RidVariant, bone: number): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_bone_get_transform"], [skeleton, bone]) as Transform3D;
   }
-  static skeletonBoneSetTransform2d(skeleton: RidVariant, bone: number, transform: GodotVariant): void {
+  static skeletonBoneSetTransform2d(skeleton: RidVariant, bone: number, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_bone_set_transform_2d"], [skeleton, bone, transform]) as void;
   }
-  static skeletonBoneGetTransform2d(skeleton: RidVariant, bone: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_bone_get_transform_2d"], [skeleton, bone]) as GodotVariant;
+  static skeletonBoneGetTransform2d(skeleton: RidVariant, bone: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_bone_get_transform_2d"], [skeleton, bone]) as Transform2D;
   }
-  static skeletonSetBaseTransform2d(skeleton: RidVariant, baseTransform: GodotVariant): void {
+  static skeletonSetBaseTransform2d(skeleton: RidVariant, baseTransform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.skeleton_set_base_transform_2d"], [skeleton, baseTransform]) as void;
   }
   static directionalLightCreate(): RidVariant {
@@ -87814,11 +87814,11 @@ export class RenderingServer extends TypedGodotObject {
   static voxelGiCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_create"], []) as RidVariant;
   }
-  static voxelGiAllocateData(voxelGi: RidVariant, toCellXform: GodotVariant, aabb: GodotVariant, octreeSize: GodotVariant, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
+  static voxelGiAllocateData(voxelGi: RidVariant, toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3i, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_allocate_data"], [voxelGi, toCellXform, aabb, octreeSize, octreeCells, dataCells, distanceField, levelCounts]) as void;
   }
-  static voxelGiGetOctreeSize(voxelGi: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_get_octree_size"], [voxelGi]) as GodotVariant;
+  static voxelGiGetOctreeSize(voxelGi: RidVariant): Vector3i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_get_octree_size"], [voxelGi]) as Vector3i;
   }
   static voxelGiGetOctreeCells(voxelGi: RidVariant): PackedByteArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_get_octree_cells"], [voxelGi]) as PackedByteArray;
@@ -87832,8 +87832,8 @@ export class RenderingServer extends TypedGodotObject {
   static voxelGiGetLevelCounts(voxelGi: RidVariant): PackedInt32Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_get_level_counts"], [voxelGi]) as PackedInt32Array;
   }
-  static voxelGiGetToCellXform(voxelGi: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_get_to_cell_xform"], [voxelGi]) as GodotVariant;
+  static voxelGiGetToCellXform(voxelGi: RidVariant): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_get_to_cell_xform"], [voxelGi]) as Transform3D;
   }
   static voxelGiSetDynamicRange(voxelGi: RidVariant, range: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_set_dynamic_range"], [voxelGi, range]) as void;
@@ -87967,7 +87967,7 @@ export class RenderingServer extends TypedGodotObject {
   static particlesSetTrails(particles: RidVariant, enable: boolean, lengthSec: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_trails"], [particles, enable, lengthSec]) as void;
   }
-  static particlesSetTrailBindPoses(particles: RidVariant, bindPoses: GodotArray<GodotVariant>): void {
+  static particlesSetTrailBindPoses(particles: RidVariant, bindPoses: GodotArray<Transform3D>): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_trail_bind_poses"], [particles, bindPoses]) as void;
   }
   static particlesIsInactive(particles: RidVariant): boolean {
@@ -87982,7 +87982,7 @@ export class RenderingServer extends TypedGodotObject {
   static particlesSetSubemitter(particles: RidVariant, subemitterParticles: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_subemitter"], [particles, subemitterParticles]) as void;
   }
-  static particlesEmit(particles: RidVariant, transform: GodotVariant, velocity: Vector3, color: Color, custom: Color, emitFlags: number): void {
+  static particlesEmit(particles: RidVariant, transform: Transform3D, velocity: Vector3, color: Color, custom: Color, emitFlags: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_emit"], [particles, transform, velocity, color, custom, emitFlags]) as void;
   }
   static particlesSetDrawOrder(particles: RidVariant, order: RenderingServerParticlesDrawOrder): void {
@@ -87997,7 +87997,7 @@ export class RenderingServer extends TypedGodotObject {
   static particlesGetCurrentAabb(particles: RidVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_get_current_aabb"], [particles]) as GodotVariant;
   }
-  static particlesSetEmissionTransform(particles: RidVariant, transform: GodotVariant): void {
+  static particlesSetEmissionTransform(particles: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_emission_transform"], [particles, transform]) as void;
   }
   static particlesCollisionCreate(): RidVariant {
@@ -88075,7 +88075,7 @@ export class RenderingServer extends TypedGodotObject {
   static cameraSetFrustum(camera: RidVariant, size: number, offset: Vector2, zNear: number, zFar: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.camera_set_frustum"], [camera, size, offset, zNear, zFar]) as void;
   }
-  static cameraSetTransform(camera: RidVariant, transform: GodotVariant): void {
+  static cameraSetTransform(camera: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.camera_set_transform"], [camera, transform]) as void;
   }
   static cameraSetCullMask(camera: RidVariant, layers: number): void {
@@ -88108,7 +88108,7 @@ export class RenderingServer extends TypedGodotObject {
   static viewportSetParentViewport(viewport: RidVariant, parentViewport: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.viewport_set_parent_viewport"], [viewport, parentViewport]) as void;
   }
-  static viewportAttachToScreen(viewport: RidVariant, rect: GodotVariant, screen: number): void {
+  static viewportAttachToScreen(viewport: RidVariant, rect: Rect2, screen: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.viewport_attach_to_screen"], [viewport, rect, screen]) as void;
   }
   static viewportSetRenderDirectToScreen(viewport: RidVariant, enabled: boolean): void {
@@ -88180,7 +88180,7 @@ export class RenderingServer extends TypedGodotObject {
   static viewportSetDefaultCanvasItemTextureRepeat(viewport: RidVariant, repeat: RenderingServerCanvasItemTextureRepeat): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.viewport_set_default_canvas_item_texture_repeat"], [viewport, repeat]) as void;
   }
-  static viewportSetCanvasTransform(viewport: RidVariant, canvas: RidVariant, offset: GodotVariant): void {
+  static viewportSetCanvasTransform(viewport: RidVariant, canvas: RidVariant, offset: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.viewport_set_canvas_transform"], [viewport, canvas, offset]) as void;
   }
   static viewportSetCanvasStacking(viewport: RidVariant, canvas: RidVariant, layer: number, sublayer: number): void {
@@ -88189,7 +88189,7 @@ export class RenderingServer extends TypedGodotObject {
   static viewportSetTransparentBackground(viewport: RidVariant, enabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.viewport_set_transparent_background"], [viewport, enabled]) as void;
   }
-  static viewportSetGlobalCanvasTransform(viewport: RidVariant, transform: GodotVariant): void {
+  static viewportSetGlobalCanvasTransform(viewport: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.viewport_set_global_canvas_transform"], [viewport, transform]) as void;
   }
   static viewportSetSdfOversizeAndScale(viewport: RidVariant, oversize: RenderingServerViewportSDFOversize, scale: RenderingServerViewportSDFScale): void {
@@ -88264,7 +88264,7 @@ export class RenderingServer extends TypedGodotObject {
   static skySetMaterial(sky: RidVariant, material: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.sky_set_material"], [sky, material]) as void;
   }
-  static skyBakePanorama(sky: RidVariant, energy: number, bakeIrradiance: boolean, size: GodotVariant): Image {
+  static skyBakePanorama(sky: RidVariant, energy: number, bakeIrradiance: boolean, size: Vector2i): Image {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.sky_bake_panorama"], [sky, energy, bakeIrradiance, size]) as Image;
   }
   static compositorEffectCreate(): RidVariant {
@@ -88300,7 +88300,7 @@ export class RenderingServer extends TypedGodotObject {
   static environmentSetSkyCustomFov(env: RidVariant, scale: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.environment_set_sky_custom_fov"], [env, scale]) as void;
   }
-  static environmentSetSkyOrientation(env: RidVariant, orientation: GodotVariant): void {
+  static environmentSetSkyOrientation(env: RidVariant, orientation: Basis): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.environment_set_sky_orientation"], [env, orientation]) as void;
   }
   static environmentSetBgColor(env: RidVariant, color: Color): void {
@@ -88375,7 +88375,7 @@ export class RenderingServer extends TypedGodotObject {
   static environmentSetVolumetricFogFilterActive(active: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.environment_set_volumetric_fog_filter_active"], [active]) as void;
   }
-  static environmentBakePanorama(environment: RidVariant, bakeIrradiance: boolean, size: GodotVariant): Image {
+  static environmentBakePanorama(environment: RidVariant, bakeIrradiance: boolean, size: Vector2i): Image {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.environment_bake_panorama"], [environment, bakeIrradiance, size]) as Image;
   }
   static screenSpaceRoughnessLimiterSetActive(enable: boolean, amount: number, limit: number): void {
@@ -88438,7 +88438,7 @@ export class RenderingServer extends TypedGodotObject {
   static instanceSetPivotData(instance: RidVariant, sortingOffset: number, useAabbCenter: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_set_pivot_data"], [instance, sortingOffset, useAabbCenter]) as void;
   }
-  static instanceSetTransform(instance: RidVariant, transform: GodotVariant): void {
+  static instanceSetTransform(instance: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_set_transform"], [instance, transform]) as void;
   }
   static instanceAttachObjectInstanceId(instance: RidVariant, id: number): void {
@@ -88489,7 +88489,7 @@ export class RenderingServer extends TypedGodotObject {
   static instanceGeometrySetVisibilityRange(instance: RidVariant, min: number, max: number, minMargin: number, maxMargin: number, fadeMode: RenderingServerVisibilityRangeFadeMode): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_set_visibility_range"], [instance, min, max, minMargin, maxMargin, fadeMode]) as void;
   }
-  static instanceGeometrySetLightmap(instance: RidVariant, lightmap: RidVariant, lightmapUvScale: GodotVariant, lightmapSlice: number): void {
+  static instanceGeometrySetLightmap(instance: RidVariant, lightmap: RidVariant, lightmapUvScale: Rect2, lightmapSlice: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_set_lightmap"], [instance, lightmap, lightmapUvScale, lightmapSlice]) as void;
   }
   static instanceGeometrySetLodBias(instance: RidVariant, lodBias: number): void {
@@ -88513,10 +88513,10 @@ export class RenderingServer extends TypedGodotObject {
   static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instances_cull_ray"], [from, to, scenario]) as PackedInt64Array;
   }
-  static instancesCullConvex(convex: GodotArray<GodotVariant>, scenario: RidVariant): PackedInt64Array {
+  static instancesCullConvex(convex: GodotArray<Plane>, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instances_cull_convex"], [convex, scenario]) as PackedInt64Array;
   }
-  static bakeRenderUv2(base: RidVariant, materialOverrides: GodotArray<RidVariant>, imageSize: GodotVariant): GodotArray<Image> {
+  static bakeRenderUv2(base: RidVariant, materialOverrides: GodotArray<RidVariant>, imageSize: Vector2i): GodotArray<Image> {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.bake_render_uv2"], [base, materialOverrides, imageSize]) as GodotArray<Image>;
   }
   static canvasCreate(): RidVariant {
@@ -88570,7 +88570,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemSetVisibilityLayer(item: RidVariant, visibilityLayer: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_visibility_layer"], [item, visibilityLayer]) as void;
   }
-  static canvasItemSetTransform(item: RidVariant, transform: GodotVariant): void {
+  static canvasItemSetTransform(item: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_transform"], [item, transform]) as void;
   }
   static canvasItemSetClip(item: RidVariant, clip: boolean): void {
@@ -88579,7 +88579,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemSetDistanceFieldMode(item: RidVariant, enabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_distance_field_mode"], [item, enabled]) as void;
   }
-  static canvasItemSetCustomRect(item: RidVariant, useCustomRect: boolean, rect: GodotVariant): void {
+  static canvasItemSetCustomRect(item: RidVariant, useCustomRect: boolean, rect: Rect2): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_custom_rect"], [item, useCustomRect, rect]) as void;
   }
   static canvasItemSetModulate(item: RidVariant, color: Color): void {
@@ -88597,7 +88597,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemResetPhysicsInterpolation(item: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_reset_physics_interpolation"], [item]) as void;
   }
-  static canvasItemTransformPhysicsInterpolation(item: RidVariant, transform: GodotVariant): void {
+  static canvasItemTransformPhysicsInterpolation(item: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_transform_physics_interpolation"], [item, transform]) as void;
   }
   static canvasItemAddLine(item: RidVariant, from: Vector2, to: Vector2, color: Color, width: number, antialiased: boolean): void {
@@ -88609,7 +88609,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemAddMultiline(item: RidVariant, points: PackedVector2Array, colors: PackedColorArray, width: number, antialiased: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_multiline"], [item, points, colors, width, antialiased]) as void;
   }
-  static canvasItemAddRect(item: RidVariant, rect: GodotVariant, color: Color, antialiased: boolean): void {
+  static canvasItemAddRect(item: RidVariant, rect: Rect2, color: Color, antialiased: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_rect"], [item, rect, color, antialiased]) as void;
   }
   static canvasItemAddCircle(item: RidVariant, pos: Vector2, radius: number, color: Color, antialiased: boolean): void {
@@ -88618,19 +88618,19 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemAddEllipse(item: RidVariant, pos: Vector2, major: number, minor: number, color: Color, antialiased: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_ellipse"], [item, pos, major, minor, color, antialiased]) as void;
   }
-  static canvasItemAddTextureRect(item: RidVariant, rect: GodotVariant, texture: RidVariant, tile: boolean, modulate: Color, transpose: boolean): void {
+  static canvasItemAddTextureRect(item: RidVariant, rect: Rect2, texture: RidVariant, tile: boolean, modulate: Color, transpose: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_texture_rect"], [item, rect, texture, tile, modulate, transpose]) as void;
   }
-  static canvasItemAddMsdfTextureRectRegion(item: RidVariant, rect: GodotVariant, texture: RidVariant, srcRect: GodotVariant, modulate: Color, outlineSize: number, pxRange: number, scale: number): void {
+  static canvasItemAddMsdfTextureRectRegion(item: RidVariant, rect: Rect2, texture: RidVariant, srcRect: Rect2, modulate: Color, outlineSize: number, pxRange: number, scale: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_msdf_texture_rect_region"], [item, rect, texture, srcRect, modulate, outlineSize, pxRange, scale]) as void;
   }
-  static canvasItemAddLcdTextureRectRegion(item: RidVariant, rect: GodotVariant, texture: RidVariant, srcRect: GodotVariant, modulate: Color): void {
+  static canvasItemAddLcdTextureRectRegion(item: RidVariant, rect: Rect2, texture: RidVariant, srcRect: Rect2, modulate: Color): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_lcd_texture_rect_region"], [item, rect, texture, srcRect, modulate]) as void;
   }
-  static canvasItemAddTextureRectRegion(item: RidVariant, rect: GodotVariant, texture: RidVariant, srcRect: GodotVariant, modulate: Color, transpose: boolean, clipUv: boolean): void {
+  static canvasItemAddTextureRectRegion(item: RidVariant, rect: Rect2, texture: RidVariant, srcRect: Rect2, modulate: Color, transpose: boolean, clipUv: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_texture_rect_region"], [item, rect, texture, srcRect, modulate, transpose, clipUv]) as void;
   }
-  static canvasItemAddNinePatch(item: RidVariant, rect: GodotVariant, source: GodotVariant, texture: RidVariant, topleft: Vector2, bottomright: Vector2, xAxisMode: RenderingServerNinePatchAxisMode, yAxisMode: RenderingServerNinePatchAxisMode, drawCenter: boolean, modulate: Color): void {
+  static canvasItemAddNinePatch(item: RidVariant, rect: Rect2, source: Rect2, texture: RidVariant, topleft: Vector2, bottomright: Vector2, xAxisMode: RenderingServerNinePatchAxisMode, yAxisMode: RenderingServerNinePatchAxisMode, drawCenter: boolean, modulate: Color): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_nine_patch"], [item, rect, source, texture, topleft, bottomright, xAxisMode, yAxisMode, drawCenter, modulate]) as void;
   }
   static canvasItemAddPrimitive(item: RidVariant, points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: RidVariant): void {
@@ -88642,7 +88642,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemAddTriangleArray(item: RidVariant, indices: PackedInt32Array, points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, bones: PackedInt32Array, weights: PackedFloat32Array, texture: RidVariant, count: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_triangle_array"], [item, indices, points, colors, uvs, bones, weights, texture, count]) as void;
   }
-  static canvasItemAddMesh(item: RidVariant, mesh: RidVariant, transform: GodotVariant, modulate: Color, texture: RidVariant): void {
+  static canvasItemAddMesh(item: RidVariant, mesh: RidVariant, transform: Transform2D, modulate: Color, texture: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_mesh"], [item, mesh, transform, modulate, texture]) as void;
   }
   static canvasItemAddMultimesh(item: RidVariant, mesh: RidVariant, texture: RidVariant): void {
@@ -88651,7 +88651,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemAddParticles(item: RidVariant, particles: RidVariant, texture: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_particles"], [item, particles, texture]) as void;
   }
-  static canvasItemAddSetTransform(item: RidVariant, transform: GodotVariant): void {
+  static canvasItemAddSetTransform(item: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_add_set_transform"], [item, transform]) as void;
   }
   static canvasItemAddClipIgnore(item: RidVariant, ignore: boolean): void {
@@ -88669,7 +88669,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemSetZAsRelativeToParent(item: RidVariant, enabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_z_as_relative_to_parent"], [item, enabled]) as void;
   }
-  static canvasItemSetCopyToBackbuffer(item: RidVariant, enabled: boolean, rect: GodotVariant): void {
+  static canvasItemSetCopyToBackbuffer(item: RidVariant, enabled: boolean, rect: Rect2): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_copy_to_backbuffer"], [item, enabled, rect]) as void;
   }
   static canvasItemAttachSkeleton(item: RidVariant, skeleton: RidVariant): void {
@@ -88699,14 +88699,14 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary> {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary>;
   }
-  static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: GodotVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
+  static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: Rect2, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_visibility_notifier"], [item, enable, area, enterCallable, exitCallable]) as void;
   }
   static canvasItemSetCanvasGroupMode(item: RidVariant, mode: RenderingServerCanvasGroupMode, clearMargin: number, fitEmpty: boolean, fitMargin: number, blurMipmaps: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_canvas_group_mode"], [item, mode, clearMargin, fitEmpty, fitMargin, blurMipmaps]) as void;
   }
-  static debugCanvasItemGetRect(item: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.debug_canvas_item_get_rect"], [item]) as GodotVariant;
+  static debugCanvasItemGetRect(item: RidVariant): Rect2 {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.debug_canvas_item_get_rect"], [item]) as Rect2;
   }
   static canvasLightCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_create"], []) as RidVariant;
@@ -88720,7 +88720,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasLightSetTextureScale(light: RidVariant, scale: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_set_texture_scale"], [light, scale]) as void;
   }
-  static canvasLightSetTransform(light: RidVariant, transform: GodotVariant): void {
+  static canvasLightSetTransform(light: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_set_transform"], [light, transform]) as void;
   }
   static canvasLightSetTexture(light: RidVariant, texture: RidVariant): void {
@@ -88774,7 +88774,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasLightResetPhysicsInterpolation(light: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_reset_physics_interpolation"], [light]) as void;
   }
-  static canvasLightTransformPhysicsInterpolation(light: RidVariant, transform: GodotVariant): void {
+  static canvasLightTransformPhysicsInterpolation(light: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_transform_physics_interpolation"], [light, transform]) as void;
   }
   static canvasLightOccluderCreate(): RidVariant {
@@ -88792,7 +88792,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasLightOccluderSetAsSdfCollision(occluder: RidVariant, enable: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_occluder_set_as_sdf_collision"], [occluder, enable]) as void;
   }
-  static canvasLightOccluderSetTransform(occluder: RidVariant, transform: GodotVariant): void {
+  static canvasLightOccluderSetTransform(occluder: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_occluder_set_transform"], [occluder, transform]) as void;
   }
   static canvasLightOccluderSetLightMask(occluder: RidVariant, mask: number): void {
@@ -88804,7 +88804,7 @@ export class RenderingServer extends TypedGodotObject {
   static canvasLightOccluderResetPhysicsInterpolation(occluder: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_occluder_reset_physics_interpolation"], [occluder]) as void;
   }
-  static canvasLightOccluderTransformPhysicsInterpolation(occluder: RidVariant, transform: GodotVariant): void {
+  static canvasLightOccluderTransformPhysicsInterpolation(occluder: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_light_occluder_transform_physics_interpolation"], [occluder, transform]) as void;
   }
   static canvasOccluderPolygonCreate(): RidVariant {
@@ -89045,7 +89045,7 @@ export class RenderingDevice extends TypedGodotObject {
   framebufferCreateMultipass(textures: GodotArray<RidVariant>, passes: GodotArray<RDFramebufferPass>, validateWithFormat: number, viewCount: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.framebuffer_create_multipass"], [textures, passes, validateWithFormat, viewCount]) as RidVariant;
   }
-  framebufferCreateEmpty(size: GodotVariant, samples: RenderingDeviceTextureSamples, validateWithFormat: number): RidVariant {
+  framebufferCreateEmpty(size: Vector2i, samples: RenderingDeviceTextureSamples, validateWithFormat: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.framebuffer_create_empty"], [size, samples, validateWithFormat]) as RidVariant;
   }
   framebufferGetFormat(framebuffer: RidVariant): number {
@@ -89150,10 +89150,10 @@ export class RenderingDevice extends TypedGodotObject {
   drawListBeginForScreen(screen: number, clearColor: Color): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.draw_list_begin_for_screen"], [screen, clearColor]) as number;
   }
-  drawListBegin(framebuffer: RidVariant, drawFlags: RenderingDeviceDrawFlags, clearColorValues: PackedColorArray, clearDepthValue: number, clearStencilValue: number, region: GodotVariant, breadcrumb: number): number {
+  drawListBegin(framebuffer: RidVariant, drawFlags: RenderingDeviceDrawFlags, clearColorValues: PackedColorArray, clearDepthValue: number, clearStencilValue: number, region: Rect2, breadcrumb: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.draw_list_begin"], [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb]) as number;
   }
-  drawListBeginSplit(framebuffer: RidVariant, splits: number, initialColorAction: RenderingDeviceInitialAction, finalColorAction: RenderingDeviceFinalAction, initialDepthAction: RenderingDeviceInitialAction, finalDepthAction: RenderingDeviceFinalAction, clearColorValues: PackedColorArray, clearDepth: number, clearStencil: number, region: GodotVariant, storageTextures: GodotArray<RidVariant>): PackedInt64Array {
+  drawListBeginSplit(framebuffer: RidVariant, splits: number, initialColorAction: RenderingDeviceInitialAction, finalColorAction: RenderingDeviceFinalAction, initialDepthAction: RenderingDeviceInitialAction, finalDepthAction: RenderingDeviceFinalAction, clearColorValues: PackedColorArray, clearDepth: number, clearStencil: number, region: Rect2, storageTextures: GodotArray<RidVariant>): PackedInt64Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.draw_list_begin_split"], [framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, storageTextures]) as PackedInt64Array;
   }
   drawListSetBlendConstants(drawList: number, color: Color): void {
@@ -89183,7 +89183,7 @@ export class RenderingDevice extends TypedGodotObject {
   drawListDrawIndirect(drawList: number, useIndices: boolean, buffer: RidVariant, offset: number, drawCount: number, stride: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.draw_list_draw_indirect"], [drawList, useIndices, buffer, offset, drawCount, stride]) as void;
   }
-  drawListEnableScissor(drawList: number, rect: GodotVariant): void {
+  drawListEnableScissor(drawList: number, rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RenderingDevice.draw_list_enable_scissor"], [drawList, rect]) as void;
   }
   drawListDisableScissor(drawList: number): void {
@@ -89981,13 +89981,13 @@ export class PhysicsServer3D extends TypedGodotObject {
   static areaGetSpace(area: RidVariant): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_space"], [area]) as RidVariant;
   }
-  static areaAddShape(area: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  static areaAddShape(area: RidVariant, shape: RidVariant, transform: Transform3D, disabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_add_shape"], [area, shape, transform, disabled]) as void;
   }
   static areaSetShape(area: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_set_shape"], [area, shapeIdx, shape]) as void;
   }
-  static areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  static areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_set_shape_transform"], [area, shapeIdx, transform]) as void;
   }
   static areaSetShapeDisabled(area: RidVariant, shapeIdx: number, disabled: boolean): void {
@@ -89999,8 +89999,8 @@ export class PhysicsServer3D extends TypedGodotObject {
   static areaGetShape(area: RidVariant, shapeIdx: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_shape"], [area, shapeIdx]) as RidVariant;
   }
-  static areaGetShapeTransform(area: RidVariant, shapeIdx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_shape_transform"], [area, shapeIdx]) as GodotVariant;
+  static areaGetShapeTransform(area: RidVariant, shapeIdx: number): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_shape_transform"], [area, shapeIdx]) as Transform3D;
   }
   static areaRemoveShape(area: RidVariant, shapeIdx: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_remove_shape"], [area, shapeIdx]) as void;
@@ -90023,14 +90023,14 @@ export class PhysicsServer3D extends TypedGodotObject {
   static areaSetParam(area: RidVariant, param: PhysicsServer3DAreaParameter, value: GodotVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_set_param"], [area, param, value]) as void;
   }
-  static areaSetTransform(area: RidVariant, transform: GodotVariant): void {
+  static areaSetTransform(area: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_set_transform"], [area, transform]) as void;
   }
   static areaGetParam(area: RidVariant, param: PhysicsServer3DAreaParameter): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_param"], [area, param]) as GodotVariant;
   }
-  static areaGetTransform(area: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_transform"], [area]) as GodotVariant;
+  static areaGetTransform(area: RidVariant): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_get_transform"], [area]) as Transform3D;
   }
   static areaAttachObjectInstanceId(area: RidVariant, id: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.area_attach_object_instance_id"], [area, id]) as void;
@@ -90083,13 +90083,13 @@ export class PhysicsServer3D extends TypedGodotObject {
   static bodyGetCollisionPriority(body: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_get_collision_priority"], [body]) as number;
   }
-  static bodyAddShape(body: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  static bodyAddShape(body: RidVariant, shape: RidVariant, transform: Transform3D, disabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_add_shape"], [body, shape, transform, disabled]) as void;
   }
   static bodySetShape(body: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_set_shape"], [body, shapeIdx, shape]) as void;
   }
-  static bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  static bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_set_shape_transform"], [body, shapeIdx, transform]) as void;
   }
   static bodySetShapeDisabled(body: RidVariant, shapeIdx: number, disabled: boolean): void {
@@ -90101,8 +90101,8 @@ export class PhysicsServer3D extends TypedGodotObject {
   static bodyGetShape(body: RidVariant, shapeIdx: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_get_shape"], [body, shapeIdx]) as RidVariant;
   }
-  static bodyGetShapeTransform(body: RidVariant, shapeIdx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_get_shape_transform"], [body, shapeIdx]) as GodotVariant;
+  static bodyGetShapeTransform(body: RidVariant, shapeIdx: number): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_get_shape_transform"], [body, shapeIdx]) as Transform3D;
   }
   static bodyRemoveShape(body: RidVariant, shapeIdx: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.body_remove_shape"], [body, shapeIdx]) as void;
@@ -90260,7 +90260,7 @@ export class PhysicsServer3D extends TypedGodotObject {
   static softBodyGetState(body: RidVariant, state: PhysicsServer3DBodyState): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.soft_body_get_state"], [body, state]) as GodotVariant;
   }
-  static softBodySetTransform(body: RidVariant, transform: GodotVariant): void {
+  static softBodySetTransform(body: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.soft_body_set_transform"], [body, transform]) as void;
   }
   static softBodySetRayPickable(body: RidVariant, enable: boolean): void {
@@ -90362,7 +90362,7 @@ export class PhysicsServer3D extends TypedGodotObject {
   static pinJointGetLocalB(joint: RidVariant): Vector3 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.pin_joint_get_local_b"], [joint]) as Vector3;
   }
-  static jointMakeHinge(joint: RidVariant, bodyA: RidVariant, hingeA: GodotVariant, bodyB: RidVariant, hingeB: GodotVariant): void {
+  static jointMakeHinge(joint: RidVariant, bodyA: RidVariant, hingeA: Transform3D, bodyB: RidVariant, hingeB: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.joint_make_hinge"], [joint, bodyA, hingeA, bodyB, hingeB]) as void;
   }
   static hingeJointSetParam(joint: RidVariant, param: PhysicsServer3DHingeJointParam, value: number): void {
@@ -90377,7 +90377,7 @@ export class PhysicsServer3D extends TypedGodotObject {
   static hingeJointGetFlag(joint: RidVariant, flag: PhysicsServer3DHingeJointFlag): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.hinge_joint_get_flag"], [joint, flag]) as boolean;
   }
-  static jointMakeSlider(joint: RidVariant, bodyA: RidVariant, localRefA: GodotVariant, bodyB: RidVariant, localRefB: GodotVariant): void {
+  static jointMakeSlider(joint: RidVariant, bodyA: RidVariant, localRefA: Transform3D, bodyB: RidVariant, localRefB: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.joint_make_slider"], [joint, bodyA, localRefA, bodyB, localRefB]) as void;
   }
   static sliderJointSetParam(joint: RidVariant, param: PhysicsServer3DSliderJointParam, value: number): void {
@@ -90386,7 +90386,7 @@ export class PhysicsServer3D extends TypedGodotObject {
   static sliderJointGetParam(joint: RidVariant, param: PhysicsServer3DSliderJointParam): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.slider_joint_get_param"], [joint, param]) as number;
   }
-  static jointMakeConeTwist(joint: RidVariant, bodyA: RidVariant, localRefA: GodotVariant, bodyB: RidVariant, localRefB: GodotVariant): void {
+  static jointMakeConeTwist(joint: RidVariant, bodyA: RidVariant, localRefA: Transform3D, bodyB: RidVariant, localRefB: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.joint_make_cone_twist"], [joint, bodyA, localRefA, bodyB, localRefB]) as void;
   }
   static coneTwistJointSetParam(joint: RidVariant, param: PhysicsServer3DConeTwistJointParam, value: number): void {
@@ -90410,7 +90410,7 @@ export class PhysicsServer3D extends TypedGodotObject {
   static jointIsDisabledCollisionsBetweenBodies(joint: RidVariant): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.joint_is_disabled_collisions_between_bodies"], [joint]) as boolean;
   }
-  static jointMakeGeneric6dof(joint: RidVariant, bodyA: RidVariant, localRefA: GodotVariant, bodyB: RidVariant, localRefB: GodotVariant): void {
+  static jointMakeGeneric6dof(joint: RidVariant, bodyA: RidVariant, localRefA: Transform3D, bodyB: RidVariant, localRefB: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.joint_make_generic_6dof"], [joint, bodyA, localRefA, bodyB, localRefB]) as void;
   }
   static generic6dofJointSetParam(joint: RidVariant, axis: GodotVariant, param: PhysicsServer3DG6DOFJointAxisParam, value: number): void {
@@ -90518,13 +90518,13 @@ export class PhysicsServer2D extends TypedGodotObject {
   static areaGetSpace(area: RidVariant): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_space"], [area]) as RidVariant;
   }
-  static areaAddShape(area: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  static areaAddShape(area: RidVariant, shape: RidVariant, transform: Transform2D, disabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_add_shape"], [area, shape, transform, disabled]) as void;
   }
   static areaSetShape(area: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_set_shape"], [area, shapeIdx, shape]) as void;
   }
-  static areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  static areaSetShapeTransform(area: RidVariant, shapeIdx: number, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_set_shape_transform"], [area, shapeIdx, transform]) as void;
   }
   static areaSetShapeDisabled(area: RidVariant, shapeIdx: number, disabled: boolean): void {
@@ -90536,8 +90536,8 @@ export class PhysicsServer2D extends TypedGodotObject {
   static areaGetShape(area: RidVariant, shapeIdx: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_shape"], [area, shapeIdx]) as RidVariant;
   }
-  static areaGetShapeTransform(area: RidVariant, shapeIdx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_shape_transform"], [area, shapeIdx]) as GodotVariant;
+  static areaGetShapeTransform(area: RidVariant, shapeIdx: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_shape_transform"], [area, shapeIdx]) as Transform2D;
   }
   static areaRemoveShape(area: RidVariant, shapeIdx: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_remove_shape"], [area, shapeIdx]) as void;
@@ -90560,14 +90560,14 @@ export class PhysicsServer2D extends TypedGodotObject {
   static areaSetParam(area: RidVariant, param: PhysicsServer2DAreaParameter, value: GodotVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_set_param"], [area, param, value]) as void;
   }
-  static areaSetTransform(area: RidVariant, transform: GodotVariant): void {
+  static areaSetTransform(area: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_set_transform"], [area, transform]) as void;
   }
   static areaGetParam(area: RidVariant, param: PhysicsServer2DAreaParameter): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_param"], [area, param]) as GodotVariant;
   }
-  static areaGetTransform(area: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_transform"], [area]) as GodotVariant;
+  static areaGetTransform(area: RidVariant): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_get_transform"], [area]) as Transform2D;
   }
   static areaAttachObjectInstanceId(area: RidVariant, id: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.area_attach_object_instance_id"], [area, id]) as void;
@@ -90605,13 +90605,13 @@ export class PhysicsServer2D extends TypedGodotObject {
   static bodyGetMode(body: RidVariant): PhysicsServer2DBodyMode {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_get_mode"], [body]) as PhysicsServer2DBodyMode;
   }
-  static bodyAddShape(body: RidVariant, shape: RidVariant, transform: GodotVariant, disabled: boolean): void {
+  static bodyAddShape(body: RidVariant, shape: RidVariant, transform: Transform2D, disabled: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_add_shape"], [body, shape, transform, disabled]) as void;
   }
   static bodySetShape(body: RidVariant, shapeIdx: number, shape: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_set_shape"], [body, shapeIdx, shape]) as void;
   }
-  static bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: GodotVariant): void {
+  static bodySetShapeTransform(body: RidVariant, shapeIdx: number, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_set_shape_transform"], [body, shapeIdx, transform]) as void;
   }
   static bodyGetShapeCount(body: RidVariant): number {
@@ -90620,8 +90620,8 @@ export class PhysicsServer2D extends TypedGodotObject {
   static bodyGetShape(body: RidVariant, shapeIdx: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_get_shape"], [body, shapeIdx]) as RidVariant;
   }
-  static bodyGetShapeTransform(body: RidVariant, shapeIdx: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_get_shape_transform"], [body, shapeIdx]) as GodotVariant;
+  static bodyGetShapeTransform(body: RidVariant, shapeIdx: number): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_get_shape_transform"], [body, shapeIdx]) as Transform2D;
   }
   static bodyRemoveShape(body: RidVariant, shapeIdx: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer2D, GODOT_FULL_METHOD_IDS["PhysicsServer2D.body_remove_shape"], [body, shapeIdx]) as void;
@@ -91109,10 +91109,10 @@ export class PhysicsDirectBodyState3D extends TypedGodotObject {
   set inverseInertia(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia"], value);
   }
-  get inverseInertiaTensor(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"]) as GodotVariant;
+  get inverseInertiaTensor(): Basis {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"]) as Basis;
   }
-  set inverseInertiaTensor(value: GodotVariant) {
+  set inverseInertiaTensor(value: Basis) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"], value);
   }
   get totalGravity(): Vector3 {
@@ -91133,10 +91133,10 @@ export class PhysicsDirectBodyState3D extends TypedGodotObject {
   set centerOfMassLocal(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass_local"], value);
   }
-  get principalInertiaAxes(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"]) as GodotVariant;
+  get principalInertiaAxes(): Basis {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"]) as Basis;
   }
-  set principalInertiaAxes(value: GodotVariant) {
+  set principalInertiaAxes(value: Basis) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"], value);
   }
   get angularVelocity(): Vector3 {
@@ -91169,10 +91169,10 @@ export class PhysicsDirectBodyState3D extends TypedGodotObject {
   set collisionMask(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.collision_mask"], value);
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.transform"]) as GodotVariant;
+  get transform(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.transform"]) as Transform3D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState3D.transform"], value);
   }
   getTotalGravity(): Vector3 {
@@ -91190,8 +91190,8 @@ export class PhysicsDirectBodyState3D extends TypedGodotObject {
   getCenterOfMassLocal(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_center_of_mass_local"], []) as Vector3;
   }
-  getPrincipalInertiaAxes(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_principal_inertia_axes"], []) as GodotVariant;
+  getPrincipalInertiaAxes(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_principal_inertia_axes"], []) as Basis;
   }
   getInverseMass(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_inverse_mass"], []) as number;
@@ -91199,8 +91199,8 @@ export class PhysicsDirectBodyState3D extends TypedGodotObject {
   getInverseInertia(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_inverse_inertia"], []) as Vector3;
   }
-  getInverseInertiaTensor(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_inverse_inertia_tensor"], []) as GodotVariant;
+  getInverseInertiaTensor(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_inverse_inertia_tensor"], []) as Basis;
   }
   setLinearVelocity(velocity: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.set_linear_velocity"], [velocity]) as void;
@@ -91214,11 +91214,11 @@ export class PhysicsDirectBodyState3D extends TypedGodotObject {
   getAngularVelocity(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_angular_velocity"], []) as Vector3;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_transform"], []) as GodotVariant;
+  getTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_transform"], []) as Transform3D;
   }
   getVelocityAtLocalPosition(localPosition: Vector3): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState3D.get_velocity_at_local_position"], [localPosition]) as Vector3;
@@ -91411,10 +91411,10 @@ export class PhysicsDirectBodyState2D extends TypedGodotObject {
   set collisionMask(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState2D.collision_mask"], value);
   }
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"]) as GodotVariant;
+  get transform(): Transform2D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"]) as Transform2D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform2D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicsDirectBodyState2D.transform"], value);
   }
   getTotalGravity(): Vector2 {
@@ -91450,11 +91450,11 @@ export class PhysicsDirectBodyState2D extends TypedGodotObject {
   getAngularVelocity(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2D.get_angular_velocity"], []) as number;
   }
-  setTransform(transform: GodotVariant): void {
+  setTransform(transform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2D.set_transform"], [transform]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2D.get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2D.get_transform"], []) as Transform2D;
   }
   getVelocityAtLocalPosition(localPosition: Vector2): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectBodyState2D.get_velocity_at_local_position"], [localPosition]) as Vector2;
@@ -91608,7 +91608,7 @@ export class PhysicsBody3D extends TypedGodotObject {
   moveAndCollide(motion: Vector3, testOnly: boolean, safeMargin: number, recoveryAsCollision: boolean, maxCollisions: number): KinematicCollision3D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsBody3D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions]) as KinematicCollision3D;
   }
-  testMove(from: GodotVariant, motion: Vector3, collision: KinematicCollision3D, safeMargin: number, recoveryAsCollision: boolean, maxCollisions: number): boolean {
+  testMove(from: Transform3D, motion: Vector3, collision: KinematicCollision3D, safeMargin: number, recoveryAsCollision: boolean, maxCollisions: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsBody3D.test_move"], [from, motion, collision, safeMargin, recoveryAsCollision, maxCollisions]) as boolean;
   }
   getGravity(): Vector3 {
@@ -91640,7 +91640,7 @@ export class PhysicsBody2D extends TypedGodotObject {
   moveAndCollide(motion: Vector2, testOnly: boolean, safeMargin: number, recoveryAsCollision: boolean): KinematicCollision2D {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsBody2D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision]) as KinematicCollision2D;
   }
-  testMove(from: GodotVariant, motion: Vector2, collision: KinematicCollision2D, safeMargin: number, recoveryAsCollision: boolean): boolean {
+  testMove(from: Transform2D, motion: Vector2, collision: KinematicCollision2D, safeMargin: number, recoveryAsCollision: boolean): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsBody2D.test_move"], [from, motion, collision, safeMargin, recoveryAsCollision]) as boolean;
   }
   getGravity(): Vector2 {
@@ -91672,10 +91672,10 @@ export class PhysicalBone3D extends TypedGodotObject {
   set jointType(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.joint_type"], value);
   }
-  get jointOffset(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.joint_offset"]) as GodotVariant;
+  get jointOffset(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.joint_offset"]) as Transform3D;
   }
-  set jointOffset(value: GodotVariant) {
+  set jointOffset(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.joint_offset"], value);
   }
   get jointRotation(): Vector3 {
@@ -91684,10 +91684,10 @@ export class PhysicalBone3D extends TypedGodotObject {
   set jointRotation(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.joint_rotation"], value);
   }
-  get bodyOffset(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.body_offset"]) as GodotVariant;
+  get bodyOffset(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.body_offset"]) as Transform3D;
   }
-  set bodyOffset(value: GodotVariant) {
+  set bodyOffset(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PhysicalBone3D.body_offset"], value);
   }
   get mass(): number {
@@ -91777,11 +91777,11 @@ export class PhysicalBone3D extends TypedGodotObject {
   getJointType(): PhysicalBone3DJointType {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_joint_type"], []) as PhysicalBone3DJointType;
   }
-  setJointOffset(offset: GodotVariant): void {
+  setJointOffset(offset: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.set_joint_offset"], [offset]) as void;
   }
-  getJointOffset(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_joint_offset"], []) as GodotVariant;
+  getJointOffset(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_joint_offset"], []) as Transform3D;
   }
   setJointRotation(euler: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.set_joint_rotation"], [euler]) as void;
@@ -91789,11 +91789,11 @@ export class PhysicalBone3D extends TypedGodotObject {
   getJointRotation(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_joint_rotation"], []) as Vector3;
   }
-  setBodyOffset(offset: GodotVariant): void {
+  setBodyOffset(offset: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.set_body_offset"], [offset]) as void;
   }
-  getBodyOffset(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_body_offset"], []) as GodotVariant;
+  getBodyOffset(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_body_offset"], []) as Transform3D;
   }
   getSimulatePhysics(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicalBone3D.get_simulate_physics"], []) as boolean;
@@ -92079,8 +92079,8 @@ export class OpenXRAPIExtension extends TypedGodotObject {
   getSession(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.get_session"], []) as number;
   }
-  transformFromPose(pose: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.transform_from_pose"], [pose]) as GodotVariant;
+  transformFromPose(pose: GodotVariant): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.transform_from_pose"], [pose]) as Transform3D;
   }
   xrResult(result: number, format: string, args: GodotArray): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.xr_result"], [result, format, args]) as boolean;
@@ -92169,7 +92169,7 @@ export class OpenXRAPIExtension extends TypedGodotObject {
   setVelocityDepthTexture(renderTarget: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.set_velocity_depth_texture"], [renderTarget]) as void;
   }
-  setVelocityTargetSize(targetSize: GodotVariant): void {
+  setVelocityTargetSize(targetSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.set_velocity_target_size"], [targetSize]) as void;
   }
   getSupportedSwapchainFormats(): PackedInt64Array {
@@ -92196,7 +92196,7 @@ export class OpenXRAPIExtension extends TypedGodotObject {
   getProjectionLayer(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.get_projection_layer"], []) as number;
   }
-  setRenderRegion(renderRegion: GodotVariant): void {
+  setRenderRegion(renderRegion: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRAPIExtension.set_render_region"], [renderRegion]) as void;
   }
   setEmulateEnvironmentBlendModeAlphaBlend(enabled: boolean): void {
@@ -92518,16 +92518,16 @@ export class Node3D extends TypedGodotObject {
   static readonly Node3DNotificationExitWorld = Node3DNotificationExitWorld;
   static readonly Node3DNotificationVisibilityChanged = Node3DNotificationVisibilityChanged;
   static readonly Node3DNotificationLocalTransformChanged = Node3DNotificationLocalTransformChanged;
-  get transform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.transform"]) as GodotVariant;
+  get transform(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.transform"]) as Transform3D;
   }
-  set transform(value: GodotVariant) {
+  set transform(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.transform"], value);
   }
-  get globalTransform(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_transform"]) as GodotVariant;
+  get globalTransform(): Transform3D {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_transform"]) as Transform3D;
   }
-  set globalTransform(value: GodotVariant) {
+  set globalTransform(value: Transform3D) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_transform"], value);
   }
   get position(): Vector3 {
@@ -92548,16 +92548,16 @@ export class Node3D extends TypedGodotObject {
   set rotationDegrees(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.rotation_degrees"], value);
   }
-  get quaternion(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.quaternion"]) as GodotVariant;
+  get quaternion(): Quaternion {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.quaternion"]) as Quaternion;
   }
-  set quaternion(value: GodotVariant) {
+  set quaternion(value: Quaternion) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.quaternion"], value);
   }
-  get basis(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.basis"]) as GodotVariant;
+  get basis(): Basis {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.basis"]) as Basis;
   }
-  set basis(value: GodotVariant) {
+  set basis(value: Basis) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.basis"], value);
   }
   get scale(): Vector3 {
@@ -92590,10 +92590,10 @@ export class Node3D extends TypedGodotObject {
   set globalPosition(value: Vector3) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_position"], value);
   }
-  get globalBasis(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_basis"]) as GodotVariant;
+  get globalBasis(): Basis {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_basis"]) as Basis;
   }
-  set globalBasis(value: GodotVariant) {
+  set globalBasis(value: Basis) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Node3D.global_basis"], value);
   }
   get globalRotation(): Vector3 {
@@ -92623,11 +92623,11 @@ export class Node3D extends TypedGodotObject {
   connectVisibilityChanged(callback: Node3DVisibilityChangedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["Node3D.visibility_changed"], callback);
   }
-  setTransform(local: GodotVariant): void {
+  setTransform(local: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_transform"], [local]) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_transform"], []) as GodotVariant;
+  getTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_transform"], []) as Transform3D;
   }
   setPosition(position: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_position"], [position]) as void;
@@ -92665,26 +92665,26 @@ export class Node3D extends TypedGodotObject {
   getScale(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_scale"], []) as Vector3;
   }
-  setQuaternion(quaternion: GodotVariant): void {
+  setQuaternion(quaternion: Quaternion): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_quaternion"], [quaternion]) as void;
   }
-  getQuaternion(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_quaternion"], []) as GodotVariant;
+  getQuaternion(): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_quaternion"], []) as Quaternion;
   }
-  setBasis(basis: GodotVariant): void {
+  setBasis(basis: Basis): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_basis"], [basis]) as void;
   }
-  getBasis(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_basis"], []) as GodotVariant;
+  getBasis(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_basis"], []) as Basis;
   }
-  setGlobalTransform(global: GodotVariant): void {
+  setGlobalTransform(global: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_global_transform"], [global]) as void;
   }
-  getGlobalTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_transform"], []) as GodotVariant;
+  getGlobalTransform(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_transform"], []) as Transform3D;
   }
-  getGlobalTransformInterpolated(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_transform_interpolated"], []) as GodotVariant;
+  getGlobalTransformInterpolated(): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_transform_interpolated"], []) as Transform3D;
   }
   setGlobalPosition(position: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_global_position"], [position]) as void;
@@ -92692,11 +92692,11 @@ export class Node3D extends TypedGodotObject {
   getGlobalPosition(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_position"], []) as Vector3;
   }
-  setGlobalBasis(basis: GodotVariant): void {
+  setGlobalBasis(basis: Basis): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_global_basis"], [basis]) as void;
   }
-  getGlobalBasis(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_basis"], []) as GodotVariant;
+  getGlobalBasis(): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.get_global_basis"], []) as Basis;
   }
   setGlobalRotation(eulerRadians: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_global_rotation"], [eulerRadians]) as void;
@@ -92752,7 +92752,7 @@ export class Node3D extends TypedGodotObject {
   clearGizmos(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.clear_gizmos"], []) as void;
   }
-  setSubgizmoSelection(gizmo: Node3DGizmo, id: number, transform: GodotVariant): void {
+  setSubgizmoSelection(gizmo: Node3DGizmo, id: number, transform: Transform3D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Node3D.set_subgizmo_selection"], [gizmo, id, transform]) as void;
   }
   clearSubgizmoSelection(): void {
@@ -93579,11 +93579,11 @@ export class NavigationServer3D extends TypedGodotObject {
   static regionGetNavigationLayers(region: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_get_navigation_layers"], [region]) as number;
   }
-  static regionSetTransform(region: RidVariant, transform: GodotVariant): void {
+  static regionSetTransform(region: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_set_transform"], [region, transform]) as void;
   }
-  static regionGetTransform(region: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_get_transform"], [region]) as GodotVariant;
+  static regionGetTransform(region: RidVariant): Transform3D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_get_transform"], [region]) as Transform3D;
   }
   static regionSetNavigationMesh(region: RidVariant, navigationMesh: NavigationMesh): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_set_navigation_mesh"], [region, navigationMesh]) as void;
@@ -94032,11 +94032,11 @@ export class NavigationServer2D extends TypedGodotObject {
   static regionGetNavigationLayers(region: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_get_navigation_layers"], [region]) as number;
   }
-  static regionSetTransform(region: RidVariant, transform: GodotVariant): void {
+  static regionSetTransform(region: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_set_transform"], [region, transform]) as void;
   }
-  static regionGetTransform(region: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_get_transform"], [region]) as GodotVariant;
+  static regionGetTransform(region: RidVariant): Transform2D {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_get_transform"], [region]) as Transform2D;
   }
   static regionSetNavigationPolygon(region: RidVariant, navigationPolygon: NavigationPolygon): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_set_navigation_polygon"], [region, navigationPolygon]) as void;
@@ -94056,8 +94056,8 @@ export class NavigationServer2D extends TypedGodotObject {
   static regionGetRandomPoint(region: RidVariant, navigationLayers: number, uniformly: boolean): Vector2 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_get_random_point"], [region, navigationLayers, uniformly]) as Vector2;
   }
-  static regionGetBounds(region: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_get_bounds"], [region]) as GodotVariant;
+  static regionGetBounds(region: RidVariant): Rect2 {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.region_get_bounds"], [region]) as Rect2;
   }
   static linkCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer2D, GODOT_FULL_METHOD_IDS["NavigationServer2D.link_create"], []) as RidVariant;
@@ -94365,7 +94365,7 @@ export class NativeMenu extends TypedGodotObject {
   static getSize(rid: RidVariant): Vector2 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.get_size"], [rid]) as Vector2;
   }
-  static popup(rid: RidVariant, position: GodotVariant): void {
+  static popup(rid: RidVariant, position: Vector2i): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NativeMenu, GODOT_FULL_METHOD_IDS["NativeMenu.popup"], [rid, position]) as void;
   }
   static setInterfaceDirection(rid: RidVariant, isRtl: boolean): void {
@@ -94961,10 +94961,10 @@ export class ItemList extends TypedGodotObject {
   set iconScale(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ItemList.icon_scale"], value);
   }
-  get fixedIconSize(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ItemList.fixed_icon_size"]) as GodotVariant;
+  get fixedIconSize(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ItemList.fixed_icon_size"]) as Vector2i;
   }
-  set fixedIconSize(value: GodotVariant) {
+  set fixedIconSize(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ItemList.fixed_icon_size"], value);
   }
   connectItemSelected(callback: ItemListItemSelectedHandler | string): void {
@@ -95024,11 +95024,11 @@ export class ItemList extends TypedGodotObject {
   isItemIconTransposed(idx: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.is_item_icon_transposed"], [idx]) as boolean;
   }
-  setItemIconRegion(idx: number, rect: GodotVariant): void {
+  setItemIconRegion(idx: number, rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.set_item_icon_region"], [idx, rect]) as void;
   }
-  getItemIconRegion(idx: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_item_icon_region"], [idx]) as GodotVariant;
+  getItemIconRegion(idx: number): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_item_icon_region"], [idx]) as Rect2;
   }
   setItemIconModulate(idx: number, modulate: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.set_item_icon_modulate"], [idx, modulate]) as void;
@@ -95066,8 +95066,8 @@ export class ItemList extends TypedGodotObject {
   getItemCustomFgColor(idx: number): Color {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_item_custom_fg_color"], [idx]) as Color;
   }
-  getItemRect(idx: number, expand: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_item_rect"], [idx, expand]) as GodotVariant;
+  getItemRect(idx: number, expand: boolean): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_item_rect"], [idx, expand]) as Rect2;
   }
   setItemTooltipEnabled(idx: number, enable: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.set_item_tooltip_enabled"], [idx, enable]) as void;
@@ -95150,11 +95150,11 @@ export class ItemList extends TypedGodotObject {
   getIconMode(): ItemListIconMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_icon_mode"], []) as ItemListIconMode;
   }
-  setFixedIconSize(size: GodotVariant): void {
+  setFixedIconSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.set_fixed_icon_size"], [size]) as void;
   }
-  getFixedIconSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_fixed_icon_size"], []) as GodotVariant;
+  getFixedIconSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.get_fixed_icon_size"], []) as Vector2i;
   }
   setIconScale(scale: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ItemList.set_icon_scale"], [scale]) as void;
@@ -95543,11 +95543,11 @@ export class ImporterMesh extends TypedGodotObject {
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImporterMesh.clear"], []) as void;
   }
-  setLightmapSizeHint(size: GodotVariant): void {
+  setLightmapSizeHint(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImporterMesh.set_lightmap_size_hint"], [size]) as void;
   }
-  getLightmapSizeHint(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImporterMesh.get_lightmap_size_hint"], []) as GodotVariant;
+  getLightmapSizeHint(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImporterMesh.get_lightmap_size_hint"], []) as Vector2i;
   }
 }
 
@@ -95567,7 +95567,7 @@ export class ImmediateMesh extends TypedGodotObject {
   surfaceSetNormal(normal: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImmediateMesh.surface_set_normal"], [normal]) as void;
   }
-  surfaceSetTangent(tangent: GodotVariant): void {
+  surfaceSetTangent(tangent: Plane): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImmediateMesh.surface_set_tangent"], [tangent]) as void;
   }
   surfaceSetUv(uv: Vector2): void {
@@ -95914,28 +95914,28 @@ export class GridMap extends TypedGodotObject {
   getOctantSize(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_octant_size"], []) as number;
   }
-  setCellItem(position: GodotVariant, item: number, orientation: number): void {
+  setCellItem(position: Vector3i, item: number, orientation: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.set_cell_item"], [position, item, orientation]) as void;
   }
-  getCellItem(position: GodotVariant): number {
+  getCellItem(position: Vector3i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_cell_item"], [position]) as number;
   }
-  getCellItemOrientation(position: GodotVariant): number {
+  getCellItemOrientation(position: Vector3i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_cell_item_orientation"], [position]) as number;
   }
-  getCellItemBasis(position: GodotVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_cell_item_basis"], [position]) as GodotVariant;
+  getCellItemBasis(position: Vector3i): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_cell_item_basis"], [position]) as Basis;
   }
-  getBasisWithOrthogonalIndex(index: number): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_basis_with_orthogonal_index"], [index]) as GodotVariant;
+  getBasisWithOrthogonalIndex(index: number): Basis {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_basis_with_orthogonal_index"], [index]) as Basis;
   }
-  getOrthogonalIndexFromBasis(basis: GodotVariant): number {
+  getOrthogonalIndexFromBasis(basis: Basis): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_orthogonal_index_from_basis"], [basis]) as number;
   }
-  localToMap(localPosition: Vector3): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.local_to_map"], [localPosition]) as GodotVariant;
+  localToMap(localPosition: Vector3): Vector3i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.local_to_map"], [localPosition]) as Vector3i;
   }
-  mapToLocal(mapPosition: GodotVariant): Vector3 {
+  mapToLocal(mapPosition: Vector3i): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.map_to_local"], [mapPosition]) as Vector3;
   }
   resourceChanged(resource: Resource): void {
@@ -95962,11 +95962,11 @@ export class GridMap extends TypedGodotObject {
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.clear"], []) as void;
   }
-  getUsedCells(): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_used_cells"], []) as GodotArray<GodotVariant>;
+  getUsedCells(): GodotArray<Vector3i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_used_cells"], []) as GodotArray<Vector3i>;
   }
-  getUsedCellsByItem(item: number): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_used_cells_by_item"], [item]) as GodotArray<GodotVariant>;
+  getUsedCellsByItem(item: number): GodotArray<Vector3i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_used_cells_by_item"], [item]) as GodotArray<Vector3i>;
   }
   getMeshes(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GridMap.get_meshes"], []) as GodotArray;
@@ -96016,7 +96016,7 @@ export class GraphNode extends TypedGodotObject {
   connectSlotSizesChanged(callback: GraphNodeSlotSizesChangedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["GraphNode.slot_sizes_changed"], callback);
   }
-  drawPort(slotIndex: number, position: GodotVariant, left: boolean, color: Color): void {
+  drawPort(slotIndex: number, position: Vector2i, left: boolean, color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphNode._draw_port"], [slotIndex, position, left, color]) as void;
   }
   setTitle(title: string): void {
@@ -96153,17 +96153,17 @@ export class Geometry3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Geometry3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  static computeConvexMeshPoints(planes: GodotArray<GodotVariant>): PackedVector3Array {
+  static computeConvexMeshPoints(planes: GodotArray<Plane>): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.compute_convex_mesh_points"], [planes]) as PackedVector3Array;
   }
-  static buildBoxPlanes(extents: Vector3): GodotArray<GodotVariant> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.build_box_planes"], [extents]) as GodotArray<GodotVariant>;
+  static buildBoxPlanes(extents: Vector3): GodotArray<Plane> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.build_box_planes"], [extents]) as GodotArray<Plane>;
   }
-  static buildCylinderPlanes(radius: number, height: number, sides: number, axis: GodotVariant): GodotArray<GodotVariant> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.build_cylinder_planes"], [radius, height, sides, axis]) as GodotArray<GodotVariant>;
+  static buildCylinderPlanes(radius: number, height: number, sides: number, axis: GodotVariant): GodotArray<Plane> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.build_cylinder_planes"], [radius, height, sides, axis]) as GodotArray<Plane>;
   }
-  static buildCapsulePlanes(radius: number, height: number, sides: number, lats: number, axis: GodotVariant): GodotArray<GodotVariant> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.build_capsule_planes"], [radius, height, sides, lats, axis]) as GodotArray<GodotVariant>;
+  static buildCapsulePlanes(radius: number, height: number, sides: number, lats: number, axis: GodotVariant): GodotArray<Plane> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.build_capsule_planes"], [radius, height, sides, lats, axis]) as GodotArray<Plane>;
   }
   static getClosestPointsBetweenSegments(p1: Vector3, p2: Vector3, q1: Vector3, q2: Vector3): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.get_closest_points_between_segments"], [p1, p2, q1, q2]) as PackedVector3Array;
@@ -96189,10 +96189,10 @@ export class Geometry3D extends TypedGodotObject {
   static segmentIntersectsCylinder(from: Vector3, to: Vector3, height: number, radius: number): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.segment_intersects_cylinder"], [from, to, height, radius]) as PackedVector3Array;
   }
-  static segmentIntersectsConvex(from: Vector3, to: Vector3, planes: GodotArray<GodotVariant>): PackedVector3Array {
+  static segmentIntersectsConvex(from: Vector3, to: Vector3, planes: GodotArray<Plane>): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.segment_intersects_convex"], [from, to, planes]) as PackedVector3Array;
   }
-  static clipPolygon(points: PackedVector3Array, plane: GodotVariant): PackedVector3Array {
+  static clipPolygon(points: PackedVector3Array, plane: Plane): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry3D, GODOT_FULL_METHOD_IDS["Geometry3D.clip_polygon"], [points, plane]) as PackedVector3Array;
   }
   static tetrahedralizeDelaunay(points: PackedVector3Array): PackedInt32Array {
@@ -96278,8 +96278,8 @@ export class Geometry2D extends TypedGodotObject {
   static makeAtlas(sizes: PackedVector2Array): GodotDictionary {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry2D, GODOT_FULL_METHOD_IDS["Geometry2D.make_atlas"], [sizes]) as GodotDictionary;
   }
-  static bresenhamLine(from: GodotVariant, to: GodotVariant): GodotArray<GodotVariant> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry2D, GODOT_FULL_METHOD_IDS["Geometry2D.bresenham_line"], [from, to]) as GodotArray<GodotVariant>;
+  static bresenhamLine(from: Vector2i, to: Vector2i): GodotArray<Vector2i> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Geometry2D, GODOT_FULL_METHOD_IDS["Geometry2D.bresenham_line"], [from, to]) as GodotArray<Vector2i>;
   }
 }
 
@@ -96417,7 +96417,7 @@ export class Font extends TypedGodotObject {
   getFallbacks(): GodotArray<Font> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.get_fallbacks"], []) as GodotArray<Font>;
   }
-  findVariation(variationCoordinates: GodotDictionary, faceIndex: number, strength: number, transform: GodotVariant, spacingTop: number, spacingBottom: number, spacingSpace: number, spacingGlyph: number, baselineOffset: number): RidVariant {
+  findVariation(variationCoordinates: GodotDictionary, faceIndex: number, strength: number, transform: Transform2D, spacingTop: number, spacingBottom: number, spacingSpace: number, spacingGlyph: number, baselineOffset: number): RidVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Font.find_variation"], [variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset]) as RidVariant;
   }
   getRids(): GodotArray<RidVariant> {
@@ -97260,11 +97260,11 @@ export class DisplayServer extends TypedGodotObject {
   static mouseGetMode(): DisplayServerMouseMode {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_mode"], []) as DisplayServerMouseMode;
   }
-  static warpMouse(position: GodotVariant): void {
+  static warpMouse(position: Vector2i): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.warp_mouse"], [position]) as void;
   }
-  static mouseGetPosition(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_position"], []) as GodotVariant;
+  static mouseGetPosition(): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_position"], []) as Vector2i;
   }
   static mouseGetButtonState(): GodotGlobalMouseButtonMask {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.mouse_get_button_state"], []) as GodotGlobalMouseButtonMask;
@@ -97290,11 +97290,11 @@ export class DisplayServer extends TypedGodotObject {
   static clipboardGetPrimary(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.clipboard_get_primary"], []) as string;
   }
-  static getDisplayCutouts(): GodotArray<GodotVariant> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_display_cutouts"], []) as GodotArray<GodotVariant>;
+  static getDisplayCutouts(): GodotArray<Rect2> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_display_cutouts"], []) as GodotArray<Rect2>;
   }
-  static getDisplaySafeArea(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_display_safe_area"], []) as GodotVariant;
+  static getDisplaySafeArea(): Rect2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_display_safe_area"], []) as Rect2i;
   }
   static getScreenCount(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_screen_count"], []) as number;
@@ -97305,17 +97305,17 @@ export class DisplayServer extends TypedGodotObject {
   static getKeyboardFocusScreen(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_keyboard_focus_screen"], []) as number;
   }
-  static getScreenFromRect(rect: GodotVariant): number {
+  static getScreenFromRect(rect: Rect2): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_screen_from_rect"], [rect]) as number;
   }
-  static screenGetPosition(screen: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_position"], [screen]) as GodotVariant;
+  static screenGetPosition(screen: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_position"], [screen]) as Vector2i;
   }
-  static screenGetSize(screen: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_size"], [screen]) as GodotVariant;
+  static screenGetSize(screen: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_size"], [screen]) as Vector2i;
   }
-  static screenGetUsableRect(screen: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_usable_rect"], [screen]) as GodotVariant;
+  static screenGetUsableRect(screen: number): Rect2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_usable_rect"], [screen]) as Rect2i;
   }
   static screenGetDpi(screen: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_dpi"], [screen]) as number;
@@ -97332,13 +97332,13 @@ export class DisplayServer extends TypedGodotObject {
   static screenGetRefreshRate(screen: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_refresh_rate"], [screen]) as number;
   }
-  static screenGetPixel(position: GodotVariant): Color {
+  static screenGetPixel(position: Vector2i): Color {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_pixel"], [position]) as Color;
   }
   static screenGetImage(screen: number): Image {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_image"], [screen]) as Image;
   }
-  static screenGetImageRect(rect: GodotVariant): Image {
+  static screenGetImageRect(rect: Rect2i): Image {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.screen_get_image_rect"], [rect]) as Image;
   }
   static screenSetOrientation(orientation: DisplayServerScreenOrientation, screen: number): void {
@@ -97356,7 +97356,7 @@ export class DisplayServer extends TypedGodotObject {
   static getWindowList(): PackedInt32Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_window_list"], []) as PackedInt32Array;
   }
-  static getWindowAtScreenPosition(position: GodotVariant): number {
+  static getWindowAtScreenPosition(position: Vector2i): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.get_window_at_screen_position"], [position]) as number;
   }
   static windowGetNativeHandle(handleType: DisplayServerHandleType, windowId: number): number {
@@ -97365,17 +97365,17 @@ export class DisplayServer extends TypedGodotObject {
   static windowGetActivePopup(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_active_popup"], []) as number;
   }
-  static windowSetPopupSafeRect(window: number, rect: GodotVariant): void {
+  static windowSetPopupSafeRect(window: number, rect: Rect2i): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_popup_safe_rect"], [window, rect]) as void;
   }
-  static windowGetPopupSafeRect(window: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_popup_safe_rect"], [window]) as GodotVariant;
+  static windowGetPopupSafeRect(window: number): Rect2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_popup_safe_rect"], [window]) as Rect2i;
   }
   static windowSetTitle(title: string, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_title"], [title, windowId]) as void;
   }
-  static windowGetTitleSize(title: string, windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_title_size"], [title, windowId]) as GodotVariant;
+  static windowGetTitleSize(title: string, windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_title_size"], [title, windowId]) as Vector2i;
   }
   static windowSetMousePassthrough(region: PackedVector2Array, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_mouse_passthrough"], [region, windowId]) as void;
@@ -97386,19 +97386,19 @@ export class DisplayServer extends TypedGodotObject {
   static windowSetCurrentScreen(screen: number, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_current_screen"], [screen, windowId]) as void;
   }
-  static windowGetPosition(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_position"], [windowId]) as GodotVariant;
+  static windowGetPosition(windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_position"], [windowId]) as Vector2i;
   }
-  static windowGetPositionWithDecorations(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_position_with_decorations"], [windowId]) as GodotVariant;
+  static windowGetPositionWithDecorations(windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_position_with_decorations"], [windowId]) as Vector2i;
   }
-  static windowSetPosition(position: GodotVariant, windowId: number): void {
+  static windowSetPosition(position: Vector2i, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_position"], [position, windowId]) as void;
   }
-  static windowGetSize(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_size"], [windowId]) as GodotVariant;
+  static windowGetSize(windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_size"], [windowId]) as Vector2i;
   }
-  static windowSetSize(size: GodotVariant, windowId: number): void {
+  static windowSetSize(size: Vector2i, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_size"], [size, windowId]) as void;
   }
   static windowSetRectChangedCallback(callback: CallableVariant | GodotCallableFunction, windowId: number): void {
@@ -97419,20 +97419,20 @@ export class DisplayServer extends TypedGodotObject {
   static windowGetAttachedInstanceId(windowId: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_attached_instance_id"], [windowId]) as number;
   }
-  static windowGetMaxSize(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_max_size"], [windowId]) as GodotVariant;
+  static windowGetMaxSize(windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_max_size"], [windowId]) as Vector2i;
   }
-  static windowSetMaxSize(maxSize: GodotVariant, windowId: number): void {
+  static windowSetMaxSize(maxSize: Vector2i, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_max_size"], [maxSize, windowId]) as void;
   }
-  static windowGetMinSize(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_min_size"], [windowId]) as GodotVariant;
+  static windowGetMinSize(windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_min_size"], [windowId]) as Vector2i;
   }
-  static windowSetMinSize(minSize: GodotVariant, windowId: number): void {
+  static windowSetMinSize(minSize: Vector2i, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_min_size"], [minSize, windowId]) as void;
   }
-  static windowGetSizeWithDecorations(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_size_with_decorations"], [windowId]) as GodotVariant;
+  static windowGetSizeWithDecorations(windowId: number): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_size_with_decorations"], [windowId]) as Vector2i;
   }
   static windowGetMode(windowId: number): DisplayServerWindowMode {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_mode"], [windowId]) as DisplayServerWindowMode;
@@ -97446,11 +97446,11 @@ export class DisplayServer extends TypedGodotObject {
   static windowGetFlag(flag: DisplayServerWindowFlags, windowId: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_flag"], [flag, windowId]) as boolean;
   }
-  static windowSetWindowButtonsOffset(offset: GodotVariant, windowId: number): void {
+  static windowSetWindowButtonsOffset(offset: Vector2i, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_window_buttons_offset"], [offset, windowId]) as void;
   }
-  static windowGetSafeTitleMargins(windowId: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_safe_title_margins"], [windowId]) as GodotVariant;
+  static windowGetSafeTitleMargins(windowId: number): Vector3i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_get_safe_title_margins"], [windowId]) as Vector3i;
   }
   static windowRequestAttention(windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_request_attention"], [windowId]) as void;
@@ -97473,7 +97473,7 @@ export class DisplayServer extends TypedGodotObject {
   static windowSetImeActive(active: boolean, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_ime_active"], [active, windowId]) as void;
   }
-  static windowSetImePosition(position: GodotVariant, windowId: number): void {
+  static windowSetImePosition(position: Vector2i, windowId: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.window_set_ime_position"], [position, windowId]) as void;
   }
   static windowSetVsyncMode(vsyncMode: DisplayServerVSyncMode, windowId: number): void {
@@ -97533,7 +97533,7 @@ export class DisplayServer extends TypedGodotObject {
   static accessibilityElementGetMeta(id: RidVariant): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_element_get_meta"], [id]) as GodotVariant;
   }
-  static accessibilitySetWindowRect(windowId: number, rectOut: GodotVariant, rectIn: GodotVariant): void {
+  static accessibilitySetWindowRect(windowId: number, rectOut: Rect2, rectIn: Rect2): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_set_window_rect"], [windowId, rectOut, rectIn]) as void;
   }
   static accessibilitySetWindowFocused(windowId: number, focused: boolean): void {
@@ -97563,10 +97563,10 @@ export class DisplayServer extends TypedGodotObject {
   static accessibilityUpdateSetTooltip(id: RidVariant, tooltip: string): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_tooltip"], [id, tooltip]) as void;
   }
-  static accessibilityUpdateSetBounds(id: RidVariant, pRect: GodotVariant): void {
+  static accessibilityUpdateSetBounds(id: RidVariant, pRect: Rect2): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_bounds"], [id, pRect]) as void;
   }
-  static accessibilityUpdateSetTransform(id: RidVariant, transform: GodotVariant): void {
+  static accessibilityUpdateSetTransform(id: RidVariant, transform: Transform2D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_transform"], [id, transform]) as void;
   }
   static accessibilityUpdateAddChild(id: RidVariant, childId: RidVariant): void {
@@ -97728,13 +97728,13 @@ export class DisplayServer extends TypedGodotObject {
   static accessibilityUpdateSetForegroundColor(id: RidVariant, color: Color): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.accessibility_update_set_foreground_color"], [id, color]) as void;
   }
-  static imeGetSelection(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.ime_get_selection"], []) as GodotVariant;
+  static imeGetSelection(): Vector2i {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.ime_get_selection"], []) as Vector2i;
   }
   static imeGetText(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.ime_get_text"], []) as string;
   }
-  static virtualKeyboardShow(existingText: string, position: GodotVariant, type: DisplayServerVirtualKeyboardType, maxLength: number, cursorStart: number, cursorEnd: number): void {
+  static virtualKeyboardShow(existingText: string, position: Rect2, type: DisplayServerVirtualKeyboardType, maxLength: number, cursorStart: number, cursorEnd: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.virtual_keyboard_show"], [existingText, position, type, maxLength, cursorStart, cursorEnd]) as void;
   }
   static virtualKeyboardHide(): void {
@@ -97833,8 +97833,8 @@ export class DisplayServer extends TypedGodotObject {
   static statusIndicatorSetCallback(id: number, callback: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.status_indicator_set_callback"], [id, callback]) as void;
   }
-  static statusIndicatorGetRect(id: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.status_indicator_get_rect"], [id]) as GodotVariant;
+  static statusIndicatorGetRect(id: number): Rect2 {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.status_indicator_get_rect"], [id]) as Rect2;
   }
   static deleteStatusIndicator(id: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.delete_status_indicator"], [id]) as void;
@@ -97965,8 +97965,8 @@ export class Curve3D extends TypedGodotObject {
   sampleBaked(offset: number, cubic: boolean): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve3D.sample_baked"], [offset, cubic]) as Vector3;
   }
-  sampleBakedWithRotation(offset: number, cubic: boolean, applyTilt: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve3D.sample_baked_with_rotation"], [offset, cubic, applyTilt]) as GodotVariant;
+  sampleBakedWithRotation(offset: number, cubic: boolean, applyTilt: boolean): Transform3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve3D.sample_baked_with_rotation"], [offset, cubic, applyTilt]) as Transform3D;
   }
   sampleBakedUpVector(offset: number, applyTilt: boolean): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve3D.sample_baked_up_vector"], [offset, applyTilt]) as Vector3;
@@ -98064,8 +98064,8 @@ export class Curve2D extends TypedGodotObject {
   sampleBaked(offset: number, cubic: boolean): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve2D.sample_baked"], [offset, cubic]) as Vector2;
   }
-  sampleBakedWithRotation(offset: number, cubic: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve2D.sample_baked_with_rotation"], [offset, cubic]) as GodotVariant;
+  sampleBakedWithRotation(offset: number, cubic: boolean): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve2D.sample_baked_with_rotation"], [offset, cubic]) as Transform2D;
   }
   getBakedPoints(): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Curve2D.get_baked_points"], []) as PackedVector2Array;
@@ -98604,8 +98604,8 @@ export class Control extends TypedGodotObject {
   hasPoint(point: Vector2): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control._has_point"], [point]) as boolean;
   }
-  structuredTextParser(args: GodotArray, text: string): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control._structured_text_parser"], [args, text]) as GodotArray<GodotVariant>;
+  structuredTextParser(args: GodotArray, text: string): GodotArray<Vector3i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control._structured_text_parser"], [args, text]) as GodotArray<Vector3i>;
   }
   getMinimumSize(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control._get_minimum_size"], []) as Vector2;
@@ -98745,11 +98745,11 @@ export class Control extends TypedGodotObject {
   getScreenPosition(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_screen_position"], []) as Vector2;
   }
-  getRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_rect"], []) as GodotVariant;
+  getRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_rect"], []) as Rect2;
   }
-  getGlobalRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_global_rect"], []) as GodotVariant;
+  getGlobalRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.get_global_rect"], []) as Rect2;
   }
   setFocusMode(mode: ControlFocusMode): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Control.set_focus_mode"], [mode]) as void;
@@ -99824,7 +99824,7 @@ export class CanvasItem extends TypedGodotObject {
   drawMultilineColors(points: PackedVector2Array, colors: PackedColorArray, width: number, antialiased: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_multiline_colors"], [points, colors, width, antialiased]) as void;
   }
-  drawRect(rect: GodotVariant, color: Color, filled: boolean, width: number, antialiased: boolean): void {
+  drawRect(rect: Rect2, color: Color, filled: boolean, width: number, antialiased: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_rect"], [rect, color, filled, width, antialiased]) as void;
   }
   drawCircle(position: Vector2, radius: number, color: Color, filled: boolean, width: number, antialiased: boolean): void {
@@ -99836,19 +99836,19 @@ export class CanvasItem extends TypedGodotObject {
   drawTexture(texture: Texture2D, position: Vector2, modulate: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_texture"], [texture, position, modulate]) as void;
   }
-  drawTextureRect(texture: Texture2D, rect: GodotVariant, tile: boolean, modulate: Color, transpose: boolean): void {
+  drawTextureRect(texture: Texture2D, rect: Rect2, tile: boolean, modulate: Color, transpose: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_texture_rect"], [texture, rect, tile, modulate, transpose]) as void;
   }
-  drawTextureRectRegion(texture: Texture2D, rect: GodotVariant, srcRect: GodotVariant, modulate: Color, transpose: boolean, clipUv: boolean): void {
+  drawTextureRectRegion(texture: Texture2D, rect: Rect2, srcRect: Rect2, modulate: Color, transpose: boolean, clipUv: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_texture_rect_region"], [texture, rect, srcRect, modulate, transpose, clipUv]) as void;
   }
-  drawMsdfTextureRectRegion(texture: Texture2D, rect: GodotVariant, srcRect: GodotVariant, modulate: Color, outline: number, pixelRange: number, scale: number): void {
+  drawMsdfTextureRectRegion(texture: Texture2D, rect: Rect2, srcRect: Rect2, modulate: Color, outline: number, pixelRange: number, scale: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_msdf_texture_rect_region"], [texture, rect, srcRect, modulate, outline, pixelRange, scale]) as void;
   }
-  drawLcdTextureRectRegion(texture: Texture2D, rect: GodotVariant, srcRect: GodotVariant, modulate: Color): void {
+  drawLcdTextureRectRegion(texture: Texture2D, rect: Rect2, srcRect: Rect2, modulate: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_lcd_texture_rect_region"], [texture, rect, srcRect, modulate]) as void;
   }
-  drawStyleBox(styleBox: StyleBox, rect: GodotVariant): void {
+  drawStyleBox(styleBox: StyleBox, rect: Rect2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_style_box"], [styleBox, rect]) as void;
   }
   drawPrimitive(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D): void {
@@ -99878,7 +99878,7 @@ export class CanvasItem extends TypedGodotObject {
   drawCharOutline(font: Font, pos: Vector2, char: string, fontSize: number, size: number, modulate: Color, oversampling: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_char_outline"], [font, pos, char, fontSize, size, modulate, oversampling]) as void;
   }
-  drawMesh(mesh: Mesh, texture: Texture2D, transform: GodotVariant, modulate: Color): void {
+  drawMesh(mesh: Mesh, texture: Texture2D, transform: Transform2D, modulate: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_mesh"], [mesh, texture, transform, modulate]) as void;
   }
   drawMultimesh(multimesh: MultiMesh, texture: Texture2D): void {
@@ -99887,7 +99887,7 @@ export class CanvasItem extends TypedGodotObject {
   drawSetTransform(position: Vector2, rotation: number, scale: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_set_transform"], [position, rotation, scale]) as void;
   }
-  drawSetTransformMatrix(xform: GodotVariant): void {
+  drawSetTransformMatrix(xform: Transform2D): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_set_transform_matrix"], [xform]) as void;
   }
   drawAnimationSlice(animationLength: number, sliceBegin: number, sliceEnd: number, offset: number): void {
@@ -99896,26 +99896,26 @@ export class CanvasItem extends TypedGodotObject {
   drawEndAnimation(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.draw_end_animation"], []) as void;
   }
-  getTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_transform"], []) as GodotVariant;
+  getTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_transform"], []) as Transform2D;
   }
-  getGlobalTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_global_transform"], []) as GodotVariant;
+  getGlobalTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_global_transform"], []) as Transform2D;
   }
-  getGlobalTransformWithCanvas(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_global_transform_with_canvas"], []) as GodotVariant;
+  getGlobalTransformWithCanvas(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_global_transform_with_canvas"], []) as Transform2D;
   }
-  getViewportTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_viewport_transform"], []) as GodotVariant;
+  getViewportTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_viewport_transform"], []) as Transform2D;
   }
-  getViewportRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_viewport_rect"], []) as GodotVariant;
+  getViewportRect(): Rect2 {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_viewport_rect"], []) as Rect2;
   }
-  getCanvasTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_canvas_transform"], []) as GodotVariant;
+  getCanvasTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_canvas_transform"], []) as Transform2D;
   }
-  getScreenTransform(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_screen_transform"], []) as GodotVariant;
+  getScreenTransform(): Transform2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_screen_transform"], []) as Transform2D;
   }
   getLocalMousePosition(): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CanvasItem.get_local_mouse_position"], []) as Vector2;
@@ -100016,43 +100016,43 @@ export class BitMap extends TypedGodotObject {
   set data(value: GodotDictionary) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["BitMap.data"], value);
   }
-  create(size: GodotVariant): void {
+  create(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.create"], [size]) as void;
   }
   createFromImageAlpha(image: Image, threshold: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.create_from_image_alpha"], [image, threshold]) as void;
   }
-  setBitv(position: GodotVariant, bit: boolean): void {
+  setBitv(position: Vector2i, bit: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.set_bitv"], [position, bit]) as void;
   }
   setBit(x: number, y: number, bit: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.set_bit"], [x, y, bit]) as void;
   }
-  getBitv(position: GodotVariant): boolean {
+  getBitv(position: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.get_bitv"], [position]) as boolean;
   }
   getBit(x: number, y: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.get_bit"], [x, y]) as boolean;
   }
-  setBitRect(rect: GodotVariant, bit: boolean): void {
+  setBitRect(rect: Rect2i, bit: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.set_bit_rect"], [rect, bit]) as void;
   }
   getTrueBitCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.get_true_bit_count"], []) as number;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.get_size"], []) as Vector2i;
   }
-  resize(newSize: GodotVariant): void {
+  resize(newSize: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.resize"], [newSize]) as void;
   }
-  growMask(pixels: number, rect: GodotVariant): void {
+  growMask(pixels: number, rect: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.grow_mask"], [pixels, rect]) as void;
   }
   convertToImage(): Image {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.convert_to_image"], []) as Image;
   }
-  opaqueToPolygons(rect: GodotVariant, epsilon: number): GodotArray<PackedVector2Array> {
+  opaqueToPolygons(rect: Rect2i, epsilon: number): GodotArray<PackedVector2Array> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["BitMap.opaque_to_polygons"], [rect, epsilon]) as GodotArray<PackedVector2Array>;
   }
 }
@@ -100453,7 +100453,7 @@ export class ArrayMesh extends TypedGodotObject {
   regenNormalMaps(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.regen_normal_maps"], []) as void;
   }
-  lightmapUnwrap(transform: GodotVariant, texelSize: number): GodotGlobalError {
+  lightmapUnwrap(transform: Transform3D, texelSize: number): GodotGlobalError {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.lightmap_unwrap"], [transform, texelSize]) as GodotGlobalError;
   }
   setCustomAabb(aabb: GodotVariant): void {
@@ -101386,7 +101386,7 @@ export class Animation extends TypedGodotObject {
   positionTrackInsertKey(trackIdx: number, time: number, position: Vector3): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Animation.position_track_insert_key"], [trackIdx, time, position]) as number;
   }
-  rotationTrackInsertKey(trackIdx: number, time: number, rotation: GodotVariant): number {
+  rotationTrackInsertKey(trackIdx: number, time: number, rotation: Quaternion): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Animation.rotation_track_insert_key"], [trackIdx, time, rotation]) as number;
   }
   scaleTrackInsertKey(trackIdx: number, time: number, scale: Vector3): number {
@@ -101398,8 +101398,8 @@ export class Animation extends TypedGodotObject {
   positionTrackInterpolate(trackIdx: number, timeSec: number, backward: boolean): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Animation.position_track_interpolate"], [trackIdx, timeSec, backward]) as Vector3;
   }
-  rotationTrackInterpolate(trackIdx: number, timeSec: number, backward: boolean): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Animation.rotation_track_interpolate"], [trackIdx, timeSec, backward]) as GodotVariant;
+  rotationTrackInterpolate(trackIdx: number, timeSec: number, backward: boolean): Quaternion {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Animation.rotation_track_interpolate"], [trackIdx, timeSec, backward]) as Quaternion;
   }
   scaleTrackInterpolate(trackIdx: number, timeSec: number, backward: boolean): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Animation.scale_track_interpolate"], [trackIdx, timeSec, backward]) as Vector3;
@@ -102264,16 +102264,16 @@ export class AStarGrid2D extends TypedGodotObject {
   static readonly AStarGrid2DHeuristic = AStarGrid2DHeuristic;
   static readonly AStarGrid2DDiagonalMode = AStarGrid2DDiagonalMode;
   static readonly AStarGrid2DCellShape = AStarGrid2DCellShape;
-  get region(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.region"]) as GodotVariant;
+  get region(): Rect2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.region"]) as Rect2i;
   }
-  set region(value: GodotVariant) {
+  set region(value: Rect2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.region"], value);
   }
-  get size(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.size"]) as GodotVariant;
+  get size(): Vector2i {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.size"]) as Vector2i;
   }
-  set size(value: GodotVariant) {
+  set size(value: Vector2i) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.size"], value);
   }
   get offset(): Vector2 {
@@ -102318,23 +102318,23 @@ export class AStarGrid2D extends TypedGodotObject {
   set diagonalMode(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AStarGrid2D.diagonal_mode"], value);
   }
-  estimateCost(fromId: GodotVariant, endId: GodotVariant): number {
+  estimateCost(fromId: Vector2i, endId: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D._estimate_cost"], [fromId, endId]) as number;
   }
-  computeCost(fromId: GodotVariant, toId: GodotVariant): number {
+  computeCost(fromId: Vector2i, toId: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D._compute_cost"], [fromId, toId]) as number;
   }
-  setRegion(region: GodotVariant): void {
+  setRegion(region: Rect2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.set_region"], [region]) as void;
   }
-  getRegion(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_region"], []) as GodotVariant;
+  getRegion(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_region"], []) as Rect2i;
   }
-  setSize(size: GodotVariant): void {
+  setSize(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.set_size"], [size]) as void;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_size"], []) as Vector2i;
   }
   setOffset(offset: Vector2): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.set_offset"], [offset]) as void;
@@ -102357,7 +102357,7 @@ export class AStarGrid2D extends TypedGodotObject {
   isInBounds(x: number, y: number): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.is_in_bounds"], [x, y]) as boolean;
   }
-  isInBoundsv(id: GodotVariant): boolean {
+  isInBoundsv(id: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.is_in_boundsv"], [id]) as boolean;
   }
   isDirty(): boolean {
@@ -102390,38 +102390,38 @@ export class AStarGrid2D extends TypedGodotObject {
   getDefaultEstimateHeuristic(): AStarGrid2DHeuristic {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_default_estimate_heuristic"], []) as AStarGrid2DHeuristic;
   }
-  setPointSolid(id: GodotVariant, solid: boolean): void {
+  setPointSolid(id: Vector2i, solid: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.set_point_solid"], [id, solid]) as void;
   }
-  isPointSolid(id: GodotVariant): boolean {
+  isPointSolid(id: Vector2i): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.is_point_solid"], [id]) as boolean;
   }
-  setPointWeightScale(id: GodotVariant, weightScale: number): void {
+  setPointWeightScale(id: Vector2i, weightScale: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.set_point_weight_scale"], [id, weightScale]) as void;
   }
-  getPointWeightScale(id: GodotVariant): number {
+  getPointWeightScale(id: Vector2i): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_weight_scale"], [id]) as number;
   }
-  fillSolidRegion(region: GodotVariant, solid: boolean): void {
+  fillSolidRegion(region: Rect2i, solid: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.fill_solid_region"], [region, solid]) as void;
   }
-  fillWeightScaleRegion(region: GodotVariant, weightScale: number): void {
+  fillWeightScaleRegion(region: Rect2i, weightScale: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.fill_weight_scale_region"], [region, weightScale]) as void;
   }
   clear(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.clear"], []) as void;
   }
-  getPointPosition(id: GodotVariant): Vector2 {
+  getPointPosition(id: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_position"], [id]) as Vector2;
   }
-  getPointDataInRegion(region: GodotVariant): GodotArray<GodotDictionary> {
+  getPointDataInRegion(region: Rect2i): GodotArray<GodotDictionary> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_data_in_region"], [region]) as GodotArray<GodotDictionary>;
   }
-  getPointPath(fromId: GodotVariant, toId: GodotVariant, allowPartialPath: boolean): PackedVector2Array {
+  getPointPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath]) as PackedVector2Array;
   }
-  getIdPath(fromId: GodotVariant, toId: GodotVariant, allowPartialPath: boolean): GodotArray<GodotVariant> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_id_path"], [fromId, toId, allowPartialPath]) as GodotArray<GodotVariant>;
+  getIdPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean): GodotArray<Vector2i> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_id_path"], [fromId, toId, allowPartialPath]) as GodotArray<Vector2i>;
   }
 }
 
@@ -105487,7 +105487,7 @@ export class InputEvent extends TypedGodotObject {
   accumulate(withEvent: InputEvent): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEvent.accumulate"], [withEvent]) as boolean;
   }
-  xformedBy(xform: GodotVariant, localOfs: Vector2): InputEvent {
+  xformedBy(xform: Transform2D, localOfs: Vector2): InputEvent {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["InputEvent.xformed_by"], [xform, localOfs]) as InputEvent;
   }
 }
@@ -105550,8 +105550,8 @@ export class Image extends TypedGodotObject {
   getHeight(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_height"], []) as number;
   }
-  getSize(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_size"], []) as GodotVariant;
+  getSize(): Vector2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_size"], []) as Vector2i;
   }
   hasMipmaps(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.has_mipmaps"], []) as boolean;
@@ -105700,40 +105700,40 @@ export class Image extends TypedGodotObject {
   computeImageMetrics(comparedImage: Image, useLuma: boolean): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.compute_image_metrics"], [comparedImage, useLuma]) as GodotDictionary;
   }
-  blitRect(src: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blitRect(src: Image, srcRect: Rect2i, dst: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.blit_rect"], [src, srcRect, dst]) as void;
   }
-  blitRectMask(src: Image, mask: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blitRectMask(src: Image, mask: Image, srcRect: Rect2i, dst: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.blit_rect_mask"], [src, mask, srcRect, dst]) as void;
   }
-  blendRect(src: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blendRect(src: Image, srcRect: Rect2i, dst: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.blend_rect"], [src, srcRect, dst]) as void;
   }
-  blendRectMask(src: Image, mask: Image, srcRect: GodotVariant, dst: GodotVariant): void {
+  blendRectMask(src: Image, mask: Image, srcRect: Rect2i, dst: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.blend_rect_mask"], [src, mask, srcRect, dst]) as void;
   }
   fill(color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.fill"], [color]) as void;
   }
-  fillRect(rect: GodotVariant, color: Color): void {
+  fillRect(rect: Rect2i, color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.fill_rect"], [rect, color]) as void;
   }
-  getUsedRect(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_used_rect"], []) as GodotVariant;
+  getUsedRect(): Rect2i {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_used_rect"], []) as Rect2i;
   }
-  getRegion(region: GodotVariant): Image {
+  getRegion(region: Rect2i): Image {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_region"], [region]) as Image;
   }
   copyFrom(src: Image): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.copy_from"], [src]) as void;
   }
-  getPixelv(point: GodotVariant): Color {
+  getPixelv(point: Vector2i): Color {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_pixelv"], [point]) as Color;
   }
   getPixel(x: number, y: number): Color {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.get_pixel"], [x, y]) as Color;
   }
-  setPixelv(point: GodotVariant, color: Color): void {
+  setPixelv(point: Vector2i, color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Image.set_pixelv"], [point, color]) as void;
   }
   setPixel(x: number, y: number, color: Color): void {
