@@ -99,8 +99,8 @@ autoEvidenceClosed=true
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`
 - sourceRegistry.classCount=944
-- typedAbi.memberCount=9677
-- genericVariantAbi.memberCount=10431
+- typedAbi.memberCount=10133
+- genericVariantAbi.memberCount=9975
 - 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。
 
 ## 多样例商业回归

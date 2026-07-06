@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 9677
+    "memberCount": 10133
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 10431
+    "memberCount": 9975
   },
   "classes": {
     "AnimationRootNode": {
@@ -463,7 +463,7 @@
         },
         "get_root_motion_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         },
@@ -481,7 +481,7 @@
         },
         "get_root_motion_rotation_accumulator": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         },
@@ -3821,13 +3821,13 @@
       "methods": {
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -3839,13 +3839,13 @@
         },
         "get_range": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_range": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -9162,7 +9162,7 @@
         },
         "get_tab_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -10560,7 +10560,7 @@
         },
         "set_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -10572,7 +10572,7 @@
         },
         "get_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -12861,7 +12861,7 @@
         },
         "get_character_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -13875,7 +13875,7 @@
         },
         "get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         }
@@ -15145,7 +15145,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -15157,13 +15157,13 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_final_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -16138,7 +16138,7 @@
       "methods": {
         "set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -16150,13 +16150,13 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_size_2d_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -16168,7 +16168,7 @@
         },
         "get_size_2d_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -18202,7 +18202,7 @@
         },
         "set_texture_origin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -18214,7 +18214,7 @@
         },
         "get_texture_origin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -18981,7 +18981,7 @@
         },
         "get_tile_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -18993,7 +18993,7 @@
         },
         "has_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -19005,7 +19005,7 @@
         },
         "get_alternative_tiles_count": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -19017,7 +19017,7 @@
         },
         "get_alternative_tile_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -19034,7 +19034,7 @@
         },
         "has_alternative_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -20530,7 +20530,7 @@
       "methods": {
         "set_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -20542,7 +20542,7 @@
         },
         "get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -21314,7 +21314,7 @@
       "methods": {
         "set_rest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21326,7 +21326,7 @@
         },
         "get_rest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -21338,7 +21338,7 @@
         },
         "get_skeleton_rest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -21479,7 +21479,7 @@
         },
         "set_bone_local_pose_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21506,7 +21506,7 @@
         },
         "get_bone_local_pose_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": [
             {
@@ -22097,7 +22097,7 @@
       "methods": {
         "set_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -22109,7 +22109,7 @@
         },
         "get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -24770,7 +24770,7 @@
         },
         "shape_owner_set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -24787,7 +24787,7 @@
         },
         "shape_owner_get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": [
             {
@@ -25397,7 +25397,7 @@
         },
         "set_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -25409,7 +25409,7 @@
         },
         "get_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -25451,7 +25451,7 @@
         },
         "set_frame_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -25463,7 +25463,7 @@
         },
         "get_frame_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -25505,7 +25505,7 @@
         },
         "get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         }
@@ -25712,7 +25712,7 @@
         },
         "set_visibility_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -25874,7 +25874,7 @@
         },
         "get_visibility_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -25964,7 +25964,7 @@
         },
         "capture_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -26000,7 +26000,7 @@
         },
         "emit_particle": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -28054,7 +28054,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -28066,7 +28066,7 @@
         },
         "set_global_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -29631,7 +29631,7 @@
         },
         "set_default_value": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -29643,7 +29643,7 @@
         },
         "get_default_value": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         }
@@ -29691,7 +29691,7 @@
         },
         "set_default_value": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -29703,7 +29703,7 @@
         },
         "get_default_value": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector4",
           "arguments": []
         }
@@ -31813,7 +31813,7 @@
       "methods": {
         "set_constant": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -31825,7 +31825,7 @@
         },
         "get_constant": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         }
@@ -31847,7 +31847,7 @@
       "methods": {
         "set_constant": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -31859,7 +31859,7 @@
         },
         "get_constant": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         }
@@ -35710,7 +35710,7 @@
         },
         "set_filter_baking_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -35722,7 +35722,7 @@
         },
         "get_filter_baking_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -36219,7 +36219,7 @@
         },
         "get_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         }
@@ -36473,7 +36473,7 @@
         },
         "get_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         }
@@ -37564,7 +37564,7 @@
       "methods": {
         "set_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -37773,7 +37773,7 @@
         },
         "correct_posture": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -38069,7 +38069,7 @@
         },
         "set_instance_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -38086,7 +38086,7 @@
         },
         "set_instance_transform_2d": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -38103,7 +38103,7 @@
         },
         "get_instance_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -38115,7 +38115,7 @@
         },
         "get_instance_transform_2d": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": [
             {
@@ -38203,7 +38203,7 @@
         },
         "set_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -38215,13 +38215,13 @@
         },
         "get_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
         "get_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -40883,7 +40883,7 @@
         },
         "set_target_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -40895,7 +40895,7 @@
         },
         "get_target_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -43985,7 +43985,7 @@
         },
         "shape_owner_set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -44002,7 +44002,7 @@
         },
         "shape_owner_get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -44532,7 +44532,7 @@
         },
         "get_plane": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Plane",
           "arguments": []
         }
@@ -45101,7 +45101,7 @@
         },
         "set_twist_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -45118,7 +45118,7 @@
         },
         "get_twist_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": [
             {
@@ -45862,7 +45862,7 @@
         },
         "set_joint_limitation_rotation_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -45884,7 +45884,7 @@
         },
         "get_joint_limitation_rotation_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": [
             {
@@ -48184,7 +48184,7 @@
         },
         "set_rotation_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -48196,7 +48196,7 @@
         },
         "get_rotation_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         }
@@ -49813,7 +49813,7 @@
         },
         "get_reference_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -49825,7 +49825,7 @@
         },
         "set_reference_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -50769,7 +50769,7 @@
         },
         "set_visibility_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -50883,7 +50883,7 @@
         },
         "get_visibility_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -51015,7 +51015,7 @@
         },
         "capture_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -53021,7 +53021,7 @@
         },
         "set_visibility_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -53171,7 +53171,7 @@
         },
         "get_visibility_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -53356,7 +53356,7 @@
         },
         "capture_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -53380,7 +53380,7 @@
         },
         "emit_particle": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -53932,7 +53932,7 @@
         },
         "add_user": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -54773,7 +54773,7 @@
         },
         "get_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -54785,7 +54785,7 @@
         },
         "get_to_cell_xform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -57486,7 +57486,7 @@
         },
         "set_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -57498,7 +57498,7 @@
         },
         "get_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -57522,7 +57522,7 @@
         },
         "set_frame_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -57534,7 +57534,7 @@
         },
         "get_frame_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -57952,7 +57952,7 @@
         },
         "get_item_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -58627,7 +58627,7 @@
         },
         "set_lightmap_size_hint": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -58639,13 +58639,13 @@
         },
         "get_lightmap_size_hint": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "get_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -59048,7 +59048,7 @@
         },
         "get_listener_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -61761,13 +61761,13 @@
         },
         "get_camera_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "get_camera_projection": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Projection",
           "arguments": []
         },
@@ -62511,7 +62511,7 @@
         },
         "set_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -62523,7 +62523,7 @@
         },
         "get_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         }
@@ -62778,7 +62778,7 @@
         },
         "get_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         }
@@ -63121,7 +63121,7 @@
         },
         "add_bind": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -63138,7 +63138,7 @@
         },
         "add_named_bind": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -63155,7 +63155,7 @@
         },
         "set_bind_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -63172,7 +63172,7 @@
         },
         "get_bind_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -64756,13 +64756,13 @@
         },
         "get_inertia_orientation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         },
         "set_inertia_orientation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -64774,13 +64774,13 @@
         },
         "get_inertia_tensor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": []
         },
         "set_inertia_tensor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -66449,13 +66449,13 @@
         },
         "get_xform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "set_xform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -66557,13 +66557,13 @@
         },
         "get_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         },
         "set_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -71129,7 +71129,7 @@
         },
         "get_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         }
@@ -72884,7 +72884,7 @@
         },
         "get_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         }
@@ -73280,7 +73280,7 @@
         },
         "set_baking_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73292,7 +73292,7 @@
         },
         "get_baking_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -73583,7 +73583,7 @@
         },
         "get_bounds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         }
@@ -76182,7 +76182,7 @@
         },
         "set_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -76194,7 +76194,7 @@
         },
         "get_region_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -76942,7 +76942,7 @@
         },
         "set_variation_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -76954,7 +76954,7 @@
         },
         "get_variation_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -77523,7 +77523,7 @@
         },
         "remove_size_cache": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -77598,7 +77598,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -77615,7 +77615,7 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": [
             {
@@ -77919,7 +77919,7 @@
         },
         "get_texture_count": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -77936,7 +77936,7 @@
         },
         "clear_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -77953,7 +77953,7 @@
         },
         "remove_texture": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78090,7 +78090,7 @@
         },
         "clear_glyphs": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78107,7 +78107,7 @@
         },
         "remove_glyph": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78178,7 +78178,7 @@
         },
         "set_glyph_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78205,7 +78205,7 @@
         },
         "get_glyph_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -78227,7 +78227,7 @@
         },
         "set_glyph_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78254,7 +78254,7 @@
         },
         "get_glyph_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -78276,7 +78276,7 @@
         },
         "set_glyph_uv_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78303,7 +78303,7 @@
         },
         "get_glyph_uv_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -78325,7 +78325,7 @@
         },
         "set_glyph_texture_idx": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78352,7 +78352,7 @@
         },
         "get_glyph_texture_idx": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -78408,7 +78408,7 @@
         },
         "remove_kerning": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78430,7 +78430,7 @@
         },
         "set_kerning": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78457,7 +78457,7 @@
         },
         "get_kerning": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -78479,7 +78479,7 @@
         },
         "render_range": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78506,7 +78506,7 @@
         },
         "render_glyph": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -79421,7 +79421,7 @@
         },
         "set_size_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -79489,7 +79489,7 @@
       "methods": {
         "set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -79501,7 +79501,7 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -79543,7 +79543,7 @@
       "methods": {
         "set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -79555,7 +79555,7 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3i",
           "arguments": []
         }
@@ -80262,7 +80262,7 @@
         },
         "set_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -80274,13 +80274,13 @@
         },
         "get_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
         "set_margin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -80292,7 +80292,7 @@
         },
         "get_margin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -80398,7 +80398,7 @@
         },
         "set_size_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81156,7 +81156,7 @@
       "methods": {
         "set_plane": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81168,7 +81168,7 @@
         },
         "get_plane": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Plane",
           "arguments": []
         }
@@ -81630,7 +81630,7 @@
         },
         "set_item_mesh_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81681,7 +81681,7 @@
         },
         "set_item_navigation_mesh_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81773,7 +81773,7 @@
         },
         "get_item_mesh_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -81809,7 +81809,7 @@
         },
         "get_item_navigation_mesh_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -86983,7 +86983,7 @@
         },
         "set_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -86995,7 +86995,7 @@
         },
         "get_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -87866,7 +87866,7 @@
         },
         "set_vertex_tangent": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -87883,7 +87883,7 @@
         },
         "get_vertex_tangent": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Plane",
           "arguments": [
             {
@@ -88251,7 +88251,7 @@
       "methods": {
         "set_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -92624,7 +92624,7 @@
       "methods": {
         "get_entity_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -92747,7 +92747,7 @@
       "methods": {
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -92802,7 +92802,7 @@
       "methods": {
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -92833,7 +92833,7 @@
       "methods": {
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -92905,7 +92905,7 @@
       "methods": {
         "get_center_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -92936,7 +92936,7 @@
       "methods": {
         "get_center_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -93460,7 +93460,7 @@
         },
         "get_mesh_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -94664,7 +94664,7 @@
         },
         "set_android_surface_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -94676,7 +94676,7 @@
         },
         "get_android_surface_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -96585,7 +96585,7 @@
         },
         "get_hand_joint_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": [
             {
@@ -98126,7 +98126,7 @@
         },
         "set_offset_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -98138,7 +98138,7 @@
         },
         "get_offset_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -100324,7 +100324,7 @@
         },
         "set_canvas_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -100336,13 +100336,13 @@
         },
         "get_canvas_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "set_global_canvas_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -100354,31 +100354,31 @@
         },
         "get_global_canvas_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_stretch_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_final_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_screen_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_visible_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -102270,7 +102270,7 @@
         },
         "test_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -102521,13 +102521,13 @@
         },
         "get_world_origin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "set_world_origin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -102539,7 +102539,7 @@
         },
         "get_reference_frame": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -102568,7 +102568,7 @@
         },
         "get_hmd_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -103300,7 +103300,7 @@
         },
         "set_hand_joint_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103317,7 +103317,7 @@
         },
         "get_hand_joint_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -103574,7 +103574,7 @@
         },
         "set_joint_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103591,7 +103591,7 @@
         },
         "get_joint_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -103663,7 +103663,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103675,13 +103675,13 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "get_adjusted_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -103869,7 +103869,7 @@
         },
         "set_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -104085,13 +104085,13 @@
         },
         "get_vrs_render_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
         "set_vrs_render_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -104431,7 +104431,7 @@
         },
         "get_transform_for_view": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -104448,7 +104448,7 @@
         },
         "get_projection_for_view": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Projection",
           "arguments": [
             {
@@ -104697,13 +104697,13 @@
       "methods": {
         "get_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "set_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -105015,7 +105015,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -105027,7 +105027,7 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -106273,7 +106273,7 @@
         },
         "set_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110042,13 +110042,13 @@
       "methods": {
         "get_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "set_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110375,7 +110375,7 @@
         },
         "get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         }
@@ -110433,7 +110433,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110445,7 +110445,7 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -114534,13 +114534,13 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -115000,7 +115000,7 @@
         },
         "get_texture_slice_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -115133,13 +115133,13 @@
         },
         "get_internal_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "get_target_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -115279,13 +115279,13 @@
         },
         "get_internal_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_internal_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -115297,13 +115297,13 @@
         },
         "get_target_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_target_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -115596,13 +115596,13 @@
       "methods": {
         "get_cam_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "get_cam_projection": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Projection",
           "arguments": []
         },
@@ -115626,7 +115626,7 @@
         },
         "get_view_projection": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Projection",
           "arguments": [
             {
@@ -128337,7 +128337,7 @@
         },
         "set_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128349,7 +128349,7 @@
         },
         "get_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -128361,7 +128361,7 @@
         },
         "set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128373,7 +128373,7 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -128385,19 +128385,19 @@
         },
         "get_position_with_decorations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "get_size_with_decorations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_max_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128409,13 +128409,13 @@
         },
         "get_max_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_min_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128427,7 +128427,7 @@
         },
         "get_min_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -128642,7 +128642,7 @@
         },
         "set_ime_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128684,7 +128684,7 @@
         },
         "set_content_scale_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128696,7 +128696,7 @@
         },
         "get_content_scale_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -128756,7 +128756,7 @@
         },
         "set_nonclient_area": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128768,7 +128768,7 @@
         },
         "get_nonclient_area": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
@@ -129476,7 +129476,7 @@
         },
         "popup": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -129488,7 +129488,7 @@
         },
         "popup_on_parent": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -129500,7 +129500,7 @@
         },
         "popup_centered": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -129524,7 +129524,7 @@
         },
         "popup_centered_clamped": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -131998,7 +131998,7 @@
         },
         "set_icon_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -132015,7 +132015,7 @@
         },
         "get_icon_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -133510,7 +133510,7 @@
         },
         "get_custom_popup_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -134899,7 +134899,7 @@
         },
         "set_margins": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -134911,13 +134911,13 @@
         },
         "get_margins": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_separation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -134929,13 +134929,13 @@
         },
         "get_separation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_texture_region_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -134947,7 +134947,7 @@
         },
         "get_texture_region_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -134971,7 +134971,7 @@
         },
         "create_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -134988,7 +134988,7 @@
         },
         "remove_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135000,7 +135000,7 @@
         },
         "move_tile_in_atlas": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135022,7 +135022,7 @@
         },
         "get_tile_size_in_atlas": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -135034,7 +135034,7 @@
         },
         "has_room_for_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -135098,7 +135098,7 @@
         },
         "get_tile_at_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -135122,7 +135122,7 @@
         },
         "set_tile_animation_columns": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135139,7 +135139,7 @@
         },
         "get_tile_animation_columns": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -135151,7 +135151,7 @@
         },
         "set_tile_animation_separation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135168,7 +135168,7 @@
         },
         "get_tile_animation_separation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -135180,7 +135180,7 @@
         },
         "set_tile_animation_speed": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135197,7 +135197,7 @@
         },
         "get_tile_animation_speed": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -135209,7 +135209,7 @@
         },
         "set_tile_animation_mode": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135238,7 +135238,7 @@
         },
         "set_tile_animation_frames_count": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135255,7 +135255,7 @@
         },
         "get_tile_animation_frames_count": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -135267,7 +135267,7 @@
         },
         "set_tile_animation_frame_duration": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135289,7 +135289,7 @@
         },
         "get_tile_animation_frame_duration": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -135306,7 +135306,7 @@
         },
         "get_tile_animation_total_duration": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -135318,7 +135318,7 @@
         },
         "create_alternative_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -135335,7 +135335,7 @@
         },
         "remove_alternative_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135352,7 +135352,7 @@
         },
         "set_alternative_tile_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135374,7 +135374,7 @@
         },
         "get_next_alternative_tile_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -135403,13 +135403,13 @@
         },
         "get_atlas_grid_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "get_tile_texture_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": [
             {
@@ -135432,7 +135432,7 @@
         },
         "get_runtime_tile_texture_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": [
             {
@@ -135645,7 +135645,7 @@
         },
         "set_tile_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -135657,7 +135657,7 @@
         },
         "get_tile_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -136468,7 +136468,7 @@
         },
         "set_coords_level_tile_proxy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136512,7 +136512,7 @@
         },
         "has_coords_level_tile_proxy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -136529,7 +136529,7 @@
         },
         "remove_coords_level_tile_proxy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136546,7 +136546,7 @@
         },
         "set_alternative_level_tile_proxy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136605,7 +136605,7 @@
         },
         "has_alternative_level_tile_proxy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -136627,7 +136627,7 @@
         },
         "remove_alternative_level_tile_proxy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136778,7 +136778,7 @@
       "methods": {
         "set_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136805,7 +136805,7 @@
         },
         "has_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -136817,7 +136817,7 @@
         },
         "remove_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136834,7 +136834,7 @@
         },
         "get_cell_source_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -136846,7 +136846,7 @@
         },
         "get_cell_atlas_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -136858,7 +136858,7 @@
         },
         "get_cell_alternative_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -136876,13 +136876,13 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136953,7 +136953,7 @@
         },
         "set_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -136980,7 +136980,7 @@
         },
         "erase_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -137004,7 +137004,7 @@
         },
         "get_cell_source_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -137016,7 +137016,7 @@
         },
         "get_cell_atlas_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -137028,7 +137028,7 @@
         },
         "get_cell_alternative_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -137052,7 +137052,7 @@
         },
         "is_cell_flipped_h": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -137064,7 +137064,7 @@
         },
         "is_cell_flipped_v": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -137076,7 +137076,7 @@
         },
         "is_cell_transposed": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -137116,7 +137116,7 @@
         },
         "get_used_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
@@ -137275,7 +137275,7 @@
         },
         "get_neighbor_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -137292,7 +137292,7 @@
         },
         "map_to_local": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -137304,7 +137304,7 @@
         },
         "local_to_map": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -138136,7 +138136,7 @@
         },
         "set_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -138168,7 +138168,7 @@
         },
         "erase_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -138185,7 +138185,7 @@
         },
         "get_cell_source_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -138207,7 +138207,7 @@
         },
         "get_cell_atlas_coords": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -138229,7 +138229,7 @@
         },
         "get_cell_alternative_tile": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -138273,7 +138273,7 @@
         },
         "is_cell_flipped_h": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -138295,7 +138295,7 @@
         },
         "is_cell_flipped_v": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -138317,7 +138317,7 @@
         },
         "is_cell_transposed": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -138581,13 +138581,13 @@
         },
         "get_used_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
         "map_to_local": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -138599,7 +138599,7 @@
         },
         "local_to_map": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -138611,7 +138611,7 @@
         },
         "get_neighbor_cell": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -143366,7 +143366,7 @@
         },
         "get_range": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -143455,7 +143455,7 @@
         },
         "get_line_range": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -145065,7 +145065,7 @@
         },
         "get_next_visible_line_index_offset_from": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -145249,7 +145249,7 @@
         },
         "search": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -145306,7 +145306,7 @@
         },
         "get_line_column_at_pos": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -145328,7 +145328,7 @@
         },
         "get_pos_at_line_column": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -145345,7 +145345,7 @@
         },
         "get_rect_at_line_column": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": [
             {
@@ -145362,7 +145362,7 @@
         },
         "get_minimap_line_at_pos": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -147838,7 +147838,7 @@
         },
         "set_tangent": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -148012,7 +148012,7 @@
         },
         "get_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -148650,7 +148650,7 @@
         },
         "get_bone_rest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -148662,7 +148662,7 @@
         },
         "set_bone_rest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -148679,7 +148679,7 @@
         },
         "get_bone_global_rest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -148721,7 +148721,7 @@
         },
         "get_bone_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -148733,7 +148733,7 @@
         },
         "set_bone_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -148767,7 +148767,7 @@
         },
         "set_bone_pose_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -148813,7 +148813,7 @@
         },
         "get_bone_pose_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": [
             {
@@ -148884,7 +148884,7 @@
         },
         "get_bone_global_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -148896,7 +148896,7 @@
         },
         "set_bone_global_pose": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -149003,7 +149003,7 @@
         },
         "set_bone_global_pose_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -149030,7 +149030,7 @@
         },
         "get_bone_global_pose_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -149042,7 +149042,7 @@
         },
         "get_bone_global_pose_no_override": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -150652,7 +150652,7 @@
         },
         "get_inverse_inertia_tensor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": []
         },
@@ -152856,7 +152856,7 @@
         },
         "set_cell_padding": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -153599,7 +153599,7 @@
         },
         "get_line_range": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -153665,7 +153665,7 @@
         },
         "get_visible_content_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
@@ -165233,7 +165233,7 @@
         },
         "draw_list_enable_scissor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -173336,7 +173336,7 @@
         },
         "get_principal_inertia_axes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": []
         },
@@ -173354,7 +173354,7 @@
         },
         "get_inverse_inertia_tensor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": []
         },
@@ -173396,7 +173396,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -173408,7 +173408,7 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -174009,7 +174009,7 @@
         },
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -174021,7 +174021,7 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -174879,7 +174879,7 @@
         },
         "set_joint_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -174891,7 +174891,7 @@
         },
         "get_joint_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -174915,7 +174915,7 @@
         },
         "set_body_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -174927,7 +174927,7 @@
         },
         "get_body_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -176245,7 +176245,7 @@
         },
         "set_velocity_target_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -176371,7 +176371,7 @@
         },
         "set_render_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -177507,7 +177507,7 @@
       "methods": {
         "set_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -177519,7 +177519,7 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -177633,7 +177633,7 @@
         },
         "set_quaternion": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -177645,13 +177645,13 @@
         },
         "get_quaternion": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": []
         },
         "set_basis": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -177663,13 +177663,13 @@
         },
         "get_basis": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": []
         },
         "set_global_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -177681,13 +177681,13 @@
         },
         "get_global_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
         "get_global_transform_interpolated": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": []
         },
@@ -177711,7 +177711,7 @@
         },
         "set_global_basis": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -177723,7 +177723,7 @@
         },
         "get_global_basis": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": []
         },
@@ -186652,7 +186652,7 @@
         },
         "set_item_icon_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -186669,7 +186669,7 @@
         },
         "get_item_icon_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -186855,7 +186855,7 @@
         },
         "get_item_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -187150,7 +187150,7 @@
         },
         "set_fixed_icon_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -187162,7 +187162,7 @@
         },
         "get_fixed_icon_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -188925,7 +188925,7 @@
         },
         "set_lightmap_size_hint": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -188937,7 +188937,7 @@
         },
         "get_lightmap_size_hint": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         }
@@ -188991,7 +188991,7 @@
         },
         "surface_set_tangent": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -189780,7 +189780,7 @@
         },
         "set_cell_item": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -189802,7 +189802,7 @@
         },
         "get_cell_item": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -189814,7 +189814,7 @@
         },
         "get_cell_item_orientation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -189826,7 +189826,7 @@
         },
         "get_cell_item_basis": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": [
             {
@@ -189838,7 +189838,7 @@
         },
         "get_basis_with_orthogonal_index": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": [
             {
@@ -189850,7 +189850,7 @@
         },
         "get_orthogonal_index_from_basis": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -189862,7 +189862,7 @@
         },
         "local_to_map": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3i",
           "arguments": [
             {
@@ -189874,7 +189874,7 @@
         },
         "map_to_local": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3",
           "arguments": [
             {
@@ -195569,7 +195569,7 @@
         },
         "warp_mouse": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195581,7 +195581,7 @@
         },
         "mouse_get_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -195653,7 +195653,7 @@
         },
         "get_display_safe_area": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
@@ -195677,7 +195677,7 @@
         },
         "get_screen_from_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -195689,7 +195689,7 @@
         },
         "screen_get_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -195701,7 +195701,7 @@
         },
         "screen_get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -195713,7 +195713,7 @@
         },
         "screen_get_usable_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": [
             {
@@ -195773,7 +195773,7 @@
         },
         "screen_get_pixel": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Color",
           "arguments": [
             {
@@ -195862,7 +195862,7 @@
         },
         "get_window_at_screen_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -195897,7 +195897,7 @@
         },
         "window_set_popup_safe_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195914,7 +195914,7 @@
         },
         "window_get_popup_safe_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": [
             {
@@ -195943,7 +195943,7 @@
         },
         "window_get_title_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196006,7 +196006,7 @@
         },
         "window_get_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196018,7 +196018,7 @@
         },
         "window_get_position_with_decorations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196030,7 +196030,7 @@
         },
         "window_set_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196047,7 +196047,7 @@
         },
         "window_get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196059,7 +196059,7 @@
         },
         "window_set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196173,7 +196173,7 @@
         },
         "window_get_max_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196185,7 +196185,7 @@
         },
         "window_set_max_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196202,7 +196202,7 @@
         },
         "window_get_min_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196214,7 +196214,7 @@
         },
         "window_set_min_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196231,7 +196231,7 @@
         },
         "window_get_size_with_decorations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": [
             {
@@ -196311,7 +196311,7 @@
         },
         "window_set_window_buttons_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196328,7 +196328,7 @@
         },
         "window_get_safe_title_margins": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3i",
           "arguments": [
             {
@@ -196439,7 +196439,7 @@
         },
         "window_set_ime_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196698,7 +196698,7 @@
         },
         "accessibility_set_window_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -197863,7 +197863,7 @@
         },
         "ime_get_selection": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -197875,7 +197875,7 @@
         },
         "virtual_keyboard_show": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -198380,7 +198380,7 @@
         },
         "status_indicator_get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": [
             {
@@ -198768,7 +198768,7 @@
         },
         "sample_baked_with_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform3D",
           "arguments": [
             {
@@ -199143,7 +199143,7 @@
         },
         "sample_baked_with_rotation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": [
             {
@@ -200231,13 +200231,13 @@
         },
         "get_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
         "get_global_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
@@ -203895,7 +203895,7 @@
         },
         "draw_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -204687,7 +204687,7 @@
         },
         "draw_set_transform_matrix": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -204732,43 +204732,43 @@
         },
         "get_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_global_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_global_transform_with_canvas": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_viewport_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_viewport_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2",
           "arguments": []
         },
         "get_canvas_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
         "get_screen_transform": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Transform2D",
           "arguments": []
         },
@@ -205189,7 +205189,7 @@
       "methods": {
         "create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -205218,7 +205218,7 @@
         },
         "set_bitv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -205257,7 +205257,7 @@
         },
         "get_bitv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -205286,7 +205286,7 @@
         },
         "set_bit_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -205309,13 +205309,13 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
         "resize": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -205327,7 +205327,7 @@
         },
         "grow_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -206810,7 +206810,7 @@
         },
         "set_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -206822,7 +206822,7 @@
         },
         "get_custom_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AABB",
           "arguments": []
         },
@@ -209708,7 +209708,7 @@
         },
         "rotation_track_insert_key": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -209796,7 +209796,7 @@
         },
         "rotation_track_interpolate": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Quaternion",
           "arguments": [
             {
@@ -212553,7 +212553,7 @@
         },
         "set_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -212565,13 +212565,13 @@
         },
         "get_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
         "set_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -212583,7 +212583,7 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -212660,7 +212660,7 @@
         },
         "is_in_boundsv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -212756,7 +212756,7 @@
         },
         "set_point_solid": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -212773,7 +212773,7 @@
         },
         "is_point_solid": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -212785,7 +212785,7 @@
         },
         "set_point_weight_scale": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -212802,7 +212802,7 @@
         },
         "get_point_weight_scale": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -212814,7 +212814,7 @@
         },
         "fill_solid_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -212831,7 +212831,7 @@
         },
         "fill_weight_scale_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -212854,7 +212854,7 @@
         },
         "get_point_position": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -221404,7 +221404,7 @@
         },
         "get_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2i",
           "arguments": []
         },
@@ -222110,7 +222110,7 @@
         },
         "fill_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -222127,7 +222127,7 @@
         },
         "get_used_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Rect2i",
           "arguments": []
         },
@@ -222157,7 +222157,7 @@
         },
         "get_pixelv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Color",
           "arguments": [
             {
@@ -222186,7 +222186,7 @@
         },
         "set_pixelv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
