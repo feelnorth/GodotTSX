@@ -129,6 +129,9 @@ assert.doesNotMatch(audit, /utility function 热点 ptrcall 仍是后续性能�
 assert.match(audit, /complexFacadeEvidence=true/);
 assert.match(audit, /signalCallbackFacadeEvidence=true/);
 assert.match(audit, /signalPayloadNormalizerEvidence=true/);
+assert.match(audit, /recursiveSignalPayloadNormalizerEvidence=true/);
+assert.match(audit, /Array\/Dictionary\/Variant signal payload/);
+assert.match(audit, /typedClassId/);
 assert.match(audit, /Signal payload handler/);
 assert.match(audit, /connect 方法支持 handler 函数或 callbackId 字符串/);
 assert.match(audit, /信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成/);
@@ -139,7 +142,7 @@ assert.match(audit, /QuickJS direct native wrapper 复杂参数：nativeQuickJsC
 assert.match(audit, /JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`/);
 assert.match(audit, /JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`/);
 assert.match(audit, /Callable 方法参数：TS 函数、CallableVariant、V8\/QuickJS raw JS Function 已分别接入 native\/web 字典调度和 direct native wrapper 闭环/);
-assert.match(audit, /更深层容器泛型类型标注、复杂嵌套 signal payload 自动转换、JSC\/Node\.js 运行目标仍是后续深化边界/);
+assert.doesNotMatch(audit, /signal payload.*JSC\/Node\.js/);
 assert.doesNotMatch(audit, /Direct native wrapper 的复杂参数路径仍需要下一阶段 complex slot/);
 assert.match(audit, /TypedArray、Dictionary、Callable、Signal、PackedArray/);
 assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);

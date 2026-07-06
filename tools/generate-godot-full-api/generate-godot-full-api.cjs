@@ -518,6 +518,9 @@ function signalArgumentNormalizer(arg) {
   if (normalized === "Vector3") return "normalizeTypedSignalVector3";
   if (normalized === "Color") return "normalizeTypedSignalColor";
   if (registryClassNames.has(normalized)) return `(value) => this.wrapTypedObject(${normalized}, value)`;
+  if (normalized === "Array" || normalized === "Dictionary" || normalized === "Variant") {
+    return "(value) => this.normalizeTypedSignalPayload(value)";
+  }
   return undefined;
 }
 
@@ -576,6 +579,19 @@ function emitClass(cls, singletonTypes) {
   return lines.join("\n");
 }
 
+function emitTypedSignalObjectConstructorRegistration(registry) {
+  const classNames = registry.classes.map((cls) => cls.name).filter(Boolean);
+  if (classNames.length === 0) {
+    return "";
+  }
+  const lines = [
+    "registerTypedSignalObjectConstructors([",
+    ...classNames.map((className) => `  ${className},`),
+    "]);",
+  ];
+  return lines.join("\n");
+}
+
 function emitDeclarationClass(cls, singletonTypes) {
   const singleton = isSingleton(cls, singletonTypes);
   const constructible = isConstructible(cls, singletonTypes);
@@ -623,7 +639,7 @@ function main() {
   emitIds(registry);
 
   const header = [
-    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3 } from "../godot-typed-api.js";',
+    'import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector3, Color, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";',
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
@@ -659,7 +675,9 @@ function main() {
       "\n\n" +
       signalHandlerTypes +
       "\n\n" +
-      registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n"),
+      registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n") +
+      "\n\n" +
+      emitTypedSignalObjectConstructorRegistration(registry),
   );
 
   const declarationHeader = [

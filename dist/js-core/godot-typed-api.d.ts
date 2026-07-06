@@ -72,6 +72,7 @@ export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
     readonly prototype: T;
     readonly typedClassId: number;
 }
+export declare function registerTypedSignalObjectConstructors(constructors: readonly TypedGodotObjectConstructor<TypedGodotObject>[]): void;
 export declare class Vector3 {
     readonly x: number;
     readonly y: number;
@@ -143,6 +144,7 @@ export declare class TypedGodotObject {
     protected setDirectTypedProperty(propertyName: keyof NativeTypedGodotObject & string, propertyId: number, value: GodotTypedValue): GodotVariant;
     protected connectTypedSignalById(signalId: number, callback: string | TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): GodotVariant;
     protected wrapTypedObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: GodotVariant): T;
+    protected normalizeTypedSignalPayload(value: GodotVariant): GodotVariant;
     toNativeTypedObject(): NativeTypedGodotObject;
     toVariant(): {
         readonly __godotType: "TypedObjectRef";

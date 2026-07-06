@@ -16,6 +16,8 @@ for (const source of [ts, dts]) {
   assert.match(source, /connectTimeout\(callback: TimerTimeoutHandler \| string\): void/);
   assert.match(source, /export type NavigationAgent3DWaypointReachedHandler = \(details: GodotDictionary\) => void;/);
   assert.match(source, /connectWaypointReached\(callback: NavigationAgent3DWaypointReachedHandler \| string\): void/);
+  assert.match(source, /export type GraphEditGraphElementsLinkedToFrameRequestHandler = \(elements: GodotArray, frame: string\) => void;/);
+  assert.match(source, /connectGraphElementsLinkedToFrameRequest\(callback: GraphEditGraphElementsLinkedToFrameRequestHandler \| string\): void/);
   assert.match(
     source,
     /export type Area3DBodyShapeEnteredHandler = \(bodyRid: RidVariant, body: Node3D, bodyShapeIndex: number, localShapeIndex: number\) => void;/,
@@ -30,6 +32,14 @@ assert.match(
 assert.match(
   ts,
   /connectColorChanged\(callback: ColorPickerButtonColorChangedHandler \| string\): void \{\s*this\.connectTypedSignalById\(GODOT_FULL_SIGNAL_IDS\["ColorPickerButton\.color_changed"\], callback, \[normalizeTypedSignalColor\]\);\s*\}/s,
+);
+assert.match(
+  ts,
+  /connectWaypointReached\(callback: NavigationAgent3DWaypointReachedHandler \| string\): void \{\s*this\.connectTypedSignalById\(GODOT_FULL_SIGNAL_IDS\["NavigationAgent3D\.waypoint_reached"\], callback, \[\(value\) => this\.normalizeTypedSignalPayload\(value\)\]\);\s*\}/s,
+);
+assert.match(
+  ts,
+  /connectGraphElementsLinkedToFrameRequest\(callback: GraphEditGraphElementsLinkedToFrameRequestHandler \| string\): void \{\s*this\.connectTypedSignalById\(GODOT_FULL_SIGNAL_IDS\["GraphEdit\.graph_elements_linked_to_frame_request"\], callback, \[\(value\) => this\.normalizeTypedSignalPayload\(value\), undefined\]\);\s*\}/s,
 );
 assert.doesNotMatch(ts, /connectWaypointReached\(callbackId: string\): void/);
 assert.doesNotMatch(dts, /connectWaypointReached\(callbackId: string\): void/);
