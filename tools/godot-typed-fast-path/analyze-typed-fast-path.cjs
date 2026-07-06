@@ -66,6 +66,9 @@ const nativeDirectPropertyAllowlist = new Set([
 const nativeDirectValueTypes = new Set(["bool", "int", "float", "String", "StringName", "NodePath", "Vector2", "Vector3", "Color"]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
 const methodBindPtrcallValueTypes = new Set([
+  "Variant",
+  "Array",
+  "Dictionary",
   "bool",
   "int",
   "float",

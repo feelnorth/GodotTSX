@@ -10,6 +10,7 @@
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string_name.hpp>
@@ -71,6 +72,9 @@ struct PtrcallArgSlot {
   Vector3 vector3_value;
   Color color_value;
   RID rid_value;
+  Variant variant_value;
+  Array array_value;
+  Dictionary dictionary_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionConstTypePtr ptr = nullptr;
 };
@@ -86,6 +90,9 @@ struct PtrcallReturnSlot {
   Vector3 vector3_value;
   Color color_value;
   RID rid_value;
+  Variant variant_value;
+  Array array_value;
+  Dictionary dictionary_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionTypePtr ptr = nullptr;
 };
@@ -125,16 +132,34 @@ bool is_ptrcall_rid_type(const String &type) {
   return type == "RID";
 }
 
+bool is_ptrcall_variant_container_type(const String &type) {
+  return type == "Variant" || type == "Array" || type == "Dictionary";
+}
+
 bool is_ptrcall_object_type(const String &type, uint32_t class_id) {
-  return !type.is_empty() && class_id != 0 && !is_ptrcall_value_type(type) && !is_ptrcall_enum_type(type) && !is_ptrcall_rid_type(type);
+  return !type.is_empty() &&
+      class_id != 0 &&
+      !is_ptrcall_value_type(type) &&
+      !is_ptrcall_enum_type(type) &&
+      !is_ptrcall_rid_type(type) &&
+      !is_ptrcall_variant_container_type(type);
 }
 
 bool is_ptrcall_return_type(const String &type, uint32_t class_id) {
-  return type == "void" || type == "Nil" || is_ptrcall_value_type(type) || is_ptrcall_rid_type(type) || is_ptrcall_object_type(type, class_id);
+  return type == "void" ||
+      type == "Nil" ||
+      is_ptrcall_value_type(type) ||
+      is_ptrcall_rid_type(type) ||
+      is_ptrcall_variant_container_type(type) ||
+      is_ptrcall_object_type(type, class_id);
 }
 
 bool is_ptrcall_argument_type(const String &type, uint32_t class_id) {
-  return is_ptrcall_value_type(type) || is_ptrcall_enum_type(type) || is_ptrcall_rid_type(type) || is_ptrcall_object_type(type, class_id);
+  return is_ptrcall_value_type(type) ||
+      is_ptrcall_enum_type(type) ||
+      is_ptrcall_rid_type(type) ||
+      is_ptrcall_variant_container_type(type) ||
+      is_ptrcall_object_type(type, class_id);
 }
 
 bool parse_method_signature(const String &signature_key, PtrcallMethodSignature &out_signature) {
@@ -236,6 +261,46 @@ bool decode_ptrcall_rid_arg(const JsBradgeTypedValue &value, PtrcallArgSlot &slo
   return true;
 }
 
+bool decode_ptrcall_variant_container_arg(
+    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeTypedValue &value,
+    const String &type,
+    PtrcallArgSlot &slot) {
+  if (type == "Variant") {
+    if (value.kind == JsBradgeTypedValueKind::OBJECT) {
+      JsBradgeTypedObjectHandle *handle = handle_store.resolve(value.object_handle, value.object_class_id);
+      if (handle == nullptr || handle->native_ptr == nullptr) {
+        return false;
+      }
+      slot.variant_value = Variant(handle->native_ptr);
+    } else {
+      slot.variant_value = JsBradgeTypedValueCodec::to_variant(value);
+    }
+    slot.ptr = &slot.variant_value;
+    return true;
+  }
+  if (value.kind != JsBradgeTypedValueKind::VARIANT) {
+    return false;
+  }
+  if (type == "Array") {
+    if (value.variant_value.get_type() != Variant::ARRAY) {
+      return false;
+    }
+    slot.array_value = Array(value.variant_value);
+    slot.ptr = &slot.array_value;
+    return true;
+  }
+  if (type == "Dictionary") {
+    if (value.variant_value.get_type() != Variant::DICTIONARY) {
+      return false;
+    }
+    slot.dictionary_value = Dictionary(value.variant_value);
+    slot.ptr = &slot.dictionary_value;
+    return true;
+  }
+  return false;
+}
+
 bool decode_ptrcall_arg(
     JsBradgeTypedHandleStore &handle_store,
     const JsBradgeTypedValue &value,
@@ -254,6 +319,9 @@ bool decode_ptrcall_arg(
   }
   if (is_ptrcall_rid_type(type)) {
     return decode_ptrcall_rid_arg(value, slot);
+  }
+  if (is_ptrcall_variant_container_type(type)) {
+    return decode_ptrcall_variant_container_arg(handle_store, value, type, slot);
   }
   if (type == "bool") {
     bool decoded = false;
@@ -342,6 +410,21 @@ bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, P
     slot.ptr = &slot.rid_value;
     return true;
   }
+  if (type == "Variant") {
+    slot.variant_value = Variant();
+    slot.ptr = &slot.variant_value;
+    return true;
+  }
+  if (type == "Array") {
+    slot.array_value = Array();
+    slot.ptr = &slot.array_value;
+    return true;
+  }
+  if (type == "Dictionary") {
+    slot.dictionary_value = Dictionary();
+    slot.ptr = &slot.dictionary_value;
+    return true;
+  }
   if (type == "bool") {
     slot.bool_value = 0;
     slot.ptr = &slot.bool_value;
@@ -416,6 +499,23 @@ bool encode_ptrcall_rid_return(const PtrcallReturnSlot &slot, JsBradgeTypedRetur
   return true;
 }
 
+bool encode_ptrcall_variant_container_return(const String &type, const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
+  out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  if (type == "Variant") {
+    out_return.variant_slow_path = slot.variant_value;
+    return true;
+  }
+  if (type == "Array") {
+    out_return.variant_slow_path = Variant(slot.array_value);
+    return true;
+  }
+  if (type == "Dictionary") {
+    out_return.variant_slow_path = Variant(slot.dictionary_value);
+    return true;
+  }
+  return false;
+}
+
 bool encode_ptrcall_return(
     JsBradgeTypedHandleStore &handle_store,
     const String &type,
@@ -431,6 +531,9 @@ bool encode_ptrcall_return(
   }
   if (is_ptrcall_rid_type(type)) {
     return encode_ptrcall_rid_return(slot, out_return);
+  }
+  if (is_ptrcall_variant_container_type(type)) {
+    return encode_ptrcall_variant_container_return(type, slot, out_return);
   }
   if (type == "bool") {
     out_return.kind = JsBradgeTypedReturnKind::BOOL;
