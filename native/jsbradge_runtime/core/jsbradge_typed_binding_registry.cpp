@@ -12,6 +12,15 @@
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -75,6 +84,15 @@ struct PtrcallArgSlot {
   Variant variant_value;
   Array array_value;
   Dictionary dictionary_value;
+  PackedByteArray packed_byte_array_value;
+  PackedInt32Array packed_int32_array_value;
+  PackedInt64Array packed_int64_array_value;
+  PackedFloat32Array packed_float32_array_value;
+  PackedFloat64Array packed_float64_array_value;
+  PackedStringArray packed_string_array_value;
+  PackedVector2Array packed_vector2_array_value;
+  PackedVector3Array packed_vector3_array_value;
+  PackedColorArray packed_color_array_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionConstTypePtr ptr = nullptr;
 };
@@ -93,6 +111,15 @@ struct PtrcallReturnSlot {
   Variant variant_value;
   Array array_value;
   Dictionary dictionary_value;
+  PackedByteArray packed_byte_array_value;
+  PackedInt32Array packed_int32_array_value;
+  PackedInt64Array packed_int64_array_value;
+  PackedFloat32Array packed_float32_array_value;
+  PackedFloat64Array packed_float64_array_value;
+  PackedStringArray packed_string_array_value;
+  PackedVector2Array packed_vector2_array_value;
+  PackedVector3Array packed_vector3_array_value;
+  PackedColorArray packed_color_array_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionTypePtr ptr = nullptr;
 };
@@ -136,13 +163,26 @@ bool is_ptrcall_variant_container_type(const String &type) {
   return type == "Variant" || type == "Array" || type == "Dictionary";
 }
 
+bool is_ptrcall_packed_array_type(const String &type) {
+  return type == "PackedByteArray" ||
+      type == "PackedInt32Array" ||
+      type == "PackedInt64Array" ||
+      type == "PackedFloat32Array" ||
+      type == "PackedFloat64Array" ||
+      type == "PackedStringArray" ||
+      type == "PackedVector2Array" ||
+      type == "PackedVector3Array" ||
+      type == "PackedColorArray";
+}
+
 bool is_ptrcall_object_type(const String &type, uint32_t class_id) {
   return !type.is_empty() &&
       class_id != 0 &&
       !is_ptrcall_value_type(type) &&
       !is_ptrcall_enum_type(type) &&
       !is_ptrcall_rid_type(type) &&
-      !is_ptrcall_variant_container_type(type);
+      !is_ptrcall_variant_container_type(type) &&
+      !is_ptrcall_packed_array_type(type);
 }
 
 bool is_ptrcall_return_type(const String &type, uint32_t class_id) {
@@ -151,6 +191,7 @@ bool is_ptrcall_return_type(const String &type, uint32_t class_id) {
       is_ptrcall_value_type(type) ||
       is_ptrcall_rid_type(type) ||
       is_ptrcall_variant_container_type(type) ||
+      is_ptrcall_packed_array_type(type) ||
       is_ptrcall_object_type(type, class_id);
 }
 
@@ -159,6 +200,7 @@ bool is_ptrcall_argument_type(const String &type, uint32_t class_id) {
       is_ptrcall_enum_type(type) ||
       is_ptrcall_rid_type(type) ||
       is_ptrcall_variant_container_type(type) ||
+      is_ptrcall_packed_array_type(type) ||
       is_ptrcall_object_type(type, class_id);
 }
 
@@ -301,6 +343,85 @@ bool decode_ptrcall_variant_container_arg(
   return false;
 }
 
+bool decode_ptrcall_packed_array_arg(const JsBradgeTypedValue &value, const String &type, PtrcallArgSlot &slot) {
+  if (value.kind != JsBradgeTypedValueKind::VARIANT) {
+    return false;
+  }
+  if (type == "PackedByteArray") {
+    if (value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {
+      return false;
+    }
+    slot.packed_byte_array_value = PackedByteArray(value.variant_value);
+    slot.ptr = &slot.packed_byte_array_value;
+    return true;
+  }
+  if (type == "PackedInt32Array") {
+    if (value.variant_value.get_type() != Variant::PACKED_INT32_ARRAY) {
+      return false;
+    }
+    slot.packed_int32_array_value = PackedInt32Array(value.variant_value);
+    slot.ptr = &slot.packed_int32_array_value;
+    return true;
+  }
+  if (type == "PackedInt64Array") {
+    if (value.variant_value.get_type() != Variant::PACKED_INT64_ARRAY) {
+      return false;
+    }
+    slot.packed_int64_array_value = PackedInt64Array(value.variant_value);
+    slot.ptr = &slot.packed_int64_array_value;
+    return true;
+  }
+  if (type == "PackedFloat32Array") {
+    if (value.variant_value.get_type() != Variant::PACKED_FLOAT32_ARRAY) {
+      return false;
+    }
+    slot.packed_float32_array_value = PackedFloat32Array(value.variant_value);
+    slot.ptr = &slot.packed_float32_array_value;
+    return true;
+  }
+  if (type == "PackedFloat64Array") {
+    if (value.variant_value.get_type() != Variant::PACKED_FLOAT64_ARRAY) {
+      return false;
+    }
+    slot.packed_float64_array_value = PackedFloat64Array(value.variant_value);
+    slot.ptr = &slot.packed_float64_array_value;
+    return true;
+  }
+  if (type == "PackedStringArray") {
+    if (value.variant_value.get_type() != Variant::PACKED_STRING_ARRAY) {
+      return false;
+    }
+    slot.packed_string_array_value = PackedStringArray(value.variant_value);
+    slot.ptr = &slot.packed_string_array_value;
+    return true;
+  }
+  if (type == "PackedVector2Array") {
+    if (value.variant_value.get_type() != Variant::PACKED_VECTOR2_ARRAY) {
+      return false;
+    }
+    slot.packed_vector2_array_value = PackedVector2Array(value.variant_value);
+    slot.ptr = &slot.packed_vector2_array_value;
+    return true;
+  }
+  if (type == "PackedVector3Array") {
+    if (value.variant_value.get_type() != Variant::PACKED_VECTOR3_ARRAY) {
+      return false;
+    }
+    slot.packed_vector3_array_value = PackedVector3Array(value.variant_value);
+    slot.ptr = &slot.packed_vector3_array_value;
+    return true;
+  }
+  if (type == "PackedColorArray") {
+    if (value.variant_value.get_type() != Variant::PACKED_COLOR_ARRAY) {
+      return false;
+    }
+    slot.packed_color_array_value = PackedColorArray(value.variant_value);
+    slot.ptr = &slot.packed_color_array_value;
+    return true;
+  }
+  return false;
+}
+
 bool decode_ptrcall_arg(
     JsBradgeTypedHandleStore &handle_store,
     const JsBradgeTypedValue &value,
@@ -322,6 +443,9 @@ bool decode_ptrcall_arg(
   }
   if (is_ptrcall_variant_container_type(type)) {
     return decode_ptrcall_variant_container_arg(handle_store, value, type, slot);
+  }
+  if (is_ptrcall_packed_array_type(type)) {
+    return decode_ptrcall_packed_array_arg(value, type, slot);
   }
   if (type == "bool") {
     bool decoded = false;
@@ -425,6 +549,51 @@ bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, P
     slot.ptr = &slot.dictionary_value;
     return true;
   }
+  if (type == "PackedByteArray") {
+    slot.packed_byte_array_value = PackedByteArray();
+    slot.ptr = &slot.packed_byte_array_value;
+    return true;
+  }
+  if (type == "PackedInt32Array") {
+    slot.packed_int32_array_value = PackedInt32Array();
+    slot.ptr = &slot.packed_int32_array_value;
+    return true;
+  }
+  if (type == "PackedInt64Array") {
+    slot.packed_int64_array_value = PackedInt64Array();
+    slot.ptr = &slot.packed_int64_array_value;
+    return true;
+  }
+  if (type == "PackedFloat32Array") {
+    slot.packed_float32_array_value = PackedFloat32Array();
+    slot.ptr = &slot.packed_float32_array_value;
+    return true;
+  }
+  if (type == "PackedFloat64Array") {
+    slot.packed_float64_array_value = PackedFloat64Array();
+    slot.ptr = &slot.packed_float64_array_value;
+    return true;
+  }
+  if (type == "PackedStringArray") {
+    slot.packed_string_array_value = PackedStringArray();
+    slot.ptr = &slot.packed_string_array_value;
+    return true;
+  }
+  if (type == "PackedVector2Array") {
+    slot.packed_vector2_array_value = PackedVector2Array();
+    slot.ptr = &slot.packed_vector2_array_value;
+    return true;
+  }
+  if (type == "PackedVector3Array") {
+    slot.packed_vector3_array_value = PackedVector3Array();
+    slot.ptr = &slot.packed_vector3_array_value;
+    return true;
+  }
+  if (type == "PackedColorArray") {
+    slot.packed_color_array_value = PackedColorArray();
+    slot.ptr = &slot.packed_color_array_value;
+    return true;
+  }
   if (type == "bool") {
     slot.bool_value = 0;
     slot.ptr = &slot.bool_value;
@@ -516,6 +685,47 @@ bool encode_ptrcall_variant_container_return(const String &type, const PtrcallRe
   return false;
 }
 
+bool encode_ptrcall_packed_array_return(const String &type, const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
+  out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  if (type == "PackedByteArray") {
+    out_return.variant_slow_path = Variant(slot.packed_byte_array_value);
+    return true;
+  }
+  if (type == "PackedInt32Array") {
+    out_return.variant_slow_path = Variant(slot.packed_int32_array_value);
+    return true;
+  }
+  if (type == "PackedInt64Array") {
+    out_return.variant_slow_path = Variant(slot.packed_int64_array_value);
+    return true;
+  }
+  if (type == "PackedFloat32Array") {
+    out_return.variant_slow_path = Variant(slot.packed_float32_array_value);
+    return true;
+  }
+  if (type == "PackedFloat64Array") {
+    out_return.variant_slow_path = Variant(slot.packed_float64_array_value);
+    return true;
+  }
+  if (type == "PackedStringArray") {
+    out_return.variant_slow_path = Variant(slot.packed_string_array_value);
+    return true;
+  }
+  if (type == "PackedVector2Array") {
+    out_return.variant_slow_path = Variant(slot.packed_vector2_array_value);
+    return true;
+  }
+  if (type == "PackedVector3Array") {
+    out_return.variant_slow_path = Variant(slot.packed_vector3_array_value);
+    return true;
+  }
+  if (type == "PackedColorArray") {
+    out_return.variant_slow_path = Variant(slot.packed_color_array_value);
+    return true;
+  }
+  return false;
+}
+
 bool encode_ptrcall_return(
     JsBradgeTypedHandleStore &handle_store,
     const String &type,
@@ -534,6 +744,9 @@ bool encode_ptrcall_return(
   }
   if (is_ptrcall_variant_container_type(type)) {
     return encode_ptrcall_variant_container_return(type, slot, out_return);
+  }
+  if (is_ptrcall_packed_array_type(type)) {
+    return encode_ptrcall_packed_array_return(type, slot, out_return);
   }
   if (type == "bool") {
     out_return.kind = JsBradgeTypedReturnKind::BOOL;

@@ -35,6 +35,8 @@ const checks = {
   methodBindRidSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_rid_signature_family_validation.gd"),
   methodBindVariantContainerSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-variant-container-signature-family-validation.cjs"),
   methodBindVariantContainerSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_variant_container_signature_family_validation.gd"),
+  methodBindPackedArraySignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-packed-array-signature-family-validation.cjs"),
+  methodBindPackedArraySignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_packed_array_signature_family_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -144,6 +146,51 @@ const methodBindVariantContainerSignatureFamilyDispatch = checks.methodBindVaria
   checks.typedRegistryCpp.value.includes("Variant::ARRAY") &&
   checks.typedRegistryCpp.value.includes("Variant::DICTIONARY") &&
   methodBindVariantContainerSignatureFamilyMembers.every((member) => methodBindVariantContainerSignatureFamilyMemberSet.has(member));
+const packedArrayTypes = new Set([
+  "PackedByteArray",
+  "PackedInt32Array",
+  "PackedInt64Array",
+  "PackedFloat32Array",
+  "PackedFloat64Array",
+  "PackedStringArray",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedColorArray",
+]);
+const methodBindPackedArraySignatureFamilyCandidates = methodBindSignatureFamilyCandidates.filter((item) =>
+  signatureTypes(item.signatureKey).some((type) => packedArrayTypes.has(type)),
+);
+const methodBindPackedArraySignatureFamilyMembers = [
+  "Gradient.set_offsets",
+  "Gradient.get_offsets",
+  "Gradient.set_colors",
+  "Gradient.get_colors",
+  "Polygon2D.set_polygon",
+  "Polygon2D.get_polygon",
+  "NavigationObstacle3D.set_vertices",
+  "NavigationObstacle3D.get_vertices",
+  "VisualShaderNodeFrame.set_attached_nodes",
+  "VisualShaderNodeFrame.get_attached_nodes",
+  "VisualShaderNodeIntParameter.set_enum_names",
+  "VisualShaderNodeIntParameter.get_enum_names",
+  "GLTFAccessor.set_min",
+  "GLTFAccessor.get_min",
+  "OggPacketSequence.set_packet_granule_positions",
+  "OggPacketSequence.get_packet_granule_positions",
+  "AudioStreamWAV.set_data",
+  "AudioStreamWAV.get_data",
+];
+const methodBindPackedArraySignatureFamilyMemberSet = new Set(methodBindSignatureFamilyCandidates.map((item) => item.member));
+const methodBindPackedArraySignatureFamilyDispatch = checks.methodBindPackedArraySignatureFamilyRunner.exists &&
+  checks.methodBindPackedArraySignatureFamilyScript.exists &&
+  checks.methodBindPackedArraySignatureFamilyScript.value.includes("methodbind_ptrcall_packed_array_signature_family_validation_passed") &&
+  checks.methodBindPackedArraySignatureFamilyScript.value.includes("methodBindPackedArraySignatureFamilyExpansion=true") &&
+  checks.typedRegistryCpp.value.includes("is_ptrcall_packed_array_type") &&
+  checks.typedRegistryCpp.value.includes("decode_ptrcall_packed_array_arg") &&
+  checks.typedRegistryCpp.value.includes("encode_ptrcall_packed_array_return") &&
+  checks.typedRegistryCpp.value.includes("Variant::PACKED_FLOAT32_ARRAY") &&
+  checks.typedRegistryCpp.value.includes("PackedVector3Array") &&
+  methodBindPackedArraySignatureFamilyMembers.every((member) => methodBindPackedArraySignatureFamilyMemberSet.has(member));
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -318,7 +365,7 @@ const lines = [
   `- methodBindObjectHandleSignatureFamilyExpansion=${methodBindObjectHandleSignatureFamilyCandidates.length > 0 && methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyCandidates=${methodBindObjectHandleSignatureFamilyCandidates.length}`,
   `- methodBindObjectHandleSignatureFamilyMembers=${methodBindObjectHandleSignatureFamilyMembers.join(", ")}`,
-  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable、Signal、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable、Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
   `- methodBindRidSignatureFamilyDispatch=${methodBindRidSignatureFamilyDispatch}`,
   `- methodBindRidSignatureFamilyExpansion=${methodBindRidSignatureFamilyCandidates.length > 0 && methodBindRidSignatureFamilyDispatch}`,
   `- methodBindRidSignatureFamilyCandidates=${methodBindRidSignatureFamilyCandidates.length}`,
@@ -329,7 +376,12 @@ const lines = [
   `- methodBindVariantContainerSignatureFamilyCandidates=${methodBindVariantContainerSignatureFamilyCandidates.length}`,
   `- methodBindVariantContainerSignatureFamilyMembers=${methodBindVariantContainerSignatureFamilyMembers.join(", ")}`,
   "- methodBindVariantContainerSignatureFamilyBoundary=当前 Variant/Array/Dictionary 签名族覆盖 MethodBind::ptrcall 的真实 Variant 容器参数和返回值；容器通过 Variant slow path 编码，不伪装成 JSON 字符串。",
-  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID 与 Variant 容器的 2/3 参数方法；Callable、Signal、PackedArray 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  `- methodBindPackedArraySignatureFamilyDispatch=${methodBindPackedArraySignatureFamilyDispatch}`,
+  `- methodBindPackedArraySignatureFamilyExpansion=${methodBindPackedArraySignatureFamilyCandidates.length > 0 && methodBindPackedArraySignatureFamilyDispatch}`,
+  `- methodBindPackedArraySignatureFamilyCandidates=${methodBindPackedArraySignatureFamilyCandidates.length}`,
+  `- methodBindPackedArraySignatureFamilyMembers=${methodBindPackedArraySignatureFamilyMembers.join(", ")}`,
+  "- methodBindPackedArraySignatureFamilyBoundary=当前 PackedArray 签名族覆盖 MethodBind::ptrcall 的 Packed*Array 参数和返回值；PackedArray 使用真实 Godot Packed*Array Variant 值，不伪装成 JSON 或普通 Array。",
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray 的 2/3 参数方法；Callable、Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
