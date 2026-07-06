@@ -40,7 +40,7 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=9287，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=12325，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- methodBindPtrcallHotspots=12338，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
@@ -58,7 +58,7 @@ autoEvidenceClosed=true
 - methodBindObjectHandleSignatureFamilyExpansion=true
 - methodBindObjectHandleSignatureFamilyCandidates=1107
 - methodBindObjectHandleSignatureFamilyMembers=Node.add_child, Node.get_node
-- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable 已作为独立 Variant 类型进入签名族，Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
+- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable 已作为独立 Variant 类型进入签名族；Signal 在 Godot 4.6.2 registry 中没有 MethodBind 参数/返回值样本。
 - methodBindRidSignatureFamilyDispatch=true
 - methodBindRidSignatureFamilyExpansion=true
 - methodBindRidSignatureFamilyCandidates=1326
@@ -79,7 +79,11 @@ autoEvidenceClosed=true
 - methodBindCallableSignatureFamilyCandidates=82
 - methodBindCallableSignatureFamilyMembers=MultiplayerSpawner.set_spawn_function, MultiplayerSpawner.get_spawn_function, SceneMultiplayer.set_auth_callback, SceneMultiplayer.get_auth_callback
 - methodBindCallableSignatureFamilyBoundary=当前 Callable 签名族覆盖 MethodBind::ptrcall 的 Callable 参数和 Callable 返回值；Callable 通过真实 Godot Variant::CALLABLE 编码，不伪装成字符串、JSON 或 int handle。
-- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2/3 参数方法；Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。
+- methodBindVariantCallDispatch=true
+- methodBindVariantCallCandidates=13
+- methodBindVariantCallMembers=Object.call, Object.emit_signal, Node.rpc, Node.rpc_id, SceneTree.call_group, SceneTree.call_group_flags
+- methodBindVariantCallBoundary=当前 vararg 方法不伪装成 ptrcall；Object.call/Object.emit_signal/Node.rpc 等 vararg 通过真实 GDExtension `object_method_bind_call` 走 MethodBind Variant call，避免退回字符串 `Object::callv(StringName)` 查找。
+- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2/3 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。
 - methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。
 - methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing
 - profilePtrcallDispatchClosed=true

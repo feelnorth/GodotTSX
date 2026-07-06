@@ -299,6 +299,7 @@ const nativeDirectCallMembers = [];
 const nativeDirectPropertyMembers = [];
 const ptrcallCandidates = [];
 const methodBindSignatureFamilyCandidates = [];
+const methodBindVariantCallCandidates = [];
 const utilityFastPathFunctions = [];
 const utilityGenericVariantFunctions = [];
 const utilityPtrcallCandidates = [];
@@ -326,6 +327,20 @@ for (const cls of registry.classes) {
         kind: "method",
         reason: "methodbind-signature-family",
         signatureKey,
+      });
+    }
+    if (
+      (method.isVararg || method.is_vararg) &&
+      !method.name.startsWith("_") &&
+      !method.isVirtual &&
+      !method.is_virtual
+    ) {
+      methodBindVariantCallCandidates.push({
+        member,
+        kind: "method",
+        reason: "methodbind-variant-call-vararg",
+        signatureKey: `${signatureKey.replace(/\)$/, "")},...)`,
+        variantCall: true,
       });
     }
   }
@@ -386,6 +401,7 @@ const report = {
   ptrcallCandidates,
   profilePtrcallCandidates: ptrcallCandidates,
   methodBindSignatureFamilyCandidates,
+  methodBindVariantCallCandidates,
   utilityFastPathFunctions,
   utilityGenericVariantFunctions,
   utilityPtrcallCandidates,

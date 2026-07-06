@@ -56,6 +56,7 @@ struct JsBradgeMethodBindPtrcallHotspot {
   GDExtensionMethodBindPtr setter_method_bind = nullptr;
   const char *resolution_error = nullptr;
   uint64_t dispatch_count = 0;
+  bool variant_call = false;
 };
 
 class JsBradgeTypedBindingRegistry {
@@ -115,6 +116,7 @@ private:
   HashMap<String, bool> ptrcall_candidates;
   uint64_t method_ptrcall_dispatch_count = 0;
   uint64_t property_ptrcall_dispatch_count = 0;
+  uint64_t method_bind_call_dispatch_count = 0;
   uint64_t ptrcall_dispatch_miss_count = 0;
   bool resolve_methodbind_ptrcall_hotspot(JsBradgeMethodBindPtrcallHotspot &hotspot) const;
   bool try_call_methodbind_ptrcall_method(

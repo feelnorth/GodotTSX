@@ -17,7 +17,10 @@ const candidates = Array.isArray(report.ptrcallCandidates) ? report.ptrcallCandi
 const signatureFamilyCandidates = Array.isArray(report.methodBindSignatureFamilyCandidates)
   ? report.methodBindSignatureFamilyCandidates
   : [];
-const methodBindCandidates = mergeMethodBindCandidates(candidates, signatureFamilyCandidates);
+const variantCallCandidates = Array.isArray(report.methodBindVariantCallCandidates)
+  ? report.methodBindVariantCallCandidates
+  : [];
+const methodBindCandidates = mergeMethodBindCandidates(candidates, signatureFamilyCandidates, variantCallCandidates);
 const utilityCandidates = Array.isArray(report.utilityPtrcallCandidates) ? report.utilityPtrcallCandidates : [];
 const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls]));
 const typedAbiClasses = typedAbiManifest.classes || {};
@@ -48,10 +51,10 @@ function cppIdentifier(value, fallback = "value") {
   return identifier;
 }
 
-function mergeMethodBindCandidates(profileCandidates, generatedCandidates) {
+function mergeMethodBindCandidates(...candidateGroups) {
   const merged = [];
   const seen = new Set();
-  for (const candidate of [...profileCandidates, ...generatedCandidates]) {
+  for (const candidate of candidateGroups.flat()) {
     const key = `${candidate.member || ""}:${candidate.kind || ""}`;
     if (!candidate.member || seen.has(key)) {
       continue;
@@ -126,6 +129,7 @@ function methodBindHotspotMetadata(candidate) {
     getterHash: Number(getter?.hash || 0),
     setterName: setter?.name || "",
     setterHash: Number(setter?.hash || 0),
+    variantCall: candidate.variantCall === true || candidate.reason === "methodbind-variant-call-vararg",
   };
 }
 
@@ -313,6 +317,8 @@ function emitMethodBindHotspotRegistration(hotspot) {
     `      ${hotspot.setterHash},`,
     "      nullptr,",
     "      nullptr,",
+    "      0,",
+    `      ${hotspot.variantCall ? "true" : "false"}, // variant_call`,
     "  };",
     `  registry.register_methodbind_ptrcall_hotspot(${variableName});`,
   ].join("\n");

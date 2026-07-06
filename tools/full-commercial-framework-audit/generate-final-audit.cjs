@@ -39,6 +39,8 @@ const checks = {
   methodBindPackedArraySignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_packed_array_signature_family_validation.gd"),
   methodBindCallableSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-callable-signature-family-validation.cjs"),
   methodBindCallableSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_callable_signature_family_validation.gd"),
+  methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
+  methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -213,6 +215,28 @@ const methodBindCallableSignatureFamilyDispatch = checks.methodBindCallableSigna
   checks.typedRegistryCpp.value.includes("encode_ptrcall_callable_return") &&
   checks.typedRegistryCpp.value.includes("Variant::CALLABLE") &&
   methodBindCallableSignatureFamilyMembers.every((member) => methodBindCallableSignatureFamilyMemberSet.has(member));
+const methodBindVariantCallCandidates = Array.isArray(fastPath.methodBindVariantCallCandidates)
+  ? fastPath.methodBindVariantCallCandidates
+  : [];
+const methodBindVariantCallMembers = [
+  "Object.call",
+  "Object.emit_signal",
+  "Node.rpc",
+  "Node.rpc_id",
+  "SceneTree.call_group",
+  "SceneTree.call_group_flags",
+];
+const methodBindVariantCallMemberSet = new Set(methodBindVariantCallCandidates.map((item) => item.member));
+const methodBindVariantCallDispatch = checks.methodBindVariantCallVarargRunner.exists &&
+  checks.methodBindVariantCallVarargScript.exists &&
+  checks.methodBindVariantCallVarargScript.value.includes("methodbind_variant_call_vararg_validation_passed") &&
+  checks.methodBindVariantCallVarargScript.value.includes("methodBindVariantCallDispatchCount") &&
+  checks.typedRegistryHeader.value.includes("variant_call") &&
+  checks.typedRegistryHeader.value.includes("method_bind_call_dispatch_count") &&
+  checks.typedRegistryCpp.value.includes("object_method_bind_call") &&
+  checks.typedRegistryCpp.value.includes("dispatch_methodbind_variant_call") &&
+  checks.typedRegistryCpp.value.includes("methodBindVariantCallDispatchCount") &&
+  methodBindVariantCallMembers.every((member) => methodBindVariantCallMemberSet.has(member));
 const utilityNativeFastPathFunctions = Array.isArray(fastPath.utilityFastPathFunctions) ? fastPath.utilityFastPathFunctions.length : 0;
 const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVariantFunctions)
   ? fastPath.utilityGenericVariantFunctions.length
@@ -387,7 +411,7 @@ const lines = [
   `- methodBindObjectHandleSignatureFamilyExpansion=${methodBindObjectHandleSignatureFamilyCandidates.length > 0 && methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyCandidates=${methodBindObjectHandleSignatureFamilyCandidates.length}`,
   `- methodBindObjectHandleSignatureFamilyMembers=${methodBindObjectHandleSignatureFamilyMembers.join(", ")}`,
-  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable 已作为独立 Variant 类型进入签名族，Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  "- methodBindObjectHandleSignatureFamilyBoundary=当前 Object handle 签名族覆盖 Godot Object 参数/返回值与 enum-as-int 参数；Callable 已作为独立 Variant 类型进入签名族；Signal 在 Godot 4.6.2 registry 中没有 MethodBind 参数/返回值样本。",
   `- methodBindRidSignatureFamilyDispatch=${methodBindRidSignatureFamilyDispatch}`,
   `- methodBindRidSignatureFamilyExpansion=${methodBindRidSignatureFamilyCandidates.length > 0 && methodBindRidSignatureFamilyDispatch}`,
   `- methodBindRidSignatureFamilyCandidates=${methodBindRidSignatureFamilyCandidates.length}`,
@@ -408,7 +432,11 @@ const lines = [
   `- methodBindCallableSignatureFamilyCandidates=${methodBindCallableSignatureFamilyCandidates.length}`,
   `- methodBindCallableSignatureFamilyMembers=${methodBindCallableSignatureFamilyMembers.join(", ")}`,
   "- methodBindCallableSignatureFamilyBoundary=当前 Callable 签名族覆盖 MethodBind::ptrcall 的 Callable 参数和 Callable 返回值；Callable 通过真实 Godot Variant::CALLABLE 编码，不伪装成字符串、JSON 或 int handle。",
-  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2/3 参数方法；Signal 和 vararg 仍按已声明边界走后续子阶段或 generic Variant path。",
+  `- methodBindVariantCallDispatch=${methodBindVariantCallDispatch}`,
+  `- methodBindVariantCallCandidates=${methodBindVariantCallCandidates.length}`,
+  `- methodBindVariantCallMembers=${methodBindVariantCallMembers.join(", ")}`,
+  "- methodBindVariantCallBoundary=当前 vararg 方法不伪装成 ptrcall；Object.call/Object.emit_signal/Node.rpc 等 vararg 通过真实 GDExtension `object_method_bind_call` 走 MethodBind Variant call，避免退回字符串 `Object::callv(StringName)` 查找。",
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2/3 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,

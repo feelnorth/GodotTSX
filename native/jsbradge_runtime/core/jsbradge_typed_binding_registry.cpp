@@ -27,6 +27,8 @@
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include <vector>
+
 namespace godot {
 
 namespace {
@@ -56,6 +58,10 @@ String stable_text(const char *value) {
 
 bool is_methodbind_dispatch_interface_available() {
   return gdextension_interface::object_method_bind_ptrcall != nullptr;
+}
+
+bool is_methodbind_variant_call_interface_available() {
+  return gdextension_interface::object_method_bind_call != nullptr;
 }
 
 JsBradgeTypedCallResult make_ptrcall_error(JsBradgeTypedError error, const String &message) {
@@ -930,8 +936,18 @@ bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) 
       is_basic_method_signature_hotspot(hotspot);
 }
 
+bool is_methodbind_variant_call_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  return stable_text(hotspot.kind) == "method" && hotspot.variant_call && has_text(hotspot.method_bind_name);
+}
+
 bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  if (!hotspot.methodbind_resolved || !is_methodbind_dispatch_interface_available()) {
+  if (!hotspot.methodbind_resolved) {
+    return false;
+  }
+  if (is_methodbind_variant_call_hotspot(hotspot)) {
+    return hotspot.method_bind != nullptr && is_methodbind_variant_call_interface_available();
+  }
+  if (!is_methodbind_dispatch_interface_available()) {
     return false;
   }
   if (is_vector3_property_hotspot(hotspot)) {
@@ -941,6 +957,87 @@ bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) 
     return hotspot.method_bind != nullptr;
   }
   return false;
+}
+
+bool methodbind_call_arg_to_variant(
+    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeTypedValue &value,
+    Variant &out_variant) {
+  if (value.kind == JsBradgeTypedValueKind::OBJECT) {
+    if (value.object_handle == 0) {
+      out_variant = Variant();
+      return true;
+    }
+    JsBradgeTypedObjectHandle *handle = handle_store.resolve(value.object_handle, value.object_class_id);
+    if (handle == nullptr || handle->native_ptr == nullptr) {
+      return false;
+    }
+    out_variant = Variant(handle->native_ptr);
+    return true;
+  }
+
+  out_variant = JsBradgeTypedValueCodec::to_variant(value);
+  return true;
+}
+
+bool dispatch_methodbind_variant_call(
+    const JsBradgeMethodBindPtrcallHotspot &hotspot,
+    JsBradgeTypedHandleStore &handle_store,
+    Object *target,
+    const JsBradgeTypedValue *args,
+    int arg_count,
+    JsBradgeTypedCallResult &out_result) {
+  if (!is_methodbind_variant_call_hotspot(hotspot) || target == nullptr || hotspot.method_bind == nullptr) {
+    return false;
+  }
+  if (!is_methodbind_variant_call_interface_available()) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_call is unavailable.");
+    return true;
+  }
+  if (arg_count < int(hotspot.argument_count) || (arg_count > 0 && args == nullptr)) {
+    out_result = make_ptrcall_type_mismatch();
+    return true;
+  }
+
+  std::vector<Variant> variant_args;
+  variant_args.reserve(arg_count);
+  for (int index = 0; index < arg_count; index += 1) {
+    Variant value;
+    if (!methodbind_call_arg_to_variant(handle_store, args[index], value)) {
+      out_result = make_ptrcall_type_mismatch();
+      return true;
+    }
+    variant_args.push_back(value);
+  }
+
+  std::vector<GDExtensionConstVariantPtr> arg_ptrs;
+  arg_ptrs.reserve(arg_count);
+  for (int index = 0; index < arg_count; index += 1) {
+    arg_ptrs.push_back(&variant_args[index]);
+  }
+
+  Variant ret;
+  GDExtensionCallError call_error = {};
+  gdextension_interface::object_method_bind_call(
+      hotspot.method_bind,
+      target->_owner,
+      arg_count == 0 ? nullptr : arg_ptrs.data(),
+      arg_count,
+      &ret,
+      &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) {
+    out_result = make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        String("Godot object_method_bind_call failed: ") + String::num_int64(int64_t(call_error.error)));
+    return true;
+  }
+
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  typed_return.variant_slow_path = ret;
+  out_result = JsBradgeTypedCallResult();
+  out_result.value = typed_return;
+  return true;
 }
 
 } // namespace
@@ -1104,6 +1201,7 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
     entry["setterName"] = stable_text(hotspot.setter_name);
     entry["setterHash"] = int64_t(hotspot.setter_hash);
     entry["setterResolved"] = hotspot.setter_method_bind != nullptr;
+    entry["variantCall"] = hotspot.variant_call;
     entry["dispatchReady"] = dispatch_ready;
     entry["dispatchCount"] = int64_t(hotspot.dispatch_count);
     entry["error"] = stable_text(hotspot.resolution_error);
@@ -1131,6 +1229,7 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
   report["ptrcallDispatchCount"] = int64_t(method_ptrcall_dispatch_count + property_ptrcall_dispatch_count);
   report["methodPtrcallDispatchCount"] = int64_t(method_ptrcall_dispatch_count);
   report["propertyPtrcallDispatchCount"] = int64_t(property_ptrcall_dispatch_count);
+  report["methodBindVariantCallDispatchCount"] = int64_t(method_bind_call_dispatch_count);
   report["ptrcallDispatchMissCount"] = int64_t(ptrcall_dispatch_miss_count);
   return report;
 }
@@ -1267,7 +1366,8 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  if (!is_profile_method_hotspot(*hotspot)) {
+  const bool object_base_method = is_object_base_method_hotspot(*hotspot);
+  if (!object_base_method && class_id != hotspot->class_id) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
@@ -1275,20 +1375,32 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  const bool object_base_method = is_object_base_method_hotspot(*hotspot);
-  if (!object_base_method && class_id != hotspot->class_id) {
-    ptrcall_dispatch_miss_count += 1;
-    return false;
-  }
-  if (!is_methodbind_dispatch_interface_available()) {
-    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_ptrcall is unavailable.");
-    return true;
-  }
 
   const uint32_t expected_class_id = object_base_method ? 0 : hotspot->class_id;
   JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, expected_class_id);
   if (handle == nullptr || handle->native_ptr == nullptr) {
     out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+    return true;
+  }
+
+  if (is_methodbind_variant_call_hotspot(*hotspot)) {
+    if (!dispatch_methodbind_variant_call(*hotspot, handle_store, handle->native_ptr, args, arg_count, out_result)) {
+      ptrcall_dispatch_miss_count += 1;
+      return false;
+    }
+    if (out_result.error == JsBradgeTypedError::OK) {
+      hotspot->dispatch_count += 1;
+      method_bind_call_dispatch_count += 1;
+    }
+    return true;
+  }
+
+  if (!is_profile_method_hotspot(*hotspot)) {
+    ptrcall_dispatch_miss_count += 1;
+    return false;
+  }
+  if (!is_methodbind_dispatch_interface_available()) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_ptrcall is unavailable.");
     return true;
   }
 
