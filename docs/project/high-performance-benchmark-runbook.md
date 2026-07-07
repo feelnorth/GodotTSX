@@ -21,12 +21,13 @@ npm.cmd run validate:godotjs-direct-benchmark
 
 ### 0.1 核心 case
 
-GodotJS 直连对比固定要求五个核心 case：
+GodotJS 直连对比固定要求六个核心 case：
 
 - `object_create_free`
 - `method_call`
 - `property_get_set`
 - `vector3_write`
+- `builtin_vector_method`
 - `signal_callback`
 
 缺少任一 case，报告不能闭合。
@@ -86,7 +87,7 @@ npm.cmd run validate:godotjs-direct-benchmark
 
 - `finalGodotJsDirectComparisonClosed=true`
 - `finalGodotJsPerformanceClaimAllowed=true`
-- 五个核心 case 全部 `jsbradge.avgNs <= godotjs.avgNs`
+- 六个核心 case 全部 `jsbradge.avgNs <= godotjs.avgNs`
 
 如果只有部分 case 更快，只能声明具体 case，不能声明整体不慢于 GodotJS。
 

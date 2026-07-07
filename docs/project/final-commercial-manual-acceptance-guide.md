@@ -1,6 +1,6 @@
 ﻿# JsBradge 最终商业级人工验收指南
 
-验收日期：2026-06-22
+验收日期：2026-07-07
 
 适用分支：`codex/full-commercial-framework`
 
@@ -8,7 +8,7 @@
 
 验收范围：Godot 编辑器、微信小游戏、抖音小游戏、Windows、Android、Windows/Android V8 可选后端、QuickJS-ng 默认后端、小游戏宿主 JSVM、`native-typed-binding`、`web-wasm-typed-abi`。
 
-不纳入本轮验收：iOS、macOS、Apple JavaScriptCore、Node.js 目标运行，以及 Puerts/Unity 跨引擎性能胜负。GodotJS 直连同机 benchmark 纳入本轮，但只覆盖五个核心桥接 case，不外推为全 API 或全项目性能胜负。
+不纳入本轮验收：iOS、macOS、Apple JavaScriptCore、Node.js 目标运行，以及 Puerts/Unity 跨引擎性能胜负。GodotJS 直连同机 benchmark 纳入本轮，当前覆盖 `object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`builtin_vector_method`、`signal_callback` 六个核心桥接 case；该结论不能外推为 GodotJS 全 API、全场景或全项目性能胜负。
 
 ## 0. 验收记录格式
 
@@ -170,9 +170,16 @@ Mini-game typed ABI regression passed.
 - 商业入口出现 `papi.object.call/get/set`。
 - 默认构建入口出现 `native_godot_papi_dispatcher.cpp`。
 - 原生 typed binding 参数路径回退到 `const Variant **args`。
-- 报告宣称已经超过 Puerts/GodotJS，但没有同机 benchmark；或把 GodotJS 五个直连 case 外推成全 API/全项目性能胜负。
+- 报告宣称已经超过 Puerts/GodotJS，但没有同机 benchmark；或把 GodotJS 六个直连 case 外推成全 API/全项目性能胜负。
 
 ## 5. 性能报告验收
+
+本节分为两类性能证据：
+
+- 内部 typed 性能门禁：证明当前 typed binding / typed ABI 相比旧 PAPI 或 baseline 路径更快，但不能用于对外声明超过 GodotJS、Puerts 或 C#。
+- 真实同机对比：证明 JsBradge、GodotJS、C# 的同机场景样本已经闭合；允许按具体 case 陈述结果，但不能外推为全 API、全项目或 Puerts/Unity 跨引擎胜负。
+
+### 5.1 内部 typed 性能门禁
 
 执行：
 
@@ -198,16 +205,78 @@ Get-Content .generated-checks\minigame-typed-abi-performance\minigame-typed-abi-
 
 通过标准：
 
-- `finalExternalPerformanceClaimAllowed=false`。
+- `finalExternalPerformanceClaimAllowed=false`，因为这两个报告是内部 typed 对 baseline 的门禁，不是 GodotJS/Puerts/C# 同机外部性能声明。
 - `dispatcherBackend=native-typed-binding` 或 `dispatcherBackend=web-wasm-typed-abi`。
 - `typed.avgDispatchMs < baselinePapi.avgDispatchMs`。
 - `sourceCommit` 等于当前 `HEAD`。
 
 拒收条件：
 
-- 性能报告把 fixture 样本当成 Puerts/GodotJS 同机胜负，或把 GodotJS 直连五个核心 case 泛化成全 API/全项目性能胜负。
+- 性能报告把 fixture 样本当成 Puerts/GodotJS 同机胜负，或把 GodotJS 直连六个核心 case 泛化成全 API/全项目性能胜负。
 - typed 耗时不小于 baseline。
 - 报告绑定旧提交。
+
+### 5.2 GodotJS/C# 真实同机对比
+
+执行：
+
+```powershell
+npm.cmd run test:godot-commercial-benchmark
+```
+
+打开报告：
+
+```powershell
+Get-Content .generated\godot-commercial-benchmark\comparison.json
+```
+
+通过标准：
+
+- `sampleSource=same-device-benchmark`。
+- `externalPerformanceClaimAllowed=true`。
+- `hasFixtureSample=false`。
+- `blockers=[]`。
+- JsBradge、GodotJS、C# 三个 runner 均为真实样本。
+- 六个核心 case 都存在：`object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`builtin_vector_method`、`signal_callback`。
+- `sourceCommit` 等于当前 `HEAD`。
+- 允许存在 `godot-patch-version-mismatch` warning，前提是 `sameGodotMajorMinor=true` 且报告没有 blocker。
+
+拒收条件：
+
+- 缺少 JsBradge、GodotJS 或 C# 任一真实样本。
+- 使用 fixture 样本。
+- 任一核心 case 缺失或不可比较。
+- 把单个 case 的结果外推为全 API、全项目、跨引擎整体胜负。
+
+### 5.3 GodotJS 直连 benchmark
+
+执行：
+
+```powershell
+npm.cmd run test:godotjs-direct-benchmark
+```
+
+打开报告：
+
+```powershell
+Get-Content .generated-checks\godotjs-direct-benchmark\godotjs-direct-comparison.json
+```
+
+通过标准：
+
+- `finalGodotJsDirectComparisonClosed=true`。
+- `finalGodotJsPerformanceClaimAllowed=true`。
+- `summary.totalCoreScenarios=6`。
+- `summary.comparableScenarios=6`。
+- `summary.jsbradgeNotSlowerScenarios=6`。
+- `blockers=[]`。
+- 六个核心 case 都存在：`object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`builtin_vector_method`、`signal_callback`。
+
+拒收条件：
+
+- 缺少 `builtin_vector_method` 或任一核心 case。
+- `finalGodotJsPerformanceClaimAllowed=false`。
+- 把本节结论写成“JsBradge 全 API/全项目整体超过 GodotJS”。
 
 ## 6. Godot 编辑器验收
 
@@ -649,6 +718,6 @@ typed binding / typed ABI 高性能门禁：通过
 no-PAPI 商业热路径：通过
 最终商业闭合门禁：通过
 
-本轮不验收：iOS/macOS/JSC/Node.js 目标运行、Puerts/Unity 跨引擎性能胜负；GodotJS 只验收直连五个核心桥接 case。
+本轮不验收：iOS/macOS/JSC/Node.js 目标运行、Puerts/Unity 跨引擎性能胜负；GodotJS 只验收直连六个核心桥接 case：`object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`builtin_vector_method`、`signal_callback`。
 结论：除上述延期项外，当前 JsBradge 可进入最终商业验收通过状态。
 ```
