@@ -4,15 +4,15 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+  countStaticMethodBindHotspots,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
-}
-
-function countOccurrences(source, pattern) {
-  return (source.match(pattern) || []).length;
 }
 
 function extractMethodDispatchBody(registryCpp) {
@@ -88,15 +88,16 @@ for (const member of [
     `${member} must be generated from signature-family expansion.`,
   );
   const [className, memberName] = member.split(".");
-  assert.match(
+  assertStaticMethodBindHotspot(
     generatedCpp,
-    new RegExp(`jsb_methodbind_hotspot_${className}_${memberName}`),
+    className,
+    memberName,
     `${member} must be registered as a MethodBind hotspot.`,
   );
 }
 
 const profileCount = report.profilePtrcallCandidates.length;
-const hotspotCount = countOccurrences(generatedCpp, /register_methodbind_ptrcall_hotspot/g);
+const hotspotCount = countStaticMethodBindHotspots(generatedCpp);
 assert.ok(hotspotCount > profileCount, `generated MethodBind hotspot count ${hotspotCount} must exceed profile count ${profileCount}.`);
 
 const methodDispatchBody = extractMethodDispatchBody(registryCpp);

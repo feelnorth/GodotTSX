@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -46,7 +49,7 @@ assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*8/);
 assert.match(registryHeader, /argument_class_ids\[JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\]/);
 assert.doesNotMatch(registryCpp, /GDExtensionConstTypePtr\s+active_args\[3\]/);
 assert.doesNotMatch(registryCpp, /\{\s*nullptr,\s*nullptr,\s*nullptr\s*\}/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_TextEdit_search/);
+assertStaticMethodBindHotspot(generatedCpp, "TextEdit", "search");
 assert.match(generatedCpp, /method:Vector2i\(String,int,int,int\)/);
 assert.doesNotMatch(registryCpp, /TextEdit\.search|is_text_edit_search/);
 assert.match(runtimeCpp, /case JsBradgeTypedReturnKind::VECTOR2I:/);

@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -99,28 +102,33 @@ for (const signatureKey of [
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
+for (const [className, memberName] of [
+  ["Gradient", "set_offsets"],
+  ["Gradient", "get_offsets"],
+  ["Gradient", "set_colors"],
+  ["Gradient", "get_colors"],
+  ["Polygon2D", "set_polygon"],
+  ["NavigationObstacle3D", "set_vertices"],
+  ["VisualShaderNodeFrame", "set_attached_nodes"],
+  ["VisualShaderNodeIntParameter", "set_enum_names"],
+  ["GLTFAccessor", "set_min"],
+  ["OggPacketSequence", "set_packet_granule_positions"],
+  ["AudioStreamWAV", "set_data"],
+]) {
+  assertStaticMethodBindHotspot(generatedCpp, className, memberName);
+}
+
 for (const token of [
-  "jsb_methodbind_hotspot_Gradient_set_offsets",
   "\"method:void(PackedFloat32Array)\"",
-  "jsb_methodbind_hotspot_Gradient_get_offsets",
   "\"method:PackedFloat32Array()\"",
-  "jsb_methodbind_hotspot_Gradient_set_colors",
   "\"method:void(PackedColorArray)\"",
-  "jsb_methodbind_hotspot_Gradient_get_colors",
   "\"method:PackedColorArray()\"",
-  "jsb_methodbind_hotspot_Polygon2D_set_polygon",
   "\"method:void(PackedVector2Array)\"",
-  "jsb_methodbind_hotspot_NavigationObstacle3D_set_vertices",
   "\"method:void(PackedVector3Array)\"",
-  "jsb_methodbind_hotspot_VisualShaderNodeFrame_set_attached_nodes",
   "\"method:void(PackedInt32Array)\"",
-  "jsb_methodbind_hotspot_VisualShaderNodeIntParameter_set_enum_names",
   "\"method:void(PackedStringArray)\"",
-  "jsb_methodbind_hotspot_GLTFAccessor_set_min",
   "\"method:void(PackedFloat64Array)\"",
-  "jsb_methodbind_hotspot_OggPacketSequence_set_packet_granule_positions",
   "\"method:void(PackedInt64Array)\"",
-  "jsb_methodbind_hotspot_AudioStreamWAV_set_data",
   "\"method:void(PackedByteArray)\"",
 ]) {
   assert.match(generatedCpp, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

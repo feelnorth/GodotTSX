@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -53,9 +56,9 @@ for (const signatureKey of [
 assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*8/);
 assert.match(registryHeader, /return_class_id/);
 assert.match(registryHeader, /argument_class_ids/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_Node_add_child/);
+assertStaticMethodBindHotspot(generatedCpp, "Node", "add_child");
 assert.match(generatedCpp, /"method:void\(Node,bool,enum::Node\.InternalMode\)"/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_Node_get_node/);
+assertStaticMethodBindHotspot(generatedCpp, "Node", "get_node");
 assert.match(generatedCpp, /"method:Node\(NodePath\)"/);
 assert.match(generatedCpp, /argumentClassIds|argument_class_ids|\{\s*JSB_CLASS_NODE/);
 

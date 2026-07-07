@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -56,13 +59,18 @@ for (const signatureKey of [
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
+for (const [className, memberName] of [
+  ["MultiplayerSpawner", "set_spawn_function"],
+  ["MultiplayerSpawner", "get_spawn_function"],
+  ["SceneMultiplayer", "set_auth_callback"],
+  ["SceneMultiplayer", "get_auth_callback"],
+]) {
+  assertStaticMethodBindHotspot(generatedCpp, className, memberName);
+}
+
 for (const token of [
-  "jsb_methodbind_hotspot_MultiplayerSpawner_set_spawn_function",
   "\"method:void(Callable)\"",
-  "jsb_methodbind_hotspot_MultiplayerSpawner_get_spawn_function",
   "\"method:Callable()\"",
-  "jsb_methodbind_hotspot_SceneMultiplayer_set_auth_callback",
-  "jsb_methodbind_hotspot_SceneMultiplayer_get_auth_callback",
 ]) {
   assert.match(generatedCpp, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 }

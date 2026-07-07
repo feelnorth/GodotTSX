@@ -254,7 +254,20 @@ const utilityGenericVariantFunctions = Array.isArray(fastPath.utilityGenericVari
   ? fastPath.utilityGenericVariantFunctions.length
   : 0;
 const utilityPtrcallCandidates = Array.isArray(fastPath.utilityPtrcallCandidates) ? fastPath.utilityPtrcallCandidates.length : 0;
-const methodBindPtrcallHotspots = (checks.ptrcall.value.match(/register_methodbind_ptrcall_hotspot/g) || []).length;
+function countStaticArrayEntries(source, arrayName) {
+  const start = source.indexOf(`static constexpr JsBradgeMethodBindPtrcallHotspot ${arrayName}[] = {`);
+  if (start < 0) {
+    return 0;
+  }
+  const end = source.indexOf("\n};", start);
+  if (end < 0) {
+    return 0;
+  }
+  const body = source.slice(start, end);
+  return (body.match(/^  \{$/gm) || []).length;
+}
+
+const methodBindPtrcallHotspots = countStaticArrayEntries(checks.ptrcall.value, "kGeneratedMethodBindPtrcallHotspots");
 const methodBindStaticResolvedMarkers = (checks.ptrcall.value.match(/methodbind_resolved\s*=\s*true/g) || []).length;
 const methodBindResolverEntrypoint = [
   "GDExtensionMethodBindPtr method_bind",

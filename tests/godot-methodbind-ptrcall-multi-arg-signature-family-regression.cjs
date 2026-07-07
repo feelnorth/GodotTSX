@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -62,9 +65,10 @@ for (const member of ["Node2D.move_local_x", "Node3D.look_at", "Control.get_them
     `${member} must be generated from multi-arg signature-family expansion.`,
   );
   const [className, memberName] = member.split(".");
-  assert.match(
+  assertStaticMethodBindHotspot(
     generatedCpp,
-    new RegExp(`jsb_methodbind_hotspot_${className}_${memberName}`),
+    className,
+    memberName,
     `${member} must be registered as MethodBind hotspot metadata.`,
   );
 }

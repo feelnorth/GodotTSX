@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -39,11 +42,11 @@ for (const signatureKey of ["method:RID()", "method:void(RID)"]) {
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
-assert.match(generatedCpp, /jsb_methodbind_hotspot_CanvasLayer_get_canvas/);
+assertStaticMethodBindHotspot(generatedCpp, "CanvasLayer", "get_canvas");
 assert.match(generatedCpp, /"method:RID\(\)"/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_NavigationAgent3D_set_navigation_map/);
+assertStaticMethodBindHotspot(generatedCpp, "NavigationAgent3D", "set_navigation_map");
 assert.match(generatedCpp, /"method:void\(RID\)"/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_NavigationAgent3D_get_navigation_map/);
+assertStaticMethodBindHotspot(generatedCpp, "NavigationAgent3D", "get_navigation_map");
 
 assert.match(registryCpp, /is_ptrcall_rid_type/);
 assert.match(registryCpp, /decode_ptrcall_rid_arg/);

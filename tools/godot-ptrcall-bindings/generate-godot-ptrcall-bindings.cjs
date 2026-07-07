@@ -292,10 +292,9 @@ function emitUtilityThunk(fn) {
   return lines.join("\n");
 }
 
-function emitMethodBindHotspotRegistration(hotspot) {
-  const variableName = `jsb_methodbind_hotspot_${cppIdentifier(hotspot.className)}_${cppIdentifier(hotspot.memberName)}`;
+function emitMethodBindHotspotInitializer(hotspot) {
   return [
-    `  const JsBradgeMethodBindPtrcallHotspot ${variableName} = {`,
+    "  {",
     `      ${cppStringLiteral(hotspot.className)},`,
     `      ${cppStringLiteral(hotspot.memberName)},`,
     `      ${cppStringLiteral(hotspot.kind)},`,
@@ -319,8 +318,7 @@ function emitMethodBindHotspotRegistration(hotspot) {
     "      nullptr,",
     "      0,",
     `      ${hotspot.variantCall ? "true" : "false"}, // variant_call`,
-    "  };",
-    `  registry.register_methodbind_ptrcall_hotspot(${variableName});`,
+    "  },",
   ].join("\n");
 }
 
@@ -352,11 +350,17 @@ const body = [
   emitUtilityDecodeHelpers(),
   ...utilityCandidateFunctions.map(emitUtilityThunk).filter(Boolean),
   "",
+  "static constexpr JsBradgeMethodBindPtrcallHotspot kGeneratedMethodBindPtrcallHotspots[] = {",
+  ...methodBindHotspots.map(emitMethodBindHotspotInitializer),
+  "};",
+  "",
   "} // namespace",
   "",
   "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {",
   "  // generated MethodBind::ptrcall hotspot metadata registrations",
-  ...methodBindHotspots.map(emitMethodBindHotspotRegistration),
+  "  for (const JsBradgeMethodBindPtrcallHotspot &hotspot : kGeneratedMethodBindPtrcallHotspots) {",
+  "    registry.register_methodbind_ptrcall_hotspot(hotspot);",
+  "  }",
   "  // generated direct_call / ptrcall candidate compatibility registrations",
   ...candidates.map((item) => `  registry.mark_ptrcall_candidate(${JSON.stringify(item.member)});`),
   "  // generated utility function native fast path registrations",

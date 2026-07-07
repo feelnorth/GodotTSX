@@ -26,6 +26,13 @@ assert.match(cpp, /registry\.register_utility_function\(\d+, jsb_utility_call_si
 assert.match(cpp, /decode_float\(args\[0\], angle_rad\)/);
 assert.match(cpp, /JsBradgeTypedValueCodec::encode_float\(ret\)/);
 assert.doesNotMatch(cpp, /UtilityFunctions::lerp\(/);
+assert.match(cpp, /kGeneratedMethodBindPtrcallHotspots\[\]/);
+assert.match(cpp, /for \(const JsBradgeMethodBindPtrcallHotspot &hotspot : kGeneratedMethodBindPtrcallHotspots\)/);
+assert.doesNotMatch(
+  cpp,
+  /\n\s+const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_/,
+  "ptrcall hotspot metadata must live in static storage, not thousands of automatic locals on Android GLThread stack.",
+);
 assert.match(runtimeSources, /generated\/godot_ptrcall_bindings\.cpp/);
 assert.match(registryHeader, /mark_ptrcall_candidate/);
 assert.match(runtimeCpp, /register_generated_godot_ptrcall_bindings\(typed_binding_registry\)/);

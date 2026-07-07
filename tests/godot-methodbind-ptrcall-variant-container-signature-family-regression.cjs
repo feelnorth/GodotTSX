@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -65,18 +68,23 @@ for (const signatureKey of [
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
+for (const [className, memberName] of [
+  ["Object", "set_meta"],
+  ["Object", "get_meta"],
+  ["LineEdit", "set_structured_text_bidi_override_options"],
+  ["LineEdit", "get_structured_text_bidi_override_options"],
+  ["GraphEdit", "set_type_names"],
+  ["GraphEdit", "get_type_names"],
+]) {
+  assertStaticMethodBindHotspot(generatedCpp, className, memberName);
+}
+
 for (const token of [
-  "jsb_methodbind_hotspot_Object_set_meta",
   "\"method:void(StringName,Variant)\"",
-  "jsb_methodbind_hotspot_Object_get_meta",
   "\"method:Variant(StringName,Variant)\"",
-  "jsb_methodbind_hotspot_LineEdit_set_structured_text_bidi_override_options",
   "\"method:void(Array)\"",
-  "jsb_methodbind_hotspot_LineEdit_get_structured_text_bidi_override_options",
   "\"method:Array()\"",
-  "jsb_methodbind_hotspot_GraphEdit_set_type_names",
   "\"method:void(Dictionary)\"",
-  "jsb_methodbind_hotspot_GraphEdit_get_type_names",
   "\"method:Dictionary()\"",
 ]) {
   assert.match(generatedCpp, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

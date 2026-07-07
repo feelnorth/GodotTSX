@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  assertStaticMethodBindHotspot,
+} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -36,9 +39,9 @@ for (const member of [
   assert.ok(members.has(member), `${member} must be generated as a MethodBind Variant call candidate.`);
 }
 
-assert.match(generatedCpp, /jsb_methodbind_hotspot_Object_call/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_Object_emit_signal/);
-assert.match(generatedCpp, /jsb_methodbind_hotspot_Node_rpc/);
+assertStaticMethodBindHotspot(generatedCpp, "Object", "call");
+assertStaticMethodBindHotspot(generatedCpp, "Object", "emit_signal");
+assertStaticMethodBindHotspot(generatedCpp, "Node", "rpc");
 assert.match(generatedCpp, /variant_call/);
 assert.match(generatedCpp, /true,\s*\/\/ variant_call/);
 
