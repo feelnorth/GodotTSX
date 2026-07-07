@@ -11,6 +11,7 @@ const packageJson = readJson("package.json");
 const manual = readText("docs/project/final-commercial-manual-acceptance-guide.md");
 const benchmarkRunbook = readText("docs/project/high-performance-benchmark-runbook.md");
 const puertsGodotJsAudit = readText("docs/project/final-puerts-godotjs-commercial-audit-report.md");
+const commercialCoreAudit = readText("docs/project/godot-ts-commercial-core-final-audit.md");
 const directComparison = readJson(".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.json");
 const commercialBenchmark = readJson(".generated/godot-commercial-benchmark/comparison.json");
 
@@ -33,7 +34,7 @@ assert.match(
   "商业总门禁必须覆盖最终人工验收指南口径回归。",
 );
 
-for (const documentText of [manual, benchmarkRunbook, puertsGodotJsAudit]) {
+for (const documentText of [manual, benchmarkRunbook, puertsGodotJsAudit, commercialCoreAudit]) {
   for (const scenario of coreScenarios) {
     assert.match(documentText, new RegExp(escapeRegExp(scenario)), `文档必须列出 GodotJS 核心 case：${scenario}`);
   }
@@ -49,6 +50,7 @@ for (const stalePhrase of [
   assert.doesNotMatch(manual, new RegExp(escapeRegExp(stalePhrase)), `最终验收指南不能保留旧口径：${stalePhrase}`);
   assert.doesNotMatch(benchmarkRunbook, new RegExp(escapeRegExp(stalePhrase)), `benchmark 手册不能保留旧口径：${stalePhrase}`);
   assert.doesNotMatch(puertsGodotJsAudit, new RegExp(escapeRegExp(stalePhrase)), `Puerts/GodotJS 审计不能保留旧口径：${stalePhrase}`);
+  assert.doesNotMatch(commercialCoreAudit, new RegExp(escapeRegExp(stalePhrase)), `Godot TS Commercial Core 审计不能保留旧口径：${stalePhrase}`);
 }
 
 assert.match(manual, /验收日期：2026-07-07/);
@@ -65,6 +67,9 @@ assert.match(manual, /不能外推为全 API、全项目或 Puerts\/Unity 跨引
 assert.match(benchmarkRunbook, /固定要求六个核心 case/);
 assert.match(benchmarkRunbook, /六个核心 case 全部/);
 assert.match(puertsGodotJsAudit, /六个核心 case 的真实测量结果/);
+assert.match(commercialCoreAudit, /comparableScenarios: 6\/6/);
+assert.match(commercialCoreAudit, /jsbradgeNotSlowerScenarios: 6\/6/);
+assert.match(commercialCoreAudit, /builtin_vector_method/);
 
 assert.equal(directComparison.summary.totalCoreScenarios, 6);
 assert.equal(directComparison.finalGodotJsPerformanceClaimAllowed, true);

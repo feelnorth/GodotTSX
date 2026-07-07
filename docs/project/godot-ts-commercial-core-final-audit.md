@@ -59,18 +59,19 @@
 - finalGodotJsPerformanceClaimAllowed: true
 - sameDevice: true
 - sameGodotMajorMinor: true
-- comparableScenarios: 5/5
-- jsbradgeNotSlowerScenarios: 5/5
+- comparableScenarios: 6/6
+- jsbradgeNotSlowerScenarios: 6/6
 
 ### GodotJS direct benchmark 当前样本
 
-- object_create_free: JsBradge avg=5911.111 ns, GodotJS avg=9092.611 ns, ratio=0.650101, notSlower=true
-- method_call: JsBradge avg=77.778 ns, GodotJS avg=247.298 ns, ratio=0.314511, notSlower=true
-- property_get_set: JsBradge avg=2397.778 ns, GodotJS avg=3642.24 ns, ratio=0.658325, notSlower=true
-- vector3_write: JsBradge avg=573.333 ns, GodotJS avg=1768.801 ns, ratio=0.324137, notSlower=true
-- signal_callback: JsBradge avg=111.111 ns, GodotJS avg=669.356 ns, ratio=0.165997, notSlower=true
+- object_create_free: JsBradge avg=5722.222 ns, GodotJS avg=5999.556 ns, ratio=0.953774, notSlower=true
+- method_call: JsBradge avg=68.889 ns, GodotJS avg=231.317 ns, ratio=0.297812, notSlower=true
+- property_get_set: JsBradge avg=2277.778 ns, GodotJS avg=2688.854 ns, ratio=0.847119, notSlower=true
+- vector3_write: JsBradge avg=525.556 ns, GodotJS avg=1352.889 ns, ratio=0.388469, notSlower=true
+- builtin_vector_method: JsBradge avg=20 ns, GodotJS avg=1436.126 ns, ratio=0.013926, notSlower=true
+- signal_callback: JsBradge avg=111.111 ns, GodotJS avg=491.656 ns, ratio=0.225993, notSlower=true
 
-- 边界：该结论只覆盖 `object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`signal_callback` 五个同机直连桥接 case；不等于 GodotJS 全 API、全场景、全项目性能胜负，也不等于 Puerts/Unity 跨引擎性能胜负。
+- 边界：该结论只覆盖 `object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`builtin_vector_method`、`signal_callback` 六个同机直连桥接 case；不等于 GodotJS 全 API、全场景、全项目性能胜负，也不等于 Puerts/Unity 跨引擎性能胜负。
 
 ## 当前状态门禁
 
@@ -83,4 +84,3 @@
 
 - 自动门禁通过后，仍需按 `docs/project/godot-ts-commercial-core-manual-acceptance.md` 人工验收编辑器、Windows、Android、微信、抖音。
 - iOS/macOS/JSC/Node.js 因当前目标范围排除，不纳入本轮最终验收闭环。
-
