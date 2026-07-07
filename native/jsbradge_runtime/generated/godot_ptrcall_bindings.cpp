@@ -1,6 +1,8 @@
 #include "godot_ptrcall_bindings.h"
 #include "godot_typed_binding_ids.h"
+#include "../core/jsbradge_typed_class_id.h"
 
+#include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
@@ -54,6 +56,34 @@ static bool decode_variant(const JsBradgeTypedValue &value, Variant &out_value) 
   return true;
 }
 
+static bool decode_object(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, Object *&out_value) {
+  if (value.kind == JsBradgeTypedValueKind::NIL) {
+    out_value = nullptr;
+    return true;
+  }
+  if (value.kind != JsBradgeTypedValueKind::OBJECT || value.object_handle == 0) {
+    return false;
+  }
+  JsBradgeTypedObjectHandle *handle = store.resolve_object(value.object_handle, value.object_class_id);
+  if (handle == nullptr) {
+    return false;
+  }
+  out_value = handle->native_ptr;
+  return out_value != nullptr;
+}
+
+static bool decode_variant_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, Variant &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::OBJECT) {
+    return decode_variant(value, out_value);
+  }
+  Object *object = nullptr;
+  if (!decode_object(store, value, object)) {
+    return false;
+  }
+  out_value = object;
+  return true;
+}
+
 static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {
   if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {
     return false;
@@ -69,8 +99,9 @@ static JsBradgeTypedCallResult make_utility_type_mismatch() {
   return result;
 }
 
-static JsBradgeTypedCallResult jsb_utility_call_sin(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_sin(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -83,8 +114,9 @@ static JsBradgeTypedCallResult jsb_utility_call_sin(const JsBradgeTypedValue *ar
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_cos(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_cos(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -97,8 +129,9 @@ static JsBradgeTypedCallResult jsb_utility_call_cos(const JsBradgeTypedValue *ar
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_tan(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_tan(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -111,8 +144,9 @@ static JsBradgeTypedCallResult jsb_utility_call_tan(const JsBradgeTypedValue *ar
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_asin(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_asin(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -125,8 +159,9 @@ static JsBradgeTypedCallResult jsb_utility_call_asin(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_acos(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_acos(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -139,8 +174,9 @@ static JsBradgeTypedCallResult jsb_utility_call_acos(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_atan(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_atan(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -153,8 +189,9 @@ static JsBradgeTypedCallResult jsb_utility_call_atan(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_atan2(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_atan2(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -171,8 +208,9 @@ static JsBradgeTypedCallResult jsb_utility_call_atan2(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_sqrt(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_sqrt(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -185,8 +223,9 @@ static JsBradgeTypedCallResult jsb_utility_call_sqrt(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_fmod(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_fmod(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -203,8 +242,9 @@ static JsBradgeTypedCallResult jsb_utility_call_fmod(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_fposmod(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_fposmod(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -221,8 +261,9 @@ static JsBradgeTypedCallResult jsb_utility_call_fposmod(const JsBradgeTypedValue
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_posmod(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_posmod(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -239,8 +280,9 @@ static JsBradgeTypedCallResult jsb_utility_call_posmod(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_floor(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_floor(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -253,8 +295,9 @@ static JsBradgeTypedCallResult jsb_utility_call_floor(const JsBradgeTypedValue *
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_floorf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_floorf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -267,8 +310,9 @@ static JsBradgeTypedCallResult jsb_utility_call_floorf(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_floori(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_floori(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -281,8 +325,9 @@ static JsBradgeTypedCallResult jsb_utility_call_floori(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_ceil(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_ceil(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -295,8 +340,9 @@ static JsBradgeTypedCallResult jsb_utility_call_ceil(const JsBradgeTypedValue *a
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_ceilf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_ceilf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -309,8 +355,9 @@ static JsBradgeTypedCallResult jsb_utility_call_ceilf(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_ceili(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_ceili(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -323,8 +370,9 @@ static JsBradgeTypedCallResult jsb_utility_call_ceili(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_round(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_round(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -337,8 +385,9 @@ static JsBradgeTypedCallResult jsb_utility_call_round(const JsBradgeTypedValue *
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_roundf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_roundf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -351,8 +400,9 @@ static JsBradgeTypedCallResult jsb_utility_call_roundf(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_roundi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_roundi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -365,8 +415,9 @@ static JsBradgeTypedCallResult jsb_utility_call_roundi(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_abs(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_abs(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -379,8 +430,9 @@ static JsBradgeTypedCallResult jsb_utility_call_abs(const JsBradgeTypedValue *ar
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_absf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_absf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -393,8 +445,9 @@ static JsBradgeTypedCallResult jsb_utility_call_absf(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_absi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_absi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -407,8 +460,9 @@ static JsBradgeTypedCallResult jsb_utility_call_absi(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_sign(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_sign(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -421,8 +475,9 @@ static JsBradgeTypedCallResult jsb_utility_call_sign(const JsBradgeTypedValue *a
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_signf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_signf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -435,8 +490,9 @@ static JsBradgeTypedCallResult jsb_utility_call_signf(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_signi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_signi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -449,8 +505,9 @@ static JsBradgeTypedCallResult jsb_utility_call_signi(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_snapped(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_snapped(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -467,8 +524,9 @@ static JsBradgeTypedCallResult jsb_utility_call_snapped(const JsBradgeTypedValue
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_snappedf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_snappedf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -485,8 +543,9 @@ static JsBradgeTypedCallResult jsb_utility_call_snappedf(const JsBradgeTypedValu
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_snappedi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_snappedi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -503,8 +562,9 @@ static JsBradgeTypedCallResult jsb_utility_call_snappedi(const JsBradgeTypedValu
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_pow(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_pow(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -521,8 +581,9 @@ static JsBradgeTypedCallResult jsb_utility_call_pow(const JsBradgeTypedValue *ar
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_log(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_log(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -535,8 +596,9 @@ static JsBradgeTypedCallResult jsb_utility_call_log(const JsBradgeTypedValue *ar
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_exp(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_exp(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -549,8 +611,9 @@ static JsBradgeTypedCallResult jsb_utility_call_exp(const JsBradgeTypedValue *ar
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_is_nan(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_is_nan(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -563,8 +626,9 @@ static JsBradgeTypedCallResult jsb_utility_call_is_nan(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_is_inf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_is_inf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -577,8 +641,9 @@ static JsBradgeTypedCallResult jsb_utility_call_is_inf(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_is_equal_approx(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_is_equal_approx(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -595,8 +660,9 @@ static JsBradgeTypedCallResult jsb_utility_call_is_equal_approx(const JsBradgeTy
   result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_is_zero_approx(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_is_zero_approx(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -609,8 +675,9 @@ static JsBradgeTypedCallResult jsb_utility_call_is_zero_approx(const JsBradgeTyp
   result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_is_finite(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_is_finite(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -623,8 +690,9 @@ static JsBradgeTypedCallResult jsb_utility_call_is_finite(const JsBradgeTypedVal
   result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_ease(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_ease(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -641,8 +709,9 @@ static JsBradgeTypedCallResult jsb_utility_call_ease(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_step_decimals(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_step_decimals(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -655,8 +724,9 @@ static JsBradgeTypedCallResult jsb_utility_call_step_decimals(const JsBradgeType
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_lerp(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_lerp(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -677,8 +747,9 @@ static JsBradgeTypedCallResult jsb_utility_call_lerp(const JsBradgeTypedValue *a
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_lerpf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_lerpf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -699,8 +770,9 @@ static JsBradgeTypedCallResult jsb_utility_call_lerpf(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 5) {
     return make_utility_type_mismatch();
   }
@@ -729,8 +801,9 @@ static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate(const JsBradge
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_angle(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_angle(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 5) {
     return make_utility_type_mismatch();
   }
@@ -759,8 +832,9 @@ static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_angle(const Js
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_in_time(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_in_time(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 8) {
     return make_utility_type_mismatch();
   }
@@ -801,8 +875,9 @@ static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_in_time(const 
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_angle_in_time(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_angle_in_time(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 8) {
     return make_utility_type_mismatch();
   }
@@ -843,8 +918,9 @@ static JsBradgeTypedCallResult jsb_utility_call_cubic_interpolate_angle_in_time(
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_bezier_interpolate(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_bezier_interpolate(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 5) {
     return make_utility_type_mismatch();
   }
@@ -873,8 +949,9 @@ static JsBradgeTypedCallResult jsb_utility_call_bezier_interpolate(const JsBradg
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_bezier_derivative(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_bezier_derivative(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 5) {
     return make_utility_type_mismatch();
   }
@@ -903,8 +980,9 @@ static JsBradgeTypedCallResult jsb_utility_call_bezier_derivative(const JsBradge
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_angle_difference(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_angle_difference(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -921,8 +999,9 @@ static JsBradgeTypedCallResult jsb_utility_call_angle_difference(const JsBradgeT
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_lerp_angle(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_lerp_angle(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -943,8 +1022,9 @@ static JsBradgeTypedCallResult jsb_utility_call_lerp_angle(const JsBradgeTypedVa
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_inverse_lerp(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_inverse_lerp(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -965,8 +1045,9 @@ static JsBradgeTypedCallResult jsb_utility_call_inverse_lerp(const JsBradgeTyped
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_remap(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_remap(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 5) {
     return make_utility_type_mismatch();
   }
@@ -995,8 +1076,9 @@ static JsBradgeTypedCallResult jsb_utility_call_remap(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_smoothstep(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_smoothstep(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1017,8 +1099,9 @@ static JsBradgeTypedCallResult jsb_utility_call_smoothstep(const JsBradgeTypedVa
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_move_toward(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_move_toward(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1039,8 +1122,9 @@ static JsBradgeTypedCallResult jsb_utility_call_move_toward(const JsBradgeTypedV
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_rotate_toward(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_rotate_toward(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1061,8 +1145,9 @@ static JsBradgeTypedCallResult jsb_utility_call_rotate_toward(const JsBradgeType
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_deg_to_rad(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_deg_to_rad(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1075,8 +1160,9 @@ static JsBradgeTypedCallResult jsb_utility_call_deg_to_rad(const JsBradgeTypedVa
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_rad_to_deg(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_rad_to_deg(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1089,8 +1175,9 @@ static JsBradgeTypedCallResult jsb_utility_call_rad_to_deg(const JsBradgeTypedVa
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_linear_to_db(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_linear_to_db(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1103,8 +1190,9 @@ static JsBradgeTypedCallResult jsb_utility_call_linear_to_db(const JsBradgeTyped
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_db_to_linear(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_db_to_linear(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1117,8 +1205,9 @@ static JsBradgeTypedCallResult jsb_utility_call_db_to_linear(const JsBradgeTyped
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_wrap(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_wrap(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1139,8 +1228,9 @@ static JsBradgeTypedCallResult jsb_utility_call_wrap(const JsBradgeTypedValue *a
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_wrapi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_wrapi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1161,8 +1251,9 @@ static JsBradgeTypedCallResult jsb_utility_call_wrapi(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_wrapf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_wrapf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1183,8 +1274,9 @@ static JsBradgeTypedCallResult jsb_utility_call_wrapf(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_maxi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_maxi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1201,8 +1293,9 @@ static JsBradgeTypedCallResult jsb_utility_call_maxi(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_maxf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_maxf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1219,8 +1312,9 @@ static JsBradgeTypedCallResult jsb_utility_call_maxf(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_mini(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_mini(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1237,8 +1331,9 @@ static JsBradgeTypedCallResult jsb_utility_call_mini(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_minf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_minf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1255,8 +1350,9 @@ static JsBradgeTypedCallResult jsb_utility_call_minf(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_clamp(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_clamp(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1277,8 +1373,9 @@ static JsBradgeTypedCallResult jsb_utility_call_clamp(const JsBradgeTypedValue *
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_clampi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_clampi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1299,8 +1396,9 @@ static JsBradgeTypedCallResult jsb_utility_call_clampi(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_clampf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_clampf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 3) {
     return make_utility_type_mismatch();
   }
@@ -1321,8 +1419,9 @@ static JsBradgeTypedCallResult jsb_utility_call_clampf(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_nearest_po2(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_nearest_po2(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1335,8 +1434,9 @@ static JsBradgeTypedCallResult jsb_utility_call_nearest_po2(const JsBradgeTypedV
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_pingpong(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_pingpong(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1353,8 +1453,9 @@ static JsBradgeTypedCallResult jsb_utility_call_pingpong(const JsBradgeTypedValu
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_randi(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_randi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 0) {
     return make_utility_type_mismatch();
   }
@@ -1363,8 +1464,9 @@ static JsBradgeTypedCallResult jsb_utility_call_randi(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_randf(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_randf(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 0) {
     return make_utility_type_mismatch();
   }
@@ -1373,8 +1475,9 @@ static JsBradgeTypedCallResult jsb_utility_call_randf(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_randi_range(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_randi_range(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1391,8 +1494,9 @@ static JsBradgeTypedCallResult jsb_utility_call_randi_range(const JsBradgeTypedV
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_randf_range(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_randf_range(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1409,8 +1513,9 @@ static JsBradgeTypedCallResult jsb_utility_call_randf_range(const JsBradgeTypedV
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_randfn(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_randfn(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1427,8 +1532,9 @@ static JsBradgeTypedCallResult jsb_utility_call_randfn(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_seed(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_seed(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1440,8 +1546,9 @@ static JsBradgeTypedCallResult jsb_utility_call_seed(const JsBradgeTypedValue *a
   result.value.kind = JsBradgeTypedReturnKind::NIL;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_rand_from_seed(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_rand_from_seed(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1454,8 +1561,24 @@ static JsBradgeTypedCallResult jsb_utility_call_rand_from_seed(const JsBradgeTyp
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_typeof_(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_weakref(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant obj = Variant();
+  if (!decode_variant_with_objects(store, args[0], obj)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::weakref(obj);
+  result.value.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  Object *ret_object = ret;
+  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(ret_object), ret_object == nullptr ? 0 : store.bind_object(ret_object, jsbradge_typed_class_id_for_object(ret_object), false));
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_typeof_(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1468,8 +1591,9 @@ static JsBradgeTypedCallResult jsb_utility_call_typeof_(const JsBradgeTypedValue
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_type_convert(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_type_convert(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 2) {
     return make_utility_type_mismatch();
   }
@@ -1486,8 +1610,9 @@ static JsBradgeTypedCallResult jsb_utility_call_type_convert(const JsBradgeTyped
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_var_to_str(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_var_to_str(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1500,8 +1625,9 @@ static JsBradgeTypedCallResult jsb_utility_call_var_to_str(const JsBradgeTypedVa
   result.value.typed = JsBradgeTypedValueCodec::encode_string(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_str_to_var(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_str_to_var(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1514,8 +1640,9 @@ static JsBradgeTypedCallResult jsb_utility_call_str_to_var(const JsBradgeTypedVa
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1528,8 +1655,9 @@ static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes(const JsBradgeTyped
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1542,8 +1670,9 @@ static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var(const JsBradgeTyped
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes_with_objects(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1556,8 +1685,9 @@ static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes_with_objects(const 
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var_with_objects(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1570,8 +1700,9 @@ static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var_with_objects(const 
   result.value.variant_slow_path = ret;
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_hash(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_hash(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1584,8 +1715,38 @@ static JsBradgeTypedCallResult jsb_utility_call_hash(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
-static JsBradgeTypedCallResult jsb_utility_call_rid_from_int64(const JsBradgeTypedValue *args, int arg_count) {
+static JsBradgeTypedCallResult jsb_utility_call_instance_from_id(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  int64_t instance_id = 0;
+  if (!decode_int(args[0], instance_id)) {
+    return make_utility_type_mismatch();
+  }
+  Object *ret = UtilityFunctions::instance_from_id(instance_id);
+  result.value.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(ret), ret == nullptr ? 0 : store.bind_object(ret, jsbradge_typed_class_id_for_object(ret), false));
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_is_instance_valid(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant instance = Variant();
+  if (!decode_variant_with_objects(store, args[0], instance)) {
+    return make_utility_type_mismatch();
+  }
+  Object *instance_object = instance;
+  const bool ret = instance_object != nullptr && UtilityFunctions::is_instance_id_valid(static_cast<int64_t>(instance_object->get_instance_id()));
+  result.value.kind = JsBradgeTypedReturnKind::BOOL;
+  result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_rid_from_int64(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  (void)store;
   if (arg_count != 1) {
     return make_utility_type_mismatch();
   }
@@ -1596,6 +1757,24 @@ static JsBradgeTypedCallResult jsb_utility_call_rid_from_int64(const JsBradgeTyp
   const RID ret = UtilityFunctions::rid_from_int64(base);
   result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
   result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_is_same(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 2) {
+    return make_utility_type_mismatch();
+  }
+  Variant a = Variant();
+  if (!decode_variant_with_objects(store, args[0], a)) {
+    return make_utility_type_mismatch();
+  }
+  Variant b = Variant();
+  if (!decode_variant_with_objects(store, args[1], b)) {
+    return make_utility_type_mismatch();
+  }
+  const bool ret = UtilityFunctions::is_same(a, b);
+  result.value.kind = JsBradgeTypedReturnKind::BOOL;
+  result.value.typed = JsBradgeTypedValueCodec::encode_bool(ret);
   return result;
 }
 
@@ -330501,31 +330680,6 @@ static constexpr JsBradgeMethodBindPtrcallHotspot kGeneratedMethodBindPtrcallHot
       false, // variant_call
   },
   {
-      "WeakRef",
-      "get_ref",
-      "method",
-      100911,
-      215592,
-      0,
-      "Variant",
-      "method:Variant()",
-      0,
-      { 0, 0, 0, 0, 0, 0, 0, 0 },
-      false,
-      nullptr,
-      "get_ref",
-      1214101251,
-      "",
-      0,
-      nullptr,
-      "",
-      0,
-      nullptr,
-      nullptr,
-      0,
-      false, // variant_call
-  },
-  {
       "RefCounted",
       "init_ref",
       "method",
@@ -331949,6 +332103,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720083, jsb_utility_call_randfn);
   registry.register_utility_function(720084, jsb_utility_call_seed);
   registry.register_utility_function(720085, jsb_utility_call_rand_from_seed);
+  registry.register_utility_function(720086, jsb_utility_call_weakref);
   registry.register_utility_function(720087, jsb_utility_call_typeof_);
   registry.register_utility_function(720088, jsb_utility_call_type_convert);
   registry.register_utility_function(720101, jsb_utility_call_var_to_str);
@@ -331958,7 +332113,10 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720105, jsb_utility_call_var_to_bytes_with_objects);
   registry.register_utility_function(720106, jsb_utility_call_bytes_to_var_with_objects);
   registry.register_utility_function(720107, jsb_utility_call_hash);
+  registry.register_utility_function(720108, jsb_utility_call_instance_from_id);
+  registry.register_utility_function(720110, jsb_utility_call_is_instance_valid);
   registry.register_utility_function(720112, jsb_utility_call_rid_from_int64);
+  registry.register_utility_function(720113, jsb_utility_call_is_same);
 }
 
 } // namespace godot

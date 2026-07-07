@@ -26,6 +26,9 @@ const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls
 const typedAbiClasses = typedAbiManifest.classes || {};
 const utilityFunctionIds = Object.fromEntries((registry.utilityFunctions || []).map((fn, index) => [fn.name, 720000 + index]));
 const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn) => [fn.name, fn]));
+const objectSemanticVariantReturnMethods = new Set([
+  "WeakRef.get_ref",
+]);
 const utilityCandidateFunctions = utilityCandidates
   .map((item) => utilityFunctionsByName.get(item.function))
   .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
@@ -82,6 +85,9 @@ function cppStringLiteral(value) {
 
 function methodBindHotspotMetadata(candidate) {
   const memberPath = String(candidate.member || "");
+  if (objectSemanticVariantReturnMethods.has(memberPath)) {
+    return null;
+  }
   const separator = memberPath.indexOf(".");
   if (separator <= 0 || separator >= memberPath.length - 1) {
     return null;
@@ -157,6 +163,17 @@ function fixedMethodBindArgumentClassIds(argumentTypes) {
   return ids.slice(0, 8);
 }
 
+const objectAwareUtilityAllowlist = new Set([
+  "weakref",
+  "instance_from_id",
+  "is_instance_valid",
+  "is_same",
+]);
+
+function isObjectAwareUtility(fn) {
+  return objectAwareUtilityAllowlist.has(fn.name);
+}
+
 function utilityReturnKind(type) {
   const normalized = String(type || "void");
   if (normalized === "void" || normalized === "Nil") return "JsBradgeTypedReturnKind::NIL";
@@ -168,7 +185,13 @@ function utilityReturnKind(type) {
   if (normalized === "PackedByteArray" || normalized === "PackedInt64Array" || normalized === "RID") {
     return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
   }
+  if (normalized === "Object") return "JsBradgeTypedReturnKind::OBJECT_HANDLE";
   return "";
+}
+
+function utilityReturnKindForFunction(fn) {
+  if (fn.name === "weakref") return "JsBradgeTypedReturnKind::OBJECT_HANDLE";
+  return utilityReturnKind(fn.returnType);
 }
 
 function utilityCppType(type) {
@@ -183,10 +206,11 @@ function utilityCppType(type) {
   if (normalized === "PackedByteArray") return "PackedByteArray";
   if (normalized === "PackedInt64Array") return "PackedInt64Array";
   if (normalized === "RID") return "RID";
+  if (normalized === "Object") return "Object *";
   return "";
 }
 
-function utilityDecodeFunction(type) {
+function utilityDecodeFunction(type, objectAware = false) {
   const normalized = String(type || "Variant");
   if (normalized === "bool") return "decode_bool";
   if (normalized === "int") return "decode_int";
@@ -194,8 +218,9 @@ function utilityDecodeFunction(type) {
   if (normalized === "String") return "decode_string";
   if (normalized === "StringName") return "decode_string_name";
   if (normalized === "NodePath") return "decode_node_path";
-  if (normalized === "Variant") return "decode_variant";
+  if (normalized === "Variant") return objectAware ? "decode_variant_with_objects" : "decode_variant";
   if (normalized === "PackedByteArray") return "decode_packed_byte_array";
+  if (normalized === "Object") return "decode_object";
   return "";
 }
 
@@ -206,13 +231,20 @@ function utilityDefaultValue(type) {
   if (normalized === "float") return "0.0";
   if (normalized === "Variant") return "Variant()";
   if (normalized === "PackedByteArray") return "PackedByteArray()";
+  if (normalized === "Object") return "nullptr";
   return "";
 }
 
-function utilityEncodeReturn(type, expression) {
-  const normalized = String(type || "void");
+function utilityEncodeReturn(fn, expression) {
+  const normalized = String(fn.returnType || "void");
   if (normalized === "void" || normalized === "Nil") {
     return [];
+  }
+  if (fn.name === "weakref") {
+    return [
+      "  Object *ret_object = ret;",
+      "  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(ret_object), ret_object == nullptr ? 0 : store.bind_object(ret_object, jsbradge_typed_class_id_for_object(ret_object), false));",
+    ];
   }
   if (normalized === "bool") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_bool(${expression});`];
   if (normalized === "int") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_int(${expression});`];
@@ -225,7 +257,19 @@ function utilityEncodeReturn(type, expression) {
   if (normalized === "PackedByteArray" || normalized === "PackedInt64Array" || normalized === "RID") {
     return [`  result.value.variant_slow_path = ${expression};`];
   }
+  if (normalized === "Object") {
+    return [
+      `  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(${expression}), ${expression} == nullptr ? 0 : store.bind_object(${expression}, jsbradge_typed_class_id_for_object(${expression}), false));`,
+    ];
+  }
   return [];
+}
+
+function utilityReturnDeclaration(fn, call) {
+  if (fn.returnType === "Object") {
+    return `  Object *ret = ${call};`;
+  }
+  return `  const ${utilityCppType(fn.returnType)} ret = ${call};`;
 }
 
 function emitUtilityDecodeHelpers() {
@@ -272,6 +316,34 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
+    "static bool decode_object(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, Object *&out_value) {",
+    "  if (value.kind == JsBradgeTypedValueKind::NIL) {",
+    "    out_value = nullptr;",
+    "    return true;",
+    "  }",
+    "  if (value.kind != JsBradgeTypedValueKind::OBJECT || value.object_handle == 0) {",
+    "    return false;",
+    "  }",
+    "  JsBradgeTypedObjectHandle *handle = store.resolve_object(value.object_handle, value.object_class_id);",
+    "  if (handle == nullptr) {",
+    "    return false;",
+    "  }",
+    "  out_value = handle->native_ptr;",
+    "  return out_value != nullptr;",
+    "}",
+    "",
+    "static bool decode_variant_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, Variant &out_value) {",
+    "  if (value.kind != JsBradgeTypedValueKind::OBJECT) {",
+    "    return decode_variant(value, out_value);",
+    "  }",
+    "  Object *object = nullptr;",
+    "  if (!decode_object(store, value, object)) {",
+    "    return false;",
+    "  }",
+    "  out_value = object;",
+    "  return true;",
+    "}",
+    "",
     "static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {",
     "  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {",
     "    return false;",
@@ -293,12 +365,16 @@ function emitUtilityDecodeHelpers() {
 function emitUtilityThunk(fn) {
   const lines = [];
   const args = fn.arguments || [];
-  const returnKind = utilityReturnKind(fn.returnType);
+  const returnKind = utilityReturnKindForFunction(fn);
+  const objectAware = isObjectAwareUtility(fn);
   if (!returnKind) {
     return "";
   }
-  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(const JsBradgeTypedValue *args, int arg_count) {`);
+  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {`);
   lines.push("  JsBradgeTypedCallResult result;");
+  if (!objectAware && fn.returnType !== "Object") {
+    lines.push("  (void)store;");
+  }
   lines.push(`  if (arg_count != ${args.length}) {`);
   lines.push("    return make_utility_type_mismatch();");
   lines.push("  }");
@@ -307,25 +383,31 @@ function emitUtilityThunk(fn) {
     const arg = args[index];
     const name = cppIdentifier(arg.name || `arg${index}`);
     const type = utilityCppType(arg.type);
-    const decoder = utilityDecodeFunction(arg.type);
+    const decoder = utilityDecodeFunction(arg.type, objectAware);
     if (!type || !decoder) {
       return "";
     }
     argNames.push(name);
     const defaultValue = utilityDefaultValue(arg.type);
     lines.push(defaultValue ? `  ${type} ${name} = ${defaultValue};` : `  ${type} ${name};`);
-    lines.push(`  if (!${decoder}(args[${index}], ${name})) {`);
+    const decodeArgs = decoder === "decode_object" || decoder === "decode_variant_with_objects"
+      ? `store, args[${index}], ${name}`
+      : `args[${index}], ${name}`;
+    lines.push(`  if (!${decoder}(${decodeArgs})) {`);
     lines.push("    return make_utility_type_mismatch();");
     lines.push("  }");
   }
   const call = `UtilityFunctions::${utilityCppCallName(fn)}(${argNames.join(", ")})`;
   if (fn.returnType === "void" || fn.returnType === "Nil") {
     lines.push(`  ${call};`);
+  } else if (fn.name === "is_instance_valid") {
+    lines.push(`  Object *instance_object = ${argNames[0]};`);
+    lines.push("  const bool ret = instance_object != nullptr && UtilityFunctions::is_instance_id_valid(static_cast<int64_t>(instance_object->get_instance_id()));");
   } else {
-    lines.push(`  const ${utilityCppType(fn.returnType)} ret = ${call};`);
+    lines.push(utilityReturnDeclaration(fn, call));
   }
   lines.push(`  result.value.kind = ${returnKind};`);
-  lines.push(...utilityEncodeReturn(fn.returnType, "ret"));
+  lines.push(...utilityEncodeReturn(fn, "ret"));
   lines.push("  return result;");
   lines.push("}");
   return lines.join("\n");
@@ -377,7 +459,9 @@ const header = [
 const body = [
   "#include \"godot_ptrcall_bindings.h\"",
   "#include \"godot_typed_binding_ids.h\"",
+  "#include \"../core/jsbradge_typed_class_id.h\"",
   "",
+  "#include <godot_cpp/classes/object.hpp>",
   "#include <godot_cpp/variant/node_path.hpp>",
   "#include <godot_cpp/variant/packed_byte_array.hpp>",
   "#include <godot_cpp/variant/packed_int64_array.hpp>",

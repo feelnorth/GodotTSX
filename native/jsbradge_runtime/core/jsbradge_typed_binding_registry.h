@@ -30,6 +30,7 @@ typedef JsBradgeTypedCallResult (*JsBradgeTypedSignalThunk)(
 typedef JsBradgeTypedCallResult (*JsBradgeTypedConstructorThunk)(JsBradgeTypedHandleStore &store);
 
 typedef JsBradgeTypedCallResult (*JsBradgeTypedUtilityThunk)(
+    JsBradgeTypedHandleStore &store,
     const JsBradgeTypedValue *args,
     int arg_count);
 

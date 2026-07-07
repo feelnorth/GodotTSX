@@ -1031,6 +1031,7 @@ function emitCppHeader(classes, singletonNames, nonConstructibleNames) {
 }
 
 const NATIVE_DIRECT_METHOD_ALLOWLIST = new Set([
+  "WeakRef.get_ref",
   "Object.get_instance_id",
   "Object.has_signal",
   "Node.get_node",
@@ -1112,6 +1113,9 @@ function isVirtualMethod(method) {
 
 function isNativeDirectMethod(cls, method, exposedClassNames) {
   const key = memberKey(cls, method);
+  if (key === "WeakRef.get_ref") {
+    return !method.isVararg && !method.is_vararg && getArguments(method).length === 0;
+  }
   if (NATIVE_DIRECT_METHOD_ALLOWLIST.has(key)) {
     return (
       !method.isVararg &&
@@ -1595,6 +1599,17 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
 function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClassNames) {
   const key = `${cls.name}.${method.name}`;
   switch (key) {
+    case "WeakRef.get_ref":
+      return [
+        "  Variant ret = target->get_ref();",
+        "  Object *typed_ret = ret;",
+        "  JsBradgeTypedReturnValue typed_return;",
+        "  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;",
+        "  typed_return.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(typed_ret), typed_ret == nullptr ? 0 : store.bind_object(typed_ret, jsbradge_typed_class_id_for_object(typed_ret), false));",
+        "  JsBradgeTypedCallResult result;",
+        "  result.value = typed_return;",
+        "  return result;",
+      ];
     case "Object.get_instance_id":
       return [
         "  const int64_t ret = static_cast<int64_t>(target->get_instance_id());",
@@ -1818,6 +1833,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "",
     '#include "../core/jsbradge_typed_return.h"',
     '#include "../core/jsbradge_typed_value_codec.h"',
+    '#include "../core/jsbradge_typed_class_id.h"',
     "",
     ...collectCppIncludes(classes, exposedClassNames),
     "",

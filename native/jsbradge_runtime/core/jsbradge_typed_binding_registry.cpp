@@ -2207,7 +2207,7 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_utility_function(
     return make_not_bound_error();
   }
 
-  return (*thunk)(args, arg_count);
+  return (*thunk)(handle_store, args, arg_count);
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(

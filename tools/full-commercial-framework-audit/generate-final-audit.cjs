@@ -50,6 +50,8 @@ const checks = {
   utilityVariantQueryScript: readText("godot-js-bridge-demo/tests/headless_utility_variant_query_validation.gd"),
   utilityPackedRidRunner: readText("tests/run-godot-utility-packed-rid-validation.cjs"),
   utilityPackedRidScript: readText("godot-js-bridge-demo/tests/headless_utility_packed_rid_validation.gd"),
+  utilityObjectRunner: readText("tests/run-godot-utility-object-validation.cjs"),
+  utilityObjectScript: readText("godot-js-bridge-demo/tests/headless_utility_object_validation.gd"),
   builtinMethodFacadeRunner: readText("tests/run-godot-builtin-method-facade-validation.cjs"),
   builtinMethodFacadeScript: readText("godot-js-bridge-demo/tests/headless_builtin_method_facade_validation.gd"),
   builtinMethodRuntimeRegression: readText("tests/godot-builtin-method-runtime-validation-regression.cjs"),
@@ -267,6 +269,9 @@ const variantQueryUtilityCandidates = (fastPath.utilityFastPathFunctions || [])
 const packedRidUtilityCandidates = (fastPath.utilityFastPathFunctions || [])
   .filter((item) => item.reason === "utility-signature-is-packed-or-rid")
   .map((item) => item.function);
+const objectLifecycleUtilityCandidates = (fastPath.utilityFastPathFunctions || [])
+  .filter((item) => item.reason === "utility-signature-is-object-lifecycle")
+  .map((item) => item.function);
 const utilityVariantQueryRuntimeEvidence =
   checks.utilityVariantQueryRunner.value.includes("utility_variant_query_validation_passed") &&
   checks.utilityVariantQueryScript.value.includes("utility_variant_query_validation_passed") &&
@@ -275,6 +280,11 @@ const utilityPackedRidRuntimeEvidence =
   checks.utilityPackedRidRunner.value.includes("utility_packed_rid_validation_passed") &&
   checks.utilityPackedRidScript.value.includes("utility_packed_rid_validation_passed") &&
   checks.utilityPackedRidScript.value.includes("typed.utility.call");
+const utilityObjectLifecycleRuntimeEvidence =
+  checks.utilityObjectRunner.value.includes("headless_utility_object_validation.gd") &&
+  checks.utilityObjectScript.value.includes("utility_object_validation_passed") &&
+  checks.utilityObjectScript.value.includes("typed.utility.call") &&
+  checks.utilityObjectScript.value.includes("TypedObjectRef");
 function countStaticArrayEntries(source, arrayName) {
   const start = source.indexOf(`static constexpr JsBradgeMethodBindPtrcallHotspot ${arrayName}[] = {`);
   if (start < 0) {
@@ -533,13 +543,14 @@ const lines = [
   `- Builtin method facade：generatedBuiltinMethodIds=${generatedBuiltinMethodIds}，generatedBuiltinMethodFacades=${generatedBuiltinMethodFacades}，builtinMethodFacadeEvidence=${builtinMethodFacadeEvidence}，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径。`,
   `- Builtin method native ptrcall：builtinMethodNativePtrcallEvidence=${builtinMethodNativePtrcallEvidence}，builtinMethodGeneratedNativeTableEvidence=${builtinMethodGeneratedNativeTableEvidence}，typed.builtin.call 使用 Godot GDExtension \`variant_get_ptr_builtin_method\`，签名来源为 methodId -> generated native table -> ptr builtin method，并通过 String.length、Vector2.length、Vector3.normalized/dot、Rect2.has_point、Color.lerp、Quaternion.normalized、Transform3D.translated 的 Godot headless 多类型验证闭合。`,
   "- utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。",
-  `- utility function native fast path：utilityNativeFastPathFunctions=${utilityNativeFastPathFunctions}，utilityPtrcallCandidates=${utilityPtrcallCandidates}，typed.utility.call native fast path 已生成；静态签名 utility function、${variantMathUtilityCandidates.length} 个 Variant 数学 utility、${variantQueryUtilityCandidates.length} 个 Variant 查询/转换 utility、${packedRidUtilityCandidates.length} 个 Packed/RID utility 通过生成式 native thunk 调用 Godot UtilityFunctions。`,
+  `- utility function native fast path：utilityNativeFastPathFunctions=${utilityNativeFastPathFunctions}，utilityPtrcallCandidates=${utilityPtrcallCandidates}，typed.utility.call native fast path 已生成；静态签名 utility function、${variantMathUtilityCandidates.length} 个 Variant 数学 utility、${variantQueryUtilityCandidates.length} 个 Variant 查询/转换 utility、${packedRidUtilityCandidates.length} 个 Packed/RID utility、${objectLifecycleUtilityCandidates.length} 个对象生命周期 utility 通过生成式 native thunk 调用 Godot UtilityFunctions。`,
   `- Variant 数学 utility native fast path：${formatList(variantMathUtilityCandidates)}。返回值通过真实 Godot Variant slow-path 编码回传，不伪装成 number-only API。`,
   `- Variant 查询/转换 utility native fast path：${formatList(variantQueryUtilityCandidates)}。其中 Godot C++ 绑定将 API 名称 \`typeof\` 映射为 \`UtilityFunctions::type_of\`，生成器显式记录该映射。`,
   `- Variant 查询/转换 utility runtime 验证：utilityVariantQueryRuntimeEvidence=${utilityVariantQueryRuntimeEvidence}，Godot headless 已通过 typed.utility.call 验证 typeof、type_convert、var_to_str、str_to_var、hash 的 native thunk 语义。`,
   `- Packed/RID utility native fast path：${formatList(packedRidUtilityCandidates)}。PackedByteArray、PackedInt64Array、RID 返回值通过真实 Godot Variant slow-path 编码回传，不伪装成 JSON 或 int handle。`,
   `- Packed/RID utility runtime 验证：utilityPackedRidRuntimeEvidence=${utilityPackedRidRuntimeEvidence}，Godot headless 已通过 typed.utility.call 验证 rand_from_seed、var_to_bytes、bytes_to_var、var_to_bytes_with_objects、bytes_to_var_with_objects、rid_from_int64 的 native thunk 语义。`,
-  `- 复杂 utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=${utilityGenericVariantFunctions}；vararg、对象生命周期、Array/Dictionary/Callable 等复杂签名不伪装成 fast path。`,
+  `- 对象生命周期 utility native fast path：${formatList(objectLifecycleUtilityCandidates)}；utilityObjectLifecycleRuntimeEvidence=${utilityObjectLifecycleRuntimeEvidence}。Godot headless 已通过 typed.utility.call 验证 weakref、instance_from_id、is_instance_valid、is_same，WeakRef.get_ref 通过 generated typed method 返回 TypedObjectRef；该类对象语义 Variant 返回禁止进入 MethodBind ptrcall hotspot。`,
+  `- 复杂 utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=${utilityGenericVariantFunctions}；vararg、Array/Dictionary/Callable 等复杂签名不伪装成 fast path。`,
   "",
   "## 阶段 2：自动 typed fast path",
   `- 证据文件：${status(checks.typedFastPath)} ${rel(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json")}`,

@@ -57,9 +57,23 @@ assert.match(cpp, /UtilityFunctions::rid_from_int64\(/);
 assert.match(cpp, /decode_packed_byte_array\(args\[0\], bytes\)/);
 assert.match(cpp, /PackedByteArray ret = UtilityFunctions::var_to_bytes/);
 assert.match(cpp, /RID ret = UtilityFunctions::rid_from_int64/);
-assert.doesNotMatch(cpp, /UtilityFunctions::weakref\(/);
+assert.match(cpp, /jsb_utility_call_weakref/);
+assert.match(cpp, /UtilityFunctions::weakref\(/);
+assert.match(cpp, /jsb_utility_call_instance_from_id/);
+assert.match(cpp, /Object \*ret = UtilityFunctions::instance_from_id/);
+assert.match(cpp, /jsb_utility_call_is_instance_valid/);
+assert.match(cpp, /UtilityFunctions::is_instance_id_valid\(/);
+assert.match(cpp, /jsb_utility_call_is_same/);
+assert.match(cpp, /UtilityFunctions::is_same\(/);
+assert.match(cpp, /decode_variant_with_objects\(store, args\[0\], instance\)/);
+assert.match(cpp, /store\.bind_object\(ret, jsbradge_typed_class_id_for_object\(ret\), false\)/);
 assert.match(cpp, /kGeneratedMethodBindPtrcallHotspots\[\]/);
 assert.match(cpp, /for \(const JsBradgeMethodBindPtrcallHotspot &hotspot : kGeneratedMethodBindPtrcallHotspots\)/);
+assert.doesNotMatch(
+  cpp,
+  /"WeakRef",[\s\S]{0,120}"get_ref",[\s\S]{0,120}"method:Variant\(\)"/,
+  "WeakRef.get_ref must stay on generated typed binding because MethodBind ptrcall loses typed object handle identity.",
+);
 assert.doesNotMatch(
   cpp,
   /\n\s+const JsBradgeMethodBindPtrcallHotspot jsb_methodbind_hotspot_/,

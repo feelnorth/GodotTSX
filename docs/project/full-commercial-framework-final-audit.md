@@ -17,13 +17,14 @@ autoEvidenceClosed=true
 - Builtin method facade：generatedBuiltinMethodIds=998，generatedBuiltinMethodFacades=312，builtinMethodFacadeEvidence=true，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径。
 - Builtin method native ptrcall：builtinMethodNativePtrcallEvidence=true，builtinMethodGeneratedNativeTableEvidence=true，typed.builtin.call 使用 Godot GDExtension `variant_get_ptr_builtin_method`，签名来源为 methodId -> generated native table -> ptr builtin method，并通过 String.length、Vector2.length、Vector3.normalized/dot、Rect2.has_point、Color.lerp、Quaternion.normalized、Transform3D.translated 的 Godot headless 多类型验证闭合。
 - utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。
-- utility function native fast path：utilityNativeFastPathFunctions=98，utilityPtrcallCandidates=87，typed.utility.call native fast path 已生成；静态签名 utility function、9 个 Variant 数学 utility、5 个 Variant 查询/转换 utility、6 个 Packed/RID utility 通过生成式 native thunk 调用 Godot UtilityFunctions。
+- utility function native fast path：utilityNativeFastPathFunctions=102，utilityPtrcallCandidates=91，typed.utility.call native fast path 已生成；静态签名 utility function、9 个 Variant 数学 utility、5 个 Variant 查询/转换 utility、6 个 Packed/RID utility、4 个对象生命周期 utility 通过生成式 native thunk 调用 Godot UtilityFunctions。
 - Variant 数学 utility native fast path：floor, ceil, round, abs, sign, snapped, lerp, wrap, clamp。返回值通过真实 Godot Variant slow-path 编码回传，不伪装成 number-only API。
 - Variant 查询/转换 utility native fast path：typeof, type_convert, var_to_str, str_to_var, hash。其中 Godot C++ 绑定将 API 名称 `typeof` 映射为 `UtilityFunctions::type_of`，生成器显式记录该映射。
 - Variant 查询/转换 utility runtime 验证：utilityVariantQueryRuntimeEvidence=true，Godot headless 已通过 typed.utility.call 验证 typeof、type_convert、var_to_str、str_to_var、hash 的 native thunk 语义。
 - Packed/RID utility native fast path：rand_from_seed, var_to_bytes, bytes_to_var, var_to_bytes_with_objects, bytes_to_var_with_objects, rid_from_int64。PackedByteArray、PackedInt64Array、RID 返回值通过真实 Godot Variant slow-path 编码回传，不伪装成 JSON 或 int handle。
 - Packed/RID utility runtime 验证：utilityPackedRidRuntimeEvidence=true，Godot headless 已通过 typed.utility.call 验证 rand_from_seed、var_to_bytes、bytes_to_var、var_to_bytes_with_objects、bytes_to_var_with_objects、rid_from_int64 的 native thunk 语义。
-- 复杂 utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=16；vararg、对象生命周期、Array/Dictionary/Callable 等复杂签名不伪装成 fast path。
+- 对象生命周期 utility native fast path：weakref, instance_from_id, is_instance_valid, is_same；utilityObjectLifecycleRuntimeEvidence=true。Godot headless 已通过 typed.utility.call 验证 weakref、instance_from_id、is_instance_valid、is_same，WeakRef.get_ref 通过 generated typed method 返回 TypedObjectRef；该类对象语义 Variant 返回禁止进入 MethodBind ptrcall hotspot。
+- 复杂 utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=12；vararg、Array/Dictionary/Callable 等复杂签名不伪装成 fast path。
 
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
@@ -49,14 +50,14 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=9743，nativeDirectPropertyMembers=7，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=13210，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- methodBindPtrcallHotspots=13209，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
 - methodBindDispatchValidationScript=true
 - methodBindMethodDispatchValidationScript=true
 - methodBindSignatureFamilyDispatch=true
-- methodBindSignatureFamilyCandidates=13194
+- methodBindSignatureFamilyCandidates=13193
 - methodBindSignatureFamilyCandidateSignatures=method:AABB(), method:AABB(RID), method:Animation(StringName), method:AnimationLibrary(StringName), method:AnimationNode(StringName), method:AnimationNodeStateMachineTransition(int), method:AnimationPlayer(int), method:AnimationRootNode(), method:AnimationRootNode(int), method:Array() 等 2128 项
 - methodBindSignatureFamilyExpansion=true
 - methodBindMultiArgSignatureFamilyDispatch=true
@@ -80,7 +81,7 @@ autoEvidenceClosed=true
 - methodBindRidSignatureFamilyBoundary=当前 RID 签名族覆盖 MethodBind::ptrcall 的 RID 参数和 RID 返回值；RID 通过真实 Variant::RID 编码，不伪装成 int handle。
 - methodBindVariantContainerSignatureFamilyDispatch=true
 - methodBindVariantContainerSignatureFamilyExpansion=true
-- methodBindVariantContainerSignatureFamilyCandidates=412
+- methodBindVariantContainerSignatureFamilyCandidates=411
 - methodBindVariantContainerSignatureFamilyMembers=Object.set_meta, Object.get_meta, LineEdit.set_structured_text_bidi_override_options, LineEdit.get_structured_text_bidi_override_options, GraphEdit.set_type_names, GraphEdit.get_type_names
 - methodBindVariantContainerSignatureFamilyBoundary=当前 Variant/Array/Dictionary 签名族覆盖 MethodBind::ptrcall 的真实 Variant 容器参数和返回值；容器通过 Variant slow path 编码，不伪装成 JSON 字符串。
 - methodBindPackedArraySignatureFamilyDispatch=true
@@ -105,8 +106,8 @@ autoEvidenceClosed=true
 - 当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch：CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, AnimationPlayer.is_playing, Object.get_class, Object.get_instance_id 等 11 项。运行时门禁通过 `ptrcallDispatchCount`、`propertyPtrcallDispatchCount`、`methodPtrcallDispatchCount` 和每个 hotspot `dispatchCount` 证明真实命中。
 - 非 profile typed API 仍走 generated typed native thunk 或 generic Variant path；本阶段不声明全量 MethodBind ptrcall 完成，不声明所有 typed method/property 已整体切到 `object_method_bind_ptrcall`。
 - profileCandidates=CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, AnimationPlayer.is_playing, Object.get_class, Object.get_instance_id 等 11 项
-- utilityPtrcallCandidates=87
-- utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 87 项
+- utilityPtrcallCandidates=91
+- utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 91 项
 
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`

@@ -9041,6 +9041,7 @@
     "VoxelGIData.set_normal_bias",
     "VoxelGIData.set_propagation",
     "VoxelGIData.set_use_two_bounces",
+    "WeakRef.get_ref",
     "WebRTCDataChannel.close",
     "WebRTCDataChannel.get_buffered_amount",
     "WebRTCDataChannel.get_id",
@@ -19757,7 +19758,6 @@
     "VoxelGIData.normal_bias",
     "VoxelGIData.propagation",
     "VoxelGIData.use_two_bounces",
-    "WeakRef.get_ref",
     "WebRTCDataChannel.get_ready_state",
     "WebRTCDataChannel.get_write_mode",
     "WebRTCDataChannel.poll",
@@ -255423,7 +255423,7 @@
       "methods": {
         "get_ref": {
           "methodId": 215592,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "GodotVariant",
           "returnTag": "variant",
           "arguments": []

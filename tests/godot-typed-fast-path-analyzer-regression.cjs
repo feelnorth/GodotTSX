@@ -67,7 +67,21 @@ for (const utilityName of ["rand_from_seed", "var_to_bytes", "bytes_to_var", "va
     `${utilityName} must not remain on the generic utility path`,
   );
 }
-for (const utilityName of ["max", "min", "str", "print", "instance_from_id", "is_instance_valid", "weakref", "is_same"]) {
+for (const utilityName of ["weakref", "instance_from_id", "is_instance_valid", "is_same"]) {
+  assert.ok(
+    report.utilityFastPathFunctions.some((item) => item.function === utilityName && item.reason === "utility-signature-is-object-lifecycle"),
+    `${utilityName} must use the native object utility fast path`,
+  );
+  assert.ok(
+    report.utilityPtrcallCandidates.some((item) => item.function === utilityName && item.reason === "utility-signature-is-object-lifecycle"),
+    `${utilityName} must be emitted as an object-aware native utility thunk`,
+  );
+  assert.ok(
+    !report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
+    `${utilityName} must not remain on the generic utility path`,
+  );
+}
+for (const utilityName of ["max", "min", "str", "print"]) {
   assert.ok(
     report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
     `${utilityName} must stay generic until vararg/object/serialization safety is proven`,
@@ -94,5 +108,17 @@ for (const member of [
 ]) {
   assert.ok(genericMembers.has(member), `${member} must stay on generic variant path until native direct-call safety is proven`);
 }
+assert.ok(
+  genericMembers.has("WeakRef.get_ref"),
+  "WeakRef.get_ref must stay out of MethodBind ptrcall analysis because its Variant return carries object identity.",
+);
+assert.ok(
+  !report.methodBindSignatureFamilyCandidates.some((item) => item.member === "WeakRef.get_ref"),
+  "WeakRef.get_ref must not be emitted as a MethodBind signature-family candidate.",
+);
+assert.ok(
+  !report.methodBindVariantCallCandidates.some((item) => item.member === "WeakRef.get_ref"),
+  "WeakRef.get_ref must not be emitted as a MethodBind variant-call candidate.",
+);
 
 console.log("Godot typed fast path analyzer regression passed.");

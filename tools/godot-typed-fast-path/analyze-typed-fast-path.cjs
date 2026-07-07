@@ -224,6 +224,15 @@ const nativePackedOrRidUtilityAllowlist = new Set([
   "bytes_to_var_with_objects",
   "rid_from_int64",
 ]);
+const nativeObjectUtilityAllowlist = new Set([
+  "weakref",
+  "instance_from_id",
+  "is_instance_valid",
+  "is_same",
+]);
+const objectSemanticVariantReturnMethods = new Set([
+  "WeakRef.get_ref",
+]);
 
 function isTypedType(type) {
   if (!type) return true;
@@ -323,6 +332,18 @@ function isNativePackedOrRidUtility(fn) {
   );
 }
 
+function isNativeObjectUtility(fn) {
+  const safeArgumentTypes = new Set(["Variant", "int"]);
+  const safeReturnTypes = new Set(["Variant", "Object", "bool"]);
+  return (
+    nativeObjectUtilityAllowlist.has(fn.name) &&
+    !fn.isVararg &&
+    !fn.is_vararg &&
+    safeReturnTypes.has(fn.returnType) &&
+    (fn.arguments || []).every((arg) => safeArgumentTypes.has(arg.type))
+  );
+}
+
 function isManualNativeDirectArgumentType(type) {
   return isNativeDirectArgumentType(type) || (godotClasses.has(type) && !isUnsafeNativeDirectType(type));
 }
@@ -380,9 +401,10 @@ function isMethodBindPtrcallEnumType(type) {
   return /^enum::/.test(String(type || ""));
 }
 
-function isMethodBindSignatureFamilyCandidate(method) {
+function isMethodBindSignatureFamilyCandidate(method, member) {
   const args = method.arguments || [];
   return (
+    !objectSemanticVariantReturnMethods.has(member) &&
     !method.name.startsWith("_") &&
     !method.isVararg &&
     !method.is_vararg &&
@@ -422,7 +444,7 @@ for (const cls of registry.classes) {
       genericVariantMembers.push({ member, kind: "method", reason });
     }
     const signatureKey = methodSignatureKey(method);
-    if (isMethodBindSignatureFamilyCandidate(method)) {
+    if (isMethodBindSignatureFamilyCandidate(method, member)) {
       const argumentTypes = (method.arguments || []).map((arg) => arg.type || "Variant");
       methodBindSignatureFamilyCandidates.push({
         member,
@@ -484,16 +506,19 @@ for (const fn of registry.utilityFunctions || []) {
   const isVariantMathUtility = isNativeVariantMathUtility(fn);
   const isVariantQueryUtility = isNativeVariantQueryUtility(fn);
   const isPackedOrRidUtility = isNativePackedOrRidUtility(fn);
-  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility) {
+  const isObjectUtility = isNativeObjectUtility(fn);
+  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility) {
     const reason = isVariantMathUtility
       ? "utility-signature-is-variant-math"
       : isVariantQueryUtility
         ? "utility-signature-is-variant-query"
         : isPackedOrRidUtility
           ? "utility-signature-is-packed-or-rid"
-          : "utility-signature-is-static";
+          : isObjectUtility
+            ? "utility-signature-is-object-lifecycle"
+            : "utility-signature-is-static";
     utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason });
-    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility) {
+    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility) {
       utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason });
     }
   } else {
