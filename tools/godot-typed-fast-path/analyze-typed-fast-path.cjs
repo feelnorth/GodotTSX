@@ -90,6 +90,7 @@ const nativeDirectValueTypes = new Set([
   "Projection",
 ]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
+const methodBindPtrcallMaxArgs = 8;
 const methodBindPtrcallValueTypes = new Set([
   "Variant",
   "Array",
@@ -325,7 +326,7 @@ function isMethodBindSignatureFamilyCandidate(method) {
     !method.is_vararg &&
     !method.isVirtual &&
     !method.is_virtual &&
-    args.length <= 3 &&
+    args.length <= methodBindPtrcallMaxArgs &&
     isMethodBindPtrcallReturnType(method.returnType) &&
     args.every((arg) => isMethodBindPtrcallArgumentType(arg.type))
   );
@@ -360,11 +361,15 @@ for (const cls of registry.classes) {
     }
     const signatureKey = methodSignatureKey(method);
     if (isMethodBindSignatureFamilyCandidate(method)) {
+      const argumentTypes = (method.arguments || []).map((arg) => arg.type || "Variant");
       methodBindSignatureFamilyCandidates.push({
         member,
         kind: "method",
         reason: "methodbind-signature-family",
         signatureKey,
+        returnType: method.returnType || "void",
+        argumentTypes,
+        argumentCount: argumentTypes.length,
       });
     }
     if (
@@ -438,6 +443,9 @@ const report = {
   nativeDirectPropertyMembers,
   ptrcallCandidates,
   profilePtrcallCandidates: ptrcallCandidates,
+  methodBindSignatureFamilyMaxArgs: methodBindPtrcallMaxArgs,
+  methodBindExtendedArgSignatureFamilyCandidates: methodBindSignatureFamilyCandidates.filter((item) =>
+    item.argumentCount >= 4 && item.argumentCount <= methodBindPtrcallMaxArgs).length,
   methodBindSignatureFamilyCandidates,
   methodBindVariantCallCandidates,
   utilityFastPathFunctions,

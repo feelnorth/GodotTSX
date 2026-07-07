@@ -1136,7 +1136,7 @@ bool dispatch_signature_family_methodbind_ptrcall(
   }
 
   PtrcallArgSlot arg_slots[kMaxMethodBindPtrcallArgs];
-  GDExtensionConstTypePtr active_args[kMaxMethodBindPtrcallArgs] = { nullptr, nullptr, nullptr };
+  GDExtensionConstTypePtr active_args[kMaxMethodBindPtrcallArgs] = {};
   for (int index = 0; index < expected_arg_count; index += 1) {
     if (!decode_ptrcall_arg(handle_store, args[index], signature.argument_types[index], hotspot.argument_class_ids[index], arg_slots[index])) {
       out_result = make_ptrcall_type_mismatch();

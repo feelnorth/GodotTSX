@@ -69,11 +69,11 @@ for (const member of ["Node2D.move_local_x", "Node3D.look_at", "Control.get_them
   );
 }
 
-assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*3/, "runtime must expose a fixed three-argument ptrcall capacity.");
+assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*8/, "runtime must expose a fixed eight-argument ptrcall capacity.");
 assert.match(
   registryCpp,
   /kMaxMethodBindPtrcallArgs\s*=\s*JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS/,
-  "runtime must use the shared three-argument ptrcall capacity.",
+  "runtime must use the shared eight-argument ptrcall capacity.",
 );
 assert.match(registryCpp, /struct\s+PtrcallMethodSignature/, "runtime must parse method signatures into a fixed-capacity structure.");
 assert.match(registryCpp, /parse_method_signature/, "runtime must use a generic method signature parser.");

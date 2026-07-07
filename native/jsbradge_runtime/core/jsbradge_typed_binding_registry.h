@@ -12,7 +12,7 @@
 
 namespace godot {
 
-static constexpr int JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 3;
+static constexpr int JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 8;
 
 typedef JsBradgeTypedCallResult (*JsBradgeTypedMethodThunk)(
     JsBradgeTypedHandleStore &store,
@@ -43,7 +43,7 @@ struct JsBradgeMethodBindPtrcallHotspot {
   const char *return_kind = nullptr;
   const char *signature_key = nullptr;
   uint32_t return_class_id = 0;
-  uint32_t argument_class_ids[JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS] = { 0, 0, 0 };
+  uint32_t argument_class_ids[JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS] = {};
   bool methodbind_resolved = false;
   GDExtensionMethodBindPtr method_bind = nullptr;
   const char *method_bind_name = nullptr;

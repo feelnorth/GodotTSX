@@ -214,12 +214,27 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       vector["y"] = value.typed.vector2.y;
       return vector;
     }
+    case JsBradgeTypedReturnKind::VECTOR2I: {
+      Dictionary vector;
+      vector["__godotType"] = "Vector2i";
+      vector["x"] = value.typed.vector2i.x;
+      vector["y"] = value.typed.vector2i.y;
+      return vector;
+    }
     case JsBradgeTypedReturnKind::VECTOR3: {
       Dictionary vector;
       vector["__godotType"] = "Vector3";
       vector["x"] = value.typed.vector3.x;
       vector["y"] = value.typed.vector3.y;
       vector["z"] = value.typed.vector3.z;
+      return vector;
+    }
+    case JsBradgeTypedReturnKind::VECTOR3I: {
+      Dictionary vector;
+      vector["__godotType"] = "Vector3i";
+      vector["x"] = value.typed.vector3i.x;
+      vector["y"] = value.typed.vector3i.y;
+      vector["z"] = value.typed.vector3i.z;
       return vector;
     }
     case JsBradgeTypedReturnKind::VECTOR4: {
@@ -231,6 +246,15 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       vector["w"] = value.typed.vector4.w;
       return vector;
     }
+    case JsBradgeTypedReturnKind::VECTOR4I: {
+      Dictionary vector;
+      vector["__godotType"] = "Vector4i";
+      vector["x"] = value.typed.vector4i.x;
+      vector["y"] = value.typed.vector4i.y;
+      vector["z"] = value.typed.vector4i.z;
+      vector["w"] = value.typed.vector4i.w;
+      return vector;
+    }
     case JsBradgeTypedReturnKind::QUATERNION: {
       Dictionary quaternion;
       quaternion["__godotType"] = "Quaternion";
@@ -239,6 +263,18 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       quaternion["z"] = value.typed.quaternion.z;
       quaternion["w"] = value.typed.quaternion.w;
       return quaternion;
+    }
+    case JsBradgeTypedReturnKind::PLANE: {
+      Dictionary normal;
+      normal["__godotType"] = "Vector3";
+      normal["x"] = value.typed.plane.normal.x;
+      normal["y"] = value.typed.plane.normal.y;
+      normal["z"] = value.typed.plane.normal.z;
+      Dictionary plane;
+      plane["__godotType"] = "Plane";
+      plane["normal"] = normal;
+      plane["d"] = value.typed.plane.d;
+      return plane;
     }
     case JsBradgeTypedReturnKind::BASIS: {
       Dictionary x;
@@ -262,6 +298,26 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       basis["y"] = y;
       basis["z"] = z;
       return basis;
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM2D: {
+      Dictionary x;
+      x["__godotType"] = "Vector2";
+      x["x"] = value.typed.transform2d.x.x;
+      x["y"] = value.typed.transform2d.x.y;
+      Dictionary y;
+      y["__godotType"] = "Vector2";
+      y["x"] = value.typed.transform2d.y.x;
+      y["y"] = value.typed.transform2d.y.y;
+      Dictionary origin;
+      origin["__godotType"] = "Vector2";
+      origin["x"] = value.typed.transform2d.origin.x;
+      origin["y"] = value.typed.transform2d.origin.y;
+      Dictionary transform;
+      transform["__godotType"] = "Transform2D";
+      transform["x"] = x;
+      transform["y"] = y;
+      transform["origin"] = origin;
+      return transform;
     }
     case JsBradgeTypedReturnKind::TRANSFORM3D: {
       Dictionary x;
@@ -310,6 +366,38 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       rect["size"] = size;
       return rect;
     }
+    case JsBradgeTypedReturnKind::RECT2I: {
+      Dictionary position;
+      position["__godotType"] = "Vector2i";
+      position["x"] = value.typed.rect2i.position.x;
+      position["y"] = value.typed.rect2i.position.y;
+      Dictionary size;
+      size["__godotType"] = "Vector2i";
+      size["x"] = value.typed.rect2i.size.x;
+      size["y"] = value.typed.rect2i.size.y;
+      Dictionary rect;
+      rect["__godotType"] = "Rect2i";
+      rect["position"] = position;
+      rect["size"] = size;
+      return rect;
+    }
+    case JsBradgeTypedReturnKind::AABB: {
+      Dictionary position;
+      position["__godotType"] = "Vector3";
+      position["x"] = value.typed.aabb.position.x;
+      position["y"] = value.typed.aabb.position.y;
+      position["z"] = value.typed.aabb.position.z;
+      Dictionary size;
+      size["__godotType"] = "Vector3";
+      size["x"] = value.typed.aabb.size.x;
+      size["y"] = value.typed.aabb.size.y;
+      size["z"] = value.typed.aabb.size.z;
+      Dictionary aabb;
+      aabb["__godotType"] = "AABB";
+      aabb["position"] = position;
+      aabb["size"] = size;
+      return aabb;
+    }
     case JsBradgeTypedReturnKind::COLOR: {
       Dictionary color;
       color["__godotType"] = "Color";
@@ -318,6 +406,39 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       color["b"] = value.typed.color.b;
       color["a"] = value.typed.color.a;
       return color;
+    }
+    case JsBradgeTypedReturnKind::PROJECTION: {
+      Dictionary x;
+      x["__godotType"] = "Vector4";
+      x["x"] = value.typed.projection.x.x;
+      x["y"] = value.typed.projection.x.y;
+      x["z"] = value.typed.projection.x.z;
+      x["w"] = value.typed.projection.x.w;
+      Dictionary y;
+      y["__godotType"] = "Vector4";
+      y["x"] = value.typed.projection.y.x;
+      y["y"] = value.typed.projection.y.y;
+      y["z"] = value.typed.projection.y.z;
+      y["w"] = value.typed.projection.y.w;
+      Dictionary z;
+      z["__godotType"] = "Vector4";
+      z["x"] = value.typed.projection.z.x;
+      z["y"] = value.typed.projection.z.y;
+      z["z"] = value.typed.projection.z.z;
+      z["w"] = value.typed.projection.z.w;
+      Dictionary w;
+      w["__godotType"] = "Vector4";
+      w["x"] = value.typed.projection.w.x;
+      w["y"] = value.typed.projection.w.y;
+      w["z"] = value.typed.projection.w.z;
+      w["w"] = value.typed.projection.w.w;
+      Dictionary projection;
+      projection["__godotType"] = "Projection";
+      projection["x"] = x;
+      projection["y"] = y;
+      projection["z"] = z;
+      projection["w"] = w;
+      return projection;
     }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE: {
       Dictionary object_ref;

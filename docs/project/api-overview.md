@@ -25,13 +25,14 @@ tags: ["project", "api", "overview"]
 - `js-core/generated/godot.typed.generated.ts`：生成类入口，业务代码通过强类型类调用 Godot。
 - `js-core/generated/godot.typed.ids.ts`：生成 Godot class/method/signal id，避免运行时字符串 op 分发。
 - `native/jsbradge_runtime/generated/godot_typed_bindings.cpp`：生成原生 typed binding 注册表，连接 Godot `MethodBind` 与 JS typed 参数。
+- `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`：生成 MethodBind::ptrcall hotspot metadata；当前固定容量签名族支持 0-8 参数槽，`TextEdit.search(String,int,int,int): Vector2i` 已作为真实 Godot headless 验证样本。
 - 生成类会展开 Godot 继承链，例如 UI、节点、输入、资源等 API 可以通过 typed facade 逐步暴露。
 - 属性统一生成 `setXProperty(value)`；当不与手写便捷 API 冲突时，也生成 `setX(value)` 这种更适合业务代码的 setter。
 - 方法返回 Godot 对象时会按 typed object handle 包装成生成 API 类。
 - 生成器已通过 Godot API fixture 和真实 API dump 回归，覆盖 class wrapper、singleton accessor、method id 和 C++ 注册表生成。
 - 生成器会在 TypeScript 侧重命名 Godot 参数/成员撞名，例如 `class`、`default`、`arguments`、`args`、`_get_rid`/`get_rid` 和 `release` 属性；桥接调用仍保留原始 Godot 方法名与参数顺序。
 - `InputApi` 提供商业常用输入 facade：鼠标按钮 down/up/pressed、鼠标位置、触点数量、触点位置列表、键盘 down/up/pressed、物理按键 pressed、action pressed 和 vector。
-- 当前 Full API facade 覆盖 classes、继承成员、properties、methods、signals、singletons、global enums、utility functions 和 builtin class metadata；utility function 已具备 typed bridge 调度入口，首批静态签名 utility function 已生成 native fast path，`Variant` / `Array` / `Dictionary` / `Callable` 等复杂签名仍走 generic 或后续扩展边界。
+- 当前 Full API facade 覆盖 classes、继承成员、properties、methods、signals、singletons、global enums、utility functions 和 builtin class metadata；utility function 已具备 typed bridge 调度入口，首批静态签名 utility function 已生成 native fast path；MethodBind::ptrcall 已扩展到 0-8 参数固定容量签名族，剩余重点是更深层容器泛型、builtin class 方法、复杂 utility 和无法用固定签名表达的 API。
 
 ## JS typed 对象代理
 

@@ -143,11 +143,11 @@ function classIdLiteralForType(type) {
 }
 
 function fixedMethodBindArgumentClassIds(argumentTypes) {
-  const ids = argumentTypes.slice(0, 3).map(classIdLiteralForType);
-  while (ids.length < 3) {
+  const ids = argumentTypes.map(classIdLiteralForType);
+  while (ids.length < 8) {
     ids.push("0");
   }
-  return ids;
+  return ids.slice(0, 8);
 }
 
 function utilityReturnKind(type) {

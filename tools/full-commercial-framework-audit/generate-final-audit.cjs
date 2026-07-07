@@ -31,6 +31,8 @@ const checks = {
   methodBindSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_signature_family_validation.gd"),
   methodBindMultiArgSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-multi-arg-signature-family-validation.cjs"),
   methodBindMultiArgSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_multi_arg_signature_family_validation.gd"),
+  methodBindExtendedArgSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-extended-arg-signature-family-validation.cjs"),
+  methodBindExtendedArgSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_extended_arg_signature_family_validation.gd"),
   methodBindObjectHandleSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-object-handle-signature-family-validation.cjs"),
   methodBindObjectHandleSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_object_handle_signature_family_validation.gd"),
   methodBindRidSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-rid-signature-family-validation.cjs"),
@@ -94,6 +96,8 @@ const methodBindMultiArgSignatureFamilyCandidates = methodBindSignatureFamilyCan
 const methodBindMultiArgSignatureFamilyMaxArgs = methodBindSignatureFamilyCandidates.reduce((max, item) => {
   return Math.max(max, signatureArgumentCount(item.signatureKey));
 }, 0);
+const methodBindSignatureFamilyMaxArgs = Number(fastPath.methodBindSignatureFamilyMaxArgs || 0);
+const methodBindExtendedArgSignatureFamilyCandidates = Number(fastPath.methodBindExtendedArgSignatureFamilyCandidates || 0);
 const methodBindObjectHandleSignatureFamilyCandidates = methodBindSignatureFamilyCandidates.filter((item) =>
   signatureContainsGodotObject(item.signatureKey),
 );
@@ -285,10 +289,19 @@ const methodBindMultiArgSignatureFamilyDispatch = checks.methodBindMultiArgSigna
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodbind_ptrcall_multi_arg_signature_family_validation_passed") &&
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodBindMultiArgSignatureFamilyExpansion=true") &&
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("Node3D.look_at") &&
-  checks.typedRegistryHeader.value.includes("JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 3") &&
+  checks.typedRegistryHeader.value.includes("JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 8") &&
   checks.typedRegistryCpp.value.includes("kMaxMethodBindPtrcallArgs = JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS") &&
   checks.typedRegistryCpp.value.includes("parse_method_signature") &&
   !checks.typedRegistryCpp.value.includes("is_void_vector3_vector3_bool_method_hotspot");
+const methodBindExtendedArgSignatureFamilyDispatch = checks.methodBindExtendedArgSignatureFamilyRunner.exists &&
+  checks.methodBindExtendedArgSignatureFamilyScript.exists &&
+  checks.methodBindExtendedArgSignatureFamilyRunner.value.includes("result.stderr.trim()") &&
+  checks.methodBindExtendedArgSignatureFamilyScript.value.includes("methodbind_ptrcall_extended_arg_signature_family_validation_passed") &&
+  checks.methodBindExtendedArgSignatureFamilyScript.value.includes("methodBindExtendedArgSignatureFamilyExpansion=true") &&
+  checks.methodBindExtendedArgSignatureFamilyScript.value.includes("TextEdit.search") &&
+  checks.methodBindExtendedArgSignatureFamilyScript.value.includes("method:Vector2i(String,int,int,int)") &&
+  checks.runtimeCpp.value.includes("case JsBradgeTypedReturnKind::VECTOR2I:") &&
+  checks.runtimeCpp.value.includes("\"__godotType\"] = \"Vector2i\"");
 const profilePtrcallMembers = (Array.isArray(fastPath.profilePtrcallCandidates) && fastPath.profilePtrcallCandidates.length > 0
   ? fastPath.profilePtrcallCandidates
   : fastPath.ptrcallCandidates || [])
@@ -463,6 +476,11 @@ const lines = [
   `- methodBindMultiArgSignatureFamilyExpansion=${methodBindMultiArgSignatureFamilyCandidates.length > 0 && methodBindMultiArgSignatureFamilyMaxArgs >= 3}`,
   `- methodBindMultiArgSignatureFamilyCandidates=${methodBindMultiArgSignatureFamilyCandidates.length}`,
   `- methodBindMultiArgSignatureFamilyMaxArgs=${methodBindMultiArgSignatureFamilyMaxArgs}`,
+  `- methodBindSignatureFamilyMaxArgs=${methodBindSignatureFamilyMaxArgs}`,
+  `- methodBindExtendedArgSignatureFamilyDispatch=${methodBindExtendedArgSignatureFamilyDispatch}`,
+  `- methodBindExtendedArgSignatureFamilyExpansion=${methodBindExtendedArgSignatureFamilyCandidates > 0 && methodBindSignatureFamilyMaxArgs >= 8 && methodBindExtendedArgSignatureFamilyDispatch}`,
+  `- methodBindExtendedArgSignatureFamilyCandidates=${methodBindExtendedArgSignatureFamilyCandidates}`,
+  "- methodBindExtendedArgSignatureFamilyBoundary=当前 MethodBind::ptrcall 固定容量参数槽已扩展到 0-8 参数，并通过 TextEdit.search(String,int,int,int): Vector2i 真实 Godot headless 验证；这仍不代表全量 MethodBind ptrcall 完成。",
   `- methodBindObjectHandleSignatureFamilyDispatch=${methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyExpansion=${methodBindObjectHandleSignatureFamilyCandidates.length > 0 && methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyCandidates=${methodBindObjectHandleSignatureFamilyCandidates.length}`,
@@ -492,7 +510,7 @@ const lines = [
   `- methodBindVariantCallCandidates=${methodBindVariantCallCandidates.length}`,
   `- methodBindVariantCallMembers=${methodBindVariantCallMembers.join(", ")}`,
   "- methodBindVariantCallBoundary=当前 vararg 方法不伪装成 ptrcall；Object.call/Object.emit_signal/Node.rpc 等 vararg 通过真实 GDExtension `object_method_bind_call` 走 MethodBind Variant call，避免退回字符串 `Object::callv(StringName)` 查找。",
-  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2/3 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。",
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2-8 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
