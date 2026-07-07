@@ -2,6 +2,9 @@
 #include "godot_typed_binding_ids.h"
 
 #include <godot_cpp/variant/node_path.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -48,6 +51,14 @@ static bool decode_variant(const JsBradgeTypedValue &value, Variant &out_value) 
     return false;
   }
   out_value = JsBradgeTypedValueCodec::to_variant(value);
+  return true;
+}
+
+static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {
+  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {
+    return false;
+  }
+  out_value = PackedByteArray(value.variant_value);
   return true;
 }
 
@@ -1429,6 +1440,20 @@ static JsBradgeTypedCallResult jsb_utility_call_seed(const JsBradgeTypedValue *a
   result.value.kind = JsBradgeTypedReturnKind::NIL;
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_rand_from_seed(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  int64_t seed = 0;
+  if (!decode_int(args[0], seed)) {
+    return make_utility_type_mismatch();
+  }
+  const PackedInt64Array ret = UtilityFunctions::rand_from_seed(seed);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_typeof_(const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   if (arg_count != 1) {
@@ -1489,6 +1514,62 @@ static JsBradgeTypedCallResult jsb_utility_call_str_to_var(const JsBradgeTypedVa
   result.value.variant_slow_path = ret;
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant variable = Variant();
+  if (!decode_variant(args[0], variable)) {
+    return make_utility_type_mismatch();
+  }
+  const PackedByteArray ret = UtilityFunctions::var_to_bytes(variable);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  PackedByteArray bytes = PackedByteArray();
+  if (!decode_packed_byte_array(args[0], bytes)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::bytes_to_var(bytes);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_var_to_bytes_with_objects(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant variable = Variant();
+  if (!decode_variant(args[0], variable)) {
+    return make_utility_type_mismatch();
+  }
+  const PackedByteArray ret = UtilityFunctions::var_to_bytes_with_objects(variable);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_bytes_to_var_with_objects(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  PackedByteArray bytes = PackedByteArray();
+  if (!decode_packed_byte_array(args[0], bytes)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::bytes_to_var_with_objects(bytes);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_hash(const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   if (arg_count != 1) {
@@ -1501,6 +1582,20 @@ static JsBradgeTypedCallResult jsb_utility_call_hash(const JsBradgeTypedValue *a
   const int64_t ret = UtilityFunctions::hash(variable);
   result.value.kind = JsBradgeTypedReturnKind::INT;
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_rid_from_int64(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  int64_t base = 0;
+  if (!decode_int(args[0], base)) {
+    return make_utility_type_mismatch();
+  }
+  const RID ret = UtilityFunctions::rid_from_int64(base);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 
@@ -331853,11 +331948,17 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720082, jsb_utility_call_randf_range);
   registry.register_utility_function(720083, jsb_utility_call_randfn);
   registry.register_utility_function(720084, jsb_utility_call_seed);
+  registry.register_utility_function(720085, jsb_utility_call_rand_from_seed);
   registry.register_utility_function(720087, jsb_utility_call_typeof_);
   registry.register_utility_function(720088, jsb_utility_call_type_convert);
   registry.register_utility_function(720101, jsb_utility_call_var_to_str);
   registry.register_utility_function(720102, jsb_utility_call_str_to_var);
+  registry.register_utility_function(720103, jsb_utility_call_var_to_bytes);
+  registry.register_utility_function(720104, jsb_utility_call_bytes_to_var);
+  registry.register_utility_function(720105, jsb_utility_call_var_to_bytes_with_objects);
+  registry.register_utility_function(720106, jsb_utility_call_bytes_to_var_with_objects);
   registry.register_utility_function(720107, jsb_utility_call_hash);
+  registry.register_utility_function(720112, jsb_utility_call_rid_from_int64);
 }
 
 } // namespace godot

@@ -53,7 +53,21 @@ for (const utilityName of ["typeof", "type_convert", "var_to_str", "str_to_var",
     `${utilityName} must not remain on the generic utility path`,
   );
 }
-for (const utilityName of ["max", "min", "str", "print", "var_to_bytes", "instance_from_id", "is_instance_valid", "weakref"]) {
+for (const utilityName of ["rand_from_seed", "var_to_bytes", "bytes_to_var", "var_to_bytes_with_objects", "bytes_to_var_with_objects", "rid_from_int64"]) {
+  assert.ok(
+    report.utilityFastPathFunctions.some((item) => item.function === utilityName && item.reason === "utility-signature-is-packed-or-rid"),
+    `${utilityName} must use the native Packed/RID utility fast path`,
+  );
+  assert.ok(
+    report.utilityPtrcallCandidates.some((item) => item.function === utilityName && item.reason === "utility-signature-is-packed-or-rid"),
+    `${utilityName} must be emitted as a native utility thunk`,
+  );
+  assert.ok(
+    !report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
+    `${utilityName} must not remain on the generic utility path`,
+  );
+}
+for (const utilityName of ["max", "min", "str", "print", "instance_from_id", "is_instance_valid", "weakref", "is_same"]) {
   assert.ok(
     report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
     `${utilityName} must stay generic until vararg/object/serialization safety is proven`,

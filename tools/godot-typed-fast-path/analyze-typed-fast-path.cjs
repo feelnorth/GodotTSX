@@ -216,6 +216,14 @@ const nativeVariantQueryUtilityAllowlist = new Set([
   "str_to_var",
   "hash",
 ]);
+const nativePackedOrRidUtilityAllowlist = new Set([
+  "rand_from_seed",
+  "var_to_bytes",
+  "bytes_to_var",
+  "var_to_bytes_with_objects",
+  "bytes_to_var_with_objects",
+  "rid_from_int64",
+]);
 
 function isTypedType(type) {
   if (!type) return true;
@@ -299,6 +307,18 @@ function isNativeVariantQueryUtility(fn) {
     !fn.is_vararg &&
     safeReturnTypes.has(fn.returnType) &&
     (fn.arguments || []).length > 0 &&
+    (fn.arguments || []).every((arg) => safeArgumentTypes.has(arg.type))
+  );
+}
+
+function isNativePackedOrRidUtility(fn) {
+  const safeArgumentTypes = new Set(["Variant", "int", "PackedByteArray"]);
+  const safeReturnTypes = new Set(["Variant", "PackedByteArray", "PackedInt64Array", "RID"]);
+  return (
+    nativePackedOrRidUtilityAllowlist.has(fn.name) &&
+    !fn.isVararg &&
+    !fn.is_vararg &&
+    safeReturnTypes.has(fn.returnType) &&
     (fn.arguments || []).every((arg) => safeArgumentTypes.has(arg.type))
   );
 }
@@ -463,14 +483,17 @@ for (const fn of registry.utilityFunctions || []) {
     (fn.arguments || []).every((arg) => isNativeUtilityType(arg.type));
   const isVariantMathUtility = isNativeVariantMathUtility(fn);
   const isVariantQueryUtility = isNativeVariantQueryUtility(fn);
-  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility) {
+  const isPackedOrRidUtility = isNativePackedOrRidUtility(fn);
+  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility) {
     const reason = isVariantMathUtility
       ? "utility-signature-is-variant-math"
       : isVariantQueryUtility
         ? "utility-signature-is-variant-query"
-        : "utility-signature-is-static";
+        : isPackedOrRidUtility
+          ? "utility-signature-is-packed-or-rid"
+          : "utility-signature-is-static";
     utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason });
-    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility) {
+    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility) {
       utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason });
     }
   } else {

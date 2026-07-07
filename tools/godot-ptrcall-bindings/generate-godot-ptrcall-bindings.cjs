@@ -165,6 +165,9 @@ function utilityReturnKind(type) {
   if (normalized === "float") return "JsBradgeTypedReturnKind::FLOAT";
   if (normalized === "String" || normalized === "StringName" || normalized === "NodePath") return "JsBradgeTypedReturnKind::STRING";
   if (normalized === "Variant") return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
+  if (normalized === "PackedByteArray" || normalized === "PackedInt64Array" || normalized === "RID") {
+    return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
+  }
   return "";
 }
 
@@ -177,6 +180,9 @@ function utilityCppType(type) {
   if (normalized === "StringName") return "StringName";
   if (normalized === "NodePath") return "NodePath";
   if (normalized === "Variant") return "Variant";
+  if (normalized === "PackedByteArray") return "PackedByteArray";
+  if (normalized === "PackedInt64Array") return "PackedInt64Array";
+  if (normalized === "RID") return "RID";
   return "";
 }
 
@@ -189,6 +195,7 @@ function utilityDecodeFunction(type) {
   if (normalized === "StringName") return "decode_string_name";
   if (normalized === "NodePath") return "decode_node_path";
   if (normalized === "Variant") return "decode_variant";
+  if (normalized === "PackedByteArray") return "decode_packed_byte_array";
   return "";
 }
 
@@ -198,6 +205,7 @@ function utilityDefaultValue(type) {
   if (normalized === "int") return "0";
   if (normalized === "float") return "0.0";
   if (normalized === "Variant") return "Variant()";
+  if (normalized === "PackedByteArray") return "PackedByteArray()";
   return "";
 }
 
@@ -214,6 +222,9 @@ function utilityEncodeReturn(type, expression) {
     return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`];
   }
   if (normalized === "Variant") return [`  result.value.variant_slow_path = ${expression};`];
+  if (normalized === "PackedByteArray" || normalized === "PackedInt64Array" || normalized === "RID") {
+    return [`  result.value.variant_slow_path = ${expression};`];
+  }
   return [];
 }
 
@@ -258,6 +269,14 @@ function emitUtilityDecodeHelpers() {
     "    return false;",
     "  }",
     "  out_value = JsBradgeTypedValueCodec::to_variant(value);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {",
+    "  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {",
+    "    return false;",
+    "  }",
+    "  out_value = PackedByteArray(value.variant_value);",
     "  return true;",
     "}",
     "",
@@ -360,6 +379,9 @@ const body = [
   "#include \"godot_typed_binding_ids.h\"",
   "",
   "#include <godot_cpp/variant/node_path.hpp>",
+  "#include <godot_cpp/variant/packed_byte_array.hpp>",
+  "#include <godot_cpp/variant/packed_int64_array.hpp>",
+  "#include <godot_cpp/variant/rid.hpp>",
   "#include <godot_cpp/variant/string_name.hpp>",
   "#include <godot_cpp/variant/utility_functions.hpp>",
   "",

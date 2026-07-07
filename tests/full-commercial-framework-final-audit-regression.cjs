@@ -149,6 +149,9 @@ assert.match(audit, /Variant 查询\/转换 utility native fast path.*typeof, ty
 assert.match(audit, /UtilityFunctions::type_of/);
 assert.match(audit, /utilityVariantQueryRuntimeEvidence=true/);
 assert.match(audit, /Godot headless 已通过 typed\.utility\.call 验证 typeof、type_convert、var_to_str、str_to_var、hash/);
+assert.match(audit, /Packed\/RID utility native fast path.*rand_from_seed, var_to_bytes, bytes_to_var, var_to_bytes_with_objects, bytes_to_var_with_objects, rid_from_int64/);
+assert.match(audit, /utilityPackedRidRuntimeEvidence=true/);
+assert.match(audit, /Godot headless 已通过 typed\.utility\.call 验证 rand_from_seed、var_to_bytes、bytes_to_var、var_to_bytes_with_objects、bytes_to_var_with_objects、rid_from_int64/);
 assert.match(audit, /utilityGenericVariantFunctions=\d+.*Array\/Dictionary\/Callable/);
 assert.doesNotMatch(audit, /utility function 热点 ptrcall 仍是后续性能化边界/);
 assert.match(audit, /complexFacadeEvidence=true/);
