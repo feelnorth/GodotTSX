@@ -1417,6 +1417,40 @@ JSValue quickjs_call_singleton_typed_method(JSContext *ctx, JSValueConst this_va
   return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
 }
 
+JSValue quickjs_call_builtin_typed_method(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin namespace is missing.");
+  }
+  if (argc < 3) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin call requires builtin class id, method id and base value.");
+  }
+
+  uint32_t builtin_class_id = 0;
+  uint32_t method_id = 0;
+  if (JS_ToUint32(ctx, &builtin_class_id, argv[0]) != 0 || JS_ToUint32(ctx, &method_id, argv[1]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin class and method ids must be numeric.");
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (argc >= 4 && !quickjs_array_to_typed_call_frame(ctx, argv[3], typed_args)) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed builtin arguments must be an array.");
+  }
+
+  const JsBradgeTypedValue base = quickjs_value_to_typed_value(ctx, argv[2]);
+  JsBradgeTypedCallResult result = namespace_opaque->registry->call_builtin_method(
+      builtin_class_id,
+      method_id,
+      base,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+  return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
+}
+
 void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value) {
   (void)runtime;
   QuickJsTypedGodotObjectOpaque *opaque =
@@ -1711,6 +1745,11 @@ void register_typed_godot_bindings(JSContext *ctx, JsBradgeTypedBindingRegistry 
       typed_namespace,
       "callSingletonTypedMethod",
       JS_NewCFunction(ctx, quickjs_call_singleton_typed_method, "callSingletonTypedMethod", 3));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "callBuiltinMethod",
+      JS_NewCFunction(ctx, quickjs_call_builtin_typed_method, "callBuiltinMethod", 4));
   QuickJsGeneratedClassRegistrationContext class_registration;
   class_registration.ctx = ctx;
   class_registration.namespace_object = typed_namespace;

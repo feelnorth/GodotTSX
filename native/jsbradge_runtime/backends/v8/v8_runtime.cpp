@@ -34,11 +34,34 @@ void v8_native_trace(const char *message) {
   std::fflush(stderr);
 }
 
+int default_v8_max_old_space_mb() {
+  return 4096;
+}
+
+int configured_v8_max_old_space_mb() {
+  const char *raw = std::getenv("JSBRADGE_V8_MAX_OLD_SPACE_MB");
+  if (raw == nullptr || raw[0] == '\0') {
+    return default_v8_max_old_space_mb();
+  }
+  const int parsed = std::atoi(raw);
+  if (parsed < 256) {
+    return default_v8_max_old_space_mb();
+  }
+  if (parsed > 8192) {
+    return 8192;
+  }
+  return parsed;
+}
+
+std::string make_v8_startup_flags() {
+  return std::string("--stack_size=856 --max_old_space_size=") + std::to_string(configured_v8_max_old_space_mb());
+}
+
 void ensure_v8_platform_initialized() {
   std::call_once(g_v8_platform_once, []() {
     v8_native_trace("platform:flags-before");
-    const char *flags = "--stack_size=856";
-    v8::V8::SetFlagsFromString(flags, static_cast<int>(std::strlen(flags)));
+    const std::string flags = make_v8_startup_flags();
+    v8::V8::SetFlagsFromString(flags.c_str(), static_cast<int>(flags.size()));
     v8_native_trace("platform:new-default-before");
     g_v8_platform = v8::platform::NewDefaultPlatform();
     v8_native_trace("platform:initialize-platform-before");

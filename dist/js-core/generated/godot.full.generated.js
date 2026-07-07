@@ -1,6 +1,6 @@
-import { TypedGodotObject, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
+import { TypedGodotObject, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
-import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS } from "./godot.full.ids.js";
+import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 void GODOT_FULL_CLASS_IDS;
 void GODOT_FULL_METHOD_IDS;
 void GODOT_FULL_PROPERTY_IDS;
@@ -12,6 +12,7 @@ void GODOT_FULL_GLOBAL_ENUM_IDS;
 void GODOT_FULL_GLOBAL_CONSTANT_IDS;
 void GODOT_FULL_UTILITY_FUNCTION_IDS;
 void GODOT_FULL_BUILTIN_CLASS_IDS;
+void GODOT_FULL_BUILTIN_METHOD_IDS;
 export const GodotGlobalSide = {
     SIDE_LEFT: 0,
     SIDE_TOP: 1,
@@ -7262,6 +7263,961 @@ export class GodotUtilityFunctions {
         return getGodotRuntimeBridge().callUtilityFunction(GODOT_FULL_UTILITY_FUNCTION_IDS["is_same"], [a, b]);
     }
 }
+function installGodotBuiltinMethodFacades() {
+    Vector2.prototype["angle"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.angle"], this, []);
+    };
+    Vector2.prototype["angleTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.angle_to"], this, [to]);
+    };
+    Vector2.prototype["angleToPoint"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.angle_to_point"], this, [to]);
+    };
+    Vector2.prototype["directionTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.direction_to"], this, [to]);
+    };
+    Vector2.prototype["distanceTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.distance_to"], this, [to]);
+    };
+    Vector2.prototype["distanceSquaredTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.distance_squared_to"], this, [to]);
+    };
+    Vector2.prototype["length"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.length"], this, []);
+    };
+    Vector2.prototype["lengthSquared"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.length_squared"], this, []);
+    };
+    Vector2.prototype["limitLength"] = function (length) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.limit_length"], this, [length]);
+    };
+    Vector2.prototype["normalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.normalized"], this, []);
+    };
+    Vector2.prototype["isNormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_normalized"], this, []);
+    };
+    Vector2.prototype["isEqualApprox"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_equal_approx"], this, [to]);
+    };
+    Vector2.prototype["isZeroApprox"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_zero_approx"], this, []);
+    };
+    Vector2.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_finite"], this, []);
+    };
+    Vector2.prototype["posmod"] = function (mod) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.posmod"], this, [mod]);
+    };
+    Vector2.prototype["posmodv"] = function (modv) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.posmodv"], this, [modv]);
+    };
+    Vector2.prototype["project"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.project"], this, [b]);
+    };
+    Vector2.prototype["lerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.lerp"], this, [to, weight]);
+    };
+    Vector2.prototype["slerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.slerp"], this, [to, weight]);
+    };
+    Vector2.prototype["cubicInterpolate"] = function (b, preA, postB, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.cubic_interpolate"], this, [b, preA, postB, weight]);
+    };
+    Vector2.prototype["cubicInterpolateInTime"] = function (b, preA, postB, weight, bT, preAT, postBT) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
+    };
+    Vector2.prototype["bezierInterpolate"] = function (control1, control2, end, t) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.bezier_interpolate"], this, [control1, control2, end, t]);
+    };
+    Vector2.prototype["bezierDerivative"] = function (control1, control2, end, t) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.bezier_derivative"], this, [control1, control2, end, t]);
+    };
+    Vector2.prototype["maxAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.max_axis_index"], this, []);
+    };
+    Vector2.prototype["minAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.min_axis_index"], this, []);
+    };
+    Vector2.prototype["moveToward"] = function (to, delta) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.move_toward"], this, [to, delta]);
+    };
+    Vector2.prototype["rotated"] = function (angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.rotated"], this, [angle]);
+    };
+    Vector2.prototype["orthogonal"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.orthogonal"], this, []);
+    };
+    Vector2.prototype["floor"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.floor"], this, []);
+    };
+    Vector2.prototype["ceil"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.ceil"], this, []);
+    };
+    Vector2.prototype["round"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.round"], this, []);
+    };
+    Vector2.prototype["aspect"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.aspect"], this, []);
+    };
+    Vector2.prototype["dot"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.dot"], this, [with_]);
+    };
+    Vector2.prototype["slide"] = function (n) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.slide"], this, [n]);
+    };
+    Vector2.prototype["bounce"] = function (n) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.bounce"], this, [n]);
+    };
+    Vector2.prototype["reflect"] = function (line) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.reflect"], this, [line]);
+    };
+    Vector2.prototype["cross"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.cross"], this, [with_]);
+    };
+    Vector2.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.abs"], this, []);
+    };
+    Vector2.prototype["sign"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.sign"], this, []);
+    };
+    Vector2.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.clamp"], this, [min, max]);
+    };
+    Vector2.prototype["clampf"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.clampf"], this, [min, max]);
+    };
+    Vector2.prototype["snapped"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.snapped"], this, [step]);
+    };
+    Vector2.prototype["snappedf"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.snappedf"], this, [step]);
+    };
+    Vector2.prototype["min"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.min"], this, [with_]);
+    };
+    Vector2.prototype["minf"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.minf"], this, [with_]);
+    };
+    Vector2.prototype["max"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.max"], this, [with_]);
+    };
+    Vector2.prototype["maxf"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.maxf"], this, [with_]);
+    };
+    Vector2i.prototype["aspect"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.aspect"], this, []);
+    };
+    Vector2i.prototype["maxAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.max_axis_index"], this, []);
+    };
+    Vector2i.prototype["minAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.min_axis_index"], this, []);
+    };
+    Vector2i.prototype["distanceTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.distance_to"], this, [to]);
+    };
+    Vector2i.prototype["distanceSquaredTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.distance_squared_to"], this, [to]);
+    };
+    Vector2i.prototype["length"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.length"], this, []);
+    };
+    Vector2i.prototype["lengthSquared"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.length_squared"], this, []);
+    };
+    Vector2i.prototype["sign"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.sign"], this, []);
+    };
+    Vector2i.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.abs"], this, []);
+    };
+    Vector2i.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.clamp"], this, [min, max]);
+    };
+    Vector2i.prototype["clampi"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.clampi"], this, [min, max]);
+    };
+    Vector2i.prototype["snapped"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.snapped"], this, [step]);
+    };
+    Vector2i.prototype["snappedi"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.snappedi"], this, [step]);
+    };
+    Vector2i.prototype["min"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.min"], this, [with_]);
+    };
+    Vector2i.prototype["mini"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.mini"], this, [with_]);
+    };
+    Vector2i.prototype["max"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.max"], this, [with_]);
+    };
+    Vector2i.prototype["maxi"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.maxi"], this, [with_]);
+    };
+    Rect2.prototype["getCenter"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_center"], this, []);
+    };
+    Rect2.prototype["getArea"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_area"], this, []);
+    };
+    Rect2.prototype["hasArea"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.has_area"], this, []);
+    };
+    Rect2.prototype["hasPoint"] = function (point) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.has_point"], this, [point]);
+    };
+    Rect2.prototype["isEqualApprox"] = function (rect) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.is_equal_approx"], this, [rect]);
+    };
+    Rect2.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.is_finite"], this, []);
+    };
+    Rect2.prototype["intersects"] = function (b, includeBorders) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.intersects"], this, [b, includeBorders]);
+    };
+    Rect2.prototype["encloses"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.encloses"], this, [b]);
+    };
+    Rect2.prototype["intersection"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.intersection"], this, [b]);
+    };
+    Rect2.prototype["merge"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.merge"], this, [b]);
+    };
+    Rect2.prototype["expand"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.expand"], this, [to]);
+    };
+    Rect2.prototype["getSupport"] = function (direction) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_support"], this, [direction]);
+    };
+    Rect2.prototype["grow"] = function (amount) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.grow"], this, [amount]);
+    };
+    Rect2.prototype["growSide"] = function (side, amount) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.grow_side"], this, [side, amount]);
+    };
+    Rect2.prototype["growIndividual"] = function (left, top, right, bottom) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.grow_individual"], this, [left, top, right, bottom]);
+    };
+    Rect2.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.abs"], this, []);
+    };
+    Rect2i.prototype["getCenter"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_center"], this, []);
+    };
+    Rect2i.prototype["getArea"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_area"], this, []);
+    };
+    Rect2i.prototype["hasArea"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.has_area"], this, []);
+    };
+    Rect2i.prototype["hasPoint"] = function (point) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.has_point"], this, [point]);
+    };
+    Rect2i.prototype["intersects"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.intersects"], this, [b]);
+    };
+    Rect2i.prototype["encloses"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.encloses"], this, [b]);
+    };
+    Rect2i.prototype["intersection"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.intersection"], this, [b]);
+    };
+    Rect2i.prototype["merge"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.merge"], this, [b]);
+    };
+    Rect2i.prototype["expand"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.expand"], this, [to]);
+    };
+    Rect2i.prototype["grow"] = function (amount) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.grow"], this, [amount]);
+    };
+    Rect2i.prototype["growSide"] = function (side, amount) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.grow_side"], this, [side, amount]);
+    };
+    Rect2i.prototype["growIndividual"] = function (left, top, right, bottom) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.grow_individual"], this, [left, top, right, bottom]);
+    };
+    Rect2i.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.abs"], this, []);
+    };
+    Vector3.prototype["minAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.min_axis_index"], this, []);
+    };
+    Vector3.prototype["maxAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.max_axis_index"], this, []);
+    };
+    Vector3.prototype["angleTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.angle_to"], this, [to]);
+    };
+    Vector3.prototype["signedAngleTo"] = function (to, axis) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.signed_angle_to"], this, [to, axis]);
+    };
+    Vector3.prototype["directionTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.direction_to"], this, [to]);
+    };
+    Vector3.prototype["distanceTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.distance_to"], this, [to]);
+    };
+    Vector3.prototype["distanceSquaredTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.distance_squared_to"], this, [to]);
+    };
+    Vector3.prototype["length"] = function () {
+        return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
+    };
+    Vector3.prototype["lengthSquared"] = function () {
+        return (this.x * this.x + this.y * this.y + this.z * this.z);
+    };
+    Vector3.prototype["limitLength"] = function (length) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.limit_length"], this, [length]);
+    };
+    Vector3.prototype["normalized"] = function () {
+        const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
+        if (length === 0) {
+            return new Vector3(0, 0, 0);
+        }
+        return new Vector3(this.x / length, this.y / length, this.z / length);
+    };
+    Vector3.prototype["isNormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_normalized"], this, []);
+    };
+    Vector3.prototype["isEqualApprox"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_equal_approx"], this, [to]);
+    };
+    Vector3.prototype["isZeroApprox"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_zero_approx"], this, []);
+    };
+    Vector3.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_finite"], this, []);
+    };
+    Vector3.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.inverse"], this, []);
+    };
+    Vector3.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.clamp"], this, [min, max]);
+    };
+    Vector3.prototype["clampf"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.clampf"], this, [min, max]);
+    };
+    Vector3.prototype["snapped"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.snapped"], this, [step]);
+    };
+    Vector3.prototype["snappedf"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.snappedf"], this, [step]);
+    };
+    Vector3.prototype["rotated"] = function (axis, angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.rotated"], this, [axis, angle]);
+    };
+    Vector3.prototype["lerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.lerp"], this, [to, weight]);
+    };
+    Vector3.prototype["slerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.slerp"], this, [to, weight]);
+    };
+    Vector3.prototype["cubicInterpolate"] = function (b, preA, postB, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.cubic_interpolate"], this, [b, preA, postB, weight]);
+    };
+    Vector3.prototype["cubicInterpolateInTime"] = function (b, preA, postB, weight, bT, preAT, postBT) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
+    };
+    Vector3.prototype["bezierInterpolate"] = function (control1, control2, end, t) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.bezier_interpolate"], this, [control1, control2, end, t]);
+    };
+    Vector3.prototype["bezierDerivative"] = function (control1, control2, end, t) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.bezier_derivative"], this, [control1, control2, end, t]);
+    };
+    Vector3.prototype["moveToward"] = function (to, delta) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.move_toward"], this, [to, delta]);
+    };
+    Vector3.prototype["dot"] = function (with_) {
+        return (this.x * with_.x + this.y * with_.y + this.z * with_.z);
+    };
+    Vector3.prototype["cross"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.cross"], this, [with_]);
+    };
+    Vector3.prototype["outer"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.outer"], this, [with_]);
+    };
+    Vector3.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.abs"], this, []);
+    };
+    Vector3.prototype["floor"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.floor"], this, []);
+    };
+    Vector3.prototype["ceil"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.ceil"], this, []);
+    };
+    Vector3.prototype["round"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.round"], this, []);
+    };
+    Vector3.prototype["posmod"] = function (mod) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.posmod"], this, [mod]);
+    };
+    Vector3.prototype["posmodv"] = function (modv) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.posmodv"], this, [modv]);
+    };
+    Vector3.prototype["project"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.project"], this, [b]);
+    };
+    Vector3.prototype["slide"] = function (n) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.slide"], this, [n]);
+    };
+    Vector3.prototype["bounce"] = function (n) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.bounce"], this, [n]);
+    };
+    Vector3.prototype["reflect"] = function (n) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.reflect"], this, [n]);
+    };
+    Vector3.prototype["sign"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.sign"], this, []);
+    };
+    Vector3.prototype["octahedronEncode"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.octahedron_encode"], this, []);
+    };
+    Vector3.prototype["min"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.min"], this, [with_]);
+    };
+    Vector3.prototype["minf"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.minf"], this, [with_]);
+    };
+    Vector3.prototype["max"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.max"], this, [with_]);
+    };
+    Vector3.prototype["maxf"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.maxf"], this, [with_]);
+    };
+    Vector3i.prototype["minAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.min_axis_index"], this, []);
+    };
+    Vector3i.prototype["maxAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.max_axis_index"], this, []);
+    };
+    Vector3i.prototype["distanceTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.distance_to"], this, [to]);
+    };
+    Vector3i.prototype["distanceSquaredTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.distance_squared_to"], this, [to]);
+    };
+    Vector3i.prototype["length"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.length"], this, []);
+    };
+    Vector3i.prototype["lengthSquared"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.length_squared"], this, []);
+    };
+    Vector3i.prototype["sign"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.sign"], this, []);
+    };
+    Vector3i.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.abs"], this, []);
+    };
+    Vector3i.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.clamp"], this, [min, max]);
+    };
+    Vector3i.prototype["clampi"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.clampi"], this, [min, max]);
+    };
+    Vector3i.prototype["snapped"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.snapped"], this, [step]);
+    };
+    Vector3i.prototype["snappedi"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.snappedi"], this, [step]);
+    };
+    Vector3i.prototype["min"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.min"], this, [with_]);
+    };
+    Vector3i.prototype["mini"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.mini"], this, [with_]);
+    };
+    Vector3i.prototype["max"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.max"], this, [with_]);
+    };
+    Vector3i.prototype["maxi"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.maxi"], this, [with_]);
+    };
+    Transform2D.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.inverse"], this, []);
+    };
+    Transform2D.prototype["affineInverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.affine_inverse"], this, []);
+    };
+    Transform2D.prototype["getRotation"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_rotation"], this, []);
+    };
+    Transform2D.prototype["getOrigin"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_origin"], this, []);
+    };
+    Transform2D.prototype["getScale"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_scale"], this, []);
+    };
+    Transform2D.prototype["getSkew"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_skew"], this, []);
+    };
+    Transform2D.prototype["orthonormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.orthonormalized"], this, []);
+    };
+    Transform2D.prototype["rotated"] = function (angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.rotated"], this, [angle]);
+    };
+    Transform2D.prototype["rotatedLocal"] = function (angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.rotated_local"], this, [angle]);
+    };
+    Transform2D.prototype["scaled"] = function (scale) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.scaled"], this, [scale]);
+    };
+    Transform2D.prototype["scaledLocal"] = function (scale) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.scaled_local"], this, [scale]);
+    };
+    Transform2D.prototype["translated"] = function (offset) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.translated"], this, [offset]);
+    };
+    Transform2D.prototype["translatedLocal"] = function (offset) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.translated_local"], this, [offset]);
+    };
+    Transform2D.prototype["determinant"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.determinant"], this, []);
+    };
+    Transform2D.prototype["basisXform"] = function (v) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.basis_xform"], this, [v]);
+    };
+    Transform2D.prototype["basisXformInv"] = function (v) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.basis_xform_inv"], this, [v]);
+    };
+    Transform2D.prototype["interpolateWith"] = function (xform, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.interpolate_with"], this, [xform, weight]);
+    };
+    Transform2D.prototype["isConformal"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.is_conformal"], this, []);
+    };
+    Transform2D.prototype["isEqualApprox"] = function (xform) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.is_equal_approx"], this, [xform]);
+    };
+    Transform2D.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.is_finite"], this, []);
+    };
+    Transform2D.prototype["lookingAt"] = function (target) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.looking_at"], this, [target]);
+    };
+    Vector4.prototype["minAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.min_axis_index"], this, []);
+    };
+    Vector4.prototype["maxAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.max_axis_index"], this, []);
+    };
+    Vector4.prototype["length"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.length"], this, []);
+    };
+    Vector4.prototype["lengthSquared"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.length_squared"], this, []);
+    };
+    Vector4.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.abs"], this, []);
+    };
+    Vector4.prototype["sign"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.sign"], this, []);
+    };
+    Vector4.prototype["floor"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.floor"], this, []);
+    };
+    Vector4.prototype["ceil"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.ceil"], this, []);
+    };
+    Vector4.prototype["round"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.round"], this, []);
+    };
+    Vector4.prototype["lerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.lerp"], this, [to, weight]);
+    };
+    Vector4.prototype["cubicInterpolate"] = function (b, preA, postB, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.cubic_interpolate"], this, [b, preA, postB, weight]);
+    };
+    Vector4.prototype["cubicInterpolateInTime"] = function (b, preA, postB, weight, bT, preAT, postBT) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
+    };
+    Vector4.prototype["posmod"] = function (mod) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.posmod"], this, [mod]);
+    };
+    Vector4.prototype["posmodv"] = function (modv) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.posmodv"], this, [modv]);
+    };
+    Vector4.prototype["snapped"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.snapped"], this, [step]);
+    };
+    Vector4.prototype["snappedf"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.snappedf"], this, [step]);
+    };
+    Vector4.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.clamp"], this, [min, max]);
+    };
+    Vector4.prototype["clampf"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.clampf"], this, [min, max]);
+    };
+    Vector4.prototype["normalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.normalized"], this, []);
+    };
+    Vector4.prototype["isNormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_normalized"], this, []);
+    };
+    Vector4.prototype["directionTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.direction_to"], this, [to]);
+    };
+    Vector4.prototype["distanceTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.distance_to"], this, [to]);
+    };
+    Vector4.prototype["distanceSquaredTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.distance_squared_to"], this, [to]);
+    };
+    Vector4.prototype["dot"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.dot"], this, [with_]);
+    };
+    Vector4.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.inverse"], this, []);
+    };
+    Vector4.prototype["isEqualApprox"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_equal_approx"], this, [to]);
+    };
+    Vector4.prototype["isZeroApprox"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_zero_approx"], this, []);
+    };
+    Vector4.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_finite"], this, []);
+    };
+    Vector4.prototype["min"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.min"], this, [with_]);
+    };
+    Vector4.prototype["minf"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.minf"], this, [with_]);
+    };
+    Vector4.prototype["max"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.max"], this, [with_]);
+    };
+    Vector4.prototype["maxf"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.maxf"], this, [with_]);
+    };
+    Vector4i.prototype["minAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.min_axis_index"], this, []);
+    };
+    Vector4i.prototype["maxAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.max_axis_index"], this, []);
+    };
+    Vector4i.prototype["length"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.length"], this, []);
+    };
+    Vector4i.prototype["lengthSquared"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.length_squared"], this, []);
+    };
+    Vector4i.prototype["sign"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.sign"], this, []);
+    };
+    Vector4i.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.abs"], this, []);
+    };
+    Vector4i.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.clamp"], this, [min, max]);
+    };
+    Vector4i.prototype["clampi"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.clampi"], this, [min, max]);
+    };
+    Vector4i.prototype["snapped"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.snapped"], this, [step]);
+    };
+    Vector4i.prototype["snappedi"] = function (step) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.snappedi"], this, [step]);
+    };
+    Vector4i.prototype["min"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.min"], this, [with_]);
+    };
+    Vector4i.prototype["mini"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.mini"], this, [with_]);
+    };
+    Vector4i.prototype["max"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.max"], this, [with_]);
+    };
+    Vector4i.prototype["maxi"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.maxi"], this, [with_]);
+    };
+    Vector4i.prototype["distanceTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.distance_to"], this, [to]);
+    };
+    Vector4i.prototype["distanceSquaredTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.distance_squared_to"], this, [to]);
+    };
+    Plane.prototype["normalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.normalized"], this, []);
+    };
+    Plane.prototype["getCenter"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.get_center"], this, []);
+    };
+    Plane.prototype["isEqualApprox"] = function (toPlane) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.is_equal_approx"], this, [toPlane]);
+    };
+    Plane.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.is_finite"], this, []);
+    };
+    Plane.prototype["isPointOver"] = function (point) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.is_point_over"], this, [point]);
+    };
+    Plane.prototype["distanceTo"] = function (point) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.distance_to"], this, [point]);
+    };
+    Plane.prototype["hasPoint"] = function (point, tolerance) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.has_point"], this, [point, tolerance]);
+    };
+    Plane.prototype["project"] = function (point) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.project"], this, [point]);
+    };
+    Plane.prototype["intersect3"] = function (b, c) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.intersect_3"], this, [b, c]);
+    };
+    Plane.prototype["intersectsRay"] = function (from, dir) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.intersects_ray"], this, [from, dir]);
+    };
+    Plane.prototype["intersectsSegment"] = function (from, to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.intersects_segment"], this, [from, to]);
+    };
+    Quaternion.prototype["length"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.length"], this, []);
+    };
+    Quaternion.prototype["lengthSquared"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.length_squared"], this, []);
+    };
+    Quaternion.prototype["normalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.normalized"], this, []);
+    };
+    Quaternion.prototype["isNormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.is_normalized"], this, []);
+    };
+    Quaternion.prototype["isEqualApprox"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.is_equal_approx"], this, [to]);
+    };
+    Quaternion.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.is_finite"], this, []);
+    };
+    Quaternion.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.inverse"], this, []);
+    };
+    Quaternion.prototype["log"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.log"], this, []);
+    };
+    Quaternion.prototype["exp"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.exp"], this, []);
+    };
+    Quaternion.prototype["angleTo"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.angle_to"], this, [to]);
+    };
+    Quaternion.prototype["dot"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.dot"], this, [with_]);
+    };
+    Quaternion.prototype["slerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.slerp"], this, [to, weight]);
+    };
+    Quaternion.prototype["slerpni"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.slerpni"], this, [to, weight]);
+    };
+    Quaternion.prototype["sphericalCubicInterpolate"] = function (b, preA, postB, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.spherical_cubic_interpolate"], this, [b, preA, postB, weight]);
+    };
+    Quaternion.prototype["sphericalCubicInterpolateInTime"] = function (b, preA, postB, weight, bT, preAT, postBT) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.spherical_cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
+    };
+    Quaternion.prototype["getEuler"] = function (order) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_euler"], this, [order]);
+    };
+    Quaternion.prototype["getAxis"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_axis"], this, []);
+    };
+    Quaternion.prototype["getAngle"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_angle"], this, []);
+    };
+    Basis.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.inverse"], this, []);
+    };
+    Basis.prototype["transposed"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.transposed"], this, []);
+    };
+    Basis.prototype["orthonormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.orthonormalized"], this, []);
+    };
+    Basis.prototype["determinant"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.determinant"], this, []);
+    };
+    Basis.prototype["rotated"] = function (axis, angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.rotated"], this, [axis, angle]);
+    };
+    Basis.prototype["scaled"] = function (scale) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.scaled"], this, [scale]);
+    };
+    Basis.prototype["scaledLocal"] = function (scale) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.scaled_local"], this, [scale]);
+    };
+    Basis.prototype["getScale"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.get_scale"], this, []);
+    };
+    Basis.prototype["getEuler"] = function (order) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.get_euler"], this, [order]);
+    };
+    Basis.prototype["tdotx"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.tdotx"], this, [with_]);
+    };
+    Basis.prototype["tdoty"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.tdoty"], this, [with_]);
+    };
+    Basis.prototype["tdotz"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.tdotz"], this, [with_]);
+    };
+    Basis.prototype["slerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.slerp"], this, [to, weight]);
+    };
+    Basis.prototype["isConformal"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.is_conformal"], this, []);
+    };
+    Basis.prototype["isEqualApprox"] = function (b) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.is_equal_approx"], this, [b]);
+    };
+    Basis.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.is_finite"], this, []);
+    };
+    Basis.prototype["getRotationQuaternion"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.get_rotation_quaternion"], this, []);
+    };
+    Transform3D.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.inverse"], this, []);
+    };
+    Transform3D.prototype["affineInverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.affine_inverse"], this, []);
+    };
+    Transform3D.prototype["orthonormalized"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.orthonormalized"], this, []);
+    };
+    Transform3D.prototype["rotated"] = function (axis, angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.rotated"], this, [axis, angle]);
+    };
+    Transform3D.prototype["rotatedLocal"] = function (axis, angle) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.rotated_local"], this, [axis, angle]);
+    };
+    Transform3D.prototype["scaled"] = function (scale) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.scaled"], this, [scale]);
+    };
+    Transform3D.prototype["scaledLocal"] = function (scale) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.scaled_local"], this, [scale]);
+    };
+    Transform3D.prototype["translated"] = function (offset) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.translated"], this, [offset]);
+    };
+    Transform3D.prototype["translatedLocal"] = function (offset) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.translated_local"], this, [offset]);
+    };
+    Transform3D.prototype["lookingAt"] = function (target, up, useModelFront) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.looking_at"], this, [target, up, useModelFront]);
+    };
+    Transform3D.prototype["interpolateWith"] = function (xform, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.interpolate_with"], this, [xform, weight]);
+    };
+    Transform3D.prototype["isEqualApprox"] = function (xform) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.is_equal_approx"], this, [xform]);
+    };
+    Transform3D.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.is_finite"], this, []);
+    };
+    Projection.prototype["determinant"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.determinant"], this, []);
+    };
+    Projection.prototype["perspectiveZnearAdjusted"] = function (newZnear) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.perspective_znear_adjusted"], this, [newZnear]);
+    };
+    Projection.prototype["getProjectionPlane"] = function (plane) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_projection_plane"], this, [plane]);
+    };
+    Projection.prototype["flippedY"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.flipped_y"], this, []);
+    };
+    Projection.prototype["jitterOffseted"] = function (offset) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.jitter_offseted"], this, [offset]);
+    };
+    Projection.prototype["getZFar"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_z_far"], this, []);
+    };
+    Projection.prototype["getZNear"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_z_near"], this, []);
+    };
+    Projection.prototype["getAspect"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_aspect"], this, []);
+    };
+    Projection.prototype["getFov"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_fov"], this, []);
+    };
+    Projection.prototype["isOrthogonal"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.is_orthogonal"], this, []);
+    };
+    Projection.prototype["getViewportHalfExtents"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_viewport_half_extents"], this, []);
+    };
+    Projection.prototype["getFarPlaneHalfExtents"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_far_plane_half_extents"], this, []);
+    };
+    Projection.prototype["inverse"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.inverse"], this, []);
+    };
+    Projection.prototype["getPixelsPerMeter"] = function (forPixelWidth) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_pixels_per_meter"], this, [forPixelWidth]);
+    };
+    Projection.prototype["getLodMultiplier"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_lod_multiplier"], this, []);
+    };
+    Color.prototype["toArgb32"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_argb32"], this, []);
+    };
+    Color.prototype["toAbgr32"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_abgr32"], this, []);
+    };
+    Color.prototype["toRgba32"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_rgba32"], this, []);
+    };
+    Color.prototype["toArgb64"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_argb64"], this, []);
+    };
+    Color.prototype["toAbgr64"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_abgr64"], this, []);
+    };
+    Color.prototype["toRgba64"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_rgba64"], this, []);
+    };
+    Color.prototype["toHtml"] = function (withAlpha) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_html"], this, [withAlpha]);
+    };
+    Color.prototype["clamp"] = function (min, max) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.clamp"], this, [min, max]);
+    };
+    Color.prototype["inverted"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.inverted"], this, []);
+    };
+    Color.prototype["lerp"] = function (to, weight) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.lerp"], this, [to, weight]);
+    };
+    Color.prototype["lightened"] = function (amount) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.lightened"], this, [amount]);
+    };
+    Color.prototype["darkened"] = function (amount) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.darkened"], this, [amount]);
+    };
+    Color.prototype["blend"] = function (over) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.blend"], this, [over]);
+    };
+    Color.prototype["getLuminance"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.get_luminance"], this, []);
+    };
+    Color.prototype["srgbToLinear"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.srgb_to_linear"], this, []);
+    };
+    Color.prototype["linearToSrgb"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.linear_to_srgb"], this, []);
+    };
+    Color.prototype["isEqualApprox"] = function (to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.is_equal_approx"], this, [to]);
+    };
+}
+installGodotBuiltinMethodFacades();
 export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
     "Nil": {
         id: GODOT_FULL_BUILTIN_CLASS_IDS["Nil"],
@@ -7304,1573 +8260,1573 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "casecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "nocasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "naturalcasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "naturalnocasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "filecasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "filenocasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "length",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "substr",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "len",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "get_slice",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "slice",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3535100402
             },
             {
                 "name": "get_slicec",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "slice",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "get_slice_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "findn",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "to",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2343087891
             },
             {
                 "name": "countn",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "to",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2343087891
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "rfindn",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "match",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "expr",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "matchn",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "expr",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "begins_with",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "ends_with",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "is_subsequence_of",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "is_subsequence_ofn",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "bigrams",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 747180633
             },
             {
                 "name": "similarity",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2697460964
             },
             {
                 "name": "format",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "values",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "placeholder",
                         "type": "String",
-                        "defaultValue": "\"{_}\""
+                        "default_value": "\"{_}\""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3212199029
             },
             {
                 "name": "replace",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "forwhat",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1340436205
             },
             {
                 "name": "replacen",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "forwhat",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1340436205
             },
             {
                 "name": "replace_char",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "replace_chars",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "keys",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3535100402
             },
             {
                 "name": "remove_char",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "remove_chars",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "chars",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "repeat",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "count",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "reverse",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "insert",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 248737229
             },
             {
                 "name": "erase",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "chars",
                         "type": "int",
-                        "defaultValue": "1"
+                        "default_value": "1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "capitalize",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_camel_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_pascal_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_snake_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_kebab_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "split",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     },
                     {
                         "name": "allow_empty",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     },
                     {
                         "name": "maxsplit",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1252735785
             },
             {
                 "name": "rsplit",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     },
                     {
                         "name": "allow_empty",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     },
                     {
                         "name": "maxsplit",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1252735785
             },
             {
                 "name": "split_floats",
-                "returnType": "PackedFloat64Array",
+                "return_type": "PackedFloat64Array",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "allow_empty",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2092079095
             },
             {
                 "name": "join",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "parts",
                         "type": "PackedStringArray",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3595973238
             },
             {
                 "name": "to_upper",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_lower",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "left",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "right",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "strip_edges",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "left",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     },
                     {
                         "name": "right",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 907855311
             },
             {
                 "name": "strip_escapes",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "lstrip",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "chars",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "rstrip",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "chars",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "get_extension",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_basename",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "path_join",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "path",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "unicode_at",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "indent",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "prefix",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "dedent",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "hash",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "md5_text",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "sha1_text",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "sha256_text",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "md5_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sha1_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sha256_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "contains",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "containsn",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "is_absolute_path",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_relative_path",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "simplify_path",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_base_dir",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_file",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "xml_escape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "escape_quotes",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3429816538
             },
             {
                 "name": "xml_unescape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "uri_encode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "uri_decode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "uri_file_decode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "c_escape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "c_unescape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "json_escape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "validate_node_name",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "validate_filename",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "is_valid_ascii_identifier",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_unicode_identifier",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_identifier",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_int",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_float",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_hex_number",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "with_prefix",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 593672999
             },
             {
                 "name": "is_valid_html_color",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_ip_address",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_filename",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "to_int",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_float",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "hex_to_int",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "bin_to_int",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "lpad",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "min_length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "character",
                         "type": "String",
-                        "defaultValue": "\" \""
+                        "default_value": "\" \""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 248737229
             },
             {
                 "name": "rpad",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "min_length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "character",
                         "type": "String",
-                        "defaultValue": "\" \""
+                        "default_value": "\" \""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 248737229
             },
             {
                 "name": "pad_decimals",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "digits",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "pad_zeros",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "digits",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "trim_prefix",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "prefix",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "trim_suffix",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "suffix",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "to_ascii_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_utf8_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_utf16_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_utf32_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_wchar_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_multibyte_char_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [
                     {
                         "name": "encoding",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3055765187
             },
             {
                 "name": "hex_decode",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "num_scientific",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "number",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2710373411
             },
             {
                 "name": "num",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "number",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "decimals",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 1555901022
             },
             {
                 "name": "num_int64",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "number",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "base",
                         "type": "int",
-                        "defaultValue": "10"
+                        "default_value": "10"
                     },
                     {
                         "name": "capitalize_hex",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2111271071
             },
             {
                 "name": "num_uint64",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "number",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "base",
                         "type": "int",
-                        "defaultValue": "10"
+                        "default_value": "10"
                     },
                     {
                         "name": "capitalize_hex",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2111271071
             },
             {
                 "name": "chr",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "code",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 897497541
             },
             {
                 "name": "humanize_size",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 897497541
             }
         ],
@@ -8944,726 +9900,726 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "angle",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "angle_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3819070308
             },
             {
                 "name": "angle_to_point",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3819070308
             },
             {
                 "name": "direction_to",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3819070308
             },
             {
                 "name": "distance_squared_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3819070308
             },
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "limit_length",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "length",
                         "type": "float",
-                        "defaultValue": "1.0"
+                        "default_value": "1.0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2544004089
             },
             {
                 "name": "normalized",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "is_normalized",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3190634762
             },
             {
                 "name": "is_zero_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "posmod",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "mod",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2544004089
             },
             {
                 "name": "posmodv",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "modv",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "project",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "lerp",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4250033116
             },
             {
                 "name": "slerp",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4250033116
             },
             {
                 "name": "cubic_interpolate",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 193522989
             },
             {
                 "name": "cubic_interpolate_in_time",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1957055074
             },
             {
                 "name": "bezier_interpolate",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "control_1",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "control_2",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 193522989
             },
             {
                 "name": "bezier_derivative",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "control_1",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "control_2",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 193522989
             },
             {
                 "name": "max_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "min_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "move_toward",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "delta",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4250033116
             },
             {
                 "name": "rotated",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2544004089
             },
             {
                 "name": "orthogonal",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "floor",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "ceil",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "round",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "aspect",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "dot",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3819070308
             },
             {
                 "name": "slide",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "n",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "bounce",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "n",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "reflect",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "line",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "cross",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3819070308
             },
             {
                 "name": "abs",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "sign",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "clamp",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 318031021
             },
             {
                 "name": "clampf",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3464402636
             },
             {
                 "name": "snapped",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "snappedf",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2544004089
             },
             {
                 "name": "min",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "minf",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2544004089
             },
             {
                 "name": "max",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "maxf",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2544004089
             },
             {
                 "name": "from_angle",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 889263119
             }
         ],
@@ -9742,225 +10698,225 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "aspect",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "max_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "min_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 707501214
             },
             {
                 "name": "distance_squared_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1130029528
             },
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "sign",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3444277866
             },
             {
                 "name": "abs",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3444277866
             },
             {
                 "name": "clamp",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 186568249
             },
             {
                 "name": "clampi",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3686769569
             },
             {
                 "name": "snapped",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1735278196
             },
             {
                 "name": "snappedi",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2161988953
             },
             {
                 "name": "min",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1735278196
             },
             {
                 "name": "mini",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2161988953
             },
             {
                 "name": "max",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1735278196
             },
             {
                 "name": "maxi",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2161988953
             }
         ],
@@ -9987,237 +10943,237 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get_center",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "get_area",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "has_area",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "has_point",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3190634762
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "rect",
                         "type": "Rect2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1908192260
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "intersects",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "include_borders",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 819294880
             },
             {
                 "name": "encloses",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1908192260
             },
             {
                 "name": "intersection",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2282977743
             },
             {
                 "name": "merge",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2282977743
             },
             {
                 "name": "expand",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 293272265
             },
             {
                 "name": "get_support",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "direction",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "grow",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [
                     {
                         "name": "amount",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 39664498
             },
             {
                 "name": "grow_side",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [
                     {
                         "name": "side",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "amount",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4177736158
             },
             {
                 "name": "grow_individual",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [
                     {
                         "name": "left",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "top",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "right",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "bottom",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3203390369
             },
             {
                 "name": "abs",
-                "returnType": "Rect2",
+                "return_type": "Rect2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3107653634
             }
         ],
@@ -10244,193 +11200,193 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get_center",
-                "returnType": "Vector2i",
+                "return_type": "Vector2i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3444277866
             },
             {
                 "name": "get_area",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "has_area",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "has_point",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 328189994
             },
             {
                 "name": "intersects",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3434691493
             },
             {
                 "name": "encloses",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3434691493
             },
             {
                 "name": "intersection",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 717431873
             },
             {
                 "name": "merge",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Rect2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 717431873
             },
             {
                 "name": "expand",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector2i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1355196872
             },
             {
                 "name": "grow",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [
                     {
                         "name": "amount",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1578070074
             },
             {
                 "name": "grow_side",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [
                     {
                         "name": "side",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "amount",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3191154199
             },
             {
                 "name": "grow_individual",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [
                     {
                         "name": "left",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "top",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "right",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "bottom",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1893743416
             },
             {
                 "name": "abs",
-                "returnType": "Rect2i",
+                "return_type": "Rect2i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1469025700
             }
         ],
@@ -10552,742 +11508,742 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "min_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "max_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "angle_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "signed_angle_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "axis",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2781412522
             },
             {
                 "name": "direction_to",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "distance_squared_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "limit_length",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "length",
                         "type": "float",
-                        "defaultValue": "1.0"
+                        "default_value": "1.0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 514930144
             },
             {
                 "name": "normalized",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "is_normalized",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1749054343
             },
             {
                 "name": "is_zero_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "inverse",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "clamp",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4145107892
             },
             {
                 "name": "clampf",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2329594628
             },
             {
                 "name": "snapped",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "snappedf",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 514930144
             },
             {
                 "name": "rotated",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "axis",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1682608829
             },
             {
                 "name": "lerp",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1682608829
             },
             {
                 "name": "slerp",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1682608829
             },
             {
                 "name": "cubic_interpolate",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2597922253
             },
             {
                 "name": "cubic_interpolate_in_time",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3256682901
             },
             {
                 "name": "bezier_interpolate",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "control_1",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "control_2",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2597922253
             },
             {
                 "name": "bezier_derivative",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "control_1",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "control_2",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2597922253
             },
             {
                 "name": "move_toward",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "delta",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1682608829
             },
             {
                 "name": "dot",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "cross",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "outer",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3934786792
             },
             {
                 "name": "abs",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "floor",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "ceil",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "round",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "posmod",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "mod",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 514930144
             },
             {
                 "name": "posmodv",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "modv",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "project",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "slide",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "n",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "bounce",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "n",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "reflect",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "n",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "sign",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "octahedron_encode",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "min",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "minf",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 514930144
             },
             {
                 "name": "max",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "maxf",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 514930144
             },
             {
                 "name": "octahedron_decode",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "uv",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3991820552
             }
         ],
@@ -11384,216 +12340,216 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "min_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "max_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1975170430
             },
             {
                 "name": "distance_squared_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2947717320
             },
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "sign",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3729604559
             },
             {
                 "name": "abs",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3729604559
             },
             {
                 "name": "clamp",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1086892323
             },
             {
                 "name": "clampi",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1077216921
             },
             {
                 "name": "snapped",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1989319750
             },
             {
                 "name": "snappedi",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2377625641
             },
             {
                 "name": "min",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1989319750
             },
             {
                 "name": "mini",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2377625641
             },
             {
                 "name": "max",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1989319750
             },
             {
                 "name": "maxi",
-                "returnType": "Vector3i",
+                "return_type": "Vector3i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2377625641
             }
         ],
@@ -11636,262 +12592,262 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "inverse",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1420440541
             },
             {
                 "name": "affine_inverse",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1420440541
             },
             {
                 "name": "get_rotation",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "get_origin",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "get_scale",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "get_skew",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "orthonormalized",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1420440541
             },
             {
                 "name": "rotated",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 729597514
             },
             {
                 "name": "rotated_local",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 729597514
             },
             {
                 "name": "scaled",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1446323263
             },
             {
                 "name": "scaled_local",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1446323263
             },
             {
                 "name": "translated",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1446323263
             },
             {
                 "name": "translated_local",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1446323263
             },
             {
                 "name": "determinant",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "basis_xform",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "v",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "basis_xform_inv",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "v",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2026743667
             },
             {
                 "name": "interpolate_with",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "xform",
                         "type": "Transform2D",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 359399686
             },
             {
                 "name": "is_conformal",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "xform",
                         "type": "Transform2D",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3837431929
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "looking_at",
-                "returnType": "Transform2D",
+                "return_type": "Transform2D",
                 "arguments": [
                     {
                         "name": "target",
                         "type": "Vector2",
-                        "defaultValue": "Vector2(0, 0)"
+                        "default_value": "Vector2(0, 0)"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1446323263
             }
         ],
@@ -11961,458 +12917,458 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "min_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "max_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "abs",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "sign",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "floor",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "ceil",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "round",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "lerp",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2329757942
             },
             {
                 "name": "cubic_interpolate",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 726768410
             },
             {
                 "name": "cubic_interpolate_in_time",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 681631873
             },
             {
                 "name": "posmod",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "mod",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3129671720
             },
             {
                 "name": "posmodv",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "modv",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2031281584
             },
             {
                 "name": "snapped",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2031281584
             },
             {
                 "name": "snappedf",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3129671720
             },
             {
                 "name": "clamp",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 823915692
             },
             {
                 "name": "clampf",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4072091586
             },
             {
                 "name": "normalized",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "is_normalized",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "direction_to",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2031281584
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3770801042
             },
             {
                 "name": "distance_squared_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3770801042
             },
             {
                 "name": "dot",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3770801042
             },
             {
                 "name": "inverse",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 80860099
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 88913544
             },
             {
                 "name": "is_zero_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "min",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2031281584
             },
             {
                 "name": "minf",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3129671720
             },
             {
                 "name": "max",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2031281584
             },
             {
                 "name": "maxf",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3129671720
             }
         ],
@@ -12487,216 +13443,216 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "min_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "max_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "sign",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4134919947
             },
             {
                 "name": "abs",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4134919947
             },
             {
                 "name": "clamp",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3046490913
             },
             {
                 "name": "clampi",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "max",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2994578256
             },
             {
                 "name": "snapped",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1181693102
             },
             {
                 "name": "snappedi",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "step",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1476494415
             },
             {
                 "name": "min",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1181693102
             },
             {
                 "name": "mini",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1476494415
             },
             {
                 "name": "max",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1181693102
             },
             {
                 "name": "maxi",
-                "returnType": "Vector4i",
+                "return_type": "Vector4i",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1476494415
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3446086573
             },
             {
                 "name": "distance_squared_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Vector4i",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 346708794
             }
         ],
@@ -12747,169 +13703,169 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "normalized",
-                "returnType": "Plane",
+                "return_type": "Plane",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1051796340
             },
             {
                 "name": "get_center",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "to_plane",
                         "type": "Plane",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1150170233
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_point_over",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1749054343
             },
             {
                 "name": "distance_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "has_point",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "tolerance",
                         "type": "float",
-                        "defaultValue": "1e-05"
+                        "default_value": "1e-05"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1258189072
             },
             {
                 "name": "project",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "intersect_3",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Plane",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "c",
                         "type": "Plane",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2012052692
             },
             {
                 "name": "intersects_ray",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "from",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "dir",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2048133369
             },
             {
                 "name": "intersects_segment",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "from",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2048133369
             }
         ],
@@ -12946,282 +13902,282 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "length",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "length_squared",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "normalized",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4274879941
             },
             {
                 "name": "is_normalized",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1682156903
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "inverse",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4274879941
             },
             {
                 "name": "log",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4274879941
             },
             {
                 "name": "exp",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4274879941
             },
             {
                 "name": "angle_to",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3244682419
             },
             {
                 "name": "dot",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3244682419
             },
             {
                 "name": "slerp",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1773590316
             },
             {
                 "name": "slerpni",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1773590316
             },
             {
                 "name": "spherical_cubic_interpolate",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2150967576
             },
             {
                 "name": "spherical_cubic_interpolate_in_time",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b",
                         "type": "Quaternion",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "pre_a_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "post_b_t",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1436023539
             },
             {
                 "name": "get_euler",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "order",
                         "type": "int",
-                        "defaultValue": "2"
+                        "default_value": "2"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1394941017
             },
             {
                 "name": "from_euler",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [
                     {
                         "name": "euler",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 4053467903
             },
             {
                 "name": "get_axis",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "get_angle",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             }
         ],
@@ -13248,315 +14204,315 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "abs",
-                "returnType": "AABB",
+                "return_type": "AABB",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1576868580
             },
             {
                 "name": "get_center",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "get_volume",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "has_volume",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "has_surface",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "has_point",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "point",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1749054343
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "aabb",
                         "type": "AABB",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 299946684
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "intersects",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "AABB",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 299946684
             },
             {
                 "name": "encloses",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "AABB",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 299946684
             },
             {
                 "name": "intersects_plane",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "plane",
                         "type": "Plane",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1150170233
             },
             {
                 "name": "intersection",
-                "returnType": "AABB",
+                "return_type": "AABB",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "AABB",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1271470306
             },
             {
                 "name": "merge",
-                "returnType": "AABB",
+                "return_type": "AABB",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "AABB",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1271470306
             },
             {
                 "name": "expand",
-                "returnType": "AABB",
+                "return_type": "AABB",
                 "arguments": [
                     {
                         "name": "to_point",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2851643018
             },
             {
                 "name": "grow",
-                "returnType": "AABB",
+                "return_type": "AABB",
                 "arguments": [
                     {
                         "name": "by",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 239217291
             },
             {
                 "name": "get_support",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "direction",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2923479887
             },
             {
                 "name": "get_longest_axis",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "get_longest_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_longest_axis_size",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "get_shortest_axis",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "get_shortest_axis_index",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_shortest_axis_size",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "get_endpoint",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "idx",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1394941017
             },
             {
                 "name": "intersects_segment",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "from",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "to",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2048133369
             },
             {
                 "name": "intersects_ray",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "from",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "dir",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2048133369
             }
         ],
@@ -13604,279 +14560,279 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "inverse",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 594669093
             },
             {
                 "name": "transposed",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 594669093
             },
             {
                 "name": "orthonormalized",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 594669093
             },
             {
                 "name": "determinant",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "rotated",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "axis",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1998708965
             },
             {
                 "name": "scaled",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3934786792
             },
             {
                 "name": "scaled_local",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3934786792
             },
             {
                 "name": "get_scale",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776574132
             },
             {
                 "name": "get_euler",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "order",
                         "type": "int",
-                        "defaultValue": "2"
+                        "default_value": "2"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1394941017
             },
             {
                 "name": "tdotx",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "tdoty",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "tdotz",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "with",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1047977935
             },
             {
                 "name": "slerp",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Basis",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3118673011
             },
             {
                 "name": "is_conformal",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "b",
                         "type": "Basis",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3165333982
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "get_rotation_quaternion",
-                "returnType": "Quaternion",
+                "return_type": "Quaternion",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4274879941
             },
             {
                 "name": "looking_at",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "target",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "up",
                         "type": "Vector3",
-                        "defaultValue": "Vector3(0, 1, 0)"
+                        "default_value": "Vector3(0, 1, 0)"
                     },
                     {
                         "name": "use_model_front",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3728732505
             },
             {
                 "name": "from_scale",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3703240166
             },
             {
                 "name": "from_euler",
-                "returnType": "Basis",
+                "return_type": "Basis",
                 "arguments": [
                     {
                         "name": "euler",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "order",
                         "type": "int",
-                        "defaultValue": "2"
+                        "default_value": "2"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2802321791
             }
         ],
@@ -13920,198 +14876,198 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "inverse",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3816817146
             },
             {
                 "name": "affine_inverse",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3816817146
             },
             {
                 "name": "orthonormalized",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3816817146
             },
             {
                 "name": "rotated",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "axis",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1563203923
             },
             {
                 "name": "rotated_local",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "axis",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "angle",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1563203923
             },
             {
                 "name": "scaled",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1405596198
             },
             {
                 "name": "scaled_local",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "scale",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1405596198
             },
             {
                 "name": "translated",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1405596198
             },
             {
                 "name": "translated_local",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1405596198
             },
             {
                 "name": "looking_at",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "target",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "up",
                         "type": "Vector3",
-                        "defaultValue": "Vector3(0, 1, 0)"
+                        "default_value": "Vector3(0, 1, 0)"
                     },
                     {
                         "name": "use_model_front",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 90889270
             },
             {
                 "name": "interpolate_with",
-                "returnType": "Transform3D",
+                "return_type": "Transform3D",
                 "arguments": [
                     {
                         "name": "xform",
                         "type": "Transform3D",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1786453358
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "xform",
                         "type": "Transform3D",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 696001652
             },
             {
                 "name": "is_finite",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             }
         ],
@@ -14184,516 +15140,516 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "create_depth_correction",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "flip_y",
                         "type": "bool",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 1228516048
             },
             {
                 "name": "create_light_atlas_rect",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "rect",
                         "type": "Rect2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2654950662
             },
             {
                 "name": "create_perspective",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "fovy",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "aspect",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "flip_fov",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 390915442
             },
             {
                 "name": "create_perspective_hmd",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "fovy",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "aspect",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "flip_fov",
                         "type": "bool",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "eye",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "intraocular_dist",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "convergence_dist",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2857674800
             },
             {
                 "name": "create_for_hmd",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "eye",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "aspect",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "intraocular_dist",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "display_width",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "display_to_lens",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "oversample",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 4184144994
             },
             {
                 "name": "create_orthogonal",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "left",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "right",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "bottom",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "top",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3707929169
             },
             {
                 "name": "create_orthogonal_aspect",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "size",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "aspect",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "flip_fov",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 390915442
             },
             {
                 "name": "create_frustum",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "left",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "right",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "bottom",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "top",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3707929169
             },
             {
                 "name": "create_frustum_aspect",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "size",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "aspect",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "offset",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_near",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "z_far",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "flip_fov",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 1535076251
             },
             {
                 "name": "create_fit_aabb",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "aabb",
                         "type": "AABB",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2264694907
             },
             {
                 "name": "determinant",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "perspective_znear_adjusted",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "new_znear",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3584785443
             },
             {
                 "name": "get_projection_plane",
-                "returnType": "Plane",
+                "return_type": "Plane",
                 "arguments": [
                     {
                         "name": "plane",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1551184160
             },
             {
                 "name": "flipped_y",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4212530932
             },
             {
                 "name": "jitter_offseted",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2448438599
             },
             {
                 "name": "get_fovy",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "fovx",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "aspect",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3514207532
             },
             {
                 "name": "get_z_far",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "get_z_near",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "get_aspect",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "get_fov",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "is_orthogonal",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "get_viewport_half_extents",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "get_far_plane_half_extents",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2428350749
             },
             {
                 "name": "inverse",
-                "returnType": "Projection",
+                "return_type": "Projection",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4212530932
             },
             {
                 "name": "get_pixels_per_meter",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "for_pixel_width",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "get_lod_multiplier",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             }
         ],
@@ -15495,392 +16451,392 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "to_argb32",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_abgr32",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_rgba32",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_argb64",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_abgr64",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_rgba64",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_html",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "with_alpha",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3429816538
             },
             {
                 "name": "clamp",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "min",
                         "type": "Color",
-                        "defaultValue": "Color(0, 0, 0, 0)"
+                        "default_value": "Color(0, 0, 0, 0)"
                     },
                     {
                         "name": "max",
                         "type": "Color",
-                        "defaultValue": "Color(1, 1, 1, 1)"
+                        "default_value": "Color(1, 1, 1, 1)"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 105651410
             },
             {
                 "name": "inverted",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3334027602
             },
             {
                 "name": "lerp",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "weight",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 402949615
             },
             {
                 "name": "lightened",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "amount",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1466039168
             },
             {
                 "name": "darkened",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "amount",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1466039168
             },
             {
                 "name": "blend",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "over",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3803690977
             },
             {
                 "name": "get_luminance",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "srgb_to_linear",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3334027602
             },
             {
                 "name": "linear_to_srgb",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3334027602
             },
             {
                 "name": "is_equal_approx",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3167426256
             },
             {
                 "name": "hex",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "hex",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 351421375
             },
             {
                 "name": "hex64",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "hex",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 351421375
             },
             {
                 "name": "html",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "rgba",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2500054655
             },
             {
                 "name": "html_is_valid",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "color",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 2942997125
             },
             {
                 "name": "from_string",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "str",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "default",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3755044230
             },
             {
                 "name": "from_hsv",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "h",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "s",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "v",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "alpha",
                         "type": "float",
-                        "defaultValue": "1.0"
+                        "default_value": "1.0"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 1573799446
             },
             {
                 "name": "from_ok_hsl",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "h",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "s",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "l",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "alpha",
                         "type": "float",
-                        "defaultValue": "1.0"
+                        "default_value": "1.0"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 1573799446
             },
             {
                 "name": "from_rgbe9995",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "rgbe",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 351421375
             },
             {
                 "name": "from_rgba8",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "r8",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "g8",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "b8",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "a8",
                         "type": "int",
-                        "defaultValue": "255"
+                        "default_value": "255"
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 3072934735
             }
         ],
@@ -15894,1458 +16850,1458 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "casecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "nocasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "naturalcasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "naturalnocasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "filecasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "filenocasecmp_to",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "to",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "length",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "substr",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "len",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "get_slice",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "slice",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3535100402
             },
             {
                 "name": "get_slicec",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "slice",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "get_slice_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "findn",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "to",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2343087891
             },
             {
                 "name": "countn",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "to",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2343087891
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "rfindn",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "match",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "expr",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "matchn",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "expr",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "begins_with",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "ends_with",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "is_subsequence_of",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "is_subsequence_ofn",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "bigrams",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 747180633
             },
             {
                 "name": "similarity",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "text",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2697460964
             },
             {
                 "name": "format",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "values",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "placeholder",
                         "type": "String",
-                        "defaultValue": "\"{_}\""
+                        "default_value": "\"{_}\""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3212199029
             },
             {
                 "name": "replace",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "forwhat",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1340436205
             },
             {
                 "name": "replacen",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "forwhat",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1340436205
             },
             {
                 "name": "replace_char",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "replace_chars",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "keys",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "with",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3535100402
             },
             {
                 "name": "remove_char",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "remove_chars",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "chars",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "repeat",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "count",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "reverse",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "insert",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 248737229
             },
             {
                 "name": "erase",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "chars",
                         "type": "int",
-                        "defaultValue": "1"
+                        "default_value": "1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 787537301
             },
             {
                 "name": "capitalize",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_camel_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_pascal_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_snake_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_kebab_case",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "split",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     },
                     {
                         "name": "allow_empty",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     },
                     {
                         "name": "maxsplit",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1252735785
             },
             {
                 "name": "rsplit",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     },
                     {
                         "name": "allow_empty",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     },
                     {
                         "name": "maxsplit",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1252735785
             },
             {
                 "name": "split_floats",
-                "returnType": "PackedFloat64Array",
+                "return_type": "PackedFloat64Array",
                 "arguments": [
                     {
                         "name": "delimiter",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "allow_empty",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2092079095
             },
             {
                 "name": "join",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "parts",
                         "type": "PackedStringArray",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3595973238
             },
             {
                 "name": "to_upper",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "to_lower",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "left",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "right",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "strip_edges",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "left",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     },
                     {
                         "name": "right",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 907855311
             },
             {
                 "name": "strip_escapes",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "lstrip",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "chars",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "rstrip",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "chars",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "get_extension",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_basename",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "path_join",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "path",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "unicode_at",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "indent",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "prefix",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "dedent",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "md5_text",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "sha1_text",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "sha256_text",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "md5_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sha1_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sha256_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "contains",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "containsn",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "is_absolute_path",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_relative_path",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "simplify_path",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_base_dir",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_file",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "xml_escape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "escape_quotes",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3429816538
             },
             {
                 "name": "xml_unescape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "uri_encode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "uri_decode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "uri_file_decode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "c_escape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "c_unescape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "json_escape",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "validate_node_name",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "validate_filename",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "is_valid_ascii_identifier",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_unicode_identifier",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_identifier",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_int",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_float",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_hex_number",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "with_prefix",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 593672999
             },
             {
                 "name": "is_valid_html_color",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_ip_address",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid_filename",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "to_int",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "to_float",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 466405837
             },
             {
                 "name": "hex_to_int",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "bin_to_int",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "lpad",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "min_length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "character",
                         "type": "String",
-                        "defaultValue": "\" \""
+                        "default_value": "\" \""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 248737229
             },
             {
                 "name": "rpad",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "min_length",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "character",
                         "type": "String",
-                        "defaultValue": "\" \""
+                        "default_value": "\" \""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 248737229
             },
             {
                 "name": "pad_decimals",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "digits",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "pad_zeros",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "digits",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "trim_prefix",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "prefix",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "trim_suffix",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "suffix",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "to_ascii_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_utf8_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_utf16_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_utf32_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_wchar_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "to_multibyte_char_buffer",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [
                     {
                         "name": "encoding",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3055765187
             },
             {
                 "name": "hex_decode",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "hash",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             }
         ],
@@ -17359,124 +18315,124 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "is_absolute",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "get_name_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_name",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [
                     {
                         "name": "idx",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2948586938
             },
             {
                 "name": "get_subname_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "hash",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_subname",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [
                     {
                         "name": "idx",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2948586938
             },
             {
                 "name": "get_concatenated_names",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "get_concatenated_subnames",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "slice",
-                "returnType": "NodePath",
+                "return_type": "NodePath",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 421628484
             },
             {
                 "name": "get_as_property_path",
-                "returnType": "NodePath",
+                "return_type": "NodePath",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1598598043
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             }
         ],
@@ -17490,20 +18446,20 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "is_valid",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "get_id",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             }
         ],
@@ -17517,226 +18473,226 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "create",
-                "returnType": "Callable",
+                "return_type": "Callable",
                 "arguments": [
                     {
                         "name": "variant",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "method",
                         "type": "StringName",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": true,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": true,
+                "is_vararg": false,
                 "hash": 1709381114
             },
             {
                 "name": "callv",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "arguments",
                         "type": "Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 413578926
             },
             {
                 "name": "is_null",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_custom",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_standard",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_valid",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "get_object",
-                "returnType": "Object",
+                "return_type": "Object",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4008621732
             },
             {
                 "name": "get_object_id",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_method",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "get_argument_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_bound_arguments_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_bound_arguments",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4144163970
             },
             {
                 "name": "get_unbound_arguments_count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "hash",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "bindv",
-                "returnType": "Callable",
+                "return_type": "Callable",
                 "arguments": [
                     {
                         "name": "arguments",
                         "type": "Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3564560322
             },
             {
                 "name": "unbind",
-                "returnType": "Callable",
+                "return_type": "Callable",
                 "arguments": [
                     {
                         "name": "argcount",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 755001590
             },
             {
                 "name": "call",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": true,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": true,
                 "hash": 3643564216
             },
             {
                 "name": "call_deferred",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": true,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": true,
                 "hash": 3286317445
             },
             {
                 "name": "rpc",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": true,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": true,
                 "hash": 3286317445
             },
             {
                 "name": "rpc_id",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "peer_id",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": true,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": true,
                 "hash": 2270047679
             },
             {
                 "name": "bind",
-                "returnType": "Callable",
+                "return_type": "Callable",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": true,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": true,
                 "hash": 3224143119
             }
         ],
@@ -17750,115 +18706,115 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "is_null",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "get_object",
-                "returnType": "Object",
+                "return_type": "Object",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4008621732
             },
             {
                 "name": "get_object_id",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_name",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "connect",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "callable",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "flags",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 979702392
             },
             {
                 "name": "disconnect",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "callable",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3470848906
             },
             {
                 "name": "is_connected",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "callable",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4129521963
             },
             {
                 "name": "get_connections",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4144163970
             },
             {
                 "name": "has_connections",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "emit",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": true,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": true,
                 "hash": 3286317445
             }
         ],
@@ -17872,434 +18828,434 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "assign",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3642266950
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "merge",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "overwrite",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2079548978
             },
             {
                 "name": "merged",
-                "returnType": "Dictionary",
+                "return_type": "Dictionary",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "overwrite",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2271165639
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3680194679
             },
             {
                 "name": "has_all",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "keys",
                         "type": "Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2988181878
             },
             {
                 "name": "find_key",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1988825835
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1776646889
             },
             {
                 "name": "hash",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "keys",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4144163970
             },
             {
                 "name": "values",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4144163970
             },
             {
                 "name": "duplicate",
-                "returnType": "Dictionary",
+                "return_type": "Dictionary",
                 "arguments": [
                     {
                         "name": "deep",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 830099069
             },
             {
                 "name": "duplicate_deep",
-                "returnType": "Dictionary",
+                "return_type": "Dictionary",
                 "arguments": [
                     {
                         "name": "deep_subresources_mode",
                         "type": "int",
-                        "defaultValue": "1"
+                        "default_value": "1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2160600714
             },
             {
                 "name": "get",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "default",
                         "type": "Variant",
-                        "defaultValue": "null"
+                        "default_value": "null"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2205440559
             },
             {
                 "name": "get_or_add",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "default",
                         "type": "Variant",
-                        "defaultValue": "null"
+                        "default_value": "null"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1052551076
             },
             {
                 "name": "set",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "key",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2175348267
             },
             {
                 "name": "is_typed",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_typed_key",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_typed_value",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_same_typed",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3471775634
             },
             {
                 "name": "is_same_typed_key",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3471775634
             },
             {
                 "name": "is_same_typed_value",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3471775634
             },
             {
                 "name": "get_typed_key_builtin",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_typed_value_builtin",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_typed_key_class_name",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "get_typed_value_class_name",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "get_typed_key_script",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "get_typed_value_script",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "make_read_only",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "is_read_only",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "recursive_equal",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "dictionary",
                         "type": "Dictionary",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "recursion_count",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1404404751
             }
         ],
@@ -18313,712 +19269,712 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "hash",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "assign",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2307260970
             },
             {
                 "name": "get",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 708700221
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3798478031
             },
             {
                 "name": "push_back",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3316032543
             },
             {
                 "name": "push_front",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3316032543
             },
             {
                 "name": "append",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3316032543
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2307260970
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3176316662
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3316032543
             },
             {
                 "name": "erase",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3316032543
             },
             {
                 "name": "front",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "back",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "pick_random",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2336346817
             },
             {
                 "name": "find_custom",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2145562546
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "what",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2336346817
             },
             {
                 "name": "rfind_custom",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2145562546
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1481661226
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3680194679
             },
             {
                 "name": "pop_back",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1321915136
             },
             {
                 "name": "pop_front",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1321915136
             },
             {
                 "name": "pop_at",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "position",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3518259424
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "sort_custom",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "func",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3470848906
             },
             {
                 "name": "shuffle",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3372222236
             },
             {
                 "name": "bsearch_custom",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "func",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 161317131
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "duplicate",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [
                     {
                         "name": "deep",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 636440122
             },
             {
                 "name": "duplicate_deep",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [
                     {
                         "name": "deep_subresources_mode",
                         "type": "int",
-                        "defaultValue": "1"
+                        "default_value": "1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1949240801
             },
             {
                 "name": "slice",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     },
                     {
                         "name": "step",
                         "type": "int",
-                        "defaultValue": "1"
+                        "default_value": "1"
                     },
                     {
                         "name": "deep",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1393718243
             },
             {
                 "name": "filter",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4075186556
             },
             {
                 "name": "map",
-                "returnType": "Array",
+                "return_type": "Array",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4075186556
             },
             {
                 "name": "reduce",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "accum",
                         "type": "Variant",
-                        "defaultValue": "null"
+                        "default_value": "null"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4272450342
             },
             {
                 "name": "any",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4129521963
             },
             {
                 "name": "all",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "method",
                         "type": "Callable",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4129521963
             },
             {
                 "name": "max",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "min",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "is_typed",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "is_same_typed",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2988181878
             },
             {
                 "name": "get_typed_builtin",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "get_typed_class_name",
-                "returnType": "StringName",
+                "return_type": "StringName",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1825232092
             },
             {
                 "name": "get_typed_script",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1460142086
             },
             {
                 "name": "make_read_only",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "is_read_only",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             }
         ],
@@ -19032,1052 +19988,1052 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedByteArray",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 791097111
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1487112728
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 931488181
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2278869132
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 954237325
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2984303840
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2984303840
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "get_string_from_ascii",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_string_from_utf8",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_string_from_utf16",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_string_from_utf32",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_string_from_wchar",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "get_string_from_multibyte_char",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "encoding",
                         "type": "String",
-                        "defaultValue": "\"\""
+                        "default_value": "\"\""
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3134094431
             },
             {
                 "name": "hex_encode",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3942272618
             },
             {
                 "name": "compress",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [
                     {
                         "name": "compression_mode",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1845905913
             },
             {
                 "name": "decompress",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [
                     {
                         "name": "buffer_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "compression_mode",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2278869132
             },
             {
                 "name": "decompress_dynamic",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [
                     {
                         "name": "max_output_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "compression_mode",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2278869132
             },
             {
                 "name": "decode_u8",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_s8",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_u16",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_s16",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_u32",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_s32",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_u64",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_s64",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "decode_half",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1401583798
             },
             {
                 "name": "decode_float",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1401583798
             },
             {
                 "name": "decode_double",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1401583798
             },
             {
                 "name": "has_encoded_var",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "allow_objects",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2914632957
             },
             {
                 "name": "decode_var",
-                "returnType": "Variant",
+                "return_type": "Variant",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "allow_objects",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1740420038
             },
             {
                 "name": "decode_var_size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "allow_objects",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 954237325
             },
             {
                 "name": "to_int32_array",
-                "returnType": "PackedInt32Array",
+                "return_type": "PackedInt32Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3158844420
             },
             {
                 "name": "to_int64_array",
-                "returnType": "PackedInt64Array",
+                "return_type": "PackedInt64Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1961294120
             },
             {
                 "name": "to_float32_array",
-                "returnType": "PackedFloat32Array",
+                "return_type": "PackedFloat32Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3575107827
             },
             {
                 "name": "to_float64_array",
-                "returnType": "PackedFloat64Array",
+                "return_type": "PackedFloat64Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1627308337
             },
             {
                 "name": "to_vector2_array",
-                "returnType": "PackedVector2Array",
+                "return_type": "PackedVector2Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1660374357
             },
             {
                 "name": "to_vector3_array",
-                "returnType": "PackedVector3Array",
+                "return_type": "PackedVector3Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4171207452
             },
             {
                 "name": "to_vector4_array",
-                "returnType": "PackedVector4Array",
+                "return_type": "PackedVector4Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 146203628
             },
             {
                 "name": "to_color_array",
-                "returnType": "PackedColorArray",
+                "return_type": "PackedColorArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3072026941
             },
             {
                 "name": "bswap16",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "count",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "bswap32",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "count",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "bswap64",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "offset",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     },
                     {
                         "name": "count",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_u8",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_s8",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_u16",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_s16",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_u32",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_s32",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_u64",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_s64",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "encode_half",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1113000516
             },
             {
                 "name": "encode_float",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1113000516
             },
             {
                 "name": "encode_double",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1113000516
             },
             {
                 "name": "encode_var",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "byte_offset",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Variant",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "allow_objects",
                         "type": "bool",
-                        "defaultValue": "false"
+                        "default_value": "false"
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2604460497
             }
         ],
@@ -20091,335 +21047,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedInt32Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1087733270
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1487112728
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 931488181
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedInt32Array",
+                "return_type": "PackedInt32Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1216021098
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 954237325
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedInt32Array",
+                "return_type": "PackedInt32Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3158844420
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2984303840
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2984303840
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             }
         ],
@@ -20433,335 +21389,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3638975848
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedInt64Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2090311302
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1487112728
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 931488181
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedInt64Array",
+                "return_type": "PackedInt64Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1726550804
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 954237325
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedInt64Array",
+                "return_type": "PackedInt64Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1961294120
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2984303840
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2984303840
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4103005248
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 694024632
             }
         ],
@@ -20775,335 +21731,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1401583798
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1113000516
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4094791666
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4094791666
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedFloat32Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2981316639
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1379903876
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 833936903
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1296369134
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedFloat32Array",
+                "return_type": "PackedFloat32Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1418229160
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1175118842
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedFloat32Array",
+                "return_type": "PackedFloat32Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3575107827
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1343150241
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1343150241
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2859915090
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4094791666
             }
         ],
@@ -21117,335 +22073,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "float",
+                "return_type": "float",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1401583798
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1113000516
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4094791666
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4094791666
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedFloat64Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 792078629
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1379903876
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 833936903
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1296369134
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedFloat64Array",
+                "return_type": "PackedFloat64Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2192974324
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1175118842
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedFloat64Array",
+                "return_type": "PackedFloat64Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1627308337
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1343150241
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1343150241
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2859915090
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "float",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4094791666
             }
         ],
@@ -21459,335 +22415,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "String",
+                "return_type": "String",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2162347432
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 725585539
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 816187996
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 816187996
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedStringArray",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1120103966
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2432393153
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3174917410
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2566493496
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2094601407
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1171495151
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedStringArray",
+                "return_type": "PackedStringArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 747180633
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1760645412
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2920860731
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "String",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 816187996
             }
         ],
@@ -21801,335 +22757,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "Vector2",
+                "return_type": "Vector2",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2609058838
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 635767250
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4188891560
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4188891560
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedVector2Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3887534835
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2225629369
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3790411178
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3190634762
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedVector2Array",
+                "return_type": "PackedVector2Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3864005350
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3341588170
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedVector2Array",
+                "return_type": "PackedVector2Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1660374357
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1469606149
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1469606149
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2798848307
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector2",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4188891560
             }
         ],
@@ -22143,335 +23099,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "Vector3",
+                "return_type": "Vector3",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1394941017
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3975343409
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3295363524
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3295363524
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedVector3Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 203538016
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3892262309
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3726392409
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1749054343
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedVector3Array",
+                "return_type": "PackedVector3Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2086131305
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1259277637
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedVector3Array",
+                "return_type": "PackedVector3Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 4171207452
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3718155780
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3718155780
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 194580386
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector3",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3295363524
             }
         ],
@@ -22485,335 +23441,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "Color",
+                "return_type": "Color",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2972831132
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1444096570
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1007858200
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1007858200
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedColorArray",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 798822497
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 785289703
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3730314301
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3167426256
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedColorArray",
+                "return_type": "PackedColorArray",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2451797139
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2639732838
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedColorArray",
+                "return_type": "PackedColorArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3072026941
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3156095363
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3156095363
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1682108616
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Color",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1007858200
             }
         ],
@@ -22827,335 +23783,335 @@ export const GODOT_FULL_BUILTIN_CLASS_METADATA = {
         methods: [
             {
                 "name": "get",
-                "returnType": "Vector4",
+                "return_type": "Vector4",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1227817084
             },
             {
                 "name": "set",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1350366223
             },
             {
                 "name": "size",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3173160232
             },
             {
                 "name": "is_empty",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3918633141
             },
             {
                 "name": "push_back",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3289167688
             },
             {
                 "name": "append",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3289167688
             },
             {
                 "name": "append_array",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "array",
                         "type": "PackedVector4Array",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 537428395
             },
             {
                 "name": "remove_at",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2823966027
             },
             {
                 "name": "insert",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "at_index",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 11085009
             },
             {
                 "name": "fill",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3761353134
             },
             {
                 "name": "resize",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "new_size",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 848867239
             },
             {
                 "name": "clear",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "has",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 88913544
             },
             {
                 "name": "reverse",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "slice",
-                "returnType": "PackedVector4Array",
+                "return_type": "PackedVector4Array",
                 "arguments": [
                     {
                         "name": "begin",
                         "type": "int",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "end",
                         "type": "int",
-                        "defaultValue": "2147483647"
+                        "default_value": "2147483647"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 2942803855
             },
             {
                 "name": "to_byte_array",
-                "returnType": "PackedByteArray",
+                "return_type": "PackedByteArray",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 247621236
             },
             {
                 "name": "sort",
-                "returnType": "void",
+                "return_type": "void",
                 "arguments": [],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3218959716
             },
             {
                 "name": "bsearch",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "before",
                         "type": "bool",
-                        "defaultValue": "true"
+                        "default_value": "true"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 1822067054
             },
             {
                 "name": "duplicate",
-                "returnType": "PackedVector4Array",
+                "return_type": "PackedVector4Array",
                 "arguments": [],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 146203628
             },
             {
                 "name": "find",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "0"
+                        "default_value": "0"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3091171314
             },
             {
                 "name": "rfind",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     },
                     {
                         "name": "from",
                         "type": "int",
-                        "defaultValue": "-1"
+                        "default_value": "-1"
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3091171314
             },
             {
                 "name": "count",
-                "returnType": "int",
+                "return_type": "int",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": true,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": true,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3956594488
             },
             {
                 "name": "erase",
-                "returnType": "bool",
+                "return_type": "bool",
                 "arguments": [
                     {
                         "name": "value",
                         "type": "Vector4",
-                        "defaultValue": null
+                        "default_value": null
                     }
                 ],
-                "isConst": false,
-                "isStatic": false,
-                "isVararg": false,
+                "is_const": false,
+                "is_static": false,
+                "is_vararg": false,
                 "hash": 3289167688
             }
         ],

@@ -17,6 +17,7 @@ const GODOTJS_RUNNER_SCENARIOS = Object.freeze([
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 const GODOTJS_DIAGNOSTIC_SCENARIOS = Object.freeze([
@@ -226,6 +227,7 @@ const SCENARIOS = [
   { name: "method_call", iterations: 100000, run: runMethodCall },
   { name: "property_get_set", iterations: 100000, run: runPropertyGetSet },
   { name: "vector3_write", iterations: 100000, run: runVector3Write },
+  { name: "builtin_vector_method", iterations: 100000, run: runBuiltinVectorMethod },
   { name: "signal_callback", iterations: 10000, run: runSignalCallback },
   {
     name: "diagnostic_property_name_alias",
@@ -265,6 +267,14 @@ const SCENARIOS = [
     comparabilityNote: "diagnostic-only: mirrors object_create_free under an explicit diagnostic label",
   },
 ];
+const DEFAULT_SCENARIO_NAMES = new Set([
+  "object_create_free",
+  "method_call",
+  "property_get_set",
+  "vector3_write",
+  "builtin_vector_method",
+  "signal_callback",
+]);
 
 class GodotJsBenchmarkRunner extends Node {
   onTreeExited() {}
@@ -286,9 +296,9 @@ class GodotJsBenchmarkRunner extends Node {
 function createSample(owner) {
   const rootNode = new Node3D();
   owner.add_child(rootNode);
-  const state = { rootNode, signalCallable: new Callable(owner, "onTreeExited"), diagnosticNodes: [] };
+  const state = { rootNode, vector: new Vector3(3, 0, 4), signalCallable: new Callable(owner, "onTreeExited"), diagnosticNodes: [] };
   const scenarios = [];
-  for (const scenario of SCENARIOS) {
+  for (const scenario of selectedScenarios()) {
     scenarios.push(measureScenario(state, scenario));
   }
   owner.remove_child(rootNode);
@@ -309,6 +319,19 @@ function createSample(owner) {
     },
     scenarios,
   };
+}
+
+function selectedScenarios() {
+  const scenarioFilter = String(OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_SCENARIOS") || "").trim();
+  if (!scenarioFilter) {
+    return SCENARIOS.filter((scenario) => DEFAULT_SCENARIO_NAMES.has(scenario.name));
+  }
+  const requested = new Set(scenarioFilter.split(/[,\s]+/).filter(Boolean));
+  const selected = SCENARIOS.filter((scenario) => requested.has(scenario.name));
+  if (selected.length === 0) {
+    throw new Error("No GodotJS benchmark scenarios matched JSBRADGE_GODOTJS_BENCHMARK_SCENARIOS: " + scenarioFilter);
+  }
+  return selected;
 }
 
 function measureScenario(state, scenario) {
@@ -379,12 +402,21 @@ function runVector3Write(state, iterations) {
   }
 }
 
+function runBuiltinVectorMethod(state, iterations) {
+  let sink = 0;
+  for (let i = 0; i < iterations; i += 1) {
+    const normalized = state.vector.normalized();
+    sink += state.vector.dot(normalized);
+  }
+  return sink;
+}
+
 function runObjectCreateFree(state, iterations) {
   for (let i = 0; i < iterations; i += 1) {
     const node = new Node3D();
     state.rootNode.add_child(node);
     state.rootNode.remove_child(node);
-    node.queue_free();
+    node.free();
   }
 }
 
@@ -404,7 +436,12 @@ function runDiagnosticObjectConstructAddRemove(state, iterations) {
 }
 
 function runDiagnosticObjectConstructAddRemoveQueueFree(state, iterations) {
-  return runObjectCreateFree(state, iterations);
+  for (let i = 0; i < iterations; i += 1) {
+    const node = new Node3D();
+    state.rootNode.add_child(node);
+    state.rootNode.remove_child(node);
+    node.queue_free();
+  }
 }
 
 function cleanupDiagnosticNodes(state) {

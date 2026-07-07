@@ -12,6 +12,7 @@ const checks = {
   fullApiRegistry: readJson(".generated/godot-full-api-registry/godot-full-api-registry.json"),
   fullApiCoverage: readJson(".generated/godot-full-api-registry/godot-full-api-coverage.json"),
   fullTsApi: readText("js-core/generated/godot.full.generated.ts"),
+  fullApiIds: readText("js-core/generated/godot.full.ids.ts"),
   typedApi: readText("js-core/godot-typed-api.ts"),
   signalPayloadNormalizerTest: readText("tests/godot-typed-signal-payload-normalizer-regression.mjs"),
   typedFastPath: readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"),
@@ -45,6 +46,11 @@ const checks = {
   methodBindCallableSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_callable_signature_family_validation.gd"),
   methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
   methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
+  builtinMethodFacadeRunner: readText("tests/run-godot-builtin-method-facade-validation.cjs"),
+  builtinMethodFacadeScript: readText("godot-js-bridge-demo/tests/headless_builtin_method_facade_validation.gd"),
+  builtinMethodRuntimeRegression: readText("tests/godot-builtin-method-runtime-validation-regression.cjs"),
+  builtinMethodGeneratedHeader: readText("native/jsbradge_runtime/generated/godot_builtin_method_bindings.h"),
+  builtinMethodGeneratedCpp: readText("native/jsbradge_runtime/generated/godot_builtin_method_bindings.cpp"),
   typedValueCodec: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h"),
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
@@ -320,6 +326,8 @@ const utilityFunctions = Array.isArray(registry.utilityFunctions) ? registry.uti
 const builtinClasses = Array.isArray(registry.builtinClasses) ? registry.builtinClasses : [];
 const totalBuiltinMethods = builtinClasses.reduce((total, cls) => total + (Array.isArray(cls.methods) ? cls.methods.length : 0), 0);
 const totalBuiltinMembers = builtinClasses.reduce((total, cls) => total + (Array.isArray(cls.members) ? cls.members.length : 0), 0);
+const generatedBuiltinMethodIds = countConstObjectEntries(checks.fullApiIds.value, "GODOT_FULL_BUILTIN_METHOD_IDS");
+const generatedBuiltinMethodFacades = (checks.fullTsApi.value.match(/callBuiltinMethod\(/g) || []).length;
 const nonClassFacadeEvidence = [
   "GodotGlobalSide",
   "GodotUtilityFunctions",
@@ -340,6 +348,60 @@ const builtinValueFacadeEvidence = [
   checks.fullTsApi.value.includes("getBasis(): Basis"),
   checks.fullTsApi.value.includes("getGlobalTransform(): Transform3D"),
   checks.fullTsApi.value.includes("GraphEditFrameRectChangedHandler = (frame: GraphFrame, newRect: Rect2) => void"),
+].every(Boolean);
+const builtinMethodRuntimeSamples = [
+  "String.length",
+  "Vector2.length",
+  "Vector3.normalized",
+  "Vector3.dot",
+  "Rect2.has_point",
+  "Color.lerp",
+  "Quaternion.normalized",
+  "Transform3D.translated",
+];
+const builtinMethodLocalFastPathSamples = new Set(["Vector3.normalized", "Vector3.dot"]);
+const builtinMethodBridgeFacadeSamples = builtinMethodRuntimeSamples.filter((sample) => {
+  return sample !== "String.length" && !builtinMethodLocalFastPathSamples.has(sample);
+});
+const builtinMethodLocalFacadeSamples = Array.from(builtinMethodLocalFastPathSamples);
+function hasBuiltinMethodSample(source, sample) {
+  const [className, methodName] = sample.split(".");
+  return source.includes(className) && source.includes(methodName);
+}
+const builtinMethodFacadeEvidence = [
+  generatedBuiltinMethodIds === totalBuiltinMethods,
+  generatedBuiltinMethodFacades > 0,
+  checks.fullApiIds.value.includes("GODOT_FULL_BUILTIN_METHOD_IDS"),
+  checks.fullTsApi.value.includes("installGodotBuiltinMethodFacades()"),
+  builtinMethodBridgeFacadeSamples.every((sample) => checks.fullTsApi.value.includes(`GODOT_FULL_BUILTIN_METHOD_IDS["${sample}"]`)),
+  builtinMethodLocalFacadeSamples.every((sample) => hasBuiltinMethodSample(checks.fullTsApi.value, sample)),
+  checks.typedApi.value.includes("callBuiltinMethod"),
+].every(Boolean);
+const builtinMethodNativePtrcallEvidence = [
+  checks.runtimeCpp.value.includes("dispatch_typed_builtin_call"),
+  checks.runtimeCpp.value.includes("typed.builtin.call"),
+  checks.runtimeCpp.value.includes("variant_get_ptr_builtin_method"),
+  checks.runtimeCpp.value.includes("find_generated_godot_builtin_method_binding"),
+  !checks.runtimeCpp.value.includes('params.get("methodName"'),
+  !checks.runtimeCpp.value.includes('params.get("returnType"'),
+  !checks.runtimeCpp.value.includes('params.get("argumentTypes"'),
+  checks.builtinMethodFacadeRunner.exists,
+  checks.builtinMethodFacadeRunner.value.includes("headless_builtin_method_facade_validation.gd"),
+  checks.builtinMethodFacadeScript.exists,
+  checks.builtinMethodFacadeScript.value.includes("godot_builtin_method_facade_validation_passed"),
+  builtinMethodRuntimeSamples.every((sample) => hasBuiltinMethodSample(checks.builtinMethodFacadeScript.value, sample)),
+  checks.builtinMethodRuntimeRegression.exists,
+  builtinMethodRuntimeSamples.every((sample) => hasBuiltinMethodSample(checks.builtinMethodRuntimeRegression.value, sample)),
+].every(Boolean);
+const builtinMethodGeneratedNativeTableEvidence = [
+  checks.builtinMethodGeneratedHeader.exists,
+  checks.builtinMethodGeneratedHeader.value.includes("find_generated_godot_builtin_method_binding"),
+  checks.builtinMethodGeneratedCpp.exists,
+  checks.builtinMethodGeneratedCpp.value.includes("GENERATED_GODOT_BUILTIN_METHOD_BINDINGS"),
+  builtinMethodRuntimeSamples.every((sample) => {
+    const [className, methodName] = sample.split(".");
+    return checks.builtinMethodGeneratedCpp.value.includes(`"${className}"`) && checks.builtinMethodGeneratedCpp.value.includes(`"${methodName}"`);
+  }),
 ].every(Boolean);
 const signalCallbackFacadeEvidence = [
   "export type TimerTimeoutHandler = () => void;",
@@ -434,6 +496,8 @@ const lines = [
   `- 枚举/常量：enumCount=${enumCount}，bitfieldEnumCount=${bitfieldEnumCount}，constantCount=${constantCount}，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 \`GODOT_FULL_ENUM_IDS\`、\`GODOT_FULL_CONSTANT_IDS\`、\`GODOT_FULL_ENUM_BITFIELD_FLAGS\`。`,
   `- Non-class API：globalEnums=${globalEnums.length}，globalConstants=${globalConstants.length}，utilityFunctions=${utilityFunctions.length}，builtinClasses=${builtinClasses.length}，totalBuiltinMethods=${totalBuiltinMethods}，totalBuiltinMembers=${totalBuiltinMembers}，nonClassFacadeEvidence=${nonClassFacadeEvidence}。`,
   "- Non-class 稳定 ID：证据来自 `GODOT_FULL_GLOBAL_ENUM_IDS`、`GODOT_FULL_GLOBAL_CONSTANT_IDS`、`GODOT_FULL_UTILITY_FUNCTION_IDS`、`GODOT_FULL_BUILTIN_CLASS_IDS`。",
+  `- Builtin method facade：generatedBuiltinMethodIds=${generatedBuiltinMethodIds}，generatedBuiltinMethodFacades=${generatedBuiltinMethodFacades}，builtinMethodFacadeEvidence=${builtinMethodFacadeEvidence}，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径。`,
+  `- Builtin method native ptrcall：builtinMethodNativePtrcallEvidence=${builtinMethodNativePtrcallEvidence}，builtinMethodGeneratedNativeTableEvidence=${builtinMethodGeneratedNativeTableEvidence}，typed.builtin.call 使用 Godot GDExtension \`variant_get_ptr_builtin_method\`，签名来源为 methodId -> generated native table -> ptr builtin method，并通过 String.length、Vector2.length、Vector3.normalized/dot、Rect2.has_point、Color.lerp、Quaternion.normalized、Transform3D.translated 的 Godot headless 多类型验证闭合。`,
   "- utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。",
   `- utility function native fast path：utilityNativeFastPathFunctions=${utilityNativeFastPathFunctions}，utilityPtrcallCandidates=${utilityPtrcallCandidates}，typed.utility.call native fast path 已生成，首批静态签名 utility function 通过生成式 native thunk 调用 Godot UtilityFunctions。`,
   `- Variant/Array/Dictionary/Callable utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=${utilityGenericVariantFunctions}，复杂签名不伪装成 fast path。`,
@@ -456,7 +520,7 @@ const lines = [
   `- Native complex Variant slot：nativeComplexVariantSlotEvidence=${nativeComplexVariantSlotEvidence}，typed ABI 已提供 \`VARIANT\` 参数槽，复杂参数不再降级为 nil。`,
   `- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=${nativeV8ComplexArgumentEvidence}，JS Function 通过 \`V8JsFunctionCallable\` 转 Godot \`CallableCustom\`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 \`v8_builtin_object_to_typed_value\` 进入 typed ABI slot，并通过 typed return builder 返回带 \`__godotType\` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
   `- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=${nativeQuickJsComplexArgumentEvidence}，JS Function 通过 \`QuickJsFunctionCallable\` 转 Godot \`CallableCustom\`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 \`quickjs_builtin_object_to_typed_value\` 进入 typed ABI slot，并通过 typed return builder 返回带 \`__godotType\` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
-  "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂 utility/builtin/更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。",
+  "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。Builtin value method 已有 generated facade 与 methodId 查 generated native table 后的 native ptrcall 样本闭环；更深层容器泛型类型标注、复杂 utility、更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。",
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
@@ -599,6 +663,16 @@ function signatureArgumentCount(signatureKey) {
   const args = signature.slice(open + 1, close).trim();
   if (!args) return 0;
   return args.split(",").length;
+}
+
+function countConstObjectEntries(source, constName) {
+  const marker = `export const ${constName} = {`;
+  const start = String(source || "").indexOf(marker);
+  if (start < 0) return 0;
+  const end = String(source || "").indexOf("\n} as const;", start);
+  if (end < start) return 0;
+  const body = String(source || "").slice(start, end);
+  return (body.match(/^\s*"[^"]+":\s*\d+/gm) || []).length;
 }
 
 function readJson(file) {

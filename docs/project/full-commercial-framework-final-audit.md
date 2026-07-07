@@ -14,6 +14,8 @@ autoEvidenceClosed=true
 - 枚举/常量：enumCount=718，bitfieldEnumCount=0，constantCount=153，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 `GODOT_FULL_ENUM_IDS`、`GODOT_FULL_CONSTANT_IDS`、`GODOT_FULL_ENUM_BITFIELD_FLAGS`。
 - Non-class API：globalEnums=22，globalConstants=0，utilityFunctions=114，builtinClasses=38，totalBuiltinMethods=998，totalBuiltinMembers=62，nonClassFacadeEvidence=true。
 - Non-class 稳定 ID：证据来自 `GODOT_FULL_GLOBAL_ENUM_IDS`、`GODOT_FULL_GLOBAL_CONSTANT_IDS`、`GODOT_FULL_UTILITY_FUNCTION_IDS`、`GODOT_FULL_BUILTIN_CLASS_IDS`。
+- Builtin method facade：generatedBuiltinMethodIds=998，generatedBuiltinMethodFacades=312，builtinMethodFacadeEvidence=true，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径。
+- Builtin method native ptrcall：builtinMethodNativePtrcallEvidence=true，builtinMethodGeneratedNativeTableEvidence=true，typed.builtin.call 使用 Godot GDExtension `variant_get_ptr_builtin_method`，签名来源为 methodId -> generated native table -> ptr builtin method，并通过 String.length、Vector2.length、Vector3.normalized/dot、Rect2.has_point、Color.lerp、Quaternion.normalized、Transform3D.translated 的 Godot headless 多类型验证闭合。
 - utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。
 - utility function native fast path：utilityNativeFastPathFunctions=78，utilityPtrcallCandidates=67，typed.utility.call native fast path 已生成，首批静态签名 utility function 通过生成式 native thunk 调用 Godot UtilityFunctions。
 - Variant/Array/Dictionary/Callable utility 仍走 generic 或后续扩展边界：utilityGenericVariantFunctions=36，复杂签名不伪装成 fast path。
@@ -36,7 +38,7 @@ autoEvidenceClosed=true
 - Native complex Variant slot：nativeComplexVariantSlotEvidence=true，typed ABI 已提供 `VARIANT` 参数槽，复杂参数不再降级为 nil。
 - V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 `v8_builtin_object_to_typed_value` 进入 typed ABI slot，并通过 typed return builder 返回带 `__godotType` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。
 - QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 `quickjs_builtin_object_to_typed_value` 进入 typed ABI slot，并通过 typed return builder 返回带 `__godotType` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。
-- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。更深层容器泛型类型标注、复杂 utility/builtin/更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。
+- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。Builtin value method 已有 generated facade 与 methodId 查 generated native table 后的 native ptrcall 样本闭环；更深层容器泛型类型标注、复杂 utility、更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`

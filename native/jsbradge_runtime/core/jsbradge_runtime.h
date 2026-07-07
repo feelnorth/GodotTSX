@@ -160,6 +160,7 @@ private:
   Dictionary dispatch_typed_object_set(const Dictionary &params);
   Dictionary dispatch_typed_object_get(const Dictionary &params);
   Dictionary dispatch_typed_utility_call(const Dictionary &params);
+  Dictionary dispatch_typed_builtin_call(const Dictionary &params);
   Dictionary dispatch_typed_input_call(const Dictionary &params);
   Dictionary attach_typed_object_metadata(Dictionary ref, Object *object);
   Variant encode_typed_api_variant(const Variant &value);

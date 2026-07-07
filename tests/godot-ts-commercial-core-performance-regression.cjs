@@ -13,6 +13,7 @@ const expectedCases = [
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ];
 

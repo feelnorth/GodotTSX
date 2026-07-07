@@ -38,6 +38,7 @@ assert.deepEqual(CORE_SCENARIOS, [
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 
@@ -104,6 +105,21 @@ assert.equal(patchVersionDifference.environment.godotVersionCompatibility, "same
 assert.ok(patchVersionDifference.warnings.includes("godot-patch-version-mismatch"));
 assert.equal(patchVersionDifference.blockers.includes("godot-version-mismatch"), false);
 validateGodotJsDirectComparison(patchVersionDifference);
+
+const editorHeadlessClosed = createGodotJsDirectComparison({
+  jsbradgeSample: {
+    ...jsbradgeFast,
+    buildType: "editor-headless",
+  },
+  godotjsSample: {
+    ...godotjsSlow,
+    buildType: "editor-headless",
+  },
+});
+assert.equal(editorHeadlessClosed.finalGodotJsDirectComparisonClosed, true);
+assert.equal(editorHeadlessClosed.finalGodotJsPerformanceClaimAllowed, true);
+assert.equal(editorHeadlessClosed.environment.sameBuildType, true);
+validateGodotJsDirectComparison(editorHeadlessClosed);
 
 const jsbradgeNotEquivalent = {
   ...common,

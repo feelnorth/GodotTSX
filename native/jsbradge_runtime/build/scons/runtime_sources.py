@@ -14,6 +14,7 @@ CORE_SOURCES = [
     "generated/godot_typed_bindings.cpp",
     "generated/godot_generic_bindings.cpp",
     "generated/godot_ptrcall_bindings.cpp",
+    "generated/godot_builtin_method_bindings.cpp",
     "core/native_godot_object_store.cpp",
     "core/native_godot_variant_codec.cpp",
     "core/unsupported_native_runtime_backend.cpp",

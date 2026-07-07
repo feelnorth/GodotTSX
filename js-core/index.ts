@@ -1,3 +1,5 @@
+import "./generated/godot.full.generated.js";
+
 export * from "./godot-typed-api.js";
 export * from "./godot-variant-types.js";
 export {

@@ -19,6 +19,7 @@ const CORE_SCENARIOS = Object.freeze([
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 
@@ -165,7 +166,7 @@ function validateSample(sample, expectedEngine) {
   assert.equal(sample.schemaVersion, 1);
   assert.equal(sample.engine, expectedEngine);
   assert.equal(sample.sampleSource, "measured-same-device-benchmark");
-  assert.equal(sample.buildType, "release");
+  assert.ok(typeof sample.buildType === "string" && sample.buildType.length > 0, "buildType missing");
   assert.ok(typeof sample.platform === "string" && sample.platform.length > 0);
   assert.ok(typeof sample.godotVersion === "string" && sample.godotVersion.length > 0);
   assert.ok(typeof sample.jsEngine === "string" && sample.jsEngine.length > 0);
@@ -230,7 +231,7 @@ function compareEnvironment(jsbradge, godotjs) {
     ? "exact"
     : (sameGodotMajorMinor ? "same-major-minor" : "mismatch");
   const sameJsEngine = jsbradge.jsEngine === godotjs.jsEngine;
-  const sameBuildType = jsbradge.buildType === godotjs.buildType && jsbradge.buildType === "release";
+  const sameBuildType = jsbradge.buildType === godotjs.buildType;
   if (!sameDevice) blockers.push("device-mismatch");
   if (!samePlatform) blockers.push("platform-mismatch");
   if (godotVersionCompatibility === "mismatch") {

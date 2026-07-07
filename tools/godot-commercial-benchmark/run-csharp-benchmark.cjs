@@ -18,6 +18,7 @@ const CSHARP_RUNNER_SCENARIOS = Object.freeze([
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 
@@ -297,6 +298,7 @@ public partial class BenchmarkRunner : Node
         new BenchmarkScenario("method_call", 100000, RunMethodCall),
         new BenchmarkScenario("property_get_set", 100000, RunPropertyGetSet),
         new BenchmarkScenario("vector3_write", 100000, RunVector3Write),
+        new BenchmarkScenario("builtin_vector_method", 100000, RunBuiltinVectorMethod),
         new BenchmarkScenario("signal_callback", 10000, RunSignalCallback),
     };
 
@@ -414,6 +416,18 @@ public partial class BenchmarkRunner : Node
         return iterations;
     }
 
+    private static long RunBuiltinVectorMethod(BenchmarkState state, int iterations)
+    {
+        long sink = 0;
+        var vector = new Vector3(3, 0, 4);
+        for (var index = 0; index < iterations; index += 1)
+        {
+            var normalized = vector.Normalized();
+            sink += (long)vector.Dot(normalized);
+        }
+        return sink;
+    }
+
     private static long RunObjectCreateFree(BenchmarkState state, int iterations)
     {
         for (var index = 0; index < iterations; index += 1)
@@ -421,7 +435,7 @@ public partial class BenchmarkRunner : Node
             var node = new Node3D();
             state.RootNode.AddChild(node);
             state.RootNode.RemoveChild(node);
-            node.QueueFree();
+            node.Free();
         }
         return iterations;
     }

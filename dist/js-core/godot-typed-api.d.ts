@@ -23,6 +23,7 @@ export interface NativeTypedGodotObject {
     getNode?(path: string): GodotVariant;
     addChild?(node: GodotTypedValue, forceReadableName?: boolean, internal?: GodotTypedValue): GodotVariant;
     removeChild?(node: GodotTypedValue): GodotVariant;
+    free?(): GodotVariant;
     queueFree?(): GodotVariant;
     applyCentralImpulse?(impulse: GodotTypedValue): GodotVariant;
     instantiate?(editState?: GodotTypedValue): GodotVariant;
@@ -61,6 +62,7 @@ export interface NativeTypedBindingBridge {
     connectTypedSignal(classId: number, objectHandle: TypedObjectHandle, signalId: number, callbackId: string): GodotVariant;
     callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
     callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
+    callBuiltinMethod(builtinClassId: number, methodId: number, base: GodotTypedValue, args: readonly GodotTypedValue[]): GodotVariant;
 }
 export interface GodotBridgeLike {
     call<TValue = GodotVariant>(op: string, params: Record<string, GodotVariant>): TValue | Promise<TValue>;
@@ -316,6 +318,7 @@ export declare class TypedGodotObject {
     protected wrapTypedObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: GodotVariant): T;
     protected normalizeTypedSignalPayload(value: GodotVariant): GodotVariant;
     toNativeTypedObject(): NativeTypedGodotObject;
+    free(): void;
     toVariant(): {
         readonly __godotType: "TypedObjectRef";
         readonly handle: TypedObjectHandle;
@@ -333,6 +336,7 @@ export interface GlobalTypedGodotNamespace {
     queueFreeObject?(objectHandle: TypedObjectHandle): void;
     callSingletonTypedMethod?(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
     callUtilityFunction?(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
+    callBuiltinMethod?(builtinClassId: number, methodId: number, base: GodotTypedValue, args: readonly GodotTypedValue[]): GodotVariant;
 }
 export declare function createGodotBridgeTypedBindingBridge(bridge: GodotBridgeLike, options?: GodotBridgeTypedBindingOptions): NativeTypedBindingBridge;
 export declare function createGlobalTypedBindingBridge(globalScope?: {
@@ -373,6 +377,12 @@ export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridg
         functionId: number;
         args: readonly GodotTypedValue[];
     }>;
+    readonly builtinCalls: Array<{
+        builtinClassId: number;
+        methodId: number;
+        base: GodotTypedValue;
+        args: readonly GodotTypedValue[];
+    }>;
     readonly constructedObjects: Array<{
         classId: number;
         className: string;
@@ -390,6 +400,7 @@ export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridg
     connectTypedSignal(classId: number, objectHandle: TypedObjectHandle, signalId: number, callbackId: string): GodotVariant;
     callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
     callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
+    callBuiltinMethod(builtinClassId: number, methodId: number, base: GodotTypedValue, args: readonly GodotTypedValue[]): GodotVariant;
 }
 export declare function createMemoryTypedBindingBridge(): MemoryTypedBindingBridge;
 export declare class GodotTypedApi {

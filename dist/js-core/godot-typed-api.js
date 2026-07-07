@@ -753,6 +753,13 @@ export class TypedGodotObject {
     toNativeTypedObject() {
         return this.nativeObject ?? this.bridge.wrapTypedObject(this.typedClassId, this.typedObjectHandle);
     }
+    free() {
+        if (this.nativeObject?.free) {
+            this.nativeObject.free();
+            return;
+        }
+        this.bridge.freeObject(this.typedObjectHandle);
+    }
     toVariant() {
         return {
             __godotType: "TypedObjectRef",
@@ -822,6 +829,13 @@ export function createGodotBridgeTypedBindingBridge(bridge, options = {}) {
                 callbackId,
             });
         },
+        free() {
+            return callBridge("typed.object.free", {
+                objectHandle,
+                typedObjectHandle: objectHandle,
+                target: objectHandle,
+            });
+        },
     });
     return {
         directNativeObjectInstances: false,
@@ -868,6 +882,14 @@ export function createGodotBridgeTypedBindingBridge(bridge, options = {}) {
         callUtilityFunction(functionId, args) {
             return callBridge("typed.utility.call", {
                 functionId,
+                args: args.map(normalizeBridgeArgument),
+            });
+        },
+        callBuiltinMethod(builtinClassId, methodId, base, args) {
+            return callBridge("typed.builtin.call", {
+                builtinClassId,
+                methodId,
+                base: normalizeBridgeArgument(base),
                 args: args.map(normalizeBridgeArgument),
             });
         },
@@ -953,6 +975,12 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             }
             return namespace.callUtilityFunction(functionId, args.map(normalizeTypedArgument));
         },
+        callBuiltinMethod(builtinClassId, methodId, base, args) {
+            if (typeof namespace.callBuiltinMethod !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed builtin method bridge is not installed.");
+            }
+            return namespace.callBuiltinMethod(builtinClassId, methodId, normalizeTypedArgument(base), args.map(normalizeTypedArgument));
+        },
     };
 }
 export class MemoryTypedBindingBridge {
@@ -965,6 +993,7 @@ export class MemoryTypedBindingBridge {
         this.signalConnections = [];
         this.singletonCalls = [];
         this.utilityCalls = [];
+        this.builtinCalls = [];
         this.constructedObjects = [];
         this.freedObjects = [];
         this.queuedFreeObjects = [];
@@ -1011,6 +1040,15 @@ export class MemoryTypedBindingBridge {
     }
     callUtilityFunction(functionId, args) {
         this.utilityCalls.push({ functionId, args: args.map(normalizeTypedArgument) });
+        return undefined;
+    }
+    callBuiltinMethod(builtinClassId, methodId, base, args) {
+        this.builtinCalls.push({
+            builtinClassId,
+            methodId,
+            base: normalizeBridgeArgument(base),
+            args: args.map(normalizeBridgeArgument),
+        });
         return undefined;
     }
 }

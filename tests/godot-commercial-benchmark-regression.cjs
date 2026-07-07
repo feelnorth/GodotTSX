@@ -48,7 +48,7 @@ for (const engine of ["jsbradge", "godotjs", "csharp"]) {
   assert.equal(typeof report.inputs[engine].present, "boolean");
 }
 
-for (const scenario of ["object_create_free", "method_call", "property_get_set", "vector3_write", "signal_callback"]) {
+for (const scenario of ["object_create_free", "method_call", "property_get_set", "vector3_write", "builtin_vector_method", "signal_callback"]) {
   const item = report.scenarios.find((candidate) => candidate.name === scenario);
   assert.ok(item, `missing scenario ${scenario}`);
   assert.ok(Number.isFinite(item.jsbradge.avgNs));
@@ -155,7 +155,7 @@ function realSample(engine, godotVersion = "4.6.2", runtimeClass = "godot-v8-nat
       gpu: "same-gpu",
       runtimeClass,
     },
-    scenarios: ["object_create_free", "method_call", "property_get_set", "vector3_write", "signal_callback"].map((name, index) => ({
+    scenarios: ["object_create_free", "method_call", "property_get_set", "vector3_write", "builtin_vector_method", "signal_callback"].map((name, index) => ({
       name,
       iterations: 20000,
       avgNs: 1000 + index,

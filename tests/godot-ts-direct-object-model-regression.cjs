@@ -16,7 +16,10 @@ assert.match(
   "Native typed object must expose direct Node.add_child with the real Godot optional parameters.",
 );
 assert.match(api, /removeChild\?\(node:\s*GodotTypedValue\):\s*GodotVariant/, "Native typed object must expose direct Node.remove_child.");
+assert.match(api, /free\?\(\):\s*GodotVariant/, "Native typed object must expose direct Object.free for immediate JS-owned object disposal.");
 assert.match(api, /queueFree\?\(\):\s*GodotVariant/, "Native typed object must expose direct Node.queue_free.");
+assert.match(api, /free\(\):\s*void[\s\S]*this\.nativeObject\.free/, "TypedGodotObject must prefer direct native Object.free when available.");
+assert.match(api, /this\.bridge\.freeObject\(this\.typedObjectHandle\)/, "TypedGodotObject free fallback must release the typed object handle.");
 assert.match(api, /callDirectTypedMethod/, "TypedGodotObject must prefer direct native methods when available.");
 assert.match(api, /getDirectNativeObject/, "Generated facades need direct native object access without per-call argument array dispatch.");
 assert.match(api, /isDirectNativeTypedGodotObject/, "Generated facades must be able to detect direct native V8 objects.");
@@ -118,9 +121,13 @@ assert.doesNotMatch(
   "Direct constructors must not pay handle-store insertion cost on every new Godot class object.",
 );
 assert.match(v8, /target->get_instance_id\(\)/);
+assert.match(v8, /case JSB_METHOD_NODE_GET_NAME/);
 assert.match(v8, /target->get_name\(\)/);
+assert.match(v8, /case JSB_METHOD_NODE_SET_NAME/);
 assert.match(v8, /target->set_name\(godot_name\)/);
 assert.match(v8, /target->set_position\(vector\)/);
+assert.match(v8, /make_v8_string\(isolate,\s*"free"\)/, "V8 typed object template must expose direct Object.free.");
+assert.match(v8, /v8_free_direct_typed_godot_object/, "V8 direct Object.free must use a dedicated immediate disposal callback.");
 assert.match(v8Header, /void \*owner_record/, "V8 typed opaque must point back to its owned wrapper record.");
 assert.match(v8, /opaque\.owner_record = record/, "V8 typed object creation must not scan wrapper records to find itself.");
 assert.match(v8, /cached_v8_name_x/, "V8 Vector3 conversion must reuse cached field names.");
@@ -134,6 +141,26 @@ assert.match(v8, /v8_direct_typed_method_call/);
 assert.match(v8, /v8_direct_typed_property_get/);
 assert.match(v8, /v8_direct_typed_property_set/);
 assert.match(v8, /SetNativeDataProperty/);
+assert.match(
+  v8,
+  /V8DirectTypedMethodDispatchData/,
+  "V8 direct methods must aggregate same-name generated methods instead of letting later classes overwrite earlier bindings.",
+);
+assert.match(
+  v8,
+  /V8DirectTypedPropertyDispatchData/,
+  "V8 direct properties must aggregate same-name generated properties instead of using a single overwritten property id.",
+);
+assert.match(
+  v8,
+  /method_dispatch->methods/,
+  "V8 direct method callbacks must select a candidate at runtime from all generated methods sharing the JS name.",
+);
+assert.match(
+  v8,
+  /property_dispatch->properties/,
+  "V8 direct property callbacks must select a candidate at runtime from all generated properties sharing the JS name.",
+);
 assert.match(v8, /visit_generated_godot_typed_methods/);
 assert.match(v8, /visit_generated_godot_typed_properties/);
 assert.match(v8, /visit_generated_godot_typed_signals/);
@@ -141,6 +168,41 @@ assert.match(v8, /v8_direct_typed_signal_connect/);
 assert.match(v8, /v8_direct_signal_connection_cache/);
 assert.match(v8, /StrictEquals/);
 assert.match(v8, /g_v8_typed_object_template_cache/);
+assert.match(
+  v8,
+  /uint32_t class_id = 0;/,
+  "V8 typed object template cache must be keyed by class id; a single all-API template makes every Godot object too heavy.",
+);
+assert.match(
+  v8,
+  /generated_typed_class_inherits/,
+  "V8 direct templates must filter generated methods/properties/signals by the target class inheritance chain.",
+);
+assert.match(
+  v8,
+  /make_v8_typed_object_template\(isolate,\s*class_id\)/,
+  "V8 typed object creation must instantiate a class-specific template, not a global all-API object template.",
+);
+assert.doesNotMatch(
+  v8,
+  /make_v8_typed_object_template\(isolate\)->NewInstance/,
+  "V8 typed object creation must not use the old global all-API template.",
+);
 assert.match(v8, /object_template\.Reset\(\)/);
+assert.match(
+  v8,
+  /create_v8_typed_namespace_template/,
+  "V8 global typed namespace must use its own template so namespace APIs cannot be shadowed by generated Godot instance methods.",
+);
+assert.match(
+  v8,
+  /v8::Local<v8::ObjectTemplate> namespace_template = create_v8_typed_namespace_template\(v8_isolate\);/,
+  "V8 register_typed_godot_bindings must not reuse the typed object instance template for the global namespace.",
+);
+assert.doesNotMatch(
+  v8,
+  /v8::Local<v8::ObjectTemplate> namespace_template = make_v8_typed_object_template\(v8_isolate\);/,
+  "Reusing the instance template lets namespace.wrap dispatch through generated object methods and breaks direct wrapper creation.",
+);
 
 console.log("Godot TS direct object model regression passed.");

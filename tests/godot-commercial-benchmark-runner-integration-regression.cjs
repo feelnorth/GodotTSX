@@ -13,9 +13,11 @@ const godotjsRunner = require("../tools/godot-commercial-benchmark/run-godotjs-b
 const csharpRunner = require("../tools/godot-commercial-benchmark/run-csharp-benchmark.cjs");
 
 assert.equal(typeof jsbradgeRunner.runCommercialJsBradgeBenchmark, "function");
+assert.equal(typeof jsbradgeRunner.parseArgs, "function");
 assert.equal(typeof godotjsRunner.runCommercialGodotJsBenchmark, "function");
 assert.equal(typeof csharpRunner.runCommercialCSharpBenchmark, "function");
 assert.equal(typeof csharpRunner.parseArgs, "function");
+assert.ok(csharpRunner.CSHARP_RUNNER_SCENARIOS.includes("builtin_vector_method"));
 assert.match(packageJson.scripts["test:godot-commercial-benchmark"], /test:godot-commercial-benchmark-runners/);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-commercial-runner-"));
@@ -65,12 +67,33 @@ assert.equal(csharpCalled, true);
 assert.equal(csharpResult.outputPath, csharpOutput);
 assert.equal(JSON.parse(fs.readFileSync(csharpOutput, "utf8")).fixture, undefined);
 
+assert.deepEqual(jsbradgeRunner.parseArgs(["--fixture", "--output", jsbradgeOutput, "--godot-bin", "C:/Godot.exe", "--project-dir", "C:/bench", "--timeout-ms", "600000"]), {
+  fixture: true,
+  outputPath: jsbradgeOutput,
+  godotBin: "C:/Godot.exe",
+  projectDir: "C:/bench",
+  timeoutMs: 600000,
+});
+
 assert.deepEqual(csharpRunner.parseArgs(["--fixture", "--output", csharpOutput, "--godot-bin", "C:/GodotSharp.exe", "--project-dir", "C:/bench"]), {
   fixture: true,
   outputPath: csharpOutput,
   godotBin: "C:/GodotSharp.exe",
   projectDir: "C:/bench",
 });
+
+const csharpProject = csharpRunner.createCSharpBenchmarkProject({
+  projectDir: path.join(tmp, "csharp-project"),
+});
+const csharpSource = fs.readFileSync(path.join(csharpProject.projectDir, "BenchmarkRunner.cs"), "utf8");
+const csharpObjectCreateFree = csharpSource.match(/RunObjectCreateFree[\s\S]*?private static long RunSignalCallback/);
+assert.ok(csharpObjectCreateFree, "C# RunObjectCreateFree block missing");
+assert.match(csharpObjectCreateFree[0], /\.Free\(\)/);
+assert.doesNotMatch(csharpObjectCreateFree[0], /\.QueueFree\(\)/);
+assert.match(csharpSource, /"builtin_vector_method"/);
+assert.match(csharpSource, /RunBuiltinVectorMethod/);
+assert.match(csharpSource, /\.Normalized\(\)/);
+assert.match(csharpSource, /\.Dot\(/);
 
 console.log("Godot commercial benchmark runner integration regression passed.");
 
@@ -89,7 +112,7 @@ function sample(engine) {
       gpu: "same-gpu",
       runtimeClass: "godot-v8-native",
     },
-    scenarios: ["object_create_free", "method_call", "property_get_set", "vector3_write", "signal_callback"].map((name, index) => ({
+    scenarios: ["object_create_free", "method_call", "property_get_set", "vector3_write", "builtin_vector_method", "signal_callback"].map((name, index) => ({
       name,
       iterations: 20000,
       avgNs: 1000 + index,

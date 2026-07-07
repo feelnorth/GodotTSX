@@ -14,12 +14,14 @@ const DEFAULT_ROOT_DIR = path.join(root, ".generated", "jsbradge-direct-benchmar
 const DEFAULT_PROJECT_DIR = path.join(DEFAULT_ROOT_DIR, "godot-js-bridge-demo");
 const DEFAULT_OUTPUT_PATH = path.join(root, ".generated-checks", "godotjs-direct-benchmark", "jsbradge-sample.json");
 const DEFAULT_GODOT_BIN = "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe";
+const DEFAULT_JSBRADGE_BENCHMARK_TIMEOUT_MS = 600000;
 
 const JSBRADGE_RUNNER_SCENARIOS = Object.freeze([
   "object_create_free",
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 const JSBRADGE_DIAGNOSTIC_SCENARIOS = Object.freeze([
@@ -169,7 +171,7 @@ function runJsBradgeBenchmark(options = {}) {
     cwd: root,
     env: command.env,
     encoding: "utf8",
-    timeout: Number(options.timeoutMs || 180000),
+    timeout: Number(options.timeoutMs || DEFAULT_JSBRADGE_BENCHMARK_TIMEOUT_MS),
     windowsHide: true,
   });
   if (result.stdout) process.stdout.write(result.stdout);
@@ -399,6 +401,21 @@ func _init() -> void:
 		quit(1)
 		return
 
+	var benchmark_root := Node3D.new()
+	benchmark_root.name = "JsBradgeBenchmarkRootNode"
+	scene.add_child(benchmark_root)
+	var root_node_registration: Dictionary = runtime.call("register_external_object", "JsBradgeBenchmarkRootNode", benchmark_root, "Node3D")
+	if root_node_registration.get("ok", false) != true:
+		printerr("jsbradge_direct_benchmark_root_node_register_failed:%s" % JSON.stringify(root_node_registration))
+		quit(1)
+		return
+	var root_node_ref = root_node_registration.get("value", {})
+	if typeof(root_node_ref) != TYPE_DICTIONARY or int(root_node_ref.get("typedObjectHandle", 0)) <= 0:
+		printerr("jsbradge_direct_benchmark_root_node_ref_missing:%s" % JSON.stringify(root_node_ref))
+		quit(1)
+		return
+
+	var scenario_filter_env := OS.get_environment("JSBRADGE_DIRECT_BENCHMARK_SCENARIOS")
 	var packed_scene_ref := _register_packed_scene(runtime)
 	var batch_nodes := _register_batch_nodes(runtime, scene, 10000)
 	var payload := {
@@ -406,9 +423,11 @@ func _init() -> void:
 		"className": "JsBradgeDirectBenchmark",
 		"sourcePath": "res://scripts/ts/JsBradgeDirectBenchmark.ts",
 		"nodePath": String(scripted_node.get_path()),
-		"object": object_ref,
+		"object": root_node_ref,
+		"scriptObject": object_ref,
 		"packedScene": packed_scene_ref,
 		"batchNodes": batch_nodes,
+		"scenarioFilter": scenario_filter_env,
 		"runBenchmark": true
 	}
 	var result: Dictionary = runtime.call("call_ts_instance", "godot.behaviour.update", payload)
@@ -533,6 +552,7 @@ function benchmarkEntrySource() {
     { name: "method_call", iterations: 100000, run: runMethodCall },
     { name: "property_get_set", iterations: 100000, run: runPropertyGetSet },
     { name: "vector3_write", iterations: 100000, run: runVector3Write },
+    { name: "builtin_vector_method", iterations: 100000, run: runBuiltinVectorMethod },
     { name: "signal_callback", iterations: 10000, run: runSignalCallback },
     {
       name: "diagnostic_property_name_alias",
@@ -572,6 +592,14 @@ function benchmarkEntrySource() {
       comparabilityNote: "diagnostic-only: mirrors object_create_free under an explicit diagnostic label"
     }
   ];
+  const DEFAULT_SCENARIO_NAMES = new Set([
+    "object_create_free",
+    "method_call",
+    "property_get_set",
+    "vector3_write",
+    "builtin_vector_method",
+    "signal_callback"
+  ]);
 
   class JsBradgeDirectBenchmark {
     constructor() {
@@ -603,16 +631,34 @@ function benchmarkEntrySource() {
     const rootNode = new Node3D(typedObjectHandle);
     const state = {
       rootNode,
+      vector: new Vector3(3, 0, 4),
       diagnosticNodes: []
     };
     return {
       schemaVersion: 1,
       engine: "jsbradge",
       sampleSource: "measured-same-device-benchmark",
-      scenarios: SCENARIOS.map(function (scenario) {
+      scenarios: selectedScenarios(context).map(function (scenario) {
         return measureScenario(state, scenario);
       })
     };
+  }
+
+  function selectedScenarios(context) {
+    const scenarioFilter = String(context && context.scenarioFilter || "").trim();
+    if (!scenarioFilter) {
+      return SCENARIOS.filter(function (scenario) {
+        return DEFAULT_SCENARIO_NAMES.has(scenario.name);
+      });
+    }
+    const requested = new Set(scenarioFilter.split(/[,\s]+/).filter(Boolean));
+    const selected = SCENARIOS.filter(function (scenario) {
+      return requested.has(scenario.name);
+    });
+    if (selected.length === 0) {
+      throw new Error("No JsBradge benchmark scenarios matched scenarioFilter: " + scenarioFilter);
+    }
+    return selected;
   }
 
   function measureScenario(state, scenario) {
@@ -652,7 +698,7 @@ function benchmarkEntrySource() {
       const node = new Node3D();
       state.rootNode.addChild(node);
       state.rootNode.removeChild(node);
-      node.queueFree();
+      node.free();
     }
   }
 
@@ -702,12 +748,22 @@ function benchmarkEntrySource() {
   }
 
   function runDiagnosticObjectConstructAddRemoveQueueFree(state, iterations) {
-    return runObjectCreateFree(state, iterations);
+    for (let index = 0; index < iterations; index += 1) {
+      const node = new Node3D();
+      state.rootNode.addChild(node);
+      state.rootNode.removeChild(node);
+      node.queueFree();
+    }
   }
 
   function cleanupDiagnosticNodes(state) {
     for (let index = 0; index < state.diagnosticNodes.length; index += 1) {
-      state.diagnosticNodes[index].queueFree();
+      const node = state.diagnosticNodes[index];
+      if (node && typeof node.free === "function") {
+        node.free();
+      } else if (node && typeof node.queueFree === "function") {
+        node.queueFree();
+      }
     }
     state.diagnosticNodes.length = 0;
   }
@@ -716,6 +772,15 @@ function benchmarkEntrySource() {
     for (let index = 0; index < iterations; index += 1) {
       state.rootNode.position = new Vector3(index & 255, (index + 1) & 255, (index + 2) & 255);
     }
+  }
+
+  function runBuiltinVectorMethod(state, iterations) {
+    let sink = 0;
+    for (let index = 0; index < iterations; index += 1) {
+      const normalized = state.vector.normalized();
+      sink += state.vector.dot(normalized);
+    }
+    return sink;
   }
 
   function runSignalCallback(state, iterations) {
@@ -816,6 +881,7 @@ if (require.main === module) {
 module.exports = {
   JSBRADGE_RUNNER_SCENARIOS,
   JSBRADGE_DIAGNOSTIC_SCENARIOS,
+  DEFAULT_JSBRADGE_BENCHMARK_TIMEOUT_MS,
   createJsBradgeBenchmarkProject,
   createJsBradgeSampleFromRaw,
   resolveJsBradgeGodotExecutable,

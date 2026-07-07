@@ -40,6 +40,7 @@ assert.deepEqual(JSBRADGE_RUNNER_SCENARIOS, [
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 assert.deepEqual(JSBRADGE_DIAGNOSTIC_SCENARIOS, [
@@ -96,6 +97,10 @@ assert.match(entry, /JSBRADGE_DIRECT_BENCHMARK_SAMPLE:/);
 assert.match(entry, /require\(["']\.\/jsbradge\/godot["']\)/);
 assert.match(entry, /setGodotRuntimeBridge/);
 assert.match(entry, /createGlobalTypedBindingBridge/);
+assert.match(entry, /selectedScenarios\(context\)/);
+assert.match(entry, /scenarioFilter/);
+assert.match(entry, /DEFAULT_SCENARIO_NAMES/);
+assert.match(entry, /DEFAULT_SCENARIO_NAMES\.has\(scenario\.name\)/);
 assert.match(entry, /new Node3D\(\)/);
 assert.match(entry, /typedObjectHandle/);
 assert.match(entry, /\.getInstanceId\(\)/);
@@ -105,11 +110,18 @@ const propertyGetSetFunction = entry.match(/function runPropertyGetSet[\s\S]*?fu
 assert.ok(propertyGetSetFunction, "runPropertyGetSet block missing");
 assert.doesNotMatch(propertyGetSetFunction[0], /rootNode\.name\s*=/, "JsBradge property_get_set must not compare generated JS property accessor overhead against GodotJS direct methods.");
 assert.match(entry, /\.position\s*=/);
+assert.match(entry, /runBuiltinVectorMethod/);
+assert.match(entry, /\.normalized\(\)/);
+assert.match(entry, /\.dot\(/);
 assert.match(entry, /\.connectTreeExited\(/);
 const signalCallbackFunction = entry.match(/function runSignalCallback[\s\S]*?function nowMs/);
 assert.ok(signalCallbackFunction, "runSignalCallback block missing");
 assert.doesNotMatch(signalCallbackFunction[0], /\.hasSignal\(/, "JsBradge signal_callback must measure the typed signal connect path, not a hasSignal query.");
-assert.match(entry, /\.queueFree\(\)/);
+const objectCreateFreeFunction = entry.match(/function runObjectCreateFree[\s\S]*?function runMethodCall/);
+assert.ok(objectCreateFreeFunction, "runObjectCreateFree block missing");
+assert.match(objectCreateFreeFunction[0], /\.free\(\)/, "JsBradge object_create_free must use immediate Object.free for a true create/free benchmark.");
+assert.doesNotMatch(objectCreateFreeFunction[0], /\.queueFree\(\)/, "JsBradge object_create_free must not use deferred queueFree.");
+assert.match(entry, /\.queueFree\(\)/, "diagnostic queueFree scenario must remain available explicitly.");
 assert.match(entry, /runDiagnosticPropertyNameAlias/);
 assert.match(entry, /runDiagnosticPropertyNameDirect/);
 assert.match(entry, /runDiagnosticObjectConstructOnly/);
@@ -123,6 +135,14 @@ assert.doesNotMatch(entry, /typed\.wrap|__jsbradgeTypedGodot\.wrap/);
 const validation = fs.readFileSync(path.join(project.projectDir, "tests/headless_jsbradge_direct_benchmark_validation.gd"), "utf8");
 assert.match(validation, /JSBRADGE_JS_SAMPLE_OUTPUT/);
 assert.match(validation, /JsBradgeRuntime/);
+assert.match(validation, /var benchmark_root := Node3D\.new\(\)/);
+assert.match(validation, /scene\.add_child\(benchmark_root\)/);
+assert.match(validation, /root_node_ref/);
+assert.match(validation, /register_external_object", "JsBradgeBenchmarkRootNode", benchmark_root, "Node3D"/);
+assert.match(validation, /"object": root_node_ref/);
+assert.doesNotMatch(validation, /"object": object_ref/);
+assert.match(validation, /JSBRADGE_DIRECT_BENCHMARK_SCENARIOS/);
+assert.match(validation, /"scenarioFilter": scenario_filter_env/);
 assert.match(validation, /jsbradge_direct_benchmark_validation_passed/);
 
 const sample = createJsBradgeSampleFromRaw({

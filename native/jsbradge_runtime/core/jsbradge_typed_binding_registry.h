@@ -101,6 +101,12 @@ public:
       uint32_t function_id,
       const JsBradgeTypedValue *args,
       int arg_count);
+  JsBradgeTypedCallResult call_builtin_method(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      const JsBradgeTypedValue &base,
+      const JsBradgeTypedValue *args,
+      int arg_count);
 
 private:
   JsBradgeTypedHandleStore handle_store;

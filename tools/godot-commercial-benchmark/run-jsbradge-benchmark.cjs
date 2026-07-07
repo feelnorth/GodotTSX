@@ -36,6 +36,9 @@ function parseArgs(argv) {
     } else if (arg === "--project-dir") {
       options.projectDir = next;
       index += 1;
+    } else if (arg === "--timeout-ms") {
+      options.timeoutMs = Number(next);
+      index += 1;
     } else {
       throw new Error(`unknown_argument:${arg}`);
     }

@@ -32,6 +32,7 @@ assert.deepEqual(GODOTJS_RUNNER_SCENARIOS, [
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 assert.deepEqual(GODOTJS_DIAGNOSTIC_SCENARIOS, [
@@ -64,15 +65,24 @@ assert.match(source, /sampleSource:\s*"measured-same-device-benchmark"/);
 assert.match(source, /FileAccess\.open/);
 assert.match(source, /Time\.get_ticks_usec/);
 assert.match(source, /createSample\(this\)/, "GodotJS benchmark must build its measured root under the live scene owner like JsBradge.");
+assert.match(source, /selectedScenarios\(\)/, "GodotJS benchmark must use the same default-core/explicit-diagnostic scenario policy as JsBradge.");
+assert.match(source, /JSBRADGE_GODOTJS_BENCHMARK_SCENARIOS/);
+assert.match(source, /DEFAULT_SCENARIO_NAMES\.has\(scenario\.name\)/);
 assert.match(source, /owner\.add_child\(rootNode\)/, "GodotJS benchmark rootNode must be attached to SceneTree before measuring.");
 assert.match(source, /owner\.remove_child\(rootNode\)/, "GodotJS benchmark rootNode must be detached during cleanup.");
 assert.match(source, /rootNode\.add_child\(node\)/, "GodotJS object_create_free must match JsBradge Node3D add/remove/queueFree semantics.");
 assert.match(source, /rootNode\.remove_child\(node\)/, "GodotJS object_create_free must remove the same Node3D child.");
-assert.match(source, /node\.queue_free\(\)/, "GodotJS object_create_free must use queue_free like JsBradge.");
+const objectCreateFreeFunction = source.match(/function runObjectCreateFree[\s\S]*?function runDiagnosticObjectConstructOnly/);
+assert.ok(objectCreateFreeFunction, "GodotJS runObjectCreateFree block missing");
+assert.match(objectCreateFreeFunction[0], /node\.free\(\)/, "GodotJS object_create_free must use immediate Object.free like JsBradge.");
+assert.doesNotMatch(objectCreateFreeFunction[0], /node\.queue_free\(\)/, "GodotJS object_create_free must not use deferred queue_free.");
 assert.match(source, /state\.rootNode\.get_instance_id\(\)/, "GodotJS method_call must benchmark the same Node3D instance id call.");
 assert.match(source, /state\.rootNode\.set_name\(/, "GodotJS property_get_set must write the native Node name, not a JS-only property.");
 assert.match(source, /state\.rootNode\.get_name\(\)/, "GodotJS property_get_set must read the native Node name, not a JS-only property.");
 assert.match(source, /state\.rootNode\.position\s*=/, "GodotJS vector3_write must use Node3D.position like JsBradge.");
+assert.match(source, /runBuiltinVectorMethod/);
+assert.match(source, /state\.vector\.normalized\(\)/);
+assert.match(source, /state\.vector\.dot\(/);
 assert.match(source, /Callable/, "GodotJS signal_callback must use a real Godot Callable.");
 assert.match(source, /new Callable\(owner,\s*['"]onTreeExited['"]\)/, "GodotJS signal_callback must create a callable bound to the live owner.");
 assert.match(source, /rootNode\.connect\(['"]tree_exited['"],\s*state\.signalCallable\)/, "GodotJS signal_callback must measure the signal connect path.");

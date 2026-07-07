@@ -114,6 +114,13 @@ JSValueRef jsc_call_singleton_typed_method(
     size_t argument_count,
     const JSValueRef arguments[],
     JSValueRef *exception);
+JSValueRef jsc_call_builtin_typed_method(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception);
 JSValueRef make_jsc_typed_godot_object(
     JSContextRef ctx,
     JsBradgeTypedBindingRegistry *registry,
@@ -1277,6 +1284,48 @@ JSValueRef jsc_call_singleton_typed_method(
   return typed_return_to_jsc_value(context, namespace_private->registry, result.value);
 }
 
+JSValueRef jsc_call_builtin_typed_method(
+    JSContextRef context,
+    JSObjectRef function,
+    JSObjectRef this_object,
+    size_t argument_count,
+    const JSValueRef arguments[],
+    JSValueRef *exception) {
+  (void)function;
+  JavaScriptCoreTypedGodotObjectPrivate *namespace_private =
+      static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(this_object));
+  if (namespace_private == nullptr || namespace_private->registry == nullptr) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin namespace is missing.");
+    return JSValueMakeUndefined(context);
+  }
+  if (argument_count < 3 || !JSValueIsNumber(context, arguments[0]) || !JSValueIsNumber(context, arguments[1])) {
+    throw_typed_error(context, exception, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin call requires builtin class id, method id and base value.");
+    return JSValueMakeUndefined(context);
+  }
+
+  const uint32_t builtin_class_id = uint32_t(JSValueToNumber(context, arguments[0], nullptr));
+  const uint32_t method_id = uint32_t(JSValueToNumber(context, arguments[1], nullptr));
+  JsBradgeTypedCallFrame typed_args;
+  if (argument_count >= 4 && !jsc_array_to_typed_call_frame(context, arguments[3], typed_args)) {
+    throw_typed_error(context, exception, "JSB_TYPE_MISMATCH", "Typed builtin arguments must be an array.");
+    return JSValueMakeUndefined(context);
+  }
+
+  const JsBradgeTypedValue base = jsc_value_to_typed_value(context, arguments[2]);
+  JsBradgeTypedCallResult result = namespace_private->registry->call_builtin_method(
+      builtin_class_id,
+      method_id,
+      base,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(context, exception, code, result.message.is_empty() ? code : result.message);
+    return JSValueMakeUndefined(context);
+  }
+  return typed_return_to_jsc_value(context, namespace_private->registry, result.value);
+}
+
 JSValueRef jsc_wrap_typed_godot_object(
     JSContextRef context,
     JSObjectRef function,
@@ -1381,6 +1430,11 @@ void register_typed_godot_bindings(JSContextRef ctx, JsBradgeTypedBindingRegistr
   JSObjectRef singleton_function = JSObjectMakeFunctionWithCallback(ctx, singleton_name, jsc_call_singleton_typed_method);
   JSObjectSetProperty(ctx, typed_namespace, singleton_name, singleton_function, kJSPropertyAttributeNone, nullptr);
   JSStringRelease(singleton_name);
+
+  JSStringRef builtin_name = JSStringCreateWithUTF8CString("callBuiltinMethod");
+  JSObjectRef builtin_function = JSObjectMakeFunctionWithCallback(ctx, builtin_name, jsc_call_builtin_typed_method);
+  JSObjectSetProperty(ctx, typed_namespace, builtin_name, builtin_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(builtin_name);
 
   JavaScriptCoreGeneratedClassRegistrationContext class_registration;
   class_registration.context = ctx;

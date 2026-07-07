@@ -37,6 +37,7 @@ export interface NativeTypedGodotObject {
   getNode?(path: string): GodotVariant;
   addChild?(node: GodotTypedValue, forceReadableName?: boolean, internal?: GodotTypedValue): GodotVariant;
   removeChild?(node: GodotTypedValue): GodotVariant;
+  free?(): GodotVariant;
   queueFree?(): GodotVariant;
   applyCentralImpulse?(impulse: GodotTypedValue): GodotVariant;
   instantiate?(editState?: GodotTypedValue): GodotVariant;
@@ -91,6 +92,12 @@ export interface NativeTypedBindingBridge {
   ): GodotVariant;
   callSingletonTypedMethod(classId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
   callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
+  callBuiltinMethod(
+    builtinClassId: number,
+    methodId: number,
+    base: GodotTypedValue,
+    args: readonly GodotTypedValue[],
+  ): GodotVariant;
 }
 
 export interface GodotBridgeLike {
@@ -1071,6 +1078,14 @@ export class TypedGodotObject {
     return this.nativeObject ?? this.bridge.wrapTypedObject(this.typedClassId, this.typedObjectHandle);
   }
 
+  free(): void {
+    if (this.nativeObject?.free) {
+      this.nativeObject.free();
+      return;
+    }
+    this.bridge.freeObject(this.typedObjectHandle);
+  }
+
   toVariant(): {
     readonly __godotType: "TypedObjectRef";
     readonly handle: TypedObjectHandle;
@@ -1102,6 +1117,12 @@ export interface GlobalTypedGodotNamespace {
     args: readonly GodotTypedValue[],
   ): GodotVariant;
   callUtilityFunction?(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
+  callBuiltinMethod?(
+    builtinClassId: number,
+    methodId: number,
+    base: GodotTypedValue,
+    args: readonly GodotTypedValue[],
+  ): GodotVariant;
 }
 
 export function createGodotBridgeTypedBindingBridge(
@@ -1167,6 +1188,13 @@ export function createGodotBridgeTypedBindingBridge(
         callbackId,
       });
     },
+    free(): GodotVariant {
+      return callBridge("typed.object.free", {
+        objectHandle,
+        typedObjectHandle: objectHandle,
+        target: objectHandle,
+      });
+    },
   });
 
   return {
@@ -1214,6 +1242,14 @@ export function createGodotBridgeTypedBindingBridge(
     callUtilityFunction(functionId, args) {
       return callBridge("typed.utility.call", {
         functionId,
+        args: args.map(normalizeBridgeArgument),
+      });
+    },
+    callBuiltinMethod(builtinClassId, methodId, base, args) {
+      return callBridge("typed.builtin.call", {
+        builtinClassId,
+        methodId,
+        base: normalizeBridgeArgument(base),
         args: args.map(normalizeBridgeArgument),
       });
     },
@@ -1304,6 +1340,17 @@ export function createGlobalTypedBindingBridge(
       }
       return namespace.callUtilityFunction(functionId, args.map(normalizeTypedArgument));
     },
+    callBuiltinMethod(builtinClassId, methodId, base, args) {
+      if (typeof namespace.callBuiltinMethod !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed builtin method bridge is not installed.");
+      }
+      return namespace.callBuiltinMethod(
+        builtinClassId,
+        methodId,
+        normalizeTypedArgument(base),
+        args.map(normalizeTypedArgument),
+      );
+    },
   };
 }
 
@@ -1340,6 +1387,12 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
   }> = [];
   readonly utilityCalls: Array<{
     functionId: number;
+    args: readonly GodotTypedValue[];
+  }> = [];
+  readonly builtinCalls: Array<{
+    builtinClassId: number;
+    methodId: number;
+    base: GodotTypedValue;
     args: readonly GodotTypedValue[];
   }> = [];
   readonly constructedObjects: Array<{
@@ -1423,6 +1476,21 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
 
   callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant {
     this.utilityCalls.push({ functionId, args: args.map(normalizeTypedArgument) });
+    return undefined;
+  }
+
+  callBuiltinMethod(
+    builtinClassId: number,
+    methodId: number,
+    base: GodotTypedValue,
+    args: readonly GodotTypedValue[],
+  ): GodotVariant {
+    this.builtinCalls.push({
+      builtinClassId,
+      methodId,
+      base: normalizeBridgeArgument(base),
+      args: args.map(normalizeBridgeArgument),
+    });
     return undefined;
   }
 }

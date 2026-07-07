@@ -20,6 +20,7 @@ const CORE_SCENARIOS = Object.freeze([
   "method_call",
   "property_get_set",
   "vector3_write",
+  "builtin_vector_method",
   "signal_callback",
 ]);
 

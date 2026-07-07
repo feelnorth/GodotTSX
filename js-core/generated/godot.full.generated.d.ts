@@ -8810,6 +8810,355 @@ export declare class GodotUtilityFunctions {
   static isSame(a: GodotVariant, b: GodotVariant): boolean;
 }
 
+declare module "../godot-typed-api.js" {
+  interface Vector2 {
+    angle(): number;
+    angleTo(to: Vector2): number;
+    angleToPoint(to: Vector2): number;
+    directionTo(to: Vector2): Vector2;
+    distanceTo(to: Vector2): number;
+    distanceSquaredTo(to: Vector2): number;
+    length(): number;
+    lengthSquared(): number;
+    limitLength(length: number): Vector2;
+    normalized(): Vector2;
+    isNormalized(): boolean;
+    isEqualApprox(to: Vector2): boolean;
+    isZeroApprox(): boolean;
+    isFinite(): boolean;
+    posmod(mod: number): Vector2;
+    posmodv(modv: Vector2): Vector2;
+    project(b: Vector2): Vector2;
+    lerp(to: Vector2, weight: number): Vector2;
+    slerp(to: Vector2, weight: number): Vector2;
+    cubicInterpolate(b: Vector2, preA: Vector2, postB: Vector2, weight: number): Vector2;
+    cubicInterpolateInTime(b: Vector2, preA: Vector2, postB: Vector2, weight: number, bT: number, preAT: number, postBT: number): Vector2;
+    bezierInterpolate(control1: Vector2, control2: Vector2, end: Vector2, t: number): Vector2;
+    bezierDerivative(control1: Vector2, control2: Vector2, end: Vector2, t: number): Vector2;
+    maxAxisIndex(): number;
+    minAxisIndex(): number;
+    moveToward(to: Vector2, delta: number): Vector2;
+    rotated(angle: number): Vector2;
+    orthogonal(): Vector2;
+    floor(): Vector2;
+    ceil(): Vector2;
+    round(): Vector2;
+    aspect(): number;
+    dot(with_: Vector2): number;
+    slide(n: Vector2): Vector2;
+    bounce(n: Vector2): Vector2;
+    reflect(line: Vector2): Vector2;
+    cross(with_: Vector2): number;
+    abs(): Vector2;
+    sign(): Vector2;
+    clamp(min: Vector2, max: Vector2): Vector2;
+    clampf(min: number, max: number): Vector2;
+    snapped(step: Vector2): Vector2;
+    snappedf(step: number): Vector2;
+    min(with_: Vector2): Vector2;
+    minf(with_: number): Vector2;
+    max(with_: Vector2): Vector2;
+    maxf(with_: number): Vector2;
+  }
+  interface Vector2i {
+    aspect(): number;
+    maxAxisIndex(): number;
+    minAxisIndex(): number;
+    distanceTo(to: Vector2i): number;
+    distanceSquaredTo(to: Vector2i): number;
+    length(): number;
+    lengthSquared(): number;
+    sign(): Vector2i;
+    abs(): Vector2i;
+    clamp(min: Vector2i, max: Vector2i): Vector2i;
+    clampi(min: number, max: number): Vector2i;
+    snapped(step: Vector2i): Vector2i;
+    snappedi(step: number): Vector2i;
+    min(with_: Vector2i): Vector2i;
+    mini(with_: number): Vector2i;
+    max(with_: Vector2i): Vector2i;
+    maxi(with_: number): Vector2i;
+  }
+  interface Rect2 {
+    getCenter(): Vector2;
+    getArea(): number;
+    hasArea(): boolean;
+    hasPoint(point: Vector2): boolean;
+    isEqualApprox(rect: Rect2): boolean;
+    isFinite(): boolean;
+    intersects(b: Rect2, includeBorders: boolean): boolean;
+    encloses(b: Rect2): boolean;
+    intersection(b: Rect2): Rect2;
+    merge(b: Rect2): Rect2;
+    expand(to: Vector2): Rect2;
+    getSupport(direction: Vector2): Vector2;
+    grow(amount: number): Rect2;
+    growSide(side: number, amount: number): Rect2;
+    growIndividual(left: number, top: number, right: number, bottom: number): Rect2;
+    abs(): Rect2;
+  }
+  interface Rect2i {
+    getCenter(): Vector2i;
+    getArea(): number;
+    hasArea(): boolean;
+    hasPoint(point: Vector2i): boolean;
+    intersects(b: Rect2i): boolean;
+    encloses(b: Rect2i): boolean;
+    intersection(b: Rect2i): Rect2i;
+    merge(b: Rect2i): Rect2i;
+    expand(to: Vector2i): Rect2i;
+    grow(amount: number): Rect2i;
+    growSide(side: number, amount: number): Rect2i;
+    growIndividual(left: number, top: number, right: number, bottom: number): Rect2i;
+    abs(): Rect2i;
+  }
+  interface Vector3 {
+    minAxisIndex(): number;
+    maxAxisIndex(): number;
+    angleTo(to: Vector3): number;
+    signedAngleTo(to: Vector3, axis: Vector3): number;
+    directionTo(to: Vector3): Vector3;
+    distanceTo(to: Vector3): number;
+    distanceSquaredTo(to: Vector3): number;
+    length(): number;
+    lengthSquared(): number;
+    limitLength(length: number): Vector3;
+    normalized(): Vector3;
+    isNormalized(): boolean;
+    isEqualApprox(to: Vector3): boolean;
+    isZeroApprox(): boolean;
+    isFinite(): boolean;
+    inverse(): Vector3;
+    clamp(min: Vector3, max: Vector3): Vector3;
+    clampf(min: number, max: number): Vector3;
+    snapped(step: Vector3): Vector3;
+    snappedf(step: number): Vector3;
+    rotated(axis: Vector3, angle: number): Vector3;
+    lerp(to: Vector3, weight: number): Vector3;
+    slerp(to: Vector3, weight: number): Vector3;
+    cubicInterpolate(b: Vector3, preA: Vector3, postB: Vector3, weight: number): Vector3;
+    cubicInterpolateInTime(b: Vector3, preA: Vector3, postB: Vector3, weight: number, bT: number, preAT: number, postBT: number): Vector3;
+    bezierInterpolate(control1: Vector3, control2: Vector3, end: Vector3, t: number): Vector3;
+    bezierDerivative(control1: Vector3, control2: Vector3, end: Vector3, t: number): Vector3;
+    moveToward(to: Vector3, delta: number): Vector3;
+    dot(with_: Vector3): number;
+    cross(with_: Vector3): Vector3;
+    outer(with_: Vector3): Basis;
+    abs(): Vector3;
+    floor(): Vector3;
+    ceil(): Vector3;
+    round(): Vector3;
+    posmod(mod: number): Vector3;
+    posmodv(modv: Vector3): Vector3;
+    project(b: Vector3): Vector3;
+    slide(n: Vector3): Vector3;
+    bounce(n: Vector3): Vector3;
+    reflect(n: Vector3): Vector3;
+    sign(): Vector3;
+    octahedronEncode(): Vector2;
+    min(with_: Vector3): Vector3;
+    minf(with_: number): Vector3;
+    max(with_: Vector3): Vector3;
+    maxf(with_: number): Vector3;
+  }
+  interface Vector3i {
+    minAxisIndex(): number;
+    maxAxisIndex(): number;
+    distanceTo(to: Vector3i): number;
+    distanceSquaredTo(to: Vector3i): number;
+    length(): number;
+    lengthSquared(): number;
+    sign(): Vector3i;
+    abs(): Vector3i;
+    clamp(min: Vector3i, max: Vector3i): Vector3i;
+    clampi(min: number, max: number): Vector3i;
+    snapped(step: Vector3i): Vector3i;
+    snappedi(step: number): Vector3i;
+    min(with_: Vector3i): Vector3i;
+    mini(with_: number): Vector3i;
+    max(with_: Vector3i): Vector3i;
+    maxi(with_: number): Vector3i;
+  }
+  interface Transform2D {
+    inverse(): Transform2D;
+    affineInverse(): Transform2D;
+    getRotation(): number;
+    getOrigin(): Vector2;
+    getScale(): Vector2;
+    getSkew(): number;
+    orthonormalized(): Transform2D;
+    rotated(angle: number): Transform2D;
+    rotatedLocal(angle: number): Transform2D;
+    scaled(scale: Vector2): Transform2D;
+    scaledLocal(scale: Vector2): Transform2D;
+    translated(offset: Vector2): Transform2D;
+    translatedLocal(offset: Vector2): Transform2D;
+    determinant(): number;
+    basisXform(v: Vector2): Vector2;
+    basisXformInv(v: Vector2): Vector2;
+    interpolateWith(xform: Transform2D, weight: number): Transform2D;
+    isConformal(): boolean;
+    isEqualApprox(xform: Transform2D): boolean;
+    isFinite(): boolean;
+    lookingAt(target: Vector2): Transform2D;
+  }
+  interface Vector4 {
+    minAxisIndex(): number;
+    maxAxisIndex(): number;
+    length(): number;
+    lengthSquared(): number;
+    abs(): Vector4;
+    sign(): Vector4;
+    floor(): Vector4;
+    ceil(): Vector4;
+    round(): Vector4;
+    lerp(to: Vector4, weight: number): Vector4;
+    cubicInterpolate(b: Vector4, preA: Vector4, postB: Vector4, weight: number): Vector4;
+    cubicInterpolateInTime(b: Vector4, preA: Vector4, postB: Vector4, weight: number, bT: number, preAT: number, postBT: number): Vector4;
+    posmod(mod: number): Vector4;
+    posmodv(modv: Vector4): Vector4;
+    snapped(step: Vector4): Vector4;
+    snappedf(step: number): Vector4;
+    clamp(min: Vector4, max: Vector4): Vector4;
+    clampf(min: number, max: number): Vector4;
+    normalized(): Vector4;
+    isNormalized(): boolean;
+    directionTo(to: Vector4): Vector4;
+    distanceTo(to: Vector4): number;
+    distanceSquaredTo(to: Vector4): number;
+    dot(with_: Vector4): number;
+    inverse(): Vector4;
+    isEqualApprox(to: Vector4): boolean;
+    isZeroApprox(): boolean;
+    isFinite(): boolean;
+    min(with_: Vector4): Vector4;
+    minf(with_: number): Vector4;
+    max(with_: Vector4): Vector4;
+    maxf(with_: number): Vector4;
+  }
+  interface Vector4i {
+    minAxisIndex(): number;
+    maxAxisIndex(): number;
+    length(): number;
+    lengthSquared(): number;
+    sign(): Vector4i;
+    abs(): Vector4i;
+    clamp(min: Vector4i, max: Vector4i): Vector4i;
+    clampi(min: number, max: number): Vector4i;
+    snapped(step: Vector4i): Vector4i;
+    snappedi(step: number): Vector4i;
+    min(with_: Vector4i): Vector4i;
+    mini(with_: number): Vector4i;
+    max(with_: Vector4i): Vector4i;
+    maxi(with_: number): Vector4i;
+    distanceTo(to: Vector4i): number;
+    distanceSquaredTo(to: Vector4i): number;
+  }
+  interface Plane {
+    normalized(): Plane;
+    getCenter(): Vector3;
+    isEqualApprox(toPlane: Plane): boolean;
+    isFinite(): boolean;
+    isPointOver(point: Vector3): boolean;
+    distanceTo(point: Vector3): number;
+    hasPoint(point: Vector3, tolerance: number): boolean;
+    project(point: Vector3): Vector3;
+    intersect3(b: Plane, c: Plane): GodotVariant;
+    intersectsRay(from: Vector3, dir: Vector3): GodotVariant;
+    intersectsSegment(from: Vector3, to: Vector3): GodotVariant;
+  }
+  interface Quaternion {
+    length(): number;
+    lengthSquared(): number;
+    normalized(): Quaternion;
+    isNormalized(): boolean;
+    isEqualApprox(to: Quaternion): boolean;
+    isFinite(): boolean;
+    inverse(): Quaternion;
+    log(): Quaternion;
+    exp(): Quaternion;
+    angleTo(to: Quaternion): number;
+    dot(with_: Quaternion): number;
+    slerp(to: Quaternion, weight: number): Quaternion;
+    slerpni(to: Quaternion, weight: number): Quaternion;
+    sphericalCubicInterpolate(b: Quaternion, preA: Quaternion, postB: Quaternion, weight: number): Quaternion;
+    sphericalCubicInterpolateInTime(b: Quaternion, preA: Quaternion, postB: Quaternion, weight: number, bT: number, preAT: number, postBT: number): Quaternion;
+    getEuler(order: number): Vector3;
+    getAxis(): Vector3;
+    getAngle(): number;
+  }
+  interface Basis {
+    inverse(): Basis;
+    transposed(): Basis;
+    orthonormalized(): Basis;
+    determinant(): number;
+    rotated(axis: Vector3, angle: number): Basis;
+    scaled(scale: Vector3): Basis;
+    scaledLocal(scale: Vector3): Basis;
+    getScale(): Vector3;
+    getEuler(order: number): Vector3;
+    tdotx(with_: Vector3): number;
+    tdoty(with_: Vector3): number;
+    tdotz(with_: Vector3): number;
+    slerp(to: Basis, weight: number): Basis;
+    isConformal(): boolean;
+    isEqualApprox(b: Basis): boolean;
+    isFinite(): boolean;
+    getRotationQuaternion(): Quaternion;
+  }
+  interface Transform3D {
+    inverse(): Transform3D;
+    affineInverse(): Transform3D;
+    orthonormalized(): Transform3D;
+    rotated(axis: Vector3, angle: number): Transform3D;
+    rotatedLocal(axis: Vector3, angle: number): Transform3D;
+    scaled(scale: Vector3): Transform3D;
+    scaledLocal(scale: Vector3): Transform3D;
+    translated(offset: Vector3): Transform3D;
+    translatedLocal(offset: Vector3): Transform3D;
+    lookingAt(target: Vector3, up: Vector3, useModelFront: boolean): Transform3D;
+    interpolateWith(xform: Transform3D, weight: number): Transform3D;
+    isEqualApprox(xform: Transform3D): boolean;
+    isFinite(): boolean;
+  }
+  interface Projection {
+    determinant(): number;
+    perspectiveZnearAdjusted(newZnear: number): Projection;
+    getProjectionPlane(plane: number): Plane;
+    flippedY(): Projection;
+    jitterOffseted(offset: Vector2): Projection;
+    getZFar(): number;
+    getZNear(): number;
+    getAspect(): number;
+    getFov(): number;
+    isOrthogonal(): boolean;
+    getViewportHalfExtents(): Vector2;
+    getFarPlaneHalfExtents(): Vector2;
+    inverse(): Projection;
+    getPixelsPerMeter(forPixelWidth: number): number;
+    getLodMultiplier(): number;
+  }
+  interface Color {
+    toArgb32(): number;
+    toAbgr32(): number;
+    toRgba32(): number;
+    toArgb64(): number;
+    toAbgr64(): number;
+    toRgba64(): number;
+    toHtml(withAlpha: boolean): string;
+    clamp(min: Color, max: Color): Color;
+    inverted(): Color;
+    lerp(to: Color, weight: number): Color;
+    lightened(amount: number): Color;
+    darkened(amount: number): Color;
+    blend(over: Color): Color;
+    getLuminance(): number;
+    srgbToLinear(): Color;
+    linearToSrgb(): Color;
+    isEqualApprox(to: Color): boolean;
+  }
+}
+
 export declare const GODOT_FULL_BUILTIN_CLASS_METADATA: Record<string, {
   readonly id: string;
   readonly name: string;

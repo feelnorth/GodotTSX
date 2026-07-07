@@ -4,6 +4,7 @@
 #include "jsbradge_typed_call_frame.h"
 #include "jsbradge_typed_class_id.h"
 #include "../generated/godot_typed_binding_ids.h"
+#include "../generated/godot_builtin_method_bindings.h"
 #include "../generated/godot_ptrcall_bindings.h"
 #include "../generated/godot_typed_bindings.h"
 
@@ -22,13 +23,42 @@
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/node_path.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/packed_vector4_array.hpp>
+#include <godot_cpp/variant/plane.hpp>
+#include <godot_cpp/variant/projection.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/rid.hpp>
+#include <godot_cpp/variant/signal.hpp>
+#include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
+#include <godot_cpp/variant/vector4.hpp>
+#include <godot_cpp/variant/vector4i.hpp>
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -43,6 +73,7 @@ constexpr int64_t JSB_TYPED_INPUT_GET_TOUCH_COUNT = 6004;
 
 HashMap<String, Callable> typed_signal_callable_cache;
 HashMap<String, Callable> typed_callable_cache;
+HashMap<String, GDExtensionPtrBuiltInMethod> typed_builtin_method_cache;
 
 void jsbradge_native_trace(const char *message) {
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
@@ -130,6 +161,507 @@ Dictionary make_typed_api_ok(const String &op, const Variant &value = Variant())
   result["value"] = value;
   result["dispatcherContract"] = "native-typed-binding";
   return result;
+}
+
+Variant::Type builtin_variant_type_for_class(const String &builtin_class) {
+  if (builtin_class == "bool") return Variant::BOOL;
+  if (builtin_class == "int") return Variant::INT;
+  if (builtin_class == "float") return Variant::FLOAT;
+  if (builtin_class == "String") return Variant::STRING;
+  if (builtin_class == "Vector2") return Variant::VECTOR2;
+  if (builtin_class == "Vector2i") return Variant::VECTOR2I;
+  if (builtin_class == "Rect2") return Variant::RECT2;
+  if (builtin_class == "Rect2i") return Variant::RECT2I;
+  if (builtin_class == "Vector3") return Variant::VECTOR3;
+  if (builtin_class == "Vector3i") return Variant::VECTOR3I;
+  if (builtin_class == "Transform2D") return Variant::TRANSFORM2D;
+  if (builtin_class == "Vector4") return Variant::VECTOR4;
+  if (builtin_class == "Vector4i") return Variant::VECTOR4I;
+  if (builtin_class == "Plane") return Variant::PLANE;
+  if (builtin_class == "Quaternion") return Variant::QUATERNION;
+  if (builtin_class == "AABB") return Variant::AABB;
+  if (builtin_class == "Basis") return Variant::BASIS;
+  if (builtin_class == "Transform3D") return Variant::TRANSFORM3D;
+  if (builtin_class == "Projection") return Variant::PROJECTION;
+  if (builtin_class == "Color") return Variant::COLOR;
+  if (builtin_class == "StringName") return Variant::STRING_NAME;
+  if (builtin_class == "NodePath") return Variant::NODE_PATH;
+  if (builtin_class == "RID") return Variant::RID;
+  if (builtin_class == "Callable") return Variant::CALLABLE;
+  if (builtin_class == "Signal") return Variant::SIGNAL;
+  if (builtin_class == "Dictionary") return Variant::DICTIONARY;
+  if (builtin_class == "Array") return Variant::ARRAY;
+  if (builtin_class == "PackedByteArray") return Variant::PACKED_BYTE_ARRAY;
+  if (builtin_class == "PackedInt32Array") return Variant::PACKED_INT32_ARRAY;
+  if (builtin_class == "PackedInt64Array") return Variant::PACKED_INT64_ARRAY;
+  if (builtin_class == "PackedFloat32Array") return Variant::PACKED_FLOAT32_ARRAY;
+  if (builtin_class == "PackedFloat64Array") return Variant::PACKED_FLOAT64_ARRAY;
+  if (builtin_class == "PackedStringArray") return Variant::PACKED_STRING_ARRAY;
+  if (builtin_class == "PackedVector2Array") return Variant::PACKED_VECTOR2_ARRAY;
+  if (builtin_class == "PackedVector3Array") return Variant::PACKED_VECTOR3_ARRAY;
+  if (builtin_class == "PackedColorArray") return Variant::PACKED_COLOR_ARRAY;
+  if (builtin_class == "PackedVector4Array") return Variant::PACKED_VECTOR4_ARRAY;
+  return Variant::NIL;
+}
+
+struct BuiltinCallValueStorage {
+  bool bool_value = false;
+  int64_t int_value = 0;
+  double float_value = 0.0;
+  String string_value;
+  StringName string_name_value;
+  NodePath node_path_value;
+  RID rid_value;
+  Callable callable_value;
+  Signal signal_value;
+  Dictionary dictionary_value;
+  Array array_value;
+  PackedByteArray packed_byte_array_value;
+  PackedInt32Array packed_int32_array_value;
+  PackedInt64Array packed_int64_array_value;
+  PackedFloat32Array packed_float32_array_value;
+  PackedFloat64Array packed_float64_array_value;
+  PackedStringArray packed_string_array_value;
+  PackedVector2Array packed_vector2_array_value;
+  PackedVector3Array packed_vector3_array_value;
+  PackedColorArray packed_color_array_value;
+  PackedVector4Array packed_vector4_array_value;
+  Vector2 vector2_value;
+  Vector2i vector2i_value;
+  Rect2 rect2_value;
+  Rect2i rect2i_value;
+  Vector3 vector3_value;
+  Vector3i vector3i_value;
+  Transform2D transform2d_value;
+  Vector4 vector4_value;
+  Vector4i vector4i_value;
+  Plane plane_value;
+  Quaternion quaternion_value;
+  AABB aabb_value;
+  Basis basis_value;
+  Transform3D transform3d_value;
+  Projection projection_value;
+  Color color_value;
+  Variant variant_value;
+  GDExtensionTypePtr ptr = nullptr;
+
+  Variant to_variant(const String &type_name) const {
+    if (type_name == "void") return Variant();
+    if (type_name == "bool") return bool_value;
+    if (type_name == "int") return int_value;
+    if (type_name == "float") return float_value;
+    if (type_name == "String") return string_value;
+    if (type_name == "StringName") return string_name_value;
+    if (type_name == "NodePath") return node_path_value;
+    if (type_name == "RID") return rid_value;
+    if (type_name == "Callable") return callable_value;
+    if (type_name == "Signal") return signal_value;
+    if (type_name == "Dictionary") return dictionary_value;
+    if (type_name == "Array") return array_value;
+    if (type_name == "PackedByteArray") return packed_byte_array_value;
+    if (type_name == "PackedInt32Array") return packed_int32_array_value;
+    if (type_name == "PackedInt64Array") return packed_int64_array_value;
+    if (type_name == "PackedFloat32Array") return packed_float32_array_value;
+    if (type_name == "PackedFloat64Array") return packed_float64_array_value;
+    if (type_name == "PackedStringArray") return packed_string_array_value;
+    if (type_name == "PackedVector2Array") return packed_vector2_array_value;
+    if (type_name == "PackedVector3Array") return packed_vector3_array_value;
+    if (type_name == "PackedColorArray") return packed_color_array_value;
+    if (type_name == "PackedVector4Array") return packed_vector4_array_value;
+    if (type_name == "Vector2") return vector2_value;
+    if (type_name == "Vector2i") return vector2i_value;
+    if (type_name == "Rect2") return rect2_value;
+    if (type_name == "Rect2i") return rect2i_value;
+    if (type_name == "Vector3") return vector3_value;
+    if (type_name == "Vector3i") return vector3i_value;
+    if (type_name == "Transform2D") return transform2d_value;
+    if (type_name == "Vector4") return vector4_value;
+    if (type_name == "Vector4i") return vector4i_value;
+    if (type_name == "Plane") return plane_value;
+    if (type_name == "Quaternion") return quaternion_value;
+    if (type_name == "AABB") return aabb_value;
+    if (type_name == "Basis") return basis_value;
+    if (type_name == "Transform3D") return transform3d_value;
+    if (type_name == "Projection") return projection_value;
+    if (type_name == "Color") return color_value;
+    return variant_value;
+  }
+};
+
+bool prepare_builtin_call_value(const Variant &value, const String &type_name, BuiltinCallValueStorage &storage) {
+  if (type_name == "Variant") {
+    storage.variant_value = value;
+    storage.ptr = &storage.variant_value;
+    return true;
+  }
+  if (type_name == "bool") {
+    storage.bool_value = bool(value);
+    storage.ptr = &storage.bool_value;
+    return true;
+  }
+  if (type_name == "int") {
+    storage.int_value = int64_t(value);
+    storage.ptr = &storage.int_value;
+    return true;
+  }
+  if (type_name == "float") {
+    storage.float_value = double(value);
+    storage.ptr = &storage.float_value;
+    return true;
+  }
+  if (type_name == "String") {
+    storage.string_value = String(value);
+    storage.ptr = storage.string_value._native_ptr();
+    return true;
+  }
+  if (type_name == "StringName") {
+    storage.string_name_value = value.get_type() == Variant::STRING_NAME ? StringName(value) : StringName(String(value));
+    storage.ptr = storage.string_name_value._native_ptr();
+    return true;
+  }
+  if (type_name == "NodePath") {
+    storage.node_path_value = value.get_type() == Variant::NODE_PATH ? NodePath(value) : NodePath(String(value));
+    storage.ptr = storage.node_path_value._native_ptr();
+    return true;
+  }
+  if (type_name == "RID" && value.get_type() == Variant::RID) {
+    storage.rid_value = RID(value);
+    storage.ptr = storage.rid_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Callable" && value.get_type() == Variant::CALLABLE) {
+    storage.callable_value = Callable(value);
+    storage.ptr = storage.callable_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Signal" && value.get_type() == Variant::SIGNAL) {
+    storage.signal_value = Signal(value);
+    storage.ptr = storage.signal_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Dictionary" && value.get_type() == Variant::DICTIONARY) {
+    storage.dictionary_value = Dictionary(value);
+    storage.ptr = storage.dictionary_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Array" && value.get_type() == Variant::ARRAY) {
+    storage.array_value = Array(value);
+    storage.ptr = storage.array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedByteArray" && value.get_type() == Variant::PACKED_BYTE_ARRAY) {
+    storage.packed_byte_array_value = PackedByteArray(value);
+    storage.ptr = storage.packed_byte_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedInt32Array" && value.get_type() == Variant::PACKED_INT32_ARRAY) {
+    storage.packed_int32_array_value = PackedInt32Array(value);
+    storage.ptr = storage.packed_int32_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedInt64Array" && value.get_type() == Variant::PACKED_INT64_ARRAY) {
+    storage.packed_int64_array_value = PackedInt64Array(value);
+    storage.ptr = storage.packed_int64_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedFloat32Array" && value.get_type() == Variant::PACKED_FLOAT32_ARRAY) {
+    storage.packed_float32_array_value = PackedFloat32Array(value);
+    storage.ptr = storage.packed_float32_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedFloat64Array" && value.get_type() == Variant::PACKED_FLOAT64_ARRAY) {
+    storage.packed_float64_array_value = PackedFloat64Array(value);
+    storage.ptr = storage.packed_float64_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedStringArray" && value.get_type() == Variant::PACKED_STRING_ARRAY) {
+    storage.packed_string_array_value = PackedStringArray(value);
+    storage.ptr = storage.packed_string_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedVector2Array" && value.get_type() == Variant::PACKED_VECTOR2_ARRAY) {
+    storage.packed_vector2_array_value = PackedVector2Array(value);
+    storage.ptr = storage.packed_vector2_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedVector3Array" && value.get_type() == Variant::PACKED_VECTOR3_ARRAY) {
+    storage.packed_vector3_array_value = PackedVector3Array(value);
+    storage.ptr = storage.packed_vector3_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedColorArray" && value.get_type() == Variant::PACKED_COLOR_ARRAY) {
+    storage.packed_color_array_value = PackedColorArray(value);
+    storage.ptr = storage.packed_color_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedVector4Array" && value.get_type() == Variant::PACKED_VECTOR4_ARRAY) {
+    storage.packed_vector4_array_value = PackedVector4Array(value);
+    storage.ptr = storage.packed_vector4_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Vector2" && value.get_type() == Variant::VECTOR2) {
+    storage.vector2_value = Vector2(value);
+    storage.ptr = &storage.vector2_value;
+    return true;
+  }
+  if (type_name == "Vector2i" && value.get_type() == Variant::VECTOR2I) {
+    storage.vector2i_value = Vector2i(value);
+    storage.ptr = &storage.vector2i_value;
+    return true;
+  }
+  if (type_name == "Rect2" && value.get_type() == Variant::RECT2) {
+    storage.rect2_value = Rect2(value);
+    storage.ptr = &storage.rect2_value;
+    return true;
+  }
+  if (type_name == "Rect2i" && value.get_type() == Variant::RECT2I) {
+    storage.rect2i_value = Rect2i(value);
+    storage.ptr = &storage.rect2i_value;
+    return true;
+  }
+  if (type_name == "Vector3" && value.get_type() == Variant::VECTOR3) {
+    storage.vector3_value = Vector3(value);
+    storage.ptr = &storage.vector3_value;
+    return true;
+  }
+  if (type_name == "Vector3i" && value.get_type() == Variant::VECTOR3I) {
+    storage.vector3i_value = Vector3i(value);
+    storage.ptr = &storage.vector3i_value;
+    return true;
+  }
+  if (type_name == "Transform2D" && value.get_type() == Variant::TRANSFORM2D) {
+    storage.transform2d_value = Transform2D(value);
+    storage.ptr = &storage.transform2d_value;
+    return true;
+  }
+  if (type_name == "Vector4" && value.get_type() == Variant::VECTOR4) {
+    storage.vector4_value = Vector4(value);
+    storage.ptr = &storage.vector4_value;
+    return true;
+  }
+  if (type_name == "Vector4i" && value.get_type() == Variant::VECTOR4I) {
+    storage.vector4i_value = Vector4i(value);
+    storage.ptr = &storage.vector4i_value;
+    return true;
+  }
+  if (type_name == "Plane" && value.get_type() == Variant::PLANE) {
+    storage.plane_value = Plane(value);
+    storage.ptr = &storage.plane_value;
+    return true;
+  }
+  if (type_name == "Quaternion" && value.get_type() == Variant::QUATERNION) {
+    storage.quaternion_value = Quaternion(value);
+    storage.ptr = &storage.quaternion_value;
+    return true;
+  }
+  if (type_name == "AABB" && value.get_type() == Variant::AABB) {
+    storage.aabb_value = AABB(value);
+    storage.ptr = &storage.aabb_value;
+    return true;
+  }
+  if (type_name == "Basis" && value.get_type() == Variant::BASIS) {
+    storage.basis_value = Basis(value);
+    storage.ptr = &storage.basis_value;
+    return true;
+  }
+  if (type_name == "Transform3D" && value.get_type() == Variant::TRANSFORM3D) {
+    storage.transform3d_value = Transform3D(value);
+    storage.ptr = &storage.transform3d_value;
+    return true;
+  }
+  if (type_name == "Projection" && value.get_type() == Variant::PROJECTION) {
+    storage.projection_value = Projection(value);
+    storage.ptr = &storage.projection_value;
+    return true;
+  }
+  if (type_name == "Color" && value.get_type() == Variant::COLOR) {
+    storage.color_value = Color(value);
+    storage.ptr = &storage.color_value;
+    return true;
+  }
+  return false;
+}
+
+bool prepare_builtin_return_value(const String &type_name, BuiltinCallValueStorage &storage) {
+  if (type_name == "void") return true;
+  if (type_name == "Variant") {
+    storage.ptr = &storage.variant_value;
+    return true;
+  }
+  if (type_name == "bool") {
+    storage.ptr = &storage.bool_value;
+    return true;
+  }
+  if (type_name == "int") {
+    storage.ptr = &storage.int_value;
+    return true;
+  }
+  if (type_name == "float") {
+    storage.ptr = &storage.float_value;
+    return true;
+  }
+  if (type_name == "String") {
+    storage.ptr = storage.string_value._native_ptr();
+    return true;
+  }
+  if (type_name == "StringName") {
+    storage.ptr = storage.string_name_value._native_ptr();
+    return true;
+  }
+  if (type_name == "NodePath") {
+    storage.ptr = storage.node_path_value._native_ptr();
+    return true;
+  }
+  if (type_name == "RID") {
+    storage.ptr = storage.rid_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Callable") {
+    storage.ptr = storage.callable_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Signal") {
+    storage.ptr = storage.signal_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Dictionary") {
+    storage.ptr = storage.dictionary_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Array") {
+    storage.ptr = storage.array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedByteArray") {
+    storage.ptr = storage.packed_byte_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedInt32Array") {
+    storage.ptr = storage.packed_int32_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedInt64Array") {
+    storage.ptr = storage.packed_int64_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedFloat32Array") {
+    storage.ptr = storage.packed_float32_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedFloat64Array") {
+    storage.ptr = storage.packed_float64_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedStringArray") {
+    storage.ptr = storage.packed_string_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedVector2Array") {
+    storage.ptr = storage.packed_vector2_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedVector3Array") {
+    storage.ptr = storage.packed_vector3_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedColorArray") {
+    storage.ptr = storage.packed_color_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "PackedVector4Array") {
+    storage.ptr = storage.packed_vector4_array_value._native_ptr();
+    return true;
+  }
+  if (type_name == "Vector2") {
+    storage.ptr = &storage.vector2_value;
+    return true;
+  }
+  if (type_name == "Vector2i") {
+    storage.ptr = &storage.vector2i_value;
+    return true;
+  }
+  if (type_name == "Rect2") {
+    storage.ptr = &storage.rect2_value;
+    return true;
+  }
+  if (type_name == "Rect2i") {
+    storage.ptr = &storage.rect2i_value;
+    return true;
+  }
+  if (type_name == "Vector3") {
+    storage.ptr = &storage.vector3_value;
+    return true;
+  }
+  if (type_name == "Vector3i") {
+    storage.ptr = &storage.vector3i_value;
+    return true;
+  }
+  if (type_name == "Transform2D") {
+    storage.ptr = &storage.transform2d_value;
+    return true;
+  }
+  if (type_name == "Vector4") {
+    storage.ptr = &storage.vector4_value;
+    return true;
+  }
+  if (type_name == "Vector4i") {
+    storage.ptr = &storage.vector4i_value;
+    return true;
+  }
+  if (type_name == "Plane") {
+    storage.ptr = &storage.plane_value;
+    return true;
+  }
+  if (type_name == "Quaternion") {
+    storage.ptr = &storage.quaternion_value;
+    return true;
+  }
+  if (type_name == "AABB") {
+    storage.ptr = &storage.aabb_value;
+    return true;
+  }
+  if (type_name == "Basis") {
+    storage.ptr = &storage.basis_value;
+    return true;
+  }
+  if (type_name == "Transform3D") {
+    storage.ptr = &storage.transform3d_value;
+    return true;
+  }
+  if (type_name == "Projection") {
+    storage.ptr = &storage.projection_value;
+    return true;
+  }
+  if (type_name == "Color") {
+    storage.ptr = &storage.color_value;
+    return true;
+  }
+  return false;
+}
+
+String builtin_method_cache_key(const String &builtin_class, const String &method_name, uint32_t method_hash) {
+  return builtin_class + String("::") + method_name + String("#") + String::num_uint64(method_hash);
+}
+
+GDExtensionPtrBuiltInMethod resolve_builtin_method_ptr(
+    Variant::Type builtin_type,
+    const String &builtin_class,
+    const String &method_name,
+    uint32_t method_hash) {
+  const String cache_key = builtin_method_cache_key(builtin_class, method_name, method_hash);
+  GDExtensionPtrBuiltInMethod *cached = typed_builtin_method_cache.getptr(cache_key);
+  if (cached != nullptr) {
+    return *cached;
+  }
+  StringName method_string_name(method_name);
+  GDExtensionPtrBuiltInMethod method = gdextension_interface::variant_get_ptr_builtin_method(
+      static_cast<GDExtensionVariantType>(builtin_type),
+      method_string_name._native_ptr(),
+      static_cast<GDExtensionInt>(method_hash));
+  if (method != nullptr) {
+    typed_builtin_method_cache.insert(cache_key, method);
+  }
+  return method;
 }
 
 Ref<JavaScriptObject> find_web_js_root_with_property(const StringName &property_name) {
@@ -2650,6 +3182,9 @@ Dictionary JsBradgeRuntime::dispatch_api_call(const String &op, const Dictionary
   if (op == "typed.utility.call") {
     return dispatch_typed_utility_call(params);
   }
+  if (op == "typed.builtin.call") {
+    return dispatch_typed_builtin_call(params);
+  }
   if (op == "typed.input.call") {
     return dispatch_typed_input_call(params);
   }
@@ -2879,6 +3414,79 @@ Dictionary JsBradgeRuntime::dispatch_typed_utility_call(const Dictionary &params
       typed_args.data(),
       typed_args.size());
   return make_typed_registry_result(object_store, "typed.utility.call", call_result, "typed_utility_not_bound");
+}
+
+Dictionary JsBradgeRuntime::dispatch_typed_builtin_call(const Dictionary &params) {
+  const uint32_t builtin_class_id = static_cast<uint32_t>(int64_t(params.get("builtinClassId", 0)));
+  const uint32_t method_id = static_cast<uint32_t>(int64_t(params.get("methodId", 0)));
+  if (builtin_class_id == 0 || method_id == 0) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_method_id_required", "typed.builtin.call requires builtinClassId and methodId.");
+  }
+
+  const JsBradgeGeneratedBuiltinMethodBinding *binding = find_generated_godot_builtin_method_binding(
+      builtin_class_id,
+      method_id);
+  if (binding == nullptr) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_method_not_bound", "Generated builtin method binding was not found for builtinClassId/methodId.");
+  }
+
+  const String builtin_class = String(binding->builtin_class);
+  const String method_name = String(binding->method_name);
+  const uint32_t method_hash = binding->method_hash;
+  const String return_type = String(binding->return_type == nullptr ? "void" : binding->return_type);
+  const Variant::Type builtin_type = builtin_variant_type_for_class(builtin_class);
+  if (builtin_type == Variant::NIL) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_class_not_supported", "Builtin class is not supported by the typed builtin method dispatcher.");
+  }
+
+  GDExtensionPtrBuiltInMethod method = resolve_builtin_method_ptr(builtin_type, builtin_class, method_name, method_hash);
+  if (method == nullptr) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_method_not_bound", "Godot did not return a builtin method pointer for the requested signature.");
+  }
+
+  NativeGodotVariantCodec codec(&object_store);
+  const Variant base_value = decode_typed_api_argument(this, codec, params.get("base", Variant()));
+  BuiltinCallValueStorage base_storage;
+  if (!prepare_builtin_call_value(base_value, builtin_class, base_storage) || base_storage.ptr == nullptr) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_base_type_mismatch", "Builtin method base value does not match builtinClass.");
+  }
+
+  Array raw_args;
+  if (Variant(params.get("args", Array())).get_type() == Variant::ARRAY) {
+    raw_args = params.get("args", Array());
+  }
+  if (raw_args.size() > JSBRADGE_TYPED_MAX_ARGS) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_arg_type_mismatch", "Typed builtin argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+  }
+  if (binding->argument_count != raw_args.size()) {
+    return make_typed_api_error("typed.builtin.call", "typed_builtin_arg_type_mismatch", "Builtin method argument count does not match the generated signature.");
+  }
+
+  std::array<BuiltinCallValueStorage, JSBRADGE_TYPED_MAX_ARGS> arg_storage;
+  std::array<GDExtensionConstTypePtr, JSBRADGE_TYPED_MAX_ARGS> arg_ptrs = {};
+  for (int64_t index = 0; index < raw_args.size(); index += 1) {
+    const String arg_type = String(binding->argument_types[index] == nullptr ? "Variant" : binding->argument_types[index]);
+    const Variant decoded_arg = decode_typed_api_argument(this, codec, raw_args[index]);
+    if (!prepare_builtin_call_value(decoded_arg, arg_type, arg_storage[index]) || arg_storage[index].ptr == nullptr) {
+      return make_typed_api_error("typed.builtin.call", "typed_builtin_arg_type_mismatch", "Builtin method argument does not match the generated signature.");
+    }
+    arg_ptrs[index] = arg_storage[index].ptr;
+  }
+
+  BuiltinCallValueStorage return_storage;
+  GDExtensionTypePtr return_ptr = nullptr;
+  if (return_type != "void") {
+    if (!prepare_builtin_return_value(return_type, return_storage) || return_storage.ptr == nullptr) {
+      return make_typed_api_error("typed.builtin.call", "typed_builtin_return_type_unsupported", "Builtin method return type is not supported by the typed builtin dispatcher.");
+    }
+    return_ptr = return_storage.ptr;
+  }
+
+  method(base_storage.ptr, arg_ptrs.data(), return_ptr, static_cast<int>(raw_args.size()));
+  if (return_type == "void") {
+    return make_typed_api_ok("typed.builtin.call", Variant());
+  }
+  return make_typed_api_ok("typed.builtin.call", codec.encode_variant(return_storage.to_variant(return_type)));
 }
 
 Dictionary JsBradgeRuntime::dispatch_typed_input_call(const Dictionary &params) {
