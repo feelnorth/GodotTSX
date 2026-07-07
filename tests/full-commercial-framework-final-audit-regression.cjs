@@ -144,7 +144,12 @@ assert.match(audit, /非 profile typed API 仍走 generated typed native thunk �
 assert.match(audit, /本阶段不声明全量 MethodBind ptrcall 完成/);
 assert.doesNotMatch(audit, /下一阶段进入 `object_method_bind_ptrcall` dispatch 替换/);
 assert.match(audit, /typed\.utility\.call native fast path 已生成/);
-assert.match(audit, /Variant\/Array\/Dictionary\/Callable utility 仍走 generic 或后续扩展边界/);
+assert.match(audit, /Variant .*native fast path.*floor, ceil, round, abs, sign, snapped, lerp, wrap, clamp/);
+assert.match(audit, /Variant 查询\/转换 utility native fast path.*typeof, type_convert, var_to_str, str_to_var, hash/);
+assert.match(audit, /UtilityFunctions::type_of/);
+assert.match(audit, /utilityVariantQueryRuntimeEvidence=true/);
+assert.match(audit, /Godot headless 已通过 typed\.utility\.call 验证 typeof、type_convert、var_to_str、str_to_var、hash/);
+assert.match(audit, /utilityGenericVariantFunctions=\d+.*Array\/Dictionary\/Callable/);
 assert.doesNotMatch(audit, /utility function 热点 ptrcall 仍是后续性能化边界/);
 assert.match(audit, /complexFacadeEvidence=true/);
 assert.match(audit, /builtinValueFacadeEvidence=true/);

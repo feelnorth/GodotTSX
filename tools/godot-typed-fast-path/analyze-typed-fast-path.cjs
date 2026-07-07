@@ -198,6 +198,24 @@ const nativeUtilityPtrcallAllowlist = new Set([
   "randfn",
   "seed",
 ]);
+const nativeVariantMathUtilityAllowlist = new Set([
+  "floor",
+  "ceil",
+  "round",
+  "abs",
+  "sign",
+  "snapped",
+  "lerp",
+  "wrap",
+  "clamp",
+]);
+const nativeVariantQueryUtilityAllowlist = new Set([
+  "typeof",
+  "type_convert",
+  "var_to_str",
+  "str_to_var",
+  "hash",
+]);
 
 function isTypedType(type) {
   if (!type) return true;
@@ -259,6 +277,30 @@ function utilitySignatureTypes(fn) {
 function utilityRejectionReason(fn) {
   if (fn.isVararg || fn.is_vararg) return "requires-generic-variant-types-or-vararg:vararg";
   return genericReason("requires-generic-variant-types-or-vararg", utilitySignatureTypes(fn));
+}
+
+function isNativeVariantMathUtility(fn) {
+  return (
+    nativeVariantMathUtilityAllowlist.has(fn.name) &&
+    !fn.isVararg &&
+    !fn.is_vararg &&
+    fn.returnType === "Variant" &&
+    (fn.arguments || []).length > 0 &&
+    (fn.arguments || []).every((arg) => arg.type === "Variant")
+  );
+}
+
+function isNativeVariantQueryUtility(fn) {
+  const safeArgumentTypes = new Set(["Variant", "int", "String"]);
+  const safeReturnTypes = new Set(["Variant", "int", "String"]);
+  return (
+    nativeVariantQueryUtilityAllowlist.has(fn.name) &&
+    !fn.isVararg &&
+    !fn.is_vararg &&
+    safeReturnTypes.has(fn.returnType) &&
+    (fn.arguments || []).length > 0 &&
+    (fn.arguments || []).every((arg) => safeArgumentTypes.has(arg.type))
+  );
 }
 
 function isManualNativeDirectArgumentType(type) {
@@ -419,10 +461,17 @@ for (const fn of registry.utilityFunctions || []) {
     !fn.is_vararg &&
     isNativeUtilityType(fn.returnType) &&
     (fn.arguments || []).every((arg) => isNativeUtilityType(arg.type));
-  if (isStaticUtility) {
-    utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason: "utility-signature-is-static" });
-    if (nativeUtilityPtrcallAllowlist.has(fn.name)) {
-      utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason: "utility-signature-is-static" });
+  const isVariantMathUtility = isNativeVariantMathUtility(fn);
+  const isVariantQueryUtility = isNativeVariantQueryUtility(fn);
+  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility) {
+    const reason = isVariantMathUtility
+      ? "utility-signature-is-variant-math"
+      : isVariantQueryUtility
+        ? "utility-signature-is-variant-query"
+        : "utility-signature-is-static";
+    utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason });
+    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility) {
+      utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason });
     }
   } else {
     utilityGenericVariantFunctions.push({

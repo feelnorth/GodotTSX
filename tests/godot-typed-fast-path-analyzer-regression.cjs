@@ -25,7 +25,40 @@ assert.ok(Array.isArray(report.utilityPtrcallCandidates));
 assert.ok(report.utilityFastPathFunctions.some((item) => item.function === "sin" && item.reason === "utility-signature-is-static"));
 assert.ok(report.utilityFastPathFunctions.some((item) => item.function === "sqrt"));
 assert.ok(report.utilityPtrcallCandidates.some((item) => item.function === "sin"));
-assert.ok(report.utilityGenericVariantFunctions.some((item) => item.function === "lerp"));
+for (const utilityName of ["floor", "ceil", "round", "abs", "sign", "snapped", "lerp", "wrap", "clamp"]) {
+  assert.ok(
+    report.utilityFastPathFunctions.some((item) => item.function === utilityName && item.reason === "utility-signature-is-variant-math"),
+    `${utilityName} must use the native Variant math utility fast path`,
+  );
+  assert.ok(
+    report.utilityPtrcallCandidates.some((item) => item.function === utilityName && item.reason === "utility-signature-is-variant-math"),
+    `${utilityName} must be emitted as a native utility thunk`,
+  );
+  assert.ok(
+    !report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
+    `${utilityName} must not remain on the generic utility path`,
+  );
+}
+for (const utilityName of ["typeof", "type_convert", "var_to_str", "str_to_var", "hash"]) {
+  assert.ok(
+    report.utilityFastPathFunctions.some((item) => item.function === utilityName && item.reason === "utility-signature-is-variant-query"),
+    `${utilityName} must use the native Variant query/conversion utility fast path`,
+  );
+  assert.ok(
+    report.utilityPtrcallCandidates.some((item) => item.function === utilityName && item.reason === "utility-signature-is-variant-query"),
+    `${utilityName} must be emitted as a native utility thunk`,
+  );
+  assert.ok(
+    !report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
+    `${utilityName} must not remain on the generic utility path`,
+  );
+}
+for (const utilityName of ["max", "min", "str", "print", "var_to_bytes", "instance_from_id", "is_instance_valid", "weakref"]) {
+  assert.ok(
+    report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
+    `${utilityName} must stay generic until vararg/object/serialization safety is proven`,
+  );
+}
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 
 const directMembers = new Set(report.nativeDirectCallMembers.map((item) => item.member));

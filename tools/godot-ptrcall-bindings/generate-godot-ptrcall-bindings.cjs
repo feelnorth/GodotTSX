@@ -69,6 +69,13 @@ function utilityThunkName(fn) {
   return `jsb_utility_call_${cppIdentifier(fn.name)}`;
 }
 
+function utilityCppCallName(fn) {
+  const mappedNames = new Map([
+    ["typeof", "type_of"],
+  ]);
+  return mappedNames.get(fn.name) || fn.name;
+}
+
 function cppStringLiteral(value) {
   return JSON.stringify(String(value || ""));
 }
@@ -157,6 +164,7 @@ function utilityReturnKind(type) {
   if (normalized === "int") return "JsBradgeTypedReturnKind::INT";
   if (normalized === "float") return "JsBradgeTypedReturnKind::FLOAT";
   if (normalized === "String" || normalized === "StringName" || normalized === "NodePath") return "JsBradgeTypedReturnKind::STRING";
+  if (normalized === "Variant") return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
   return "";
 }
 
@@ -168,6 +176,7 @@ function utilityCppType(type) {
   if (normalized === "String") return "String";
   if (normalized === "StringName") return "StringName";
   if (normalized === "NodePath") return "NodePath";
+  if (normalized === "Variant") return "Variant";
   return "";
 }
 
@@ -179,6 +188,7 @@ function utilityDecodeFunction(type) {
   if (normalized === "String") return "decode_string";
   if (normalized === "StringName") return "decode_string_name";
   if (normalized === "NodePath") return "decode_node_path";
+  if (normalized === "Variant") return "decode_variant";
   return "";
 }
 
@@ -187,6 +197,7 @@ function utilityDefaultValue(type) {
   if (normalized === "bool") return "false";
   if (normalized === "int") return "0";
   if (normalized === "float") return "0.0";
+  if (normalized === "Variant") return "Variant()";
   return "";
 }
 
@@ -202,6 +213,7 @@ function utilityEncodeReturn(type, expression) {
   if (normalized === "StringName" || normalized === "NodePath") {
     return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`];
   }
+  if (normalized === "Variant") return [`  result.value.variant_slow_path = ${expression};`];
   return [];
 }
 
@@ -238,6 +250,14 @@ function emitUtilityDecodeHelpers() {
     "    return false;",
     "  }",
     "  out_value = NodePath(text);",
+    "  return true;",
+    "}",
+    "",
+    "static bool decode_variant(const JsBradgeTypedValue &value, Variant &out_value) {",
+    "  if (value.kind == JsBradgeTypedValueKind::OBJECT) {",
+    "    return false;",
+    "  }",
+    "  out_value = JsBradgeTypedValueCodec::to_variant(value);",
     "  return true;",
     "}",
     "",
@@ -279,7 +299,7 @@ function emitUtilityThunk(fn) {
     lines.push("    return make_utility_type_mismatch();");
     lines.push("  }");
   }
-  const call = `UtilityFunctions::${fn.name}(${argNames.join(", ")})`;
+  const call = `UtilityFunctions::${utilityCppCallName(fn)}(${argNames.join(", ")})`;
   if (fn.returnType === "void" || fn.returnType === "Nil") {
     lines.push(`  ${call};`);
   } else {

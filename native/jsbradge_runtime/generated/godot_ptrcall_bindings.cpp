@@ -43,6 +43,14 @@ static bool decode_node_path(const JsBradgeTypedValue &value, NodePath &out_valu
   return true;
 }
 
+static bool decode_variant(const JsBradgeTypedValue &value, Variant &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::OBJECT) {
+    return false;
+  }
+  out_value = JsBradgeTypedValueCodec::to_variant(value);
+  return true;
+}
+
 static JsBradgeTypedCallResult make_utility_type_mismatch() {
   JsBradgeTypedCallResult result;
   result.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
@@ -220,6 +228,20 @@ static JsBradgeTypedCallResult jsb_utility_call_posmod(const JsBradgeTypedValue 
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_floor(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant x = Variant();
+  if (!decode_variant(args[0], x)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::floor(x);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_floorf(const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   if (arg_count != 1) {
@@ -246,6 +268,20 @@ static JsBradgeTypedCallResult jsb_utility_call_floori(const JsBradgeTypedValue 
   const int64_t ret = UtilityFunctions::floori(x);
   result.value.kind = JsBradgeTypedReturnKind::INT;
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_ceil(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant x = Variant();
+  if (!decode_variant(args[0], x)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::ceil(x);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_ceilf(const JsBradgeTypedValue *args, int arg_count) {
@@ -276,6 +312,20 @@ static JsBradgeTypedCallResult jsb_utility_call_ceili(const JsBradgeTypedValue *
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_round(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant x = Variant();
+  if (!decode_variant(args[0], x)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::round(x);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_roundf(const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   if (arg_count != 1) {
@@ -302,6 +352,20 @@ static JsBradgeTypedCallResult jsb_utility_call_roundi(const JsBradgeTypedValue 
   const int64_t ret = UtilityFunctions::roundi(x);
   result.value.kind = JsBradgeTypedReturnKind::INT;
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_abs(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant x = Variant();
+  if (!decode_variant(args[0], x)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::abs(x);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_absf(const JsBradgeTypedValue *args, int arg_count) {
@@ -332,6 +396,20 @@ static JsBradgeTypedCallResult jsb_utility_call_absi(const JsBradgeTypedValue *a
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_sign(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant x = Variant();
+  if (!decode_variant(args[0], x)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::sign(x);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_signf(const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   if (arg_count != 1) {
@@ -358,6 +436,24 @@ static JsBradgeTypedCallResult jsb_utility_call_signi(const JsBradgeTypedValue *
   const int64_t ret = UtilityFunctions::signi(x);
   result.value.kind = JsBradgeTypedReturnKind::INT;
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_snapped(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 2) {
+    return make_utility_type_mismatch();
+  }
+  Variant x = Variant();
+  if (!decode_variant(args[0], x)) {
+    return make_utility_type_mismatch();
+  }
+  Variant step = Variant();
+  if (!decode_variant(args[1], step)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::snapped(x, step);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_snappedf(const JsBradgeTypedValue *args, int arg_count) {
@@ -546,6 +642,28 @@ static JsBradgeTypedCallResult jsb_utility_call_step_decimals(const JsBradgeType
   const int64_t ret = UtilityFunctions::step_decimals(x);
   result.value.kind = JsBradgeTypedReturnKind::INT;
   result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_lerp(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 3) {
+    return make_utility_type_mismatch();
+  }
+  Variant from = Variant();
+  if (!decode_variant(args[0], from)) {
+    return make_utility_type_mismatch();
+  }
+  Variant to = Variant();
+  if (!decode_variant(args[1], to)) {
+    return make_utility_type_mismatch();
+  }
+  Variant weight = Variant();
+  if (!decode_variant(args[2], weight)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::lerp(from, to, weight);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_lerpf(const JsBradgeTypedValue *args, int arg_count) {
@@ -988,6 +1106,28 @@ static JsBradgeTypedCallResult jsb_utility_call_db_to_linear(const JsBradgeTyped
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_wrap(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 3) {
+    return make_utility_type_mismatch();
+  }
+  Variant value = Variant();
+  if (!decode_variant(args[0], value)) {
+    return make_utility_type_mismatch();
+  }
+  Variant min = Variant();
+  if (!decode_variant(args[1], min)) {
+    return make_utility_type_mismatch();
+  }
+  Variant max = Variant();
+  if (!decode_variant(args[2], max)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::wrap(value, min, max);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_wrapi(const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   if (arg_count != 3) {
@@ -1102,6 +1242,28 @@ static JsBradgeTypedCallResult jsb_utility_call_minf(const JsBradgeTypedValue *a
   const double ret = UtilityFunctions::minf(a, b);
   result.value.kind = JsBradgeTypedReturnKind::FLOAT;
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_clamp(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 3) {
+    return make_utility_type_mismatch();
+  }
+  Variant value = Variant();
+  if (!decode_variant(args[0], value)) {
+    return make_utility_type_mismatch();
+  }
+  Variant min = Variant();
+  if (!decode_variant(args[1], min)) {
+    return make_utility_type_mismatch();
+  }
+  Variant max = Variant();
+  if (!decode_variant(args[2], max)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::clamp(value, min, max);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_clampi(const JsBradgeTypedValue *args, int arg_count) {
@@ -1265,6 +1427,80 @@ static JsBradgeTypedCallResult jsb_utility_call_seed(const JsBradgeTypedValue *a
   }
   UtilityFunctions::seed(base);
   result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_typeof_(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant variable = Variant();
+  if (!decode_variant(args[0], variable)) {
+    return make_utility_type_mismatch();
+  }
+  const int64_t ret = UtilityFunctions::type_of(variable);
+  result.value.kind = JsBradgeTypedReturnKind::INT;
+  result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_type_convert(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 2) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant = Variant();
+  if (!decode_variant(args[0], variant)) {
+    return make_utility_type_mismatch();
+  }
+  int64_t type = 0;
+  if (!decode_int(args[1], type)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::type_convert(variant, type);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_var_to_str(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant variable = Variant();
+  if (!decode_variant(args[0], variable)) {
+    return make_utility_type_mismatch();
+  }
+  const String ret = UtilityFunctions::var_to_str(variable);
+  result.value.kind = JsBradgeTypedReturnKind::STRING;
+  result.value.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_str_to_var(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  String string;
+  if (!decode_string(args[0], string)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = UtilityFunctions::str_to_var(string);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_hash(const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count != 1) {
+    return make_utility_type_mismatch();
+  }
+  Variant variable = Variant();
+  if (!decode_variant(args[0], variable)) {
+    return make_utility_type_mismatch();
+  }
+  const int64_t ret = UtilityFunctions::hash(variable);
+  result.value.kind = JsBradgeTypedReturnKind::INT;
+  result.value.typed = JsBradgeTypedValueCodec::encode_int(ret);
   return result;
 }
 
@@ -331552,16 +331788,22 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720014, jsb_utility_call_fmod);
   registry.register_utility_function(720015, jsb_utility_call_fposmod);
   registry.register_utility_function(720016, jsb_utility_call_posmod);
+  registry.register_utility_function(720017, jsb_utility_call_floor);
   registry.register_utility_function(720018, jsb_utility_call_floorf);
   registry.register_utility_function(720019, jsb_utility_call_floori);
+  registry.register_utility_function(720020, jsb_utility_call_ceil);
   registry.register_utility_function(720021, jsb_utility_call_ceilf);
   registry.register_utility_function(720022, jsb_utility_call_ceili);
+  registry.register_utility_function(720023, jsb_utility_call_round);
   registry.register_utility_function(720024, jsb_utility_call_roundf);
   registry.register_utility_function(720025, jsb_utility_call_roundi);
+  registry.register_utility_function(720026, jsb_utility_call_abs);
   registry.register_utility_function(720027, jsb_utility_call_absf);
   registry.register_utility_function(720028, jsb_utility_call_absi);
+  registry.register_utility_function(720029, jsb_utility_call_sign);
   registry.register_utility_function(720030, jsb_utility_call_signf);
   registry.register_utility_function(720031, jsb_utility_call_signi);
+  registry.register_utility_function(720032, jsb_utility_call_snapped);
   registry.register_utility_function(720033, jsb_utility_call_snappedf);
   registry.register_utility_function(720034, jsb_utility_call_snappedi);
   registry.register_utility_function(720035, jsb_utility_call_pow);
@@ -331574,6 +331816,7 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720042, jsb_utility_call_is_finite);
   registry.register_utility_function(720043, jsb_utility_call_ease);
   registry.register_utility_function(720044, jsb_utility_call_step_decimals);
+  registry.register_utility_function(720045, jsb_utility_call_lerp);
   registry.register_utility_function(720046, jsb_utility_call_lerpf);
   registry.register_utility_function(720047, jsb_utility_call_cubic_interpolate);
   registry.register_utility_function(720048, jsb_utility_call_cubic_interpolate_angle);
@@ -331592,12 +331835,14 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720061, jsb_utility_call_rad_to_deg);
   registry.register_utility_function(720062, jsb_utility_call_linear_to_db);
   registry.register_utility_function(720063, jsb_utility_call_db_to_linear);
+  registry.register_utility_function(720064, jsb_utility_call_wrap);
   registry.register_utility_function(720065, jsb_utility_call_wrapi);
   registry.register_utility_function(720066, jsb_utility_call_wrapf);
   registry.register_utility_function(720068, jsb_utility_call_maxi);
   registry.register_utility_function(720069, jsb_utility_call_maxf);
   registry.register_utility_function(720071, jsb_utility_call_mini);
   registry.register_utility_function(720072, jsb_utility_call_minf);
+  registry.register_utility_function(720073, jsb_utility_call_clamp);
   registry.register_utility_function(720074, jsb_utility_call_clampi);
   registry.register_utility_function(720075, jsb_utility_call_clampf);
   registry.register_utility_function(720076, jsb_utility_call_nearest_po2);
@@ -331608,6 +331853,11 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720082, jsb_utility_call_randf_range);
   registry.register_utility_function(720083, jsb_utility_call_randfn);
   registry.register_utility_function(720084, jsb_utility_call_seed);
+  registry.register_utility_function(720087, jsb_utility_call_typeof_);
+  registry.register_utility_function(720088, jsb_utility_call_type_convert);
+  registry.register_utility_function(720101, jsb_utility_call_var_to_str);
+  registry.register_utility_function(720102, jsb_utility_call_str_to_var);
+  registry.register_utility_function(720107, jsb_utility_call_hash);
 }
 
 } // namespace godot
