@@ -300,21 +300,30 @@ function isNativeDirectArgumentType(type) {
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
-  return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
+  return (
+    (nativeDirectValueTypes.has(type) || godotClasses.has(type)) &&
+    !isUnsafeNativeDirectType(type)
+  );
 }
 
 function isNativeDirectReturnType(type) {
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
-  return type === "void" || (nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type));
+  return (
+    type === "void" ||
+    ((nativeDirectValueTypes.has(type) || godotClasses.has(type)) && !isUnsafeNativeDirectType(type))
+  );
 }
 
 function isNativeDirectPropertyType(type) {
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
-  return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
+  return (
+    (nativeDirectValueTypes.has(type) || godotClasses.has(type)) &&
+    !isUnsafeNativeDirectType(type)
+  );
 }
 
 function propertyGetterName(property) {

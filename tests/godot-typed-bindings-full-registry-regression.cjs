@@ -104,16 +104,47 @@ assert.equal(methodManifest("AnimationTree", "get_tree_root").returnType, "Anima
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnTag, "class:AnimationRootNode");
 assert.equal(methodManifest("Viewport", "get_world_3d").returnType, "World3D");
 assert.equal(methodManifest("Viewport", "get_world_3d").returnTag, "class:World3D");
-assertVariantSlowPathMethod("SceneTree", "set_multiplayer");
 assertVariantSlowPathMethod("Texture2D", "_get_width");
-assertVariantSlowPathMethod("AnimationTree", "get_tree_root");
-assertVariantSlowPathMethod("Viewport", "get_world_3d");
-assertVariantSlowPathMethod("Node3D", "get_world_3d");
-assertVariantSlowPathMethod("Node", "get_multiplayer");
+for (const [className, methodName] of [
+  ["AnimationMixer", "add_animation_library"],
+  ["AnimationMixer", "get_animation_library"],
+  ["Tween", "bind_node"],
+  ["ColorPickerButton", "get_picker"],
+  ["TextureButton", "set_texture_normal"],
+  ["TextureButton", "get_texture_normal"],
+  ["AnimationTree", "get_tree_root"],
+  ["Viewport", "get_world_3d"],
+  ["Node3D", "get_world_3d"],
+  ["Node", "get_multiplayer"],
+  ["SceneTree", "set_multiplayer"],
+]) {
+  assert.equal(
+    methodManifest(className, methodName).path,
+    "typed-fast-path",
+    `${className}.${methodName} must use generated native direct object binding`,
+  );
+}
 assert.match(generated, /target->set_process_mode\(/);
 assert.match(generated, /target->set_process_callback\(/);
 assert.match(generated, /target->get_process_callback\(\)/);
 assert.match(generated, /target->get_texture_type\(\)/);
+assert.match(generated, /Ref<AnimationLibrary> library_ref\(library\);/);
+assert.match(generated, /Error ret = target->add_animation_library\(name,\s*library_ref\);/);
+assert.match(generated, /Ref<AnimationLibrary> ret_ref = target->get_animation_library\(name\);/);
+assert.match(generated, /Ref<Tween> ret_ref = target->bind_node\(node\);/);
+assert.match(generated, /ColorPicker \*ret = target->get_picker\(\);/);
+assert.match(generated, /Ref<Texture2D> texture_ref\(texture\);/);
+assert.match(generated, /target->set_texture_normal\(texture_ref\);/);
+assert.match(generated, /Ref<Texture2D> ret_ref = target->get_texture_normal\(\);/);
+assert.match(generated, /Ref<AnimationRootNode> ret_ref = target->get_tree_root\(\);/);
+assert.match(generated, /Ref<World3D> ret_ref = target->get_world_3d\(\);/);
+assert.match(generated, /Ref<MultiplayerAPI> ret_ref = target->get_multiplayer\(\);/);
+assert.match(generated, /Ref<MultiplayerAPI> multiplayer_ref\(multiplayer\);/);
+assert.match(generated, /target->set_multiplayer\(multiplayer_ref,\s*rootPath\);/);
+assert.match(generated, /store\.bind_ref_counted_object\(ret_ref,\s*JSB_CLASS_ANIMATIONLIBRARY\)/);
+assert.match(generated, /store\.bind_ref_counted_object\(ret_ref,\s*JSB_CLASS_TEXTURE2D\)/);
+assert.doesNotMatch(generated, /jsb_typed_call_AnimationMixer_add_animation_library[\s\S]*?target->callv\(StringName\("add_animation_library"\)/);
+assert.doesNotMatch(generated, /jsb_typed_call_TextureButton_get_texture_normal[\s\S]*?target->callv\(StringName\("get_texture_normal"\)/);
 assert.match(generated, /BitField<MouseButtonMask> mask\(mask_raw\);/);
 assert.match(generated, /BitField<MouseButtonMask> ret = target->get_button_mask\(\);/);
 assert.match(generated, /BitField<TextServer::LineBreakFlag> autowrapTrimFlags\(autowrapTrimFlags_raw\);/);

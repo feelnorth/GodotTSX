@@ -33,7 +33,7 @@ const generatedTsPath = path.join(
   "js-core/generated/godot.typed.generated.ts"
 );
 const generatedTs = fs.readFileSync(generatedTsPath, "utf8");
-if (!generatedTs.includes("static load(path: string, typeHint: string = \"\", cacheMode: GodotVariant = 1): Resource")) {
+if (!generatedTs.includes("static load(path: string, typeHint: string = \"\", cacheMode: number = 1): Resource")) {
   throw new Error("Expected ResourceLoader.load generated TypeScript facade to preserve default typeHint/cacheMode arguments.");
 }
 if (!nativeBindings.includes("target->apply_central_impulse")) {

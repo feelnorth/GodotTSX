@@ -124,14 +124,31 @@ assert.ok(
 const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));
 const typedMembers = new Set(report.typedFastPathMembers.map((item) => item.member));
 for (const member of [
-  "SceneTree.set_multiplayer",
   "Texture2D._get_width",
+]) {
+  assert.ok(genericMembers.has(member), `${member} must stay on generic variant path until native direct-call safety is proven`);
+}
+for (const member of [
+  "AnimationMixer.add_animation_library",
+  "AnimationMixer.get_animation_library",
+  "Tween.bind_node",
+  "ColorPickerButton.get_picker",
+  "TextureButton.set_texture_normal",
+  "TextureButton.get_texture_normal",
   "AnimationTree.get_tree_root",
   "Viewport.get_world_3d",
   "Node3D.get_world_3d",
   "Node.get_multiplayer",
+  "SceneTree.set_multiplayer",
 ]) {
-  assert.ok(genericMembers.has(member), `${member} must stay on generic variant path until native direct-call safety is proven`);
+  assert.ok(
+    typedMembers.has(member),
+    `${member} must use typed direct object binding once Godot object handles are safety-proven`,
+  );
+  assert.ok(
+    !genericMembers.has(member),
+    `${member} must not remain on generic Variant slow path after object handle direct safety proof`,
+  );
 }
 assert.ok(
   typedMembers.has("WeakRef.get_ref"),

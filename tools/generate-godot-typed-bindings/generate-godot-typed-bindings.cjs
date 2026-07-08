@@ -259,6 +259,8 @@ const GODOT_CPP_CLASS_ALIASES = new Map([
   ["ClassDB", { typeName: "ClassDBSingleton", headerName: "class_db_singleton" }],
 ]);
 
+let activeInheritsByClassName = new Map();
+
 function godotCppClassName(className) {
   return GODOT_CPP_CLASS_ALIASES.get(className)?.typeName || className;
 }
@@ -731,6 +733,10 @@ function isClassOrDescendant(className, ancestorName, inheritsByClassName) {
   return false;
 }
 
+function isRefCountedClass(type) {
+  return isClassOrDescendant(type, "RefCounted", activeInheritsByClassName);
+}
+
 function sortClassesByInheritance(classes, inheritsByClassName) {
   const byName = new Map(classes.map((cls) => [cls.name, cls]));
   const sorted = [];
@@ -1149,21 +1155,24 @@ function isSupportedNativeDirectArgumentType(type) {
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
-  return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
+  return (NATIVE_DIRECT_VALUE_TYPES.has(type) || activeInheritsByClassName.has(type)) && !isUnsafeNativeDirectType(type);
 }
 
 function isSupportedNativeDirectReturnType(type) {
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
-  return type === "void" || (NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type));
+  return (
+    type === "void" ||
+    ((NATIVE_DIRECT_VALUE_TYPES.has(type) || activeInheritsByClassName.has(type)) && !isUnsafeNativeDirectType(type))
+  );
 }
 
 function isSupportedNativeDirectPropertyType(type) {
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
-  return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
+  return (NATIVE_DIRECT_VALUE_TYPES.has(type) || activeInheritsByClassName.has(type)) && !isUnsafeNativeDirectType(type);
 }
 
 function isSupportedManualNativeDirectArgumentType(type, exposedClassNames) {
@@ -1473,6 +1482,9 @@ function cppReturnType(type) {
     case "RID":
       return "RID";
     default:
+      if (isRefCountedClass(type)) {
+        return `Ref<${godotCppClassName(type)}>`;
+      }
       return `${godotCppClassName(type)} *`;
   }
 }
@@ -1625,6 +1637,14 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
       if (!exposedClassNames.has(type)) {
         throw new Error(`Unsupported argument type '${type}'.`);
       }
+      if (isRefCountedClass(type)) {
+        const refName = `${name}_ref`;
+        lines.push(`  if (!decode_object_pointer<${godotCppClassName(type)}>(store, args[${index}], ${name})) {`);
+        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("  }");
+        lines.push(`  Ref<${godotCppClassName(type)}> ${refName}(${name});`);
+        return { name: refName, lines };
+      }
       lines.push(`  if (!decode_object_pointer<${godotCppClassName(type)}>(store, args[${index}], ${name})) {`);
       break;
   }
@@ -1758,10 +1778,16 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
       if (exposedClassNames.has(returnType)) {
         const cppClassName = godotCppClassName(returnType);
         lines.push("  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;");
-        lines.push(`  ${cppClassName} *typed_ret = Object::cast_to<${cppClassName}>(${expression});`);
-        lines.push(
-          `  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(returnType)}, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_${cppSymbol(returnType)}, false));`
-        );
+        if (isRefCountedClass(returnType)) {
+          lines.push(
+            `  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(returnType)}, ${expression}.is_valid() ? store.bind_ref_counted_object(${expression}, JSB_CLASS_${cppSymbol(returnType)}) : 0);`
+          );
+        } else {
+          lines.push(`  ${cppClassName} *typed_ret = Object::cast_to<${cppClassName}>(${expression});`);
+          lines.push(
+            `  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(returnType)}, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_${cppSymbol(returnType)}, false));`
+          );
+        }
       } else {
         lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
         lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
@@ -1852,9 +1878,10 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
         ];
       }
       if (exposedClassNames.has(returnType)) {
+        const retName = isRefCountedClass(returnType) ? "ret_ref" : "ret";
         return [
-          `  auto *ret = target->${method.name}(${decodedArgs.join(", ")});`,
-          ...emitReturnResult(returnType, exposedClassNames),
+          `  ${cppInitializedDeclaration(cppReturnType(returnType), retName, `target->${method.name}(${decodedArgs.join(", ")})`)}`,
+          ...emitReturnResult(returnType, exposedClassNames, retName),
         ];
       }
       return [
@@ -2911,6 +2938,7 @@ function main() {
   assertExposure(exposure);
 
   const inheritsByClassName = buildInheritanceIndex(api);
+  activeInheritsByClassName = inheritsByClassName;
   const unsortedClasses = buildExposedClasses(api, exposure);
   const classes = sortClassesByInheritance(unsortedClasses, inheritsByClassName);
   const exposedClassNames = new Set(classes.map((cls) => cls.name));
