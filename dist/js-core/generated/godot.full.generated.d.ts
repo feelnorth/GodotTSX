@@ -21669,8 +21669,8 @@ export declare class GraphEdit extends TypedGodotObject {
     set connectionLinesThickness(value: number);
     get connectionLinesAntialiased(): boolean;
     set connectionLinesAntialiased(value: boolean);
-    get connections(): GodotArray<GodotDictionary>;
-    set connections(value: GodotArray<GodotDictionary>);
+    get connections(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    set connections(value: GodotArray<GodotDictionary<string, GodotVariant>>);
     get zoom(): number;
     set zoom(value: number);
     get zoomMin(): number;
@@ -21724,12 +21724,12 @@ export declare class GraphEdit extends TypedGodotObject {
     isNodeConnected(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean;
     disconnectNode(fromNode: string, fromPort: number, toNode: string, toPort: number): void;
     setConnectionActivity(fromNode: string, fromPort: number, toNode: string, toPort: number, amount: number): void;
-    setConnections(connections: GodotArray<GodotDictionary>): void;
-    getConnectionList(): GodotArray<GodotDictionary>;
+    setConnections(connections: GodotArray<GodotDictionary<string, GodotVariant>>): void;
+    getConnectionList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getConnectionCount(fromNode: string, fromPort: number): number;
     getClosestConnectionAtPoint(point: Vector2, maxDistance: number): GodotDictionary;
-    getConnectionListFromNode(node: string): GodotArray<GodotDictionary>;
-    getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotDictionary>;
+    getConnectionListFromNode(node: string): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotDictionary<string, GodotVariant>>;
     clearConnections(): void;
     forceConnectionDragEnd(): void;
     getScrollOffset(): Vector2;
@@ -27747,7 +27747,7 @@ export declare class VisualShader extends TypedGodotObject {
     connectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): GodotGlobalError;
     disconnectNodes(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void;
     connectNodesForced(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void;
-    getNodeConnections(type: VisualShaderType): GodotArray<GodotDictionary>;
+    getNodeConnections(type: VisualShaderType): GodotArray<GodotDictionary<string, GodotVariant>>;
     attachNodeToFrame(type: VisualShaderType, id: number, frame: number): void;
     detachNodeFromFrame(type: VisualShaderType, id: number): void;
     addVarying(name: string, mode: VisualShaderVaryingMode, type: VisualShaderVaryingType): void;
@@ -32047,7 +32047,7 @@ export declare class Mesh extends TypedGodotObject {
     surfaceGetArrayLen(index: number): number;
     surfaceGetArrayIndexLen(index: number): number;
     surfaceGetArrays(index: number): GodotArray;
-    surfaceGetBlendShapeArrays(index: number): GodotArray<GodotArray>;
+    surfaceGetBlendShapeArrays(index: number): GodotArray<GodotArray<GodotVariant>>;
     surfaceGetLods(index: number): GodotDictionary;
     surfaceGetFormat(index: number): number;
     surfaceGetPrimitiveType(index: number): number;
@@ -32063,7 +32063,7 @@ export declare class Mesh extends TypedGodotObject {
     getFaces(): PackedVector3Array;
     getSurfaceCount2(): number;
     surfaceGetArrays2(surfIdx: number): GodotArray;
-    surfaceGetBlendShapeArrays2(surfIdx: number): GodotArray<GodotArray>;
+    surfaceGetBlendShapeArrays2(surfIdx: number): GodotArray<GodotArray<GodotVariant>>;
     surfaceSetMaterial2(surfIdx: number, material: Material): void;
     surfaceGetMaterial2(surfIdx: number): Material;
     createPlaceholder(): Resource;
@@ -33771,8 +33771,8 @@ export declare class OggPacketSequence extends TypedGodotObject {
     set granulePositions(value: PackedInt64Array);
     get samplingRate(): number;
     set samplingRate(value: number);
-    setPacketData(packetData: GodotArray<GodotArray>): void;
-    getPacketData(): GodotArray<GodotArray>;
+    setPacketData(packetData: GodotArray<GodotArray<GodotVariant>>): void;
+    getPacketData(): GodotArray<GodotArray<GodotVariant>>;
     setPacketGranulePositions(granulePositions: PackedInt64Array): void;
     getPacketGranulePositions(): PackedInt64Array;
     setSamplingRate(samplingRate: number): void;
@@ -37898,7 +37898,7 @@ export declare class JavaClass extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     getJavaClassName(): string;
-    getJavaMethodList(): GodotArray<GodotDictionary>;
+    getJavaMethodList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getJavaParentClass(): JavaClass;
     hasJavaMethod(method: string): boolean;
 }
@@ -40170,7 +40170,7 @@ export declare class XRServer extends TypedGodotObject {
     static getInterfaceCount(): number;
     static removeInterface(interface_: XRInterface): void;
     static getInterface(idx: number): XRInterface;
-    static getInterfaces(): GodotArray<GodotDictionary>;
+    static getInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>>;
     static findInterface(name: string): XRInterface;
     static addTracker(tracker: XRTracker): void;
     static removeTracker(tracker: XRTracker): void;
@@ -43028,7 +43028,7 @@ export declare class AudioStream extends TypedGodotObject {
     getBpm(): number;
     getBeatCount(): number;
     getTags(): GodotDictionary;
-    getParameterList(): GodotArray<GodotDictionary>;
+    getParameterList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     hasLoop(): boolean;
     getBarBeats(): number;
     getLength2(): number;
@@ -43182,7 +43182,7 @@ export declare class TextServerExtension extends TypedGodotObject {
     fontGetSizeCacheList(fontRid: RidVariant): GodotArray<Vector2i>;
     fontClearSizeCache(fontRid: RidVariant): void;
     fontRemoveSizeCache(fontRid: RidVariant, size: Vector2i): void;
-    fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary>;
+    fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     fontSetAscent(fontRid: RidVariant, size: number, ascent: number): void;
     fontGetAscent(fontRid: RidVariant, size: number): number;
     fontSetDescent(fontRid: RidVariant, size: number, descent: number): void;
@@ -43356,7 +43356,7 @@ export declare class TextServerManager extends TypedGodotObject {
     static getInterfaceCount(): number;
     static removeInterface(interface_: TextServer): void;
     static getInterface(idx: number): TextServer;
-    static getInterfaces(): GodotArray<GodotDictionary>;
+    static getInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>>;
     static findInterface(name: string): TextServer;
     static setPrimaryInterface(index: TextServer): void;
     static getPrimaryInterface(): TextServer;
@@ -43524,7 +43524,7 @@ export declare class OpenXRExtensionWrapper extends TypedGodotObject {
     onStateExiting(): void;
     onEventPolled(event: GodotVariant): boolean;
     setViewportCompositionLayerAndGetNextPointer(layer: GodotVariant, propertyValues: GodotDictionary, nextPointer: GodotVariant): number;
-    getViewportCompositionLayerExtensionProperties(): GodotArray<GodotDictionary>;
+    getViewportCompositionLayerExtensionProperties(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getViewportCompositionLayerExtensionPropertyDefaults(): GodotDictionary;
     onViewportCompositionLayerDestroyed(layer: GodotVariant): void;
     setAndroidSurfaceSwapchainCreateInfoAndGetNextPointer(propertyValues: GodotDictionary, nextPointer: GodotVariant): number;
@@ -43563,8 +43563,8 @@ export declare class ClassDB extends TypedGodotObject {
     static classGetApiType(class_: string): ClassDBAPIType;
     static classHasSignal(class_: string, signal: string): boolean;
     static classGetSignal(class_: string, signal: string): GodotDictionary;
-    static classGetSignalList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary>;
-    static classGetPropertyList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary>;
+    static classGetSignalList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>>;
+    static classGetPropertyList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>>;
     static classGetPropertyGetter(class_: string, property: string): string;
     static classGetPropertySetter(class_: string, property: string): string;
     static classGetProperty(object: Object, property: string): GodotVariant;
@@ -43572,7 +43572,7 @@ export declare class ClassDB extends TypedGodotObject {
     static classGetPropertyDefaultValue(class_: string, property: string): GodotVariant;
     static classHasMethod(class_: string, method: string, noInheritance: boolean): boolean;
     static classGetMethodArgumentCount(class_: string, method: string, noInheritance: boolean): number;
-    static classGetMethodList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary>;
+    static classGetMethodList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>>;
     static classCallStatic(class_: string, method: string): GodotVariant;
     static classGetIntegerConstantList(class_: string, noInheritance: boolean): PackedStringArray;
     static classHasIntegerConstant(class_: string, name: string): boolean;
@@ -43606,7 +43606,7 @@ export declare class Engine extends TypedGodotObject {
     static getMainLoop(): MainLoop;
     static getVersionInfo(): GodotDictionary;
     static getAuthorInfo(): GodotDictionary;
-    static getCopyrightInfo(): GodotArray<GodotDictionary>;
+    static getCopyrightInfo(): GodotArray<GodotDictionary<string, GodotVariant>>;
     static getDonorInfo(): GodotDictionary;
     static getLicenseInfo(): GodotDictionary;
     static getLicenseText(): string;
@@ -45210,7 +45210,7 @@ export declare class TextServer extends TypedGodotObject {
     fontGetSizeCacheList(fontRid: RidVariant): GodotArray<Vector2i>;
     fontClearSizeCache(fontRid: RidVariant): void;
     fontRemoveSizeCache(fontRid: RidVariant, size: Vector2i): void;
-    fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary>;
+    fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     fontSetAscent(fontRid: RidVariant, size: number, ascent: number): void;
     fontGetAscent(fontRid: RidVariant, size: number): number;
     fontSetDescent(fontRid: RidVariant, size: number, descent: number): void;
@@ -45321,8 +45321,8 @@ export declare class TextServer extends TypedGodotObject {
     shapedTextShape(shaped: RidVariant): boolean;
     shapedTextIsReady(shaped: RidVariant): boolean;
     shapedTextHasVisibleChars(shaped: RidVariant): boolean;
-    shapedTextGetGlyphs(shaped: RidVariant): GodotArray<GodotDictionary>;
-    shapedTextSortLogical(shaped: RidVariant): GodotArray<GodotDictionary>;
+    shapedTextGetGlyphs(shaped: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
+    shapedTextSortLogical(shaped: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     shapedTextGetGlyphCount(shaped: RidVariant): number;
     shapedTextGetRange(shaped: RidVariant): Vector2i;
     shapedTextGetLineBreaksAdv(shaped: RidVariant, width: PackedFloat32Array, start: number, once: boolean, breakFlags: TextServerLineBreakFlag): PackedInt32Array;
@@ -45330,7 +45330,7 @@ export declare class TextServer extends TypedGodotObject {
     shapedTextGetWordBreaks(shaped: RidVariant, graphemeFlags: TextServerGraphemeFlag, skipGraphemeFlags: TextServerGraphemeFlag): PackedInt32Array;
     shapedTextGetTrimPos(shaped: RidVariant): number;
     shapedTextGetEllipsisPos(shaped: RidVariant): number;
-    shapedTextGetEllipsisGlyphs(shaped: RidVariant): GodotArray<GodotDictionary>;
+    shapedTextGetEllipsisGlyphs(shaped: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     shapedTextGetEllipsisGlyphCount(shaped: RidVariant): number;
     shapedTextOverrunTrimToWidth(shaped: RidVariant, width: number, overrunTrimFlags: TextServerTextOverrunFlag): void;
     shapedTextGetObjects(shaped: RidVariant): GodotArray;
@@ -47533,7 +47533,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static shaderSetCode(shader: RidVariant, code: string): void;
     static shaderSetPathHint(shader: RidVariant, path: string): void;
     static shaderGetCode(shader: RidVariant): string;
-    static getShaderParameterList(shader: RidVariant): GodotArray<GodotDictionary>;
+    static getShaderParameterList(shader: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     static shaderGetParameterDefault(shader: RidVariant, name: string): GodotVariant;
     static shaderSetDefaultTextureParameter(shader: RidVariant, name: string, texture: RidVariant, index: number): void;
     static shaderGetDefaultTextureParameter(shader: RidVariant, name: string, index: number): RidVariant;
@@ -47544,7 +47544,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static materialSetRenderPriority(material: RidVariant, priority: number): void;
     static materialSetNextPass(material: RidVariant, nextMaterial: RidVariant): void;
     static materialSetUseDebanding(enable: boolean): void;
-    static meshCreateFromSurfaces(surfaces: GodotArray<GodotDictionary>, blendShapeCount: number): RidVariant;
+    static meshCreateFromSurfaces(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>, blendShapeCount: number): RidVariant;
     static meshCreate(): RidVariant;
     static meshSurfaceGetFormatOffset(format: RenderingServerArrayFormat, vertexCount: number, arrayIndex: number): number;
     static meshSurfaceGetFormatVertexStride(format: RenderingServerArrayFormat, vertexCount: number): number;
@@ -47561,7 +47561,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static meshSurfaceGetMaterial(mesh: RidVariant, surface: number): RidVariant;
     static meshGetSurface(mesh: RidVariant, surface: number): GodotDictionary;
     static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray;
-    static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotArray<GodotArray>;
+    static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotArray<GodotArray<GodotVariant>>;
     static meshGetSurfaceCount(mesh: RidVariant): number;
     static meshSetCustomAabb(mesh: RidVariant, aabb: GodotVariant): void;
     static meshGetCustomAabb(mesh: RidVariant): GodotVariant;
@@ -47890,7 +47890,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static instanceGeometrySetShaderParameter(instance: RidVariant, parameter: string, value: GodotVariant): void;
     static instanceGeometryGetShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static instanceGeometryGetShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
-    static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary>;
+    static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     static instancesCullAabb(aabb: GodotVariant, scenario: RidVariant): PackedInt64Array;
     static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): PackedInt64Array;
     static instancesCullConvex(convex: GodotArray<Plane>, scenario: RidVariant): PackedInt64Array;
@@ -47954,7 +47954,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static canvasItemSetInstanceShaderParameter(instance: RidVariant, parameter: string, value: GodotVariant): void;
     static canvasItemGetInstanceShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static canvasItemGetInstanceShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
-    static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary>;
+    static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
     static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: Rect2, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void;
     static canvasItemSetCanvasGroupMode(item: RidVariant, mode: RenderingServerCanvasGroupMode, clearMargin: number, fitEmpty: boolean, fitMargin: number, blurMipmaps: boolean): void;
     static debugCanvasItemGetRect(item: RidVariant): Rect2;
@@ -48811,7 +48811,7 @@ export declare class ProjectSettings extends TypedGodotObject {
     static setSetting(name: string, value: GodotVariant): void;
     static getSetting(name: string, defaultValue: GodotVariant): GodotVariant;
     static getSettingWithOverride(name: string): GodotVariant;
-    static getGlobalClassList(): GodotArray<GodotDictionary>;
+    static getGlobalClassList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     static getSettingWithOverrideAndCustomFeatures(name: string, features: PackedStringArray): GodotVariant;
     static setOrder(name: string, position: number): void;
     static getOrder(name: string): number;
@@ -49656,9 +49656,9 @@ export declare class PhysicsDirectSpaceState3D extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     private constructor();
-    intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number): GodotArray<GodotDictionary>;
+    intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>>;
     intersectRay(parameters: PhysicsRayQueryParameters3D): GodotDictionary;
-    intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<GodotDictionary>;
+    intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>>;
     castMotion(parameters: PhysicsShapeQueryParameters3D): PackedFloat32Array;
     collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<Vector3>;
     getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotDictionary;
@@ -49667,9 +49667,9 @@ export declare class PhysicsDirectSpaceState2D extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     private constructor();
-    intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number): GodotArray<GodotDictionary>;
+    intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>>;
     intersectRay(parameters: PhysicsRayQueryParameters2D): GodotDictionary;
-    intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<GodotDictionary>;
+    intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>>;
     castMotion(parameters: PhysicsShapeQueryParameters2D): PackedFloat32Array;
     collideShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<Vector2>;
     getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotDictionary;
@@ -51476,7 +51476,7 @@ export declare class ImporterMesh extends TypedGodotObject {
     getBlendShapeName(blendShapeIdx: number): string;
     setBlendShapeMode(mode: MeshBlendShapeMode): void;
     getBlendShapeMode(): MeshBlendShapeMode;
-    addSurface(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray>, lods: GodotDictionary, material: Material, name: string, flags: number): void;
+    addSurface(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray<GodotVariant>>, lods: GodotDictionary, material: Material, name: string, flags: number): void;
     getSurfaceCount(): number;
     getSurfacePrimitiveType(surfaceIdx: number): MeshPrimitiveType;
     getSurfaceName(surfaceIdx: number): string;
@@ -51537,7 +51537,7 @@ export declare class IP extends TypedGodotObject {
     static getResolveItemAddresses(id: number): GodotArray;
     static eraseResolveItem(id: number): void;
     static getLocalAddresses(): PackedStringArray;
-    static getLocalInterfaces(): GodotArray<GodotDictionary>;
+    static getLocalInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>>;
     static clearCache(hostname: string): void;
 }
 export declare class HTTPRequest extends TypedGodotObject {
@@ -52445,7 +52445,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static globalMenuGetSystemMenuRoots(): GodotDictionary;
     static ttsIsSpeaking(): boolean;
     static ttsIsPaused(): boolean;
-    static ttsGetVoices(): GodotArray<GodotDictionary>;
+    static ttsGetVoices(): GodotArray<GodotDictionary<string, GodotVariant>>;
     static ttsGetVoicesForLanguage(language: string): PackedStringArray;
     static ttsSpeak(text: string, voice: string, volume: number, pitch: number, rate: number, utteranceId: number, interrupt: boolean): void;
     static ttsPause(): void;
@@ -52630,7 +52630,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static dialogShow(title: string, description: string, buttons: PackedStringArray, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
     static dialogInputText(title: string, description: string, existingText: string, callback: CallableVariant | GodotCallableFunction): GodotGlobalError;
     static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
-    static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
+    static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary<string, GodotVariant>>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError;
     static beep(): void;
     static keyboardGetLayoutCount(): number;
     static keyboardGetCurrentLayout(): number;
@@ -53258,7 +53258,7 @@ export declare class CodeEdit extends TypedGodotObject {
     connectSymbolHovered(callback: CodeEditSymbolHoveredHandler | string): void;
     confirmCodeCompletion(replace: boolean): void;
     requestCodeCompletion(force: boolean): void;
-    filterCodeCompletionCandidates(candidates: GodotArray<GodotDictionary>): GodotArray<GodotDictionary>;
+    filterCodeCompletionCandidates(candidates: GodotArray<GodotDictionary<string, GodotVariant>>): GodotArray<GodotDictionary<string, GodotVariant>>;
     setIndentSize(size: number): void;
     getIndentSize(): number;
     setIndentUsingSpaces(useSpaces: boolean): void;
@@ -53348,7 +53348,7 @@ export declare class CodeEdit extends TypedGodotObject {
     requestCodeCompletion2(force: boolean): void;
     addCodeCompletionOption(type: CodeEditCodeCompletionKind, displayText: string, insertText: string, textColor: Color, icon: Resource, value: GodotVariant, location: number): void;
     updateCodeCompletionOptions(force: boolean): void;
-    getCodeCompletionOptions(): GodotArray<GodotDictionary>;
+    getCodeCompletionOptions(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getCodeCompletionOption(index: number): GodotDictionary;
     getCodeCompletionSelectedIndex(): number;
     setCodeCompletionSelectedIndex(index: number): void;
@@ -53703,7 +53703,7 @@ export declare class ArrayMesh extends TypedGodotObject {
     clearBlendShapes(): void;
     setBlendShapeMode(mode: MeshBlendShapeMode): void;
     getBlendShapeMode(): MeshBlendShapeMode;
-    addSurfaceFromArrays(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray>, lods: GodotDictionary, flags: MeshArrayFormat): void;
+    addSurfaceFromArrays(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray<GodotVariant>>, lods: GodotDictionary, flags: MeshArrayFormat): void;
     clearSurfaces(): void;
     surfaceRemove(surfIdx: number): void;
     surfaceUpdateVertexRegion(surfIdx: number, offset: number, data: PackedByteArray): void;
@@ -54529,7 +54529,7 @@ export declare class AStarGrid2D extends TypedGodotObject {
     fillWeightScaleRegion(region: Rect2i, weightScale: number): void;
     clear(): void;
     getPointPosition(id: Vector2i): Vector2;
-    getPointDataInRegion(region: Rect2i): GodotArray<GodotDictionary>;
+    getPointDataInRegion(region: Rect2i): GodotArray<GodotDictionary<string, GodotVariant>>;
     getPointPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean): PackedVector2Array;
     getIdPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean): GodotArray<Vector2i>;
 }
@@ -56102,7 +56102,7 @@ export declare class ScriptLanguageExtension extends TypedGodotObject {
     getDocCommentDelimiters(): PackedStringArray;
     getStringDelimiters(): PackedStringArray;
     makeTemplate(template: string, className: string, baseClassName: string): Script;
-    getBuiltInTemplates(object: string): GodotArray<GodotDictionary>;
+    getBuiltInTemplates(object: string): GodotArray<GodotDictionary<string, GodotVariant>>;
     isUsingTemplates(): boolean;
     validate(script: string, path: string, validateFunctions: boolean, validateErrors: boolean, validateWarnings: boolean, validateSafeLines: boolean): GodotDictionary;
     validatePath(path: string): string;
@@ -56135,14 +56135,14 @@ export declare class ScriptLanguageExtension extends TypedGodotObject {
     debugGetStackLevelInstance(level: number): GodotVariant;
     debugGetGlobals(maxSubitems: number, maxDepth: number): GodotDictionary;
     debugParseStackLevelExpression(level: number, expression: string, maxSubitems: number, maxDepth: number): string;
-    debugGetCurrentStackInfo(): GodotArray<GodotDictionary>;
+    debugGetCurrentStackInfo(): GodotArray<GodotDictionary<string, GodotVariant>>;
     reloadAllScripts(): void;
     reloadScripts(scripts: GodotArray, softReload: boolean): void;
     reloadToolScript(script: Script, softReload: boolean): void;
     getRecognizedExtensions(): PackedStringArray;
-    getPublicFunctions(): GodotArray<GodotDictionary>;
+    getPublicFunctions(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getPublicConstants(): GodotDictionary;
-    getPublicAnnotations(): GodotArray<GodotDictionary>;
+    getPublicAnnotations(): GodotArray<GodotDictionary<string, GodotVariant>>;
     profilingStart(): void;
     profilingStop(): void;
     profilingSetSaveNativeCalls(enable: boolean): void;
@@ -56171,7 +56171,7 @@ export declare class ScriptExtension extends TypedGodotObject {
     setSourceCode(code: string): void;
     reload(keepState: boolean): GodotGlobalError;
     getDocClassName(): string;
-    getDocumentation(): GodotArray<GodotDictionary>;
+    getDocumentation(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getClassIconPath(): string;
     hasMethod(method: string): boolean;
     hasStaticMethod(method: string): boolean;
@@ -56182,12 +56182,12 @@ export declare class ScriptExtension extends TypedGodotObject {
     isAbstract(): boolean;
     getLanguage(): ScriptLanguage;
     hasScriptSignal(signal: string): boolean;
-    getScriptSignalList(): GodotArray<GodotDictionary>;
+    getScriptSignalList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     hasPropertyDefaultValue(property: string): boolean;
     getPropertyDefaultValue(property: string): GodotVariant;
     updateExports(): void;
-    getScriptMethodList(): GodotArray<GodotDictionary>;
-    getScriptPropertyList(): GodotArray<GodotDictionary>;
+    getScriptMethodList(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getScriptPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getMemberLine(member: string): number;
     getConstants(): GodotDictionary;
     getMembers(): GodotArray<string>;
@@ -56243,9 +56243,9 @@ export declare class Script extends TypedGodotObject {
     getInstanceBaseType(): string;
     getGlobalName(): string;
     hasScriptSignal(signalName: string): boolean;
-    getScriptPropertyList(): GodotArray<GodotDictionary>;
-    getScriptMethodList(): GodotArray<GodotDictionary>;
-    getScriptSignalList(): GodotArray<GodotDictionary>;
+    getScriptPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getScriptMethodList(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getScriptSignalList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     getScriptConstantMap(): GodotDictionary;
     getPropertyDefaultValue(property: string): GodotVariant;
     isTool(): boolean;
@@ -56416,8 +56416,8 @@ export declare class Object extends TypedGodotObject {
     get(property: string): GodotVariant;
     setIndexed(propertyPath: string, value: GodotVariant): void;
     getIndexed(propertyPath: string): GodotVariant;
-    getPropertyList(): GodotArray<GodotDictionary>;
-    getMethodList(): GodotArray<GodotDictionary>;
+    getPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getMethodList(): GodotArray<GodotDictionary<string, GodotVariant>>;
     propertyCanRevert(property: string): boolean;
     propertyGetRevert(property: string): GodotVariant;
     notification(what: number, reversed: boolean): void;
@@ -56441,9 +56441,9 @@ export declare class Object extends TypedGodotObject {
     hasMethod(method: string): boolean;
     getMethodArgumentCount(method: string): number;
     hasSignal(signal: string): boolean;
-    getSignalList(): GodotArray<GodotDictionary>;
-    getSignalConnectionList(signal: string): GodotArray<GodotDictionary>;
-    getIncomingConnections(): GodotArray<GodotDictionary>;
+    getSignalList(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getSignalConnectionList(signal: string): GodotArray<GodotDictionary<string, GodotVariant>>;
+    getIncomingConnections(): GodotArray<GodotDictionary<string, GodotVariant>>;
     connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotGlobalError;
     disconnect(signal: string, callable: CallableVariant | GodotCallableFunction): void;
     isConnected(signal: string, callable: CallableVariant | GodotCallableFunction): boolean;

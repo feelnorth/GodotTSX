@@ -36,12 +36,15 @@ for (const source of [ts, dts]) {
   assert.match(source, /import \{[^}]*Transform3D/);
   assert.match(source, /import \{[^}]*Rect2/);
   assert.match(source, /getAnimationLibraryList\(\): GodotArray<string>/);
-  assert.match(source, /setConnections\(connections: GodotArray<GodotDictionary>\): void/);
-  assert.match(source, propertyTypePattern("connections", "GodotArray<GodotDictionary>"));
+  assert.match(source, /setConnections\(connections: GodotArray<GodotDictionary<string, GodotVariant>>\): void/);
+  assert.match(source, propertyTypePattern("connections", "GodotArray<GodotDictionary<string, GodotVariant>>"));
   assert.match(source, propertyTypePattern("compositorEffects", "GodotArray<CompositorEffect>"));
   assert.match(source, propertyTypePattern("customEffects", "GodotArray<RichTextEffect>"));
   assert.match(source, propertyTypePattern("fallbacks", "GodotArray<Font>"));
   assert.match(source, propertyTypePattern("events", "GodotArray<InputEvent>"));
+  assert.match(source, /surfaceGetBlendShapeArrays2\(surfIdx: number\): GodotArray<GodotArray<GodotVariant>>/);
+  assert.match(source, /setPacketData\(packetData: GodotArray<GodotArray<GodotVariant>>\): void/);
+  assert.match(source, /meshCreateFromSurfaces\(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>, blendShapeCount: number\): RidVariant/);
   assert.match(source, /tweenCallback\(callback: CallableVariant \| GodotCallableFunction\): CallbackTweener/);
   assert.match(source, /getCurrentNavigationPath\(\): PackedVector3Array/);
   assert.match(source, /getQuaternion\(\): Quaternion/);
@@ -58,5 +61,7 @@ assert.doesNotMatch(ts, /GraphEditFrameRectChangedHandler = \(frame: GraphFrame,
 assert.doesNotMatch(ts, /compositorEffects\(\): GodotArray<GodotVariant>/);
 assert.doesNotMatch(ts, /get compositorEffects\(\): GodotArray<GodotVariant>/);
 assert.doesNotMatch(ts, /get connections\(\): GodotArray<GodotVariant>/);
+assert.doesNotMatch(ts, /GodotArray<GodotDictionary>/);
+assert.doesNotMatch(ts, /GodotArray<GodotArray>/);
 
 console.log("Godot full API complex type facade regression passed.");

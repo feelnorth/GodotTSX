@@ -222,17 +222,24 @@ function tsArgumentType(type) {
 }
 
 function typedArrayType(innerType) {
-  return `GodotArray<${tsType(normalizeContainerTypeDescriptor(innerType))}>`;
+  return `GodotArray<${tsContainerElementType(normalizeContainerTypeDescriptor(innerType))}>`;
 }
 
 function typedDictionaryType(innerType) {
   const [keyType, valueType] = innerType.split(";");
-  return `GodotDictionary<${dictionaryKeyType(normalizeContainerTypeDescriptor(keyType))}, ${tsType(normalizeContainerTypeDescriptor(valueType))}>`;
+  return `GodotDictionary<${dictionaryKeyType(normalizeContainerTypeDescriptor(keyType))}, ${tsContainerElementType(normalizeContainerTypeDescriptor(valueType))}>`;
 }
 
 function dictionaryKeyType(type) {
   const mapped = tsType(type);
   return mapped === "number" || mapped === "string" ? mapped : "string";
+}
+
+function tsContainerElementType(type) {
+  const normalized = String(type || "Variant").trim();
+  if (normalized === "Array") return "GodotArray<GodotVariant>";
+  if (normalized === "Dictionary") return "GodotDictionary<string, GodotVariant>";
+  return tsType(normalized);
 }
 
 function normalizeContainerTypeDescriptor(type) {

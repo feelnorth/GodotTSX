@@ -28581,10 +28581,10 @@ export class GraphEdit extends TypedGodotObject {
   set connectionLinesAntialiased(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connection_lines_antialiased"], value);
   }
-  get connections(): GodotArray<GodotDictionary> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"]) as GodotArray<GodotDictionary>;
+  get connections(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  set connections(value: GodotArray<GodotDictionary>) {
+  set connections(value: GodotArray<GodotDictionary<string, GodotVariant>>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"], value);
   }
   get zoom(): number {
@@ -28746,11 +28746,11 @@ export class GraphEdit extends TypedGodotObject {
   setConnectionActivity(fromNode: string, fromPort: number, toNode: string, toPort: number, amount: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.set_connection_activity"], [fromNode, fromPort, toNode, toPort, amount]) as void;
   }
-  setConnections(connections: GodotArray<GodotDictionary>): void {
+  setConnections(connections: GodotArray<GodotDictionary<string, GodotVariant>>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.set_connections"], [connections]) as void;
   }
-  getConnectionList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list"], []) as GodotArray<GodotDictionary>;
+  getConnectionList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getConnectionCount(fromNode: string, fromPort: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_count"], [fromNode, fromPort]) as number;
@@ -28758,11 +28758,11 @@ export class GraphEdit extends TypedGodotObject {
   getClosestConnectionAtPoint(point: Vector2, maxDistance: number): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_closest_connection_at_point"], [point, maxDistance]) as GodotDictionary;
   }
-  getConnectionListFromNode(node: string): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list_from_node"], [node]) as GodotArray<GodotDictionary>;
+  getConnectionListFromNode(node: string): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list_from_node"], [node]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connections_intersecting_with_rect"], [rect]) as GodotArray<GodotDictionary>;
+  getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connections_intersecting_with_rect"], [rect]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   clearConnections(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.clear_connections"], []) as void;
@@ -42977,8 +42977,8 @@ export class VisualShader extends TypedGodotObject {
   connectNodesForced(type: VisualShaderType, fromNode: number, fromPort: number, toNode: number, toPort: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.connect_nodes_forced"], [type, fromNode, fromPort, toNode, toPort]) as void;
   }
-  getNodeConnections(type: VisualShaderType): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.get_node_connections"], [type]) as GodotArray<GodotDictionary>;
+  getNodeConnections(type: VisualShaderType): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.get_node_connections"], [type]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   attachNodeToFrame(type: VisualShaderType, id: number, frame: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualShader.attach_node_to_frame"], [type, id, frame]) as void;
@@ -53594,8 +53594,8 @@ export class Mesh extends TypedGodotObject {
   surfaceGetArrays(index: number): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._surface_get_arrays"], [index]) as GodotArray;
   }
-  surfaceGetBlendShapeArrays(index: number): GodotArray<GodotArray> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._surface_get_blend_shape_arrays"], [index]) as GodotArray<GodotArray>;
+  surfaceGetBlendShapeArrays(index: number): GodotArray<GodotArray<GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._surface_get_blend_shape_arrays"], [index]) as GodotArray<GodotArray<GodotVariant>>;
   }
   surfaceGetLods(index: number): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._surface_get_lods"], [index]) as GodotDictionary;
@@ -53642,8 +53642,8 @@ export class Mesh extends TypedGodotObject {
   surfaceGetArrays2(surfIdx: number): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.surface_get_arrays"], [surfIdx]) as GodotArray;
   }
-  surfaceGetBlendShapeArrays2(surfIdx: number): GodotArray<GodotArray> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.surface_get_blend_shape_arrays"], [surfIdx]) as GodotArray<GodotArray>;
+  surfaceGetBlendShapeArrays2(surfIdx: number): GodotArray<GodotArray<GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.surface_get_blend_shape_arrays"], [surfIdx]) as GodotArray<GodotArray<GodotVariant>>;
   }
   surfaceSetMaterial2(surfIdx: number, material: Material): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.surface_set_material"], [surfIdx, material]) as void;
@@ -57970,11 +57970,11 @@ export class OggPacketSequence extends TypedGodotObject {
   set samplingRate(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["OggPacketSequence.sampling_rate"], value);
   }
-  setPacketData(packetData: GodotArray<GodotArray>): void {
+  setPacketData(packetData: GodotArray<GodotArray<GodotVariant>>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OggPacketSequence.set_packet_data"], [packetData]) as void;
   }
-  getPacketData(): GodotArray<GodotArray> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OggPacketSequence.get_packet_data"], []) as GodotArray<GodotArray>;
+  getPacketData(): GodotArray<GodotArray<GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OggPacketSequence.get_packet_data"], []) as GodotArray<GodotArray<GodotVariant>>;
   }
   setPacketGranulePositions(granulePositions: PackedInt64Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OggPacketSequence.set_packet_granule_positions"], [granulePositions]) as void;
@@ -68549,8 +68549,8 @@ export class JavaClass extends TypedGodotObject {
   getJavaClassName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_class_name"], []) as string;
   }
-  getJavaMethodList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_method_list"], []) as GodotArray<GodotDictionary>;
+  getJavaMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getJavaParentClass(): JavaClass {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_parent_class"], []) as JavaClass;
@@ -73649,8 +73649,8 @@ export class XRServer extends TypedGodotObject {
   static getInterface(idx: number): XRInterface {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_interface"], [idx]) as XRInterface;
   }
-  static getInterfaces(): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_interfaces"], []) as GodotArray<GodotDictionary>;
+  static getInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.get_interfaces"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static findInterface(name: string): XRInterface {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.XRServer, GODOT_FULL_METHOD_IDS["XRServer.find_interface"], [name]) as XRInterface;
@@ -80391,8 +80391,8 @@ export class AudioStream extends TypedGodotObject {
   getTags(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._get_tags"], []) as GodotDictionary;
   }
-  getParameterList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._get_parameter_list"], []) as GodotArray<GodotDictionary>;
+  getParameterList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._get_parameter_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   hasLoop(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._has_loop"], []) as boolean;
@@ -80783,8 +80783,8 @@ export class TextServerExtension extends TypedGodotObject {
   fontRemoveSizeCache(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_remove_size_cache"], [fontRid, size]) as void;
   }
-  fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_size_cache_info"], [fontRid]) as GodotArray<GodotDictionary>;
+  fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_get_size_cache_info"], [fontRid]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   fontSetAscent(fontRid: RidVariant, size: number, ascent: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServerExtension._font_set_ascent"], [fontRid, size, ascent]) as void;
@@ -81298,8 +81298,8 @@ export class TextServerManager extends TypedGodotObject {
   static getInterface(idx: number): TextServer {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.TextServerManager, GODOT_FULL_METHOD_IDS["TextServerManager.get_interface"], [idx]) as TextServer;
   }
-  static getInterfaces(): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.TextServerManager, GODOT_FULL_METHOD_IDS["TextServerManager.get_interfaces"], []) as GodotArray<GodotDictionary>;
+  static getInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.TextServerManager, GODOT_FULL_METHOD_IDS["TextServerManager.get_interfaces"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static findInterface(name: string): TextServer {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.TextServerManager, GODOT_FULL_METHOD_IDS["TextServerManager.find_interface"], [name]) as TextServer;
@@ -81689,8 +81689,8 @@ export class OpenXRExtensionWrapper extends TypedGodotObject {
   setViewportCompositionLayerAndGetNextPointer(layer: GodotVariant, propertyValues: GodotDictionary, nextPointer: GodotVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._set_viewport_composition_layer_and_get_next_pointer"], [layer, propertyValues, nextPointer]) as number;
   }
-  getViewportCompositionLayerExtensionProperties(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._get_viewport_composition_layer_extension_properties"], []) as GodotArray<GodotDictionary>;
+  getViewportCompositionLayerExtensionProperties(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._get_viewport_composition_layer_extension_properties"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getViewportCompositionLayerExtensionPropertyDefaults(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._get_viewport_composition_layer_extension_property_defaults"], []) as GodotDictionary;
@@ -81772,11 +81772,11 @@ export class ClassDB extends TypedGodotObject {
   static classGetSignal(class_: string, signal: string): GodotDictionary {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal"], [class_, signal]) as GodotDictionary;
   }
-  static classGetSignalList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]) as GodotArray<GodotDictionary>;
+  static classGetSignalList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  static classGetPropertyList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]) as GodotArray<GodotDictionary>;
+  static classGetPropertyList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static classGetPropertyGetter(class_: string, property: string): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_getter"], [class_, property]) as string;
@@ -81799,8 +81799,8 @@ export class ClassDB extends TypedGodotObject {
   static classGetMethodArgumentCount(class_: string, method: string, noInheritance: boolean): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_method_argument_count"], [class_, method, noInheritance]) as number;
   }
-  static classGetMethodList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]) as GodotArray<GodotDictionary>;
+  static classGetMethodList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static classCallStatic(class_: string, method: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_call_static"], [class_, method]) as GodotVariant;
@@ -81894,8 +81894,8 @@ export class Engine extends TypedGodotObject {
   static getAuthorInfo(): GodotDictionary {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.get_author_info"], []) as GodotDictionary;
   }
-  static getCopyrightInfo(): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.get_copyright_info"], []) as GodotArray<GodotDictionary>;
+  static getCopyrightInfo(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.get_copyright_info"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static getDonorInfo(): GodotDictionary {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Engine, GODOT_FULL_METHOD_IDS["Engine.get_donor_info"], []) as GodotDictionary;
@@ -85495,8 +85495,8 @@ export class TextServer extends TypedGodotObject {
   fontRemoveSizeCache(fontRid: RidVariant, size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_remove_size_cache"], [fontRid, size]) as void;
   }
-  fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_size_cache_info"], [fontRid]) as GodotArray<GodotDictionary>;
+  fontGetSizeCacheInfo(fontRid: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_get_size_cache_info"], [fontRid]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   fontSetAscent(fontRid: RidVariant, size: number, ascent: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.font_set_ascent"], [fontRid, size, ascent]) as void;
@@ -85828,11 +85828,11 @@ export class TextServer extends TypedGodotObject {
   shapedTextHasVisibleChars(shaped: RidVariant): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_has_visible_chars"], [shaped]) as boolean;
   }
-  shapedTextGetGlyphs(shaped: RidVariant): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_glyphs"], [shaped]) as GodotArray<GodotDictionary>;
+  shapedTextGetGlyphs(shaped: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_glyphs"], [shaped]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  shapedTextSortLogical(shaped: RidVariant): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_sort_logical"], [shaped]) as GodotArray<GodotDictionary>;
+  shapedTextSortLogical(shaped: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_sort_logical"], [shaped]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   shapedTextGetGlyphCount(shaped: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_glyph_count"], [shaped]) as number;
@@ -85855,8 +85855,8 @@ export class TextServer extends TypedGodotObject {
   shapedTextGetEllipsisPos(shaped: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_ellipsis_pos"], [shaped]) as number;
   }
-  shapedTextGetEllipsisGlyphs(shaped: RidVariant): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_ellipsis_glyphs"], [shaped]) as GodotArray<GodotDictionary>;
+  shapedTextGetEllipsisGlyphs(shaped: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_ellipsis_glyphs"], [shaped]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   shapedTextGetEllipsisGlyphCount(shaped: RidVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["TextServer.shaped_text_get_ellipsis_glyph_count"], [shaped]) as number;
@@ -89950,8 +89950,8 @@ export class RenderingServer extends TypedGodotObject {
   static shaderGetCode(shader: RidVariant): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.shader_get_code"], [shader]) as string;
   }
-  static getShaderParameterList(shader: RidVariant): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.get_shader_parameter_list"], [shader]) as GodotArray<GodotDictionary>;
+  static getShaderParameterList(shader: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.get_shader_parameter_list"], [shader]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static shaderGetParameterDefault(shader: RidVariant, name: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.shader_get_parameter_default"], [shader, name]) as GodotVariant;
@@ -89983,7 +89983,7 @@ export class RenderingServer extends TypedGodotObject {
   static materialSetUseDebanding(enable: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.material_set_use_debanding"], [enable]) as void;
   }
-  static meshCreateFromSurfaces(surfaces: GodotArray<GodotDictionary>, blendShapeCount: number): RidVariant {
+  static meshCreateFromSurfaces(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>, blendShapeCount: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_create_from_surfaces"], [surfaces, blendShapeCount]) as RidVariant;
   }
   static meshCreate(): RidVariant {
@@ -90034,8 +90034,8 @@ export class RenderingServer extends TypedGodotObject {
   static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_get_arrays"], [mesh, surface]) as GodotArray;
   }
-  static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotArray<GodotArray> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_get_blend_shape_arrays"], [mesh, surface]) as GodotArray<GodotArray>;
+  static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotArray<GodotArray<GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_get_blend_shape_arrays"], [mesh, surface]) as GodotArray<GodotArray<GodotVariant>>;
   }
   static meshGetSurfaceCount(mesh: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_get_surface_count"], [mesh]) as number;
@@ -91021,8 +91021,8 @@ export class RenderingServer extends TypedGodotObject {
   static instanceGeometryGetShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_default_value"], [instance, parameter]) as GodotVariant;
   }
-  static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary>;
+  static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static instancesCullAabb(aabb: GodotVariant, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instances_cull_aabb"], [aabb, scenario]) as PackedInt64Array;
@@ -91213,8 +91213,8 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemGetInstanceShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_default_value"], [instance, parameter]) as GodotVariant;
   }
-  static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary>;
+  static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: Rect2, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_visibility_notifier"], [item, enable, area, enterCallable, exitCallable]) as void;
@@ -91936,8 +91936,8 @@ export class ProjectSettings extends TypedGodotObject {
   static getSettingWithOverride(name: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.get_setting_with_override"], [name]) as GodotVariant;
   }
-  static getGlobalClassList(): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.get_global_class_list"], []) as GodotArray<GodotDictionary>;
+  static getGlobalClassList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.get_global_class_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static getSettingWithOverrideAndCustomFeatures(name: string, features: PackedStringArray): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ProjectSettings, GODOT_FULL_METHOD_IDS["ProjectSettings.get_setting_with_override_and_custom_features"], [name, features]) as GodotVariant;
@@ -93544,14 +93544,14 @@ export class PhysicsDirectSpaceState3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsDirectSpaceState3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotDictionary>;
+  intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   intersectRay(parameters: PhysicsRayQueryParameters3D): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_ray"], [parameters]) as GodotDictionary;
   }
-  intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotDictionary>;
+  intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   castMotion(parameters: PhysicsShapeQueryParameters3D): PackedFloat32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.cast_motion"], [parameters]) as PackedFloat32Array;
@@ -93570,14 +93570,14 @@ export class PhysicsDirectSpaceState2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsDirectSpaceState2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotDictionary>;
+  intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   intersectRay(parameters: PhysicsRayQueryParameters2D): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_ray"], [parameters]) as GodotDictionary;
   }
-  intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotDictionary>;
+  intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   castMotion(parameters: PhysicsShapeQueryParameters2D): PackedFloat32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.cast_motion"], [parameters]) as PackedFloat32Array;
@@ -98009,7 +98009,7 @@ export class ImporterMesh extends TypedGodotObject {
   getBlendShapeMode(): MeshBlendShapeMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImporterMesh.get_blend_shape_mode"], []) as MeshBlendShapeMode;
   }
-  addSurface(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray>, lods: GodotDictionary, material: Material, name: string, flags: number): void {
+  addSurface(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray<GodotVariant>>, lods: GodotDictionary, material: Material, name: string, flags: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ImporterMesh.add_surface"], [primitive, arrays, blendShapes, lods, material, name, flags]) as void;
   }
   getSurfaceCount(): number {
@@ -98141,8 +98141,8 @@ export class IP extends TypedGodotObject {
   static getLocalAddresses(): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.get_local_addresses"], []) as PackedStringArray;
   }
-  static getLocalInterfaces(): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.get_local_interfaces"], []) as GodotArray<GodotDictionary>;
+  static getLocalInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.get_local_interfaces"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static clearCache(hostname: string): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.clear_cache"], [hostname]) as void;
@@ -99735,8 +99735,8 @@ export class DisplayServer extends TypedGodotObject {
   static ttsIsPaused(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_is_paused"], []) as boolean;
   }
-  static ttsGetVoices(): GodotArray<GodotDictionary> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_get_voices"], []) as GodotArray<GodotDictionary>;
+  static ttsGetVoices(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_get_voices"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   static ttsGetVoicesForLanguage(language: string): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_get_voices_for_language"], [language]) as PackedStringArray;
@@ -100290,7 +100290,7 @@ export class DisplayServer extends TypedGodotObject {
   static fileDialogShow(title: string, currentDirectory: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_show"], [title, currentDirectory, filename, showHidden, mode, filters, callback, parentWindowId]) as GodotGlobalError;
   }
-  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError {
+  static fileDialogWithOptionsShow(title: string, currentDirectory: string, root: string, filename: string, showHidden: boolean, mode: DisplayServerFileDialogMode, filters: PackedStringArray, options: GodotArray<GodotDictionary<string, GodotVariant>>, callback: CallableVariant | GodotCallableFunction, parentWindowId: number): GodotGlobalError {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.file_dialog_with_options_show"], [title, currentDirectory, root, filename, showHidden, mode, filters, options, callback, parentWindowId]) as GodotGlobalError;
   }
   static beep(): void {
@@ -101780,8 +101780,8 @@ export class CodeEdit extends TypedGodotObject {
   requestCodeCompletion(force: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit._request_code_completion"], [force]) as void;
   }
-  filterCodeCompletionCandidates(candidates: GodotArray<GodotDictionary>): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit._filter_code_completion_candidates"], [candidates]) as GodotArray<GodotDictionary>;
+  filterCodeCompletionCandidates(candidates: GodotArray<GodotDictionary<string, GodotVariant>>): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit._filter_code_completion_candidates"], [candidates]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   setIndentSize(size: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit.set_indent_size"], [size]) as void;
@@ -102050,8 +102050,8 @@ export class CodeEdit extends TypedGodotObject {
   updateCodeCompletionOptions(force: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit.update_code_completion_options"], [force]) as void;
   }
-  getCodeCompletionOptions(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit.get_code_completion_options"], []) as GodotArray<GodotDictionary>;
+  getCodeCompletionOptions(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit.get_code_completion_options"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getCodeCompletionOption(index: number): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeEdit.get_code_completion_option"], [index]) as GodotDictionary;
@@ -102928,7 +102928,7 @@ export class ArrayMesh extends TypedGodotObject {
   getBlendShapeMode(): MeshBlendShapeMode {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.get_blend_shape_mode"], []) as MeshBlendShapeMode;
   }
-  addSurfaceFromArrays(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray>, lods: GodotDictionary, flags: MeshArrayFormat): void {
+  addSurfaceFromArrays(primitive: MeshPrimitiveType, arrays: GodotArray, blendShapes: GodotArray<GodotArray<GodotVariant>>, lods: GodotDictionary, flags: MeshArrayFormat): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.add_surface_from_arrays"], [primitive, arrays, blendShapes, lods, flags]) as void;
   }
   clearSurfaces(): void {
@@ -104931,8 +104931,8 @@ export class AStarGrid2D extends TypedGodotObject {
   getPointPosition(id: Vector2i): Vector2 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_position"], [id]) as Vector2;
   }
-  getPointDataInRegion(region: Rect2i): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_data_in_region"], [region]) as GodotArray<GodotDictionary>;
+  getPointDataInRegion(region: Rect2i): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_data_in_region"], [region]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getPointPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean): PackedVector2Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath]) as PackedVector2Array;
@@ -108367,8 +108367,8 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   makeTemplate(template: string, className: string, baseClassName: string): Script {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._make_template"], [template, className, baseClassName]) as Script;
   }
-  getBuiltInTemplates(object: string): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_built_in_templates"], [object]) as GodotArray<GodotDictionary>;
+  getBuiltInTemplates(object: string): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_built_in_templates"], [object]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   isUsingTemplates(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._is_using_templates"], []) as boolean;
@@ -108466,8 +108466,8 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   debugParseStackLevelExpression(level: number, expression: string, maxSubitems: number, maxDepth: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._debug_parse_stack_level_expression"], [level, expression, maxSubitems, maxDepth]) as string;
   }
-  debugGetCurrentStackInfo(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._debug_get_current_stack_info"], []) as GodotArray<GodotDictionary>;
+  debugGetCurrentStackInfo(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._debug_get_current_stack_info"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   reloadAllScripts(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._reload_all_scripts"], []) as void;
@@ -108481,14 +108481,14 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   getRecognizedExtensions(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_recognized_extensions"], []) as PackedStringArray;
   }
-  getPublicFunctions(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_functions"], []) as GodotArray<GodotDictionary>;
+  getPublicFunctions(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_functions"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getPublicConstants(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_constants"], []) as GodotDictionary;
   }
-  getPublicAnnotations(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_annotations"], []) as GodotArray<GodotDictionary>;
+  getPublicAnnotations(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_annotations"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   profilingStart(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._profiling_start"], []) as void;
@@ -108568,8 +108568,8 @@ export class ScriptExtension extends TypedGodotObject {
   getDocClassName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_doc_class_name"], []) as string;
   }
-  getDocumentation(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_documentation"], []) as GodotArray<GodotDictionary>;
+  getDocumentation(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_documentation"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getClassIconPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_class_icon_path"], []) as string;
@@ -108601,8 +108601,8 @@ export class ScriptExtension extends TypedGodotObject {
   hasScriptSignal(signal: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._has_script_signal"], [signal]) as boolean;
   }
-  getScriptSignalList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_signal_list"], []) as GodotArray<GodotDictionary>;
+  getScriptSignalList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_signal_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   hasPropertyDefaultValue(property: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._has_property_default_value"], [property]) as boolean;
@@ -108613,11 +108613,11 @@ export class ScriptExtension extends TypedGodotObject {
   updateExports(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._update_exports"], []) as void;
   }
-  getScriptMethodList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_method_list"], []) as GodotArray<GodotDictionary>;
+  getScriptMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getScriptPropertyList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_property_list"], []) as GodotArray<GodotDictionary>;
+  getScriptPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_property_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getMemberLine(member: string): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_member_line"], [member]) as number;
@@ -108744,14 +108744,14 @@ export class Script extends TypedGodotObject {
   hasScriptSignal(signalName: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.has_script_signal"], [signalName]) as boolean;
   }
-  getScriptPropertyList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_property_list"], []) as GodotArray<GodotDictionary>;
+  getScriptPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_property_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getScriptMethodList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_method_list"], []) as GodotArray<GodotDictionary>;
+  getScriptMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getScriptSignalList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_signal_list"], []) as GodotArray<GodotDictionary>;
+  getScriptSignalList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_signal_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   getScriptConstantMap(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_constant_map"], []) as GodotDictionary;
@@ -109093,11 +109093,11 @@ export class Object extends TypedGodotObject {
   getIndexed(propertyPath: string): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_indexed"], [propertyPath]) as GodotVariant;
   }
-  getPropertyList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_property_list"], []) as GodotArray<GodotDictionary>;
+  getPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_property_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getMethodList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_method_list"], []) as GodotArray<GodotDictionary>;
+  getMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   propertyCanRevert(property: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.property_can_revert"], [property]) as boolean;
@@ -109168,14 +109168,14 @@ export class Object extends TypedGodotObject {
   hasSignal(signal: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.has_signal"], [signal]) as boolean;
   }
-  getSignalList(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_list"], []) as GodotArray<GodotDictionary>;
+  getSignalList(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getSignalConnectionList(signal: string): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_connection_list"], [signal]) as GodotArray<GodotDictionary>;
+  getSignalConnectionList(signal: string): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_connection_list"], [signal]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  getIncomingConnections(): GodotArray<GodotDictionary> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotDictionary>;
+  getIncomingConnections(): GodotArray<GodotDictionary<string, GodotVariant>> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
   connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotGlobalError {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.connect"], [signal, callable, flags]) as GodotGlobalError;
