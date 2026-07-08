@@ -20,8 +20,8 @@
 - generatedMethods: 15678
 - generatedProperties: 4018
 - generatedSignals: 416
-- typedFastPathMembers: 9355
-- variantSlowPathMembers: 10757
+- typedFastPathMembers: 14074
+- variantSlowPathMembers: 6038
 - unsupportedMembers: 0
 - API 可用性来源：Full API Registry。
 - 性能分层来源：fast path profile 与 typed fast path analyzer。

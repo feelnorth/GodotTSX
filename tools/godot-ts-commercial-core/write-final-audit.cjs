@@ -80,7 +80,7 @@ const lines = [
   "",
   ...formatGodotJsScenarioLines(benchmark),
   "",
-  "- 边界：该结论只覆盖 `object_create_free`、`method_call`、`property_get_set`、`vector3_write`、`signal_callback` 五个同机直连桥接 case；不等于 GodotJS 全 API、全场景、全项目性能胜负，也不等于 Puerts/Unity 跨引擎性能胜负。",
+  `- 边界：该结论只覆盖 ${formatGodotJsScenarioBoundary(benchmark)}；不等于 GodotJS 全 API、全场景、全项目性能胜负，也不等于 Puerts/Unity 跨引擎性能胜负。`,
   "",
   "## 当前状态门禁",
   "",
@@ -96,7 +96,8 @@ const lines = [
   "",
 ];
 
-writeText("docs/project/godot-ts-commercial-core-final-audit.md", `${lines.join("\n")}\n`);
+const auditText = `${lines.join("\n").replace(/\n+$/, "")}\n`;
+writeText("docs/project/godot-ts-commercial-core-final-audit.md", auditText);
 console.log("Godot TS Commercial Core final audit written.");
 
 function readJson(relativePath) {
@@ -124,4 +125,19 @@ function formatGodotJsScenarioLines(report) {
       : "n/a";
     return `- ${scenario.name}: JsBradge avg=${jsbradgeAvg}, GodotJS avg=${godotJsAvg}, ratio=${ratio}, notSlower=${scenario.jsbradgeNotSlower === true}`;
   });
+}
+
+function formatGodotJsScenarioBoundary(report) {
+  const names = Array.from(new Set((Array.isArray(report.scenarios) ? report.scenarios : [])
+    .map((scenario) => scenario && scenario.name)
+    .filter(Boolean)));
+  if (names.length === 0) {
+    return "当前 benchmark 报告中的同机直连桥接 case";
+  }
+  return `${names.map((name) => `\`${name}\``).join("、")} ${formatChineseCount(names.length)}同机直连桥接 case`;
+}
+
+function formatChineseCount(count) {
+  const small = ["零个", "一个", "两个", "三个", "四个", "五个", "六个", "七个", "八个", "九个", "十个"];
+  return small[count] || `${count} 个`;
 }

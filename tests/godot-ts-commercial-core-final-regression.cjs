@@ -18,6 +18,7 @@ assert.equal(status.closed, true);
 
 const coverage = json(".generated/godot-typed-bindings/godot-typed-api-coverage.json");
 const fastPath = json(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
+const benchmark = json(".generated-checks/godotjs-direct-benchmark/godotjs-direct-comparison.json");
 const fastPathCounts = {
   typedFastPathMembers: Array.isArray(fastPath.typedFastPathMembers) ? fastPath.typedFastPathMembers.length : 0,
   genericVariantMembers: Array.isArray(fastPath.genericVariantMembers) ? fastPath.genericVariantMembers.length : 0,
@@ -30,7 +31,13 @@ assert.ok(coverage.generatedMethods >= 15000, `expected full Godot API method co
 assert.ok(coverage.generatedProperties >= 4000, `expected full Godot API property coverage, got ${coverage.generatedProperties}`);
 assert.ok(coverage.generatedSignals >= 400, `expected full Godot API signal coverage, got ${coverage.generatedSignals}`);
 assert.ok(coverage.typedFastPathMembers >= 8000, `expected broad typed fast path coverage, got ${coverage.typedFastPathMembers}`);
-assert.ok(coverage.variantSlowPathMembers >= 10000, `expected generic variant fallback coverage, got ${coverage.variantSlowPathMembers}`);
+assert.ok(coverage.variantSlowPathMembers > 0, `expected generic variant fallback boundary coverage, got ${coverage.variantSlowPathMembers}`);
+assert.ok(coverage.typedFastPathMembers > coverage.variantSlowPathMembers, "typed fast path coverage must exceed generic variant fallback coverage.");
+assert.ok(fastPathCounts.genericVariantMembers > 0, "typed fast path analyzer must keep explicit generic variant members.");
+assert.ok(
+  Math.abs(coverage.variantSlowPathMembers - fastPathCounts.genericVariantMembers) <= 4,
+  `coverage slow path count must stay aligned with analyzer generic members: coverage=${coverage.variantSlowPathMembers}, analyzer=${fastPathCounts.genericVariantMembers}`
+);
 assert.equal(coverage.unsupportedMembers, 0);
 
 const audit = read("docs/project/godot-ts-commercial-core-final-audit.md");
@@ -53,6 +60,10 @@ assert.match(audit, new RegExp(`generatedClasses:\\s*${coverage.generatedClasses
 assert.match(audit, new RegExp(`typedFastPathMembers:\\s*${coverage.typedFastPathMembers}`));
 assert.match(audit, new RegExp(`variantSlowPathMembers:\\s*${coverage.variantSlowPathMembers}`));
 assert.match(audit, /unsupportedMembers:\s*0/);
+for (const scenario of benchmark.scenarios || []) {
+  assert.match(audit, new RegExp(`\\b${scenario.name}\\b`));
+}
+assert.doesNotMatch(audit, /五个同机直连桥接 case/);
 assert.doesNotMatch(audit, /generatedClasses:\s*31/);
 assert.doesNotMatch(audit, /typedFastPathMembers:\s*67/);
 assert.doesNotMatch(audit, /variantSlowPathMembers:\s*17/);
