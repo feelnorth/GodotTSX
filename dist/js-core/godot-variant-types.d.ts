@@ -1,6 +1,8 @@
 import { AABB, Basis, Color, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, type GodotVariant } from "./godot-typed-api.js";
 export type GodotArray<T = GodotVariant> = readonly T[];
 export type GodotDictionary<TKey extends string | number = string, TValue = GodotVariant> = Readonly<Record<TKey, TValue>>;
+export type GodotHttpHeadersDictionary = GodotDictionary<string, string>;
+export type GodotAudioTagsDictionary = GodotDictionary<string, string>;
 export type GodotGraphEditConnectionDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
     from_node?: string;
     from_port?: number;

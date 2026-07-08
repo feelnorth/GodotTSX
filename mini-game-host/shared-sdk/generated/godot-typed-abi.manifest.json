@@ -104760,7 +104760,7 @@
           "arguments": [
             {
               "name": "tags",
-              "type": "GodotDictionary",
+              "type": "GodotAudioTagsDictionary",
               "tag": "variant"
             }
           ]
@@ -104768,7 +104768,7 @@
         "get_tags": {
           "methodId": 204903,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotAudioTagsDictionary",
           "returnTag": "variant",
           "arguments": []
         }
@@ -104801,7 +104801,7 @@
         "tags": {
           "propertyId": 301835,
           "path": "variant-slow-path",
-          "type": "GodotDictionary",
+          "type": "GodotAudioTagsDictionary",
           "tag": "variant"
         },
         "loop": {
@@ -111499,7 +111499,7 @@
           "arguments": [
             {
               "name": "tags",
-              "type": "GodotDictionary",
+              "type": "GodotAudioTagsDictionary",
               "tag": "variant"
             }
           ]
@@ -111507,7 +111507,7 @@
         "get_tags": {
           "methodId": 205375,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotAudioTagsDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -111571,7 +111571,7 @@
         "tags": {
           "propertyId": 302016,
           "path": "variant-slow-path",
-          "type": "GodotDictionary",
+          "type": "GodotAudioTagsDictionary",
           "tag": "variant"
         }
       },
@@ -247247,7 +247247,7 @@
         "get_response_headers_as_dictionary": {
           "methodId": 215039,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotHttpHeadersDictionary",
           "returnTag": "variant",
           "arguments": []
         },

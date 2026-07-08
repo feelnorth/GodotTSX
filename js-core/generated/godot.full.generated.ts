@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 
@@ -57930,10 +57930,10 @@ export class AudioStreamOggVorbis extends TypedGodotObject {
   set barBeats(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamOggVorbis.bar_beats"], value);
   }
-  get tags(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamOggVorbis.tags"]) as GodotDictionary;
+  get tags(): GodotAudioTagsDictionary {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamOggVorbis.tags"]) as GodotAudioTagsDictionary;
   }
-  set tags(value: GodotDictionary) {
+  set tags(value: GodotAudioTagsDictionary) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamOggVorbis.tags"], value);
   }
   get loop(): boolean {
@@ -57990,11 +57990,11 @@ export class AudioStreamOggVorbis extends TypedGodotObject {
   getBarBeats(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamOggVorbis.get_bar_beats"], []) as number;
   }
-  setTags(tags: GodotDictionary): void {
+  setTags(tags: GodotAudioTagsDictionary): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamOggVorbis.set_tags"], [tags]) as void;
   }
-  getTags(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamOggVorbis.get_tags"], []) as GodotDictionary;
+  getTags(): GodotAudioTagsDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamOggVorbis.get_tags"], []) as GodotAudioTagsDictionary;
   }
 }
 
@@ -60769,10 +60769,10 @@ export class AudioStreamWAV extends TypedGodotObject {
   set stereo(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamWAV.stereo"], value);
   }
-  get tags(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamWAV.tags"]) as GodotDictionary;
+  get tags(): GodotAudioTagsDictionary {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamWAV.tags"]) as GodotAudioTagsDictionary;
   }
-  set tags(value: GodotDictionary) {
+  set tags(value: GodotAudioTagsDictionary) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["AudioStreamWAV.tags"], value);
   }
   loadFromBuffer(streamData: PackedByteArray, options: GodotDictionary): AudioStreamWAV {
@@ -60823,11 +60823,11 @@ export class AudioStreamWAV extends TypedGodotObject {
   isStereo(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.is_stereo"], []) as boolean;
   }
-  setTags(tags: GodotDictionary): void {
+  setTags(tags: GodotAudioTagsDictionary): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.set_tags"], [tags]) as void;
   }
-  getTags(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.get_tags"], []) as GodotDictionary;
+  getTags(): GodotAudioTagsDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.get_tags"], []) as GodotAudioTagsDictionary;
   }
   saveToWav(path: string): GodotGlobalError {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStreamWAV.save_to_wav"], [path]) as GodotGlobalError;
@@ -106370,8 +106370,8 @@ export class HTTPClient extends TypedGodotObject {
   getResponseHeaders(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.get_response_headers"], []) as PackedStringArray;
   }
-  getResponseHeadersAsDictionary(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.get_response_headers_as_dictionary"], []) as GodotDictionary;
+  getResponseHeadersAsDictionary(): GodotHttpHeadersDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.get_response_headers_as_dictionary"], []) as GodotHttpHeadersDictionary;
   }
   getResponseBodyLength(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["HTTPClient.get_response_body_length"], []) as number;

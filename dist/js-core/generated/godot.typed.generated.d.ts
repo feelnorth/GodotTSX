@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 export declare class Object extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
@@ -16290,9 +16290,9 @@ export declare class AudioStreamOggVorbis extends AudioStream {
     get barBeats(): number;
     set barBeats(value: number);
     setBarBeats(value: number): void;
-    get tags(): GodotDictionary;
-    set tags(value: GodotDictionary);
-    setTags(value: GodotDictionary): void;
+    get tags(): GodotAudioTagsDictionary;
+    set tags(value: GodotAudioTagsDictionary);
+    setTags(value: GodotAudioTagsDictionary): void;
     get loop(): boolean;
     set loop(value: boolean);
     getLoop(): boolean;
@@ -16315,8 +16315,8 @@ export declare class AudioStreamOggVorbis extends AudioStream {
     getBeatCount2(): number;
     setBarBeats2(count: number): void;
     getBarBeats2(): number;
-    setTags2(tags: GodotDictionary): void;
-    getTags2(): GodotDictionary;
+    setTags2(tags: GodotAudioTagsDictionary): void;
+    getTags2(): GodotAudioTagsDictionary;
 }
 export declare class CSGShape3D extends GeometryInstance3D {
     static readonly typedClassId: number;
@@ -17659,9 +17659,9 @@ export declare class AudioStreamWAV extends AudioStream {
     set stereo(value: boolean);
     getStereo(): boolean;
     setStereo(value: boolean): void;
-    get tags(): GodotDictionary;
-    set tags(value: GodotDictionary);
-    setTags(value: GodotDictionary): void;
+    get tags(): GodotAudioTagsDictionary;
+    set tags(value: GodotAudioTagsDictionary);
+    setTags(value: GodotAudioTagsDictionary): void;
     loadFromBuffer(streamData: GodotVariant, options: GodotDictionary): AudioStreamWAV;
     loadFromFile(path: string, options: GodotDictionary): AudioStreamWAV;
     setData2(data: GodotVariant): void;
@@ -17678,8 +17678,8 @@ export declare class AudioStreamWAV extends AudioStream {
     getMixRate2(): number;
     setStereo2(stereo: boolean): void;
     isStereo(): boolean;
-    setTags2(tags: GodotDictionary): void;
-    getTags2(): GodotDictionary;
+    setTags2(tags: GodotAudioTagsDictionary): void;
+    getTags2(): GodotAudioTagsDictionary;
     saveToWav(path: string): number;
 }
 export declare class AudioStreamPlayer extends Node {
@@ -35089,7 +35089,7 @@ export declare class HTTPClient extends RefCounted {
     isResponseChunked(): boolean;
     getResponseCode(): number;
     getResponseHeaders(): GodotVariant;
-    getResponseHeadersAsDictionary(): GodotDictionary;
+    getResponseHeadersAsDictionary(): GodotHttpHeadersDictionary;
     getResponseBodyLength(): number;
     readResponseBodyChunk(): GodotVariant;
     setReadChunkSize2(bytes: number): void;

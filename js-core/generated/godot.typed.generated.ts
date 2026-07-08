@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from "./godot.typed.ids.js";
 
@@ -120171,14 +120171,14 @@ export class AudioStreamOggVorbis extends AudioStream {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.bar_beats"], value);
   }
-  get tags(): GodotDictionary {
+  get tags(): GodotAudioTagsDictionary {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "tags" in nativeObject) {
-      return nativeObject.tags as GodotDictionary;
+      return nativeObject.tags as GodotAudioTagsDictionary;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.tags"]) as GodotDictionary;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.tags"]) as GodotAudioTagsDictionary;
   }
-  set tags(value: GodotDictionary) {
+  set tags(value: GodotAudioTagsDictionary) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "tags" in nativeObject) {
       nativeObject.tags = value;
@@ -120186,7 +120186,7 @@ export class AudioStreamOggVorbis extends AudioStream {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.tags"], value);
   }
-  setTags(value: GodotDictionary): void {
+  setTags(value: GodotAudioTagsDictionary): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTags === "function") {
       nativeObject.setTags(value);
@@ -120372,7 +120372,7 @@ export class AudioStreamOggVorbis extends AudioStream {
     }
     return this.callDirectTypedMethod("getBarBeats2", GODOT_TYPED_METHOD_IDS["AudioStreamOggVorbis.get_bar_beats"], []) as number;
   }
-  setTags2(tags: GodotDictionary): void {
+  setTags2(tags: GodotAudioTagsDictionary): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTags2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -120381,13 +120381,13 @@ export class AudioStreamOggVorbis extends AudioStream {
     }
     this.callDirectTypedMethod("setTags2", GODOT_TYPED_METHOD_IDS["AudioStreamOggVorbis.set_tags"], [tags]);
   }
-  getTags2(): GodotDictionary {
+  getTags2(): GodotAudioTagsDictionary {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTags2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotDictionary;
+      return nativeMethod.call(nativeObject) as GodotAudioTagsDictionary;
     }
-    return this.callDirectTypedMethod("getTags2", GODOT_TYPED_METHOD_IDS["AudioStreamOggVorbis.get_tags"], []) as GodotDictionary;
+    return this.callDirectTypedMethod("getTags2", GODOT_TYPED_METHOD_IDS["AudioStreamOggVorbis.get_tags"], []) as GodotAudioTagsDictionary;
   }
 }
 
@@ -130313,14 +130313,14 @@ export class AudioStreamWAV extends AudioStream {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamWAV.stereo"], value);
   }
-  get tags(): GodotDictionary {
+  get tags(): GodotAudioTagsDictionary {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "tags" in nativeObject) {
-      return nativeObject.tags as GodotDictionary;
+      return nativeObject.tags as GodotAudioTagsDictionary;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamWAV.tags"]) as GodotDictionary;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamWAV.tags"]) as GodotAudioTagsDictionary;
   }
-  set tags(value: GodotDictionary) {
+  set tags(value: GodotAudioTagsDictionary) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "tags" in nativeObject) {
       nativeObject.tags = value;
@@ -130328,7 +130328,7 @@ export class AudioStreamWAV extends AudioStream {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamWAV.tags"], value);
   }
-  setTags(value: GodotDictionary): void {
+  setTags(value: GodotAudioTagsDictionary): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setTags === "function") {
       nativeObject.setTags(value);
@@ -130471,7 +130471,7 @@ export class AudioStreamWAV extends AudioStream {
     }
     return this.callDirectTypedMethod("isStereo", GODOT_TYPED_METHOD_IDS["AudioStreamWAV.is_stereo"], []) as boolean;
   }
-  setTags2(tags: GodotDictionary): void {
+  setTags2(tags: GodotAudioTagsDictionary): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTags2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -130480,13 +130480,13 @@ export class AudioStreamWAV extends AudioStream {
     }
     this.callDirectTypedMethod("setTags2", GODOT_TYPED_METHOD_IDS["AudioStreamWAV.set_tags"], [tags]);
   }
-  getTags2(): GodotDictionary {
+  getTags2(): GodotAudioTagsDictionary {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTags2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotDictionary;
+      return nativeMethod.call(nativeObject) as GodotAudioTagsDictionary;
     }
-    return this.callDirectTypedMethod("getTags2", GODOT_TYPED_METHOD_IDS["AudioStreamWAV.get_tags"], []) as GodotDictionary;
+    return this.callDirectTypedMethod("getTags2", GODOT_TYPED_METHOD_IDS["AudioStreamWAV.get_tags"], []) as GodotAudioTagsDictionary;
   }
   saveToWav(path: string): number {
     const nativeObject = this.getDirectNativeObject();
@@ -250937,13 +250937,13 @@ export class HTTPClient extends RefCounted {
     }
     return this.callDirectTypedMethod("getResponseHeaders", GODOT_TYPED_METHOD_IDS["HTTPClient.get_response_headers"], []) as GodotVariant;
   }
-  getResponseHeadersAsDictionary(): GodotDictionary {
+  getResponseHeadersAsDictionary(): GodotHttpHeadersDictionary {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getResponseHeadersAsDictionary"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotDictionary;
+      return nativeMethod.call(nativeObject) as GodotHttpHeadersDictionary;
     }
-    return this.callDirectTypedMethod("getResponseHeadersAsDictionary", GODOT_TYPED_METHOD_IDS["HTTPClient.get_response_headers_as_dictionary"], []) as GodotDictionary;
+    return this.callDirectTypedMethod("getResponseHeadersAsDictionary", GODOT_TYPED_METHOD_IDS["HTTPClient.get_response_headers_as_dictionary"], []) as GodotHttpHeadersDictionary;
   }
   getResponseBodyLength(): number {
     const nativeObject = this.getDirectNativeObject();

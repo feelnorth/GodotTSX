@@ -20,6 +20,8 @@ import {
 
 export type GodotArray<T = GodotVariant> = readonly T[];
 export type GodotDictionary<TKey extends string | number = string, TValue = GodotVariant> = Readonly<Record<TKey, TValue>>;
+export type GodotHttpHeadersDictionary = GodotDictionary<string, string>;
+export type GodotAudioTagsDictionary = GodotDictionary<string, string>;
 export type GodotGraphEditConnectionDictionary = GodotDictionary<string, GodotVariant> &
   Readonly<{
     from_node?: string;

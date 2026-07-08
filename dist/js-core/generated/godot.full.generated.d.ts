@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedColorArray, RidVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedColorArray, RidVariant } from "../godot-variant-types.js";
 export declare const GodotGlobalSide: {
     readonly SIDE_LEFT: 0;
     readonly SIDE_TOP: 1;
@@ -33791,8 +33791,8 @@ export declare class AudioStreamOggVorbis extends TypedGodotObject {
     set beatCount(value: number);
     get barBeats(): number;
     set barBeats(value: number);
-    get tags(): GodotDictionary;
-    set tags(value: GodotDictionary);
+    get tags(): GodotAudioTagsDictionary;
+    set tags(value: GodotAudioTagsDictionary);
     get loop(): boolean;
     set loop(value: boolean);
     get loopOffset(): number;
@@ -33811,8 +33811,8 @@ export declare class AudioStreamOggVorbis extends TypedGodotObject {
     getBeatCount(): number;
     setBarBeats(count: number): void;
     getBarBeats(): number;
-    setTags(tags: GodotDictionary): void;
-    getTags(): GodotDictionary;
+    setTags(tags: GodotAudioTagsDictionary): void;
+    getTags(): GodotAudioTagsDictionary;
 }
 export declare class CSGTorus3D extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -34898,8 +34898,8 @@ export declare class AudioStreamWAV extends TypedGodotObject {
     set mixRate(value: number);
     get stereo(): boolean;
     set stereo(value: boolean);
-    get tags(): GodotDictionary;
-    set tags(value: GodotDictionary);
+    get tags(): GodotAudioTagsDictionary;
+    set tags(value: GodotAudioTagsDictionary);
     loadFromBuffer(streamData: PackedByteArray, options: GodotDictionary): AudioStreamWAV;
     loadFromFile(path: string, options: GodotDictionary): AudioStreamWAV;
     setData(data: PackedByteArray): void;
@@ -34916,8 +34916,8 @@ export declare class AudioStreamWAV extends TypedGodotObject {
     getMixRate(): number;
     setStereo(stereo: boolean): void;
     isStereo(): boolean;
-    setTags(tags: GodotDictionary): void;
-    getTags(): GodotDictionary;
+    setTags(tags: GodotAudioTagsDictionary): void;
+    getTags(): GodotAudioTagsDictionary;
     saveToWav(path: string): GodotGlobalError;
 }
 export declare class AudioStreamPlayer extends TypedGodotObject {
@@ -55266,7 +55266,7 @@ export declare class HTTPClient extends TypedGodotObject {
     isResponseChunked(): boolean;
     getResponseCode(): number;
     getResponseHeaders(): PackedStringArray;
-    getResponseHeadersAsDictionary(): GodotDictionary;
+    getResponseHeadersAsDictionary(): GodotHttpHeadersDictionary;
     getResponseBodyLength(): number;
     readResponseBodyChunk(): PackedByteArray;
     setReadChunkSize(bytes: number): void;

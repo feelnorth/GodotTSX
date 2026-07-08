@@ -31,6 +31,8 @@ for (const source of [variantTypes]) {
   assert.match(source, /export type GodotSignalInfoDictionary\b/);
   assert.match(source, /export type GodotSignalConnectionInfoDictionary\b/);
   assert.match(source, /callable\?: CallableVariant \| GodotVariant/);
+  assert.match(source, /export type GodotHttpHeadersDictionary = GodotDictionary<string, string>/);
+  assert.match(source, /export type GodotAudioTagsDictionary = GodotDictionary<string, string>/);
 }
 
 for (const source of [fullTs, fullDts]) {
@@ -57,6 +59,10 @@ for (const source of [fullTs, fullDts]) {
   assert.match(source, /static classGetSignalList\(class_: string, noInheritance: boolean\): GodotArray<GodotSignalInfoDictionary>/);
   assert.match(source, /static classGetPropertyList\(class_: string, noInheritance: boolean\): GodotArray<GodotPropertyInfoDictionary>/);
   assert.match(source, /static classGetMethodList\(class_: string, noInheritance: boolean\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getResponseHeadersAsDictionary\(\): GodotHttpHeadersDictionary/);
+  assert.match(source, propertyTypePattern("tags", "GodotAudioTagsDictionary"));
+  assert.match(source, /setTags\(tags: GodotAudioTagsDictionary\): void/);
+  assert.match(source, /getTags\(\): GodotAudioTagsDictionary/);
 }
 
 assert.match(
@@ -87,6 +93,10 @@ for (const source of [typedTs, typedDts]) {
   assert.match(source, /getScriptSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
   assert.match(source, /getMethodInfo\(method: string\): GodotMethodInfoDictionary/);
   assert.match(source, /static classGetSignal\(class_: string, signal: string\): GodotSignalInfoDictionary/);
+  assert.match(source, /getResponseHeadersAsDictionary\(\): GodotHttpHeadersDictionary/);
+  assert.match(source, propertyTypePattern("tags", "GodotAudioTagsDictionary"));
+  assert.match(source, /setTags2\(tags: GodotAudioTagsDictionary\): void/);
+  assert.match(source, /getTags2\(\): GodotAudioTagsDictionary/);
 }
 assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotSignalInfoDictionary>/);
 assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotPropertyInfoDictionary>/);
@@ -99,5 +109,9 @@ assert.doesNotMatch(fullTs, /getClosestConnectionAtPoint\(point: Vector2, maxDis
 assert.doesNotMatch(typedTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number = 4.0\): GodotVariant \{/);
 assert.doesNotMatch(fullTs, /getPropertyList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
 assert.doesNotMatch(typedTs, /getPropertyList\(\): GodotVariant/);
+assert.doesNotMatch(fullTs, /getResponseHeadersAsDictionary\(\): GodotDictionary \{/);
+assert.doesNotMatch(typedTs, /getResponseHeadersAsDictionary\(\): GodotDictionary \{/);
+assert.doesNotMatch(fullTs, /tags\(\): GodotDictionary \{/);
+assert.doesNotMatch(typedTs, /tags\(\): GodotDictionary \{/);
 
 console.log("Godot structured dictionary type regression passed.");

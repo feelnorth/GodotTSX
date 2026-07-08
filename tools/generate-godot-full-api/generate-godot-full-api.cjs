@@ -187,9 +187,11 @@ function uniqueArgumentNames(args) {
 }
 
 const STRUCTURED_DICTIONARY_TYPE_IMPORTS = [
+  "GodotAudioTagsDictionary",
   "GodotDateDictionary",
   "GodotDateTimeDictionary",
   "GodotGraphEditConnectionDictionary",
+  "GodotHttpHeadersDictionary",
   "GodotJsonRpcNotificationDictionary",
   "GodotJsonRpcRequestDictionary",
   "GodotJsonRpcResponseDictionary",
@@ -214,6 +216,8 @@ const STRUCTURED_DICTIONARY_MEMBER_TYPES = new Map([
   ["property:RegExMatch.names", "GodotDictionary<string, number>"],
   ["property:GLTFSkin.joint_i_to_bone_i", "GodotDictionary<number, number>"],
   ["property:GLTFSkin.joint_i_to_name", "GodotDictionary<number, string>"],
+  ["property:AudioStreamOggVorbis.tags", "GodotAudioTagsDictionary"],
+  ["property:AudioStreamWAV.tags", "GodotAudioTagsDictionary"],
   ["method:return:GraphEdit.get_connection_list", "GodotArray<GodotGraphEditConnectionDictionary>"],
   ["method:return:GraphEdit.get_closest_connection_at_point", "GodotGraphEditConnectionDictionary"],
   ["method:return:GraphEdit.get_connection_list_from_node", "GodotArray<GodotGraphEditConnectionDictionary>"],
@@ -229,6 +233,9 @@ const STRUCTURED_DICTIONARY_MEMBER_TYPES = new Map([
   ["method:return:JSONRPC.make_response_error", "GodotJsonRpcResponseDictionary"],
   ["method:return:GLTFSkin.get_joint_i_to_bone_i", "GodotDictionary<number, number>"],
   ["method:return:GLTFSkin.get_joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:return:AudioStreamOggVorbis.get_tags", "GodotAudioTagsDictionary"],
+  ["method:return:AudioStreamWAV.get_tags", "GodotAudioTagsDictionary"],
+  ["method:return:HTTPClient.get_response_headers_as_dictionary", "GodotHttpHeadersDictionary"],
   ["method:return:Time.get_datetime_dict_from_unix_time", "GodotDateTimeDictionary"],
   ["method:return:Time.get_date_dict_from_unix_time", "GodotDateDictionary"],
   ["method:return:Time.get_time_dict_from_unix_time", "GodotTimeDictionary"],
@@ -267,6 +274,8 @@ const STRUCTURED_DICTIONARY_ARGUMENT_TYPES = new Map([
   ["method:arg:CodeHighlighter.set_color_regions.color_regions", "GodotDictionary<string, Color>"],
   ["method:arg:GLTFSkin.set_joint_i_to_bone_i.joint_i_to_bone_i", "GodotDictionary<number, number>"],
   ["method:arg:GLTFSkin.set_joint_i_to_name.joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:arg:AudioStreamOggVorbis.set_tags.tags", "GodotAudioTagsDictionary"],
+  ["method:arg:AudioStreamWAV.set_tags.tags", "GodotAudioTagsDictionary"],
   ["method:arg:Time.get_datetime_string_from_datetime_dict.datetime", "GodotDateTimeDictionary"],
   ["method:arg:Time.get_unix_time_from_datetime_dict.datetime", "GodotDateTimeDictionary"],
 ]);

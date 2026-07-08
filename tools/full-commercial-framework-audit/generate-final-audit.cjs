@@ -403,6 +403,11 @@ const structuredDictionaryFacadeEvidence = [
   "getSignalList(): GodotArray<GodotSignalInfoDictionary>",
   "getSignalConnectionList(signal: string): GodotArray<GodotSignalConnectionInfoDictionary>",
   "static classGetSignal(class_: string, signal: string): GodotSignalInfoDictionary",
+  "GodotHttpHeadersDictionary",
+  "getResponseHeadersAsDictionary(): GodotHttpHeadersDictionary",
+  "GodotAudioTagsDictionary",
+  "get tags(): GodotAudioTagsDictionary",
+  "setTags(tags: GodotAudioTagsDictionary): void",
 ].every((token) => checks.fullTsApi.value.includes(token) || checks.complexTypes.value.includes(token));
 const builtinValueFacadeEvidence = [
   checks.typedApi.value.includes("export class Vector4"),
@@ -657,6 +662,7 @@ const lines = [
   "- 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。",
   `- Full API facade 强类型：complexFacadeEvidence=${complexFacadeEvidence}，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。`,
   `- 结构化 Dictionary facade：structuredDictionaryFacadeEvidence=${structuredDictionaryFacadeEvidence}；GraphEdit 连接字典、NavigationAgent waypoint/link details、JSONRPC 请求/响应、Time 日期时间字典、CodeHighlighter 颜色字典、RegExMatch names、Object/ClassDB/Script/ScriptExtension 反射元数据字典已进入 Full API 与 typed API 的 TS 类型入口；新增反射类型包括 GodotPropertyInfoDictionary、GodotMethodInfoDictionary、GodotSignalInfoDictionary 和 GodotSignalConnectionInfoDictionary。`,
+  "- 结构化 Dictionary 新增证据：HTTPClient response headers 已映射为 GodotHttpHeadersDictionary；AudioStreamOggVorbis/AudioStreamWAV tags 已映射为 GodotAudioTagsDictionary。",
   "- Godot 编码型 typedarray descriptor 已进入 TS 泛型类型映射：例如 GraphEdit.connections 为 GodotArray<GodotGraphEditConnectionDictionary>，Compositor.compositorEffects 为 GodotArray<CompositorEffect>，RichTextLabel.customEffects 为 GodotArray<RichTextEffect>，Font.fallbacks 为 GodotArray<Font>，Shortcut.events 为 GodotArray<InputEvent>。",
   "- 嵌套容器显式泛型：typedarray::Dictionary 生成 GodotArray<GodotDictionary<string, GodotVariant>>，typedarray::Array 生成 GodotArray<GodotArray<GodotVariant>>；Mesh.surface_get_blend_shape_arrays、OggPacketSequence.packet_data 和 RenderingServer.mesh_create_from_surfaces 已有回归约束。",
   `- Builtin value facade：builtinValueFacadeEvidence=${builtinValueFacadeEvidence}，Vector4/Quaternion/Basis/Transform3D/Rect2 已作为一等 TS class 暴露；PackedVector4Array、Node3D quaternion/basis/transform 返回值和 GraphEdit Rect2 signal payload 已进入 generated facade。`,
