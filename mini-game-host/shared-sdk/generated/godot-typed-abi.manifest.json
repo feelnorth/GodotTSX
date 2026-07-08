@@ -774,6 +774,7 @@
     "ArrayMesh.surface_find_by_name",
     "ArrayMesh.surface_get_array_index_len",
     "ArrayMesh.surface_get_array_len",
+    "ArrayMesh.surface_get_format",
     "ArrayMesh.surface_get_name",
     "ArrayMesh.surface_get_primitive_type",
     "ArrayMesh.surface_remove",
@@ -1385,10 +1386,12 @@
     "BackBufferCopy.set_rect",
     "BaseButton.action_mode",
     "BaseButton.button_down",
+    "BaseButton.button_mask",
     "BaseButton.button_pressed",
     "BaseButton.button_up",
     "BaseButton.disabled",
     "BaseButton.get_action_mode",
+    "BaseButton.get_button_mask",
     "BaseButton.get_draw_mode",
     "BaseButton.is_disabled",
     "BaseButton.is_hovered",
@@ -1400,6 +1403,7 @@
     "BaseButton.keep_pressed_outside",
     "BaseButton.pressed",
     "BaseButton.set_action_mode",
+    "BaseButton.set_button_mask",
     "BaseButton.set_disabled",
     "BaseButton.set_keep_pressed_outside",
     "BaseButton.set_pressed",
@@ -1756,11 +1760,13 @@
     "BoxShape3D.size",
     "Button.alignment",
     "Button.autowrap_mode",
+    "Button.autowrap_trim_flags",
     "Button.clip_text",
     "Button.disabled",
     "Button.expand_icon",
     "Button.flat",
     "Button.get_autowrap_mode",
+    "Button.get_autowrap_trim_flags",
     "Button.get_clip_text",
     "Button.get_icon_alignment",
     "Button.get_language",
@@ -1775,6 +1781,7 @@
     "Button.language",
     "Button.pressed",
     "Button.set_autowrap_mode",
+    "Button.set_autowrap_trim_flags",
     "Button.set_clip_text",
     "Button.set_expand_icon",
     "Button.set_flat",
@@ -3110,6 +3117,7 @@
     "Control.get_global_position",
     "Control.get_global_rect",
     "Control.get_h_grow_direction",
+    "Control.get_h_size_flags",
     "Control.get_layout_direction",
     "Control.get_minimum_size",
     "Control.get_mouse_behavior_recursive",
@@ -3137,6 +3145,7 @@
     "Control.get_tooltip_auto_translate_mode",
     "Control.get_tooltip_text",
     "Control.get_v_grow_direction",
+    "Control.get_v_size_flags",
     "Control.grab_click_focus",
     "Control.grab_focus",
     "Control.grow_horizontal",
@@ -3205,6 +3214,7 @@
     "Control.set_force_pass_scroll_events",
     "Control.set_global_position",
     "Control.set_h_grow_direction",
+    "Control.set_h_size_flags",
     "Control.set_layout_direction",
     "Control.set_localize_numeral_system",
     "Control.set_mouse_behavior_recursive",
@@ -3223,8 +3233,11 @@
     "Control.set_tooltip_auto_translate_mode",
     "Control.set_tooltip_text",
     "Control.set_v_grow_direction",
+    "Control.set_v_size_flags",
     "Control.size_flags_changed",
+    "Control.size_flags_horizontal",
     "Control.size_flags_stretch_ratio",
+    "Control.size_flags_vertical",
     "Control.theme_changed",
     "Control.tooltip_auto_translate_mode",
     "Control.tooltip_text",
@@ -3250,6 +3263,9 @@
     "ConvertTransformModifier3D.set_reference_range_min",
     "ConvertTransformModifier3D.set_reference_transform_mode",
     "ConvertTransformModifier3D.set_relative",
+    "CopyTransformModifier3D.get_axis_flags",
+    "CopyTransformModifier3D.get_copy_flags",
+    "CopyTransformModifier3D.get_invert_flags",
     "CopyTransformModifier3D.is_additive",
     "CopyTransformModifier3D.is_axis_x_enabled",
     "CopyTransformModifier3D.is_axis_x_inverted",
@@ -3262,15 +3278,18 @@
     "CopyTransformModifier3D.is_rotation_copying",
     "CopyTransformModifier3D.is_scale_copying",
     "CopyTransformModifier3D.set_additive",
+    "CopyTransformModifier3D.set_axis_flags",
     "CopyTransformModifier3D.set_axis_x_enabled",
     "CopyTransformModifier3D.set_axis_x_inverted",
     "CopyTransformModifier3D.set_axis_y_enabled",
     "CopyTransformModifier3D.set_axis_y_inverted",
     "CopyTransformModifier3D.set_axis_z_enabled",
     "CopyTransformModifier3D.set_axis_z_inverted",
+    "CopyTransformModifier3D.set_copy_flags",
     "CopyTransformModifier3D.set_copy_position",
     "CopyTransformModifier3D.set_copy_rotation",
     "CopyTransformModifier3D.set_copy_scale",
+    "CopyTransformModifier3D.set_invert_flags",
     "CopyTransformModifier3D.set_relative",
     "CryptoKey.is_public_only",
     "CryptoKey.load",
@@ -3647,6 +3666,7 @@
     "DisplayServer.keyboard_get_layout_language",
     "DisplayServer.keyboard_get_layout_name",
     "DisplayServer.keyboard_set_current_layout",
+    "DisplayServer.mouse_get_button_state",
     "DisplayServer.mouse_get_mode",
     "DisplayServer.mouse_get_position",
     "DisplayServer.mouse_set_mode",
@@ -4182,6 +4202,7 @@
     "FileAccess.get_real",
     "FileAccess.get_sha256",
     "FileAccess.get_size",
+    "FileAccess.get_unix_permissions",
     "FileAccess.is_big_endian",
     "FileAccess.is_open",
     "FileAccess.remove_extended_attribute",
@@ -4192,6 +4213,7 @@
     "FileAccess.set_extended_attribute_string",
     "FileAccess.set_hidden_attribute",
     "FileAccess.set_read_only_attribute",
+    "FileAccess.set_unix_permissions",
     "FileAccess.store_16",
     "FileAccess.store_32",
     "FileAccess.store_64",
@@ -4318,16 +4340,23 @@
     "FoldableGroup.set_allow_folding_all",
     "Font.draw_char",
     "Font.draw_char_outline",
+    "Font.draw_multiline_string",
+    "Font.draw_multiline_string_outline",
+    "Font.draw_string",
+    "Font.draw_string_outline",
     "Font.get_ascent",
     "Font.get_char_size",
     "Font.get_descent",
     "Font.get_face_count",
     "Font.get_font_name",
     "Font.get_font_stretch",
+    "Font.get_font_style",
     "Font.get_font_style_name",
     "Font.get_font_weight",
     "Font.get_height",
+    "Font.get_multiline_string_size",
     "Font.get_spacing",
+    "Font.get_string_size",
     "Font.get_supported_chars",
     "Font.get_underline_position",
     "Font.get_underline_thickness",
@@ -4418,6 +4447,7 @@
     "FontFile.set_fixed_size_scale_mode",
     "FontFile.set_font_name",
     "FontFile.set_font_stretch",
+    "FontFile.set_font_style",
     "FontFile.set_font_style_name",
     "FontFile.set_font_weight",
     "FontFile.set_force_autohinter",
@@ -5498,6 +5528,7 @@
     "Input.get_last_mouse_screen_velocity",
     "Input.get_last_mouse_velocity",
     "Input.get_magnetometer",
+    "Input.get_mouse_button_mask",
     "Input.get_mouse_mode",
     "Input.get_vector",
     "Input.has_joy_light",
@@ -5626,10 +5657,13 @@
     "InputEventMagnifyGesture.factor",
     "InputEventMagnifyGesture.get_factor",
     "InputEventMagnifyGesture.set_factor",
+    "InputEventMouse.button_mask",
+    "InputEventMouse.get_button_mask",
     "InputEventMouse.get_global_position",
     "InputEventMouse.get_position",
     "InputEventMouse.global_position",
     "InputEventMouse.position",
+    "InputEventMouse.set_button_mask",
     "InputEventMouse.set_global_position",
     "InputEventMouse.set_position",
     "InputEventMouseButton.button_index",
@@ -5708,6 +5742,7 @@
     "InputEventWithModifiers.alt_pressed",
     "InputEventWithModifiers.command_or_control_autoremap",
     "InputEventWithModifiers.ctrl_pressed",
+    "InputEventWithModifiers.get_modifiers_mask",
     "InputEventWithModifiers.is_alt_pressed",
     "InputEventWithModifiers.is_command_or_control_autoremap",
     "InputEventWithModifiers.is_command_or_control_pressed",
@@ -5916,12 +5951,15 @@
     "KinematicCollision3D.get_remainder",
     "KinematicCollision3D.get_travel",
     "Label.autowrap_mode",
+    "Label.autowrap_trim_flags",
     "Label.clip_text",
     "Label.ellipsis_char",
     "Label.get_autowrap_mode",
+    "Label.get_autowrap_trim_flags",
     "Label.get_character_bounds",
     "Label.get_ellipsis_char",
     "Label.get_horizontal_alignment",
+    "Label.get_justification_flags",
     "Label.get_language",
     "Label.get_line_count",
     "Label.get_line_height",
@@ -5941,14 +5979,17 @@
     "Label.horizontal_alignment",
     "Label.is_clipping_text",
     "Label.is_uppercase",
+    "Label.justification_flags",
     "Label.language",
     "Label.lines_skipped",
     "Label.max_lines_visible",
     "Label.paragraph_separator",
     "Label.set_autowrap_mode",
+    "Label.set_autowrap_trim_flags",
     "Label.set_clip_text",
     "Label.set_ellipsis_char",
     "Label.set_horizontal_alignment",
+    "Label.set_justification_flags",
     "Label.set_language",
     "Label.set_lines_skipped",
     "Label.set_max_lines_visible",
@@ -5977,6 +6018,7 @@
     "Label3D.alpha_hash_scale",
     "Label3D.alpha_scissor_threshold",
     "Label3D.autowrap_mode",
+    "Label3D.autowrap_trim_flags",
     "Label3D.billboard",
     "Label3D.font_size",
     "Label3D.get_alpha_antialiasing",
@@ -5985,10 +6027,12 @@
     "Label3D.get_alpha_hash_scale",
     "Label3D.get_alpha_scissor_threshold",
     "Label3D.get_autowrap_mode",
+    "Label3D.get_autowrap_trim_flags",
     "Label3D.get_billboard_mode",
     "Label3D.get_draw_flag",
     "Label3D.get_font_size",
     "Label3D.get_horizontal_alignment",
+    "Label3D.get_justification_flags",
     "Label3D.get_language",
     "Label3D.get_line_spacing",
     "Label3D.get_modulate",
@@ -6006,6 +6050,7 @@
     "Label3D.get_width",
     "Label3D.horizontal_alignment",
     "Label3D.is_uppercase",
+    "Label3D.justification_flags",
     "Label3D.language",
     "Label3D.line_spacing",
     "Label3D.modulate",
@@ -6021,10 +6066,12 @@
     "Label3D.set_alpha_hash_scale",
     "Label3D.set_alpha_scissor_threshold",
     "Label3D.set_autowrap_mode",
+    "Label3D.set_autowrap_trim_flags",
     "Label3D.set_billboard_mode",
     "Label3D.set_draw_flag",
     "Label3D.set_font_size",
     "Label3D.set_horizontal_alignment",
+    "Label3D.set_justification_flags",
     "Label3D.set_language",
     "Label3D.set_line_spacing",
     "Label3D.set_modulate",
@@ -6940,6 +6987,7 @@
     "NavigationAgent2D.get_path_desired_distance",
     "NavigationAgent2D.get_path_length",
     "NavigationAgent2D.get_path_max_distance",
+    "NavigationAgent2D.get_path_metadata_flags",
     "NavigationAgent2D.get_path_postprocessing",
     "NavigationAgent2D.get_path_return_max_length",
     "NavigationAgent2D.get_path_return_max_radius",
@@ -6966,6 +7014,7 @@
     "NavigationAgent2D.path_changed",
     "NavigationAgent2D.path_desired_distance",
     "NavigationAgent2D.path_max_distance",
+    "NavigationAgent2D.path_metadata_flags",
     "NavigationAgent2D.path_postprocessing",
     "NavigationAgent2D.path_return_max_length",
     "NavigationAgent2D.path_return_max_radius",
@@ -6992,6 +7041,7 @@
     "NavigationAgent2D.set_neighbor_distance",
     "NavigationAgent2D.set_path_desired_distance",
     "NavigationAgent2D.set_path_max_distance",
+    "NavigationAgent2D.set_path_metadata_flags",
     "NavigationAgent2D.set_path_postprocessing",
     "NavigationAgent2D.set_path_return_max_length",
     "NavigationAgent2D.set_path_return_max_radius",
@@ -7050,6 +7100,7 @@
     "NavigationAgent3D.get_path_height_offset",
     "NavigationAgent3D.get_path_length",
     "NavigationAgent3D.get_path_max_distance",
+    "NavigationAgent3D.get_path_metadata_flags",
     "NavigationAgent3D.get_path_postprocessing",
     "NavigationAgent3D.get_path_return_max_length",
     "NavigationAgent3D.get_path_return_max_radius",
@@ -7080,6 +7131,7 @@
     "NavigationAgent3D.path_desired_distance",
     "NavigationAgent3D.path_height_offset",
     "NavigationAgent3D.path_max_distance",
+    "NavigationAgent3D.path_metadata_flags",
     "NavigationAgent3D.path_postprocessing",
     "NavigationAgent3D.path_return_max_length",
     "NavigationAgent3D.path_return_max_radius",
@@ -7108,6 +7160,7 @@
     "NavigationAgent3D.set_path_desired_distance",
     "NavigationAgent3D.set_path_height_offset",
     "NavigationAgent3D.set_path_max_distance",
+    "NavigationAgent3D.set_path_metadata_flags",
     "NavigationAgent3D.set_path_postprocessing",
     "NavigationAgent3D.set_path_return_max_length",
     "NavigationAgent3D.set_path_return_max_radius",
@@ -7331,6 +7384,7 @@
     "NavigationObstacle3D.use_3d_avoidance",
     "NavigationObstacle3D.velocity",
     "NavigationPathQueryParameters2D.get_map",
+    "NavigationPathQueryParameters2D.get_metadata_flags",
     "NavigationPathQueryParameters2D.get_navigation_layers",
     "NavigationPathQueryParameters2D.get_path_postprocessing",
     "NavigationPathQueryParameters2D.get_path_return_max_length",
@@ -7343,6 +7397,7 @@
     "NavigationPathQueryParameters2D.get_start_position",
     "NavigationPathQueryParameters2D.get_target_position",
     "NavigationPathQueryParameters2D.map",
+    "NavigationPathQueryParameters2D.metadata_flags",
     "NavigationPathQueryParameters2D.navigation_layers",
     "NavigationPathQueryParameters2D.path_postprocessing",
     "NavigationPathQueryParameters2D.path_return_max_length",
@@ -7351,6 +7406,7 @@
     "NavigationPathQueryParameters2D.path_search_max_polygons",
     "NavigationPathQueryParameters2D.pathfinding_algorithm",
     "NavigationPathQueryParameters2D.set_map",
+    "NavigationPathQueryParameters2D.set_metadata_flags",
     "NavigationPathQueryParameters2D.set_navigation_layers",
     "NavigationPathQueryParameters2D.set_path_postprocessing",
     "NavigationPathQueryParameters2D.set_path_return_max_length",
@@ -7367,6 +7423,7 @@
     "NavigationPathQueryParameters2D.start_position",
     "NavigationPathQueryParameters2D.target_position",
     "NavigationPathQueryParameters3D.get_map",
+    "NavigationPathQueryParameters3D.get_metadata_flags",
     "NavigationPathQueryParameters3D.get_navigation_layers",
     "NavigationPathQueryParameters3D.get_path_postprocessing",
     "NavigationPathQueryParameters3D.get_path_return_max_length",
@@ -7379,6 +7436,7 @@
     "NavigationPathQueryParameters3D.get_start_position",
     "NavigationPathQueryParameters3D.get_target_position",
     "NavigationPathQueryParameters3D.map",
+    "NavigationPathQueryParameters3D.metadata_flags",
     "NavigationPathQueryParameters3D.navigation_layers",
     "NavigationPathQueryParameters3D.path_postprocessing",
     "NavigationPathQueryParameters3D.path_return_max_length",
@@ -7387,6 +7445,7 @@
     "NavigationPathQueryParameters3D.path_search_max_polygons",
     "NavigationPathQueryParameters3D.pathfinding_algorithm",
     "NavigationPathQueryParameters3D.set_map",
+    "NavigationPathQueryParameters3D.set_metadata_flags",
     "NavigationPathQueryParameters3D.set_navigation_layers",
     "NavigationPathQueryParameters3D.set_path_postprocessing",
     "NavigationPathQueryParameters3D.set_path_return_max_length",
@@ -7809,6 +7868,7 @@
     "Node.get_process_priority",
     "Node.get_process_thread_group",
     "Node.get_process_thread_group_order",
+    "Node.get_process_thread_messages",
     "Node.get_scene_file_path",
     "Node.get_scene_instance_load_placeholder",
     "Node.get_tree_string",
@@ -7844,6 +7904,7 @@
     "Node.process_priority",
     "Node.process_thread_group",
     "Node.process_thread_group_order",
+    "Node.process_thread_messages",
     "Node.propagate_notification",
     "Node.queue_accessibility_update",
     "Node.queue_free",
@@ -7872,6 +7933,7 @@
     "Node.set_process_shortcut_input",
     "Node.set_process_thread_group",
     "Node.set_process_thread_group_order",
+    "Node.set_process_thread_messages",
     "Node.set_process_unhandled_input",
     "Node.set_process_unhandled_key_input",
     "Node.set_scene_file_path",
@@ -8401,6 +8463,7 @@
     "OpenXRInterface.get_foveation_dynamic",
     "OpenXRInterface.get_foveation_level",
     "OpenXRInterface.get_hand_joint_angular_velocity",
+    "OpenXRInterface.get_hand_joint_flags",
     "OpenXRInterface.get_hand_joint_linear_velocity",
     "OpenXRInterface.get_hand_joint_position",
     "OpenXRInterface.get_hand_joint_radius",
@@ -10039,6 +10102,7 @@
     "RDTextureFormat.get_mipmaps",
     "RDTextureFormat.get_samples",
     "RDTextureFormat.get_texture_type",
+    "RDTextureFormat.get_usage_bits",
     "RDTextureFormat.get_width",
     "RDTextureFormat.height",
     "RDTextureFormat.is_discardable",
@@ -10055,8 +10119,10 @@
     "RDTextureFormat.set_mipmaps",
     "RDTextureFormat.set_samples",
     "RDTextureFormat.set_texture_type",
+    "RDTextureFormat.set_usage_bits",
     "RDTextureFormat.set_width",
     "RDTextureFormat.texture_type",
+    "RDTextureFormat.usage_bits",
     "RDTextureFormat.width",
     "RDTextureView.format_override",
     "RDTextureView.get_format_override",
@@ -10379,6 +10445,7 @@
     "RenderSceneData.get_view_count",
     "RenderSceneData.get_view_eye_offset",
     "RenderSceneData.get_view_projection",
+    "RenderingDevice.barrier",
     "RenderingDevice.buffer_clear",
     "RenderingDevice.buffer_copy",
     "RenderingDevice.buffer_get_device_address",
@@ -10451,8 +10518,10 @@
     "RenderingDevice.sync",
     "RenderingDevice.texture_clear",
     "RenderingDevice.texture_copy",
+    "RenderingDevice.texture_create_from_extension",
     "RenderingDevice.texture_get_native_handle",
     "RenderingDevice.texture_is_discardable",
+    "RenderingDevice.texture_is_format_supported_for_usage",
     "RenderingDevice.texture_is_shared",
     "RenderingDevice.texture_is_valid",
     "RenderingDevice.texture_resolve_multisample",
@@ -10702,6 +10771,12 @@
     "RenderingServer.mesh_set_blend_shape_mode",
     "RenderingServer.mesh_set_custom_aabb",
     "RenderingServer.mesh_set_shadow_mesh",
+    "RenderingServer.mesh_surface_get_format_attribute_stride",
+    "RenderingServer.mesh_surface_get_format_index_stride",
+    "RenderingServer.mesh_surface_get_format_normal_tangent_stride",
+    "RenderingServer.mesh_surface_get_format_offset",
+    "RenderingServer.mesh_surface_get_format_skin_stride",
+    "RenderingServer.mesh_surface_get_format_vertex_stride",
     "RenderingServer.mesh_surface_get_material",
     "RenderingServer.mesh_surface_remove",
     "RenderingServer.mesh_surface_set_material",
@@ -10955,10 +11030,13 @@
     "ResourceUID.set_id",
     "ResourceUID.text_to_id",
     "ResourceUID.uid_to_path",
+    "RetargetModifier3D.enable",
+    "RetargetModifier3D.get_enable_flags",
     "RetargetModifier3D.is_position_enabled",
     "RetargetModifier3D.is_rotation_enabled",
     "RetargetModifier3D.is_scale_enabled",
     "RetargetModifier3D.is_using_global_pose",
+    "RetargetModifier3D.set_enable_flags",
     "RetargetModifier3D.set_position_enabled",
     "RetargetModifier3D.set_rotation_enabled",
     "RetargetModifier3D.set_scale_enabled",
@@ -10983,6 +11061,7 @@
     "RichTextLabel.add_text",
     "RichTextLabel.append_text",
     "RichTextLabel.autowrap_mode",
+    "RichTextLabel.autowrap_trim_flags",
     "RichTextLabel.bbcode_enabled",
     "RichTextLabel.clear",
     "RichTextLabel.context_menu_enabled",
@@ -10992,11 +11071,13 @@
     "RichTextLabel.finished",
     "RichTextLabel.fit_content",
     "RichTextLabel.get_autowrap_mode",
+    "RichTextLabel.get_autowrap_trim_flags",
     "RichTextLabel.get_character_line",
     "RichTextLabel.get_character_paragraph",
     "RichTextLabel.get_content_height",
     "RichTextLabel.get_content_width",
     "RichTextLabel.get_horizontal_alignment",
+    "RichTextLabel.get_justification_flags",
     "RichTextLabel.get_language",
     "RichTextLabel.get_line_count",
     "RichTextLabel.get_line_height",
@@ -11042,6 +11123,7 @@
     "RichTextLabel.is_shortcut_keys_enabled",
     "RichTextLabel.is_threaded",
     "RichTextLabel.is_using_bbcode",
+    "RichTextLabel.justification_flags",
     "RichTextLabel.language",
     "RichTextLabel.menu_option",
     "RichTextLabel.meta_underlined",
@@ -11082,6 +11164,7 @@
     "RichTextLabel.select_all",
     "RichTextLabel.selection_enabled",
     "RichTextLabel.set_autowrap_mode",
+    "RichTextLabel.set_autowrap_trim_flags",
     "RichTextLabel.set_cell_border_color",
     "RichTextLabel.set_cell_padding",
     "RichTextLabel.set_cell_row_background_color",
@@ -11092,6 +11175,7 @@
     "RichTextLabel.set_fit_content",
     "RichTextLabel.set_hint_underline",
     "RichTextLabel.set_horizontal_alignment",
+    "RichTextLabel.set_justification_flags",
     "RichTextLabel.set_language",
     "RichTextLabel.set_meta_underline",
     "RichTextLabel.set_progress_bar_delay",
@@ -12976,8 +13060,10 @@
     "TextLine.draw",
     "TextLine.draw_outline",
     "TextLine.ellipsis_char",
+    "TextLine.flags",
     "TextLine.get_direction",
     "TextLine.get_ellipsis_char",
+    "TextLine.get_flags",
     "TextLine.get_horizontal_alignment",
     "TextLine.get_inferred_direction",
     "TextLine.get_line_ascent",
@@ -12998,6 +13084,7 @@
     "TextLine.preserve_invalid",
     "TextLine.set_direction",
     "TextLine.set_ellipsis_char",
+    "TextLine.set_flags",
     "TextLine.set_horizontal_alignment",
     "TextLine.set_orientation",
     "TextLine.set_preserve_control",
@@ -13015,6 +13102,7 @@
     "TextMesh.get_depth",
     "TextMesh.get_font_size",
     "TextMesh.get_horizontal_alignment",
+    "TextMesh.get_justification_flags",
     "TextMesh.get_language",
     "TextMesh.get_line_spacing",
     "TextMesh.get_offset",
@@ -13026,6 +13114,7 @@
     "TextMesh.get_width",
     "TextMesh.horizontal_alignment",
     "TextMesh.is_uppercase",
+    "TextMesh.justification_flags",
     "TextMesh.language",
     "TextMesh.line_spacing",
     "TextMesh.offset",
@@ -13035,6 +13124,7 @@
     "TextMesh.set_depth",
     "TextMesh.set_font_size",
     "TextMesh.set_horizontal_alignment",
+    "TextMesh.set_justification_flags",
     "TextMesh.set_language",
     "TextMesh.set_line_spacing",
     "TextMesh.set_offset",
@@ -13052,6 +13142,7 @@
     "TextMesh.vertical_alignment",
     "TextMesh.width",
     "TextParagraph.alignment",
+    "TextParagraph.break_flags",
     "TextParagraph.clear",
     "TextParagraph.clear_dropcap",
     "TextParagraph.custom_punctuation",
@@ -13064,6 +13155,7 @@
     "TextParagraph.draw_outline",
     "TextParagraph.ellipsis_char",
     "TextParagraph.get_alignment",
+    "TextParagraph.get_break_flags",
     "TextParagraph.get_custom_punctuation",
     "TextParagraph.get_direction",
     "TextParagraph.get_dropcap_lines",
@@ -13071,6 +13163,7 @@
     "TextParagraph.get_dropcap_size",
     "TextParagraph.get_ellipsis_char",
     "TextParagraph.get_inferred_direction",
+    "TextParagraph.get_justification_flags",
     "TextParagraph.get_line_ascent",
     "TextParagraph.get_line_count",
     "TextParagraph.get_line_descent",
@@ -13092,15 +13185,18 @@
     "TextParagraph.get_text_overrun_behavior",
     "TextParagraph.get_width",
     "TextParagraph.hit_test",
+    "TextParagraph.justification_flags",
     "TextParagraph.line_spacing",
     "TextParagraph.max_lines_visible",
     "TextParagraph.orientation",
     "TextParagraph.preserve_control",
     "TextParagraph.preserve_invalid",
     "TextParagraph.set_alignment",
+    "TextParagraph.set_break_flags",
     "TextParagraph.set_custom_punctuation",
     "TextParagraph.set_direction",
     "TextParagraph.set_ellipsis_char",
+    "TextParagraph.set_justification_flags",
     "TextParagraph.set_line_spacing",
     "TextParagraph.set_max_lines_visible",
     "TextParagraph.set_orientation",
@@ -13154,6 +13250,7 @@
     "TextServer.font_get_script_support_override",
     "TextServer.font_get_spacing",
     "TextServer.font_get_stretch",
+    "TextServer.font_get_style",
     "TextServer.font_get_style_name",
     "TextServer.font_get_subpixel_positioning",
     "TextServer.font_get_supported_chars",
@@ -13209,6 +13306,7 @@
     "TextServer.font_set_script_support_override",
     "TextServer.font_set_spacing",
     "TextServer.font_set_stretch",
+    "TextServer.font_set_style",
     "TextServer.font_set_style_name",
     "TextServer.font_set_subpixel_positioning",
     "TextServer.font_set_transform",
@@ -13248,6 +13346,7 @@
     "TextServer.shaped_text_draw",
     "TextServer.shaped_text_draw_outline",
     "TextServer.shaped_text_duplicate",
+    "TextServer.shaped_text_fit_to_width",
     "TextServer.shaped_text_get_ascent",
     "TextServer.shaped_text_get_custom_ellipsis",
     "TextServer.shaped_text_get_custom_punctuation",
@@ -13276,6 +13375,7 @@
     "TextServer.shaped_text_is_ready",
     "TextServer.shaped_text_next_character_pos",
     "TextServer.shaped_text_next_grapheme_pos",
+    "TextServer.shaped_text_overrun_trim_to_width",
     "TextServer.shaped_text_prev_character_pos",
     "TextServer.shaped_text_prev_grapheme_pos",
     "TextServer.shaped_text_set_custom_ellipsis",
@@ -15151,15 +15251,23 @@
     "XMLParser.skip_section",
     "XRAnchor3D.get_plane",
     "XRAnchor3D.get_size",
+    "XRBodyModifier3D.body_update",
     "XRBodyModifier3D.bone_update",
     "XRBodyModifier3D.get_body_tracker",
+    "XRBodyModifier3D.get_body_update",
     "XRBodyModifier3D.get_bone_update",
     "XRBodyModifier3D.set_body_tracker",
+    "XRBodyModifier3D.set_body_update",
     "XRBodyModifier3D.set_bone_update",
+    "XRBodyTracker.body_flags",
+    "XRBodyTracker.get_body_flags",
     "XRBodyTracker.get_has_tracking_data",
+    "XRBodyTracker.get_joint_flags",
     "XRBodyTracker.get_joint_transform",
     "XRBodyTracker.has_tracking_data",
+    "XRBodyTracker.set_body_flags",
     "XRBodyTracker.set_has_tracking_data",
+    "XRBodyTracker.set_joint_flags",
     "XRBodyTracker.set_joint_transform",
     "XRController3D.button_pressed",
     "XRController3D.button_released",
@@ -15183,6 +15291,7 @@
     "XRHandModifier3D.set_bone_update",
     "XRHandModifier3D.set_hand_tracker",
     "XRHandTracker.get_hand_joint_angular_velocity",
+    "XRHandTracker.get_hand_joint_flags",
     "XRHandTracker.get_hand_joint_linear_velocity",
     "XRHandTracker.get_hand_joint_radius",
     "XRHandTracker.get_hand_joint_transform",
@@ -15191,6 +15300,7 @@
     "XRHandTracker.hand_tracking_source",
     "XRHandTracker.has_tracking_data",
     "XRHandTracker.set_hand_joint_angular_velocity",
+    "XRHandTracker.set_hand_joint_flags",
     "XRHandTracker.set_hand_joint_linear_velocity",
     "XRHandTracker.set_hand_joint_radius",
     "XRHandTracker.set_hand_joint_transform",
@@ -15451,7 +15561,6 @@
     "ArrayMesh.get_shadow_mesh",
     "ArrayMesh.set_shadow_mesh",
     "ArrayMesh.shadow_mesh",
-    "ArrayMesh.surface_get_format",
     "ArrayMesh.surface_update_attribute_region",
     "ArrayMesh.surface_update_skin_region",
     "ArrayMesh.surface_update_vertex_region",
@@ -15618,12 +15727,9 @@
     "BaseButton._pressed",
     "BaseButton._toggled",
     "BaseButton.button_group",
-    "BaseButton.button_mask",
     "BaseButton.get_button_group",
-    "BaseButton.get_button_mask",
     "BaseButton.get_shortcut",
     "BaseButton.set_button_group",
-    "BaseButton.set_button_mask",
     "BaseButton.set_shortcut",
     "BaseButton.shortcut",
     "BaseMaterial3D.albedo_texture",
@@ -15697,11 +15803,8 @@
     "BoneTwistDisperser3D.get_damping_curve",
     "BoneTwistDisperser3D.set_damping_curve",
     "BoxContainer.add_spacer",
-    "Button.autowrap_trim_flags",
-    "Button.get_autowrap_trim_flags",
     "Button.get_button_icon",
     "Button.icon",
-    "Button.set_autowrap_trim_flags",
     "Button.set_button_icon",
     "ButtonGroup.get_buttons",
     "ButtonGroup.get_pressed_button",
@@ -16098,7 +16201,6 @@
     "Control.get_accessibility_described_by_nodes",
     "Control.get_accessibility_flow_to_nodes",
     "Control.get_accessibility_labeled_by_nodes",
-    "Control.get_h_size_flags",
     "Control.get_parent_control",
     "Control.get_shortcut_context",
     "Control.get_theme",
@@ -16106,7 +16208,6 @@
     "Control.get_theme_font",
     "Control.get_theme_icon",
     "Control.get_theme_stylebox",
-    "Control.get_v_size_flags",
     "Control.global_position",
     "Control.layout_mode",
     "Control.offset_bottom",
@@ -16120,14 +16221,10 @@
     "Control.set_accessibility_labeled_by_nodes",
     "Control.set_drag_forwarding",
     "Control.set_drag_preview",
-    "Control.set_h_size_flags",
     "Control.set_shortcut_context",
     "Control.set_theme",
-    "Control.set_v_size_flags",
     "Control.shortcut_context",
     "Control.size",
-    "Control.size_flags_horizontal",
-    "Control.size_flags_vertical",
     "Control.theme",
     "Control.theme_type_variation",
     "ConvertTransformModifier3D.setting_count",
@@ -16138,12 +16235,6 @@
     "ConvexPolygonShape3D.get_points",
     "ConvexPolygonShape3D.points",
     "ConvexPolygonShape3D.set_points",
-    "CopyTransformModifier3D.get_axis_flags",
-    "CopyTransformModifier3D.get_copy_flags",
-    "CopyTransformModifier3D.get_invert_flags",
-    "CopyTransformModifier3D.set_axis_flags",
-    "CopyTransformModifier3D.set_copy_flags",
-    "CopyTransformModifier3D.set_invert_flags",
     "CopyTransformModifier3D.setting_count",
     "Crypto.constant_time_compare",
     "Crypto.decrypt",
@@ -16236,7 +16327,6 @@
     "DisplayServer.global_menu_set_item_tag",
     "DisplayServer.global_menu_set_popup_callbacks",
     "DisplayServer.help_set_search_callbacks",
-    "DisplayServer.mouse_get_button_state",
     "DisplayServer.register_additional_output",
     "DisplayServer.screen_get_image",
     "DisplayServer.screen_get_image_rect",
@@ -16307,14 +16397,12 @@
     "FileAccess.get_extended_attribute",
     "FileAccess.get_extended_attributes_list",
     "FileAccess.get_file_as_bytes",
-    "FileAccess.get_unix_permissions",
     "FileAccess.get_var",
     "FileAccess.open",
     "FileAccess.open_compressed",
     "FileAccess.open_encrypted",
     "FileAccess.open_encrypted_with_pass",
     "FileAccess.set_extended_attribute",
-    "FileAccess.set_unix_permissions",
     "FileAccess.store_buffer",
     "FileAccess.store_csv_line",
     "FileAccess.store_var",
@@ -16356,19 +16444,12 @@
     "FoldableContainer.set_foldable_group",
     "FoldableGroup.get_containers",
     "FoldableGroup.get_expanded_container",
-    "Font.draw_multiline_string",
-    "Font.draw_multiline_string_outline",
-    "Font.draw_string",
-    "Font.draw_string_outline",
     "Font.fallbacks",
     "Font.find_variation",
     "Font.get_fallbacks",
-    "Font.get_font_style",
-    "Font.get_multiline_string_size",
     "Font.get_opentype_features",
     "Font.get_ot_name_strings",
     "Font.get_rids",
-    "Font.get_string_size",
     "Font.get_supported_feature_list",
     "Font.get_supported_variation_list",
     "Font.set_fallbacks",
@@ -16389,7 +16470,6 @@
     "FontFile.get_variation_coordinates",
     "FontFile.opentype_feature_overrides",
     "FontFile.set_data",
-    "FontFile.set_font_style",
     "FontFile.set_opentype_feature_overrides",
     "FontFile.set_texture_image",
     "FontFile.set_texture_offsets",
@@ -16826,7 +16906,6 @@
     "ImporterMeshInstance3D.skin",
     "Input.get_connected_joypads",
     "Input.get_joy_info",
-    "Input.get_mouse_button_mask",
     "Input.is_action_just_pressed_by_event",
     "Input.is_action_just_released_by_event",
     "Input.parse_input_event",
@@ -16838,9 +16917,6 @@
     "InputEventJoypadButton.pressed",
     "InputEventKey.echo",
     "InputEventKey.pressed",
-    "InputEventMouse.button_mask",
-    "InputEventMouse.get_button_mask",
-    "InputEventMouse.set_button_mask",
     "InputEventMouseButton.canceled",
     "InputEventMouseButton.pressed",
     "InputEventScreenTouch.canceled",
@@ -16848,7 +16924,6 @@
     "InputEventShortcut.get_shortcut",
     "InputEventShortcut.set_shortcut",
     "InputEventShortcut.shortcut",
-    "InputEventWithModifiers.get_modifiers_mask",
     "InputMap.action_add_event",
     "InputMap.action_erase_event",
     "InputMap.action_get_events",
@@ -16900,35 +16975,23 @@
     "KinematicCollision3D.get_collider",
     "KinematicCollision3D.get_collider_shape",
     "KinematicCollision3D.get_local_shape",
-    "Label.autowrap_trim_flags",
-    "Label.get_autowrap_trim_flags",
-    "Label.get_justification_flags",
     "Label.get_label_settings",
     "Label.get_structured_text_bidi_override_options",
     "Label.get_tab_stops",
-    "Label.justification_flags",
     "Label.label_settings",
-    "Label.set_autowrap_trim_flags",
-    "Label.set_justification_flags",
     "Label.set_label_settings",
     "Label.set_structured_text_bidi_override_options",
     "Label.set_tab_stops",
     "Label.structured_text_bidi_override_options",
     "Label.tab_stops",
-    "Label3D.autowrap_trim_flags",
     "Label3D.double_sided",
     "Label3D.fixed_size",
     "Label3D.font",
     "Label3D.generate_triangle_mesh",
-    "Label3D.get_autowrap_trim_flags",
     "Label3D.get_font",
-    "Label3D.get_justification_flags",
     "Label3D.get_structured_text_bidi_override_options",
-    "Label3D.justification_flags",
     "Label3D.no_depth_test",
-    "Label3D.set_autowrap_trim_flags",
     "Label3D.set_font",
-    "Label3D.set_justification_flags",
     "Label3D.set_structured_text_bidi_override_options",
     "Label3D.shaded",
     "Label3D.structured_text_bidi_override_options",
@@ -17196,17 +17259,11 @@
     "NativeMenu.set_popup_open_callback",
     "NavigationAgent2D.get_current_navigation_path",
     "NavigationAgent2D.get_current_navigation_result",
-    "NavigationAgent2D.get_path_metadata_flags",
     "NavigationAgent2D.link_reached",
-    "NavigationAgent2D.path_metadata_flags",
-    "NavigationAgent2D.set_path_metadata_flags",
     "NavigationAgent2D.waypoint_reached",
     "NavigationAgent3D.get_current_navigation_path",
     "NavigationAgent3D.get_current_navigation_result",
-    "NavigationAgent3D.get_path_metadata_flags",
     "NavigationAgent3D.link_reached",
-    "NavigationAgent3D.path_metadata_flags",
-    "NavigationAgent3D.set_path_metadata_flags",
     "NavigationAgent3D.waypoint_reached",
     "NavigationMesh.add_polygon",
     "NavigationMesh.create_from_mesh",
@@ -17259,21 +17316,15 @@
     "NavigationPathQueryParameters2D.excluded_regions",
     "NavigationPathQueryParameters2D.get_excluded_regions",
     "NavigationPathQueryParameters2D.get_included_regions",
-    "NavigationPathQueryParameters2D.get_metadata_flags",
     "NavigationPathQueryParameters2D.included_regions",
-    "NavigationPathQueryParameters2D.metadata_flags",
     "NavigationPathQueryParameters2D.set_excluded_regions",
     "NavigationPathQueryParameters2D.set_included_regions",
-    "NavigationPathQueryParameters2D.set_metadata_flags",
     "NavigationPathQueryParameters3D.excluded_regions",
     "NavigationPathQueryParameters3D.get_excluded_regions",
     "NavigationPathQueryParameters3D.get_included_regions",
-    "NavigationPathQueryParameters3D.get_metadata_flags",
     "NavigationPathQueryParameters3D.included_regions",
-    "NavigationPathQueryParameters3D.metadata_flags",
     "NavigationPathQueryParameters3D.set_excluded_regions",
     "NavigationPathQueryParameters3D.set_included_regions",
-    "NavigationPathQueryParameters3D.set_metadata_flags",
     "NavigationPathQueryResult2D.get_path",
     "NavigationPathQueryResult2D.get_path_owner_ids",
     "NavigationPathQueryResult2D.get_path_rids",
@@ -17393,7 +17444,6 @@
     "Node.get_owner",
     "Node.get_parent",
     "Node.get_path_to",
-    "Node.get_process_thread_messages",
     "Node.get_tree",
     "Node.get_viewport",
     "Node.get_window",
@@ -17403,7 +17453,6 @@
     "Node.move_child",
     "Node.multiplayer",
     "Node.owner",
-    "Node.process_thread_messages",
     "Node.propagate_call",
     "Node.reparent",
     "Node.replace_by",
@@ -17413,7 +17462,6 @@
     "Node.set_deferred_thread_group",
     "Node.set_editable_instance",
     "Node.set_owner",
-    "Node.set_process_thread_messages",
     "Node.set_thread_safe",
     "Node2D.get_relative_transform_to_parent",
     "Node2D.global_transform",
@@ -17624,7 +17672,6 @@
     "OpenXRInteractionProfile.set_bindings",
     "OpenXRInterface.get_action_sets",
     "OpenXRInterface.get_available_display_refresh_rates",
-    "OpenXRInterface.get_hand_joint_flags",
     "OpenXRMarkerTracker.bounds_size",
     "OpenXRMarkerTracker.get_marker_data",
     "OpenXRMarkerTracker.set_marker_data",
@@ -18497,9 +18544,6 @@
     "RDShaderSource.source_tesselation_control",
     "RDShaderSource.source_tesselation_evaluation",
     "RDShaderSource.source_vertex",
-    "RDTextureFormat.get_usage_bits",
-    "RDTextureFormat.set_usage_bits",
-    "RDTextureFormat.usage_bits",
     "RDUniform.get_ids",
     "RandomNumberGenerator.rand_weighted",
     "Range._value_changed",
@@ -18546,7 +18590,6 @@
     "RenderSceneDataExtension._get_view_count",
     "RenderSceneDataExtension._get_view_eye_offset",
     "RenderSceneDataExtension._get_view_projection",
-    "RenderingDevice.barrier",
     "RenderingDevice.buffer_get_data",
     "RenderingDevice.buffer_get_data_async",
     "RenderingDevice.buffer_update",
@@ -18572,13 +18615,11 @@
     "RenderingDevice.storage_buffer_create",
     "RenderingDevice.texture_buffer_create",
     "RenderingDevice.texture_create",
-    "RenderingDevice.texture_create_from_extension",
     "RenderingDevice.texture_create_shared",
     "RenderingDevice.texture_create_shared_from_slice",
     "RenderingDevice.texture_get_data",
     "RenderingDevice.texture_get_data_async",
     "RenderingDevice.texture_get_format",
-    "RenderingDevice.texture_is_format_supported_for_usage",
     "RenderingDevice.texture_update",
     "RenderingDevice.uniform_buffer_create",
     "RenderingDevice.uniform_set_create",
@@ -18630,12 +18671,6 @@
     "RenderingServer.mesh_get_surface",
     "RenderingServer.mesh_surface_get_arrays",
     "RenderingServer.mesh_surface_get_blend_shape_arrays",
-    "RenderingServer.mesh_surface_get_format_attribute_stride",
-    "RenderingServer.mesh_surface_get_format_index_stride",
-    "RenderingServer.mesh_surface_get_format_normal_tangent_stride",
-    "RenderingServer.mesh_surface_get_format_offset",
-    "RenderingServer.mesh_surface_get_format_skin_stride",
-    "RenderingServer.mesh_surface_get_format_vertex_stride",
     "RenderingServer.mesh_surface_update_attribute_region",
     "RenderingServer.mesh_surface_update_index_region",
     "RenderingServer.mesh_surface_update_skin_region",
@@ -18704,28 +18739,21 @@
     "ResourceSaver.get_recognized_extensions",
     "ResourceSaver.remove_resource_format_saver",
     "ResourceSaver.save",
-    "RetargetModifier3D.enable",
-    "RetargetModifier3D.get_enable_flags",
     "RetargetModifier3D.get_profile",
     "RetargetModifier3D.profile",
-    "RetargetModifier3D.set_enable_flags",
     "RetargetModifier3D.set_profile",
     "RibbonTrailMesh.curve",
     "RibbonTrailMesh.get_curve",
     "RibbonTrailMesh.set_curve",
     "RichTextEffect._process_custom_fx",
     "RichTextLabel.add_image",
-    "RichTextLabel.autowrap_trim_flags",
     "RichTextLabel.custom_effects",
-    "RichTextLabel.get_autowrap_trim_flags",
     "RichTextLabel.get_effects",
-    "RichTextLabel.get_justification_flags",
     "RichTextLabel.get_menu",
     "RichTextLabel.get_structured_text_bidi_override_options",
     "RichTextLabel.get_tab_stops",
     "RichTextLabel.get_v_scroll_bar",
     "RichTextLabel.install_effect",
-    "RichTextLabel.justification_flags",
     "RichTextLabel.meta_clicked",
     "RichTextLabel.meta_hover_ended",
     "RichTextLabel.meta_hover_started",
@@ -18735,9 +18763,7 @@
     "RichTextLabel.push_font",
     "RichTextLabel.push_meta",
     "RichTextLabel.push_paragraph",
-    "RichTextLabel.set_autowrap_trim_flags",
     "RichTextLabel.set_effects",
-    "RichTextLabel.set_justification_flags",
     "RichTextLabel.set_structured_text_bidi_override_options",
     "RichTextLabel.set_tab_stops",
     "RichTextLabel.structured_text_bidi_override_options",
@@ -19150,39 +19176,27 @@
     "TextLine.add_object",
     "TextLine.add_string",
     "TextLine.duplicate",
-    "TextLine.flags",
-    "TextLine.get_flags",
     "TextLine.get_object_rect",
     "TextLine.get_objects",
     "TextLine.has_object",
     "TextLine.resize_object",
     "TextLine.set_bidi_override",
-    "TextLine.set_flags",
     "TextLine.tab_align",
     "TextMesh.font",
     "TextMesh.get_font",
-    "TextMesh.get_justification_flags",
     "TextMesh.get_structured_text_bidi_override_options",
-    "TextMesh.justification_flags",
     "TextMesh.set_font",
-    "TextMesh.set_justification_flags",
     "TextMesh.set_structured_text_bidi_override_options",
     "TextMesh.structured_text_bidi_override_options",
     "TextParagraph.add_object",
     "TextParagraph.add_string",
-    "TextParagraph.break_flags",
     "TextParagraph.duplicate",
-    "TextParagraph.get_break_flags",
-    "TextParagraph.get_justification_flags",
     "TextParagraph.get_line_object_rect",
     "TextParagraph.get_line_objects",
     "TextParagraph.has_object",
-    "TextParagraph.justification_flags",
     "TextParagraph.resize_object",
     "TextParagraph.set_bidi_override",
-    "TextParagraph.set_break_flags",
     "TextParagraph.set_dropcap",
-    "TextParagraph.set_justification_flags",
     "TextParagraph.tab_align",
     "TextServer.font_get_glyph_contours",
     "TextServer.font_get_glyph_list",
@@ -19193,14 +19207,12 @@
     "TextServer.font_get_script_support_overrides",
     "TextServer.font_get_size_cache_info",
     "TextServer.font_get_size_cache_list",
-    "TextServer.font_get_style",
     "TextServer.font_get_supported_glyphs",
     "TextServer.font_get_texture_image",
     "TextServer.font_get_texture_offsets",
     "TextServer.font_get_variation_coordinates",
     "TextServer.font_set_data",
     "TextServer.font_set_opentype_feature_overrides",
-    "TextServer.font_set_style",
     "TextServer.font_set_texture_image",
     "TextServer.font_set_texture_offsets",
     "TextServer.font_set_variation_coordinates",
@@ -19216,7 +19228,6 @@
     "TextServer.shaped_set_span_update_font",
     "TextServer.shaped_text_add_object",
     "TextServer.shaped_text_add_string",
-    "TextServer.shaped_text_fit_to_width",
     "TextServer.shaped_text_get_carets",
     "TextServer.shaped_text_get_character_breaks",
     "TextServer.shaped_text_get_ellipsis_glyphs",
@@ -19230,7 +19241,6 @@
     "TextServer.shaped_text_get_selection",
     "TextServer.shaped_text_get_word_breaks",
     "TextServer.shaped_text_has_object",
-    "TextServer.shaped_text_overrun_trim_to_width",
     "TextServer.shaped_text_resize_object",
     "TextServer.shaped_text_set_bidi_override",
     "TextServer.shaped_text_sort_logical",
@@ -20036,22 +20046,12 @@
     "WorldEnvironment.set_environment",
     "XMLParser.open_buffer",
     "XRBodyModifier3D.body_tracker",
-    "XRBodyModifier3D.body_update",
-    "XRBodyModifier3D.get_body_update",
-    "XRBodyModifier3D.set_body_update",
-    "XRBodyTracker.body_flags",
-    "XRBodyTracker.get_body_flags",
-    "XRBodyTracker.get_joint_flags",
-    "XRBodyTracker.set_body_flags",
-    "XRBodyTracker.set_joint_flags",
     "XRController3D.get_input",
     "XRFaceModifier3D.face_tracker",
     "XRFaceTracker.blend_shapes",
     "XRFaceTracker.get_blend_shapes",
     "XRFaceTracker.set_blend_shapes",
     "XRHandModifier3D.hand_tracker",
-    "XRHandTracker.get_hand_joint_flags",
-    "XRHandTracker.set_hand_joint_flags",
     "XRInterface.environment_blend_mode",
     "XRInterface.get_play_area",
     "XRInterface.get_supported_environment_blend_modes",
@@ -22458,22 +22458,22 @@
         },
         "set_process_thread_messages": {
           "methodId": 212436,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_process_thread_messages": {
           "methodId": 212437,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_process_thread_group_order": {
@@ -23123,7 +23123,7 @@
         },
         "process_thread_messages": {
           "propertyId": 303614,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -25433,8 +25433,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -25501,13 +25501,13 @@
             },
             {
               "name": "brk_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -25574,8 +25574,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -25647,13 +25647,13 @@
             },
             {
               "name": "brk_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -27046,22 +27046,22 @@
         },
         "set_h_size_flags": {
           "methodId": 213835,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_h_size_flags": {
           "methodId": 213836,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_stretch_ratio": {
@@ -27086,22 +27086,22 @@
         },
         "set_v_size_flags": {
           "methodId": 213839,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_v_size_flags": {
           "methodId": 213840,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_theme": {
@@ -28421,13 +28421,13 @@
         },
         "size_flags_horizontal": {
           "propertyId": 303740,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "size_flags_vertical": {
           "propertyId": 303741,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -31810,22 +31810,22 @@
         },
         "set_button_mask": {
           "methodId": 200966,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "mask",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_button_mask": {
           "methodId": 200967,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "get_draw_mode": {
@@ -31943,7 +31943,7 @@
         },
         "button_mask": {
           "propertyId": 300345,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -32073,22 +32073,22 @@
         },
         "set_autowrap_trim_flags": {
           "methodId": 200928,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "autowrap_trim_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_autowrap_trim_flags": {
           "methodId": 200929,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_text_direction": {
@@ -32311,7 +32311,7 @@
         },
         "autowrap_trim_flags": {
           "propertyId": 300333,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -44550,42 +44550,42 @@
         },
         "set_autowrap_trim_flags": {
           "methodId": 200889,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "autowrap_trim_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_autowrap_trim_flags": {
           "methodId": 200890,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_justification_flags": {
           "methodId": 200891,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_justification_flags": {
           "methodId": 200892,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_clip_text": {
@@ -44909,13 +44909,13 @@
         },
         "autowrap_trim_flags": {
           "propertyId": 300311,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "justification_flags": {
           "propertyId": 300312,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -68333,22 +68333,22 @@
         },
         "set_path_metadata_flags": {
           "methodId": 202441,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_path_metadata_flags": {
           "methodId": 202442,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_navigation_map": {
@@ -68868,7 +68868,7 @@
         },
         "path_metadata_flags": {
           "propertyId": 300900,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -80445,22 +80445,22 @@
         },
         "set_body_update": {
           "methodId": 203174,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "body_update",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_body_update": {
           "methodId": 203175,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_bone_update": {
@@ -80493,7 +80493,7 @@
         },
         "body_update": {
           "propertyId": 301175,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -84394,7 +84394,7 @@
       "methods": {
         "set_copy_flags": {
           "methodId": 203360,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -84405,16 +84405,16 @@
             },
             {
               "name": "copy_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_copy_flags": {
           "methodId": 203361,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "index",
@@ -84425,7 +84425,7 @@
         },
         "set_axis_flags": {
           "methodId": 203362,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -84436,16 +84436,16 @@
             },
             {
               "name": "axis_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_axis_flags": {
           "methodId": 203363,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "index",
@@ -84456,7 +84456,7 @@
         },
         "set_invert_flags": {
           "methodId": 203364,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -84467,16 +84467,16 @@
             },
             {
               "name": "axis_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_invert_flags": {
           "methodId": 203365,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "index",
@@ -87019,22 +87019,22 @@
         },
         "set_enable_flags": {
           "methodId": 203544,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "enable_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_enable_flags": {
           "methodId": 203545,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_position_enabled": {
@@ -87113,7 +87113,7 @@
         },
         "enable": {
           "propertyId": 301219,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         }
@@ -93814,42 +93814,42 @@
         },
         "set_autowrap_trim_flags": {
           "methodId": 204036,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "autowrap_trim_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_autowrap_trim_flags": {
           "methodId": 204037,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_justification_flags": {
           "methodId": 204038,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_justification_flags": {
           "methodId": 204039,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_width": {
@@ -94250,13 +94250,13 @@
         },
         "autowrap_trim_flags": {
           "propertyId": 301504,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "justification_flags": {
           "propertyId": 301505,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -108331,22 +108331,22 @@
         },
         "set_path_metadata_flags": {
           "methodId": 205153,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_path_metadata_flags": {
           "methodId": 205154,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_navigation_map": {
@@ -108880,7 +108880,7 @@
         },
         "path_metadata_flags": {
           "propertyId": 301928,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -113392,9 +113392,9 @@
         },
         "get_font_style": {
           "methodId": 213295,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "get_font_weight": {
@@ -113451,7 +113451,7 @@
         },
         "get_string_size": {
           "methodId": 213301,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "Vector2",
           "returnTag": "vector2",
           "arguments": [
@@ -113477,8 +113477,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -113494,7 +113494,7 @@
         },
         "get_multiline_string_size": {
           "methodId": 213302,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "Vector2",
           "returnTag": "vector2",
           "arguments": [
@@ -113525,13 +113525,13 @@
             },
             {
               "name": "brk_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -113547,7 +113547,7 @@
         },
         "draw_string": {
           "methodId": 213303,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -113588,8 +113588,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -113610,7 +113610,7 @@
         },
         "draw_multiline_string": {
           "methodId": 213304,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -113656,13 +113656,13 @@
             },
             {
               "name": "brk_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -113683,7 +113683,7 @@
         },
         "draw_string_outline": {
           "methodId": 213305,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -113729,8 +113729,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -113751,7 +113751,7 @@
         },
         "draw_multiline_string_outline": {
           "methodId": 213306,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -113802,13 +113802,13 @@
             },
             {
               "name": "brk_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "direction",
@@ -114745,14 +114745,14 @@
         },
         "set_font_style": {
           "methodId": 205522,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "style",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -123645,22 +123645,22 @@
         },
         "set_justification_flags": {
           "methodId": 206085,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_justification_flags": {
           "methodId": 206086,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_depth": {
@@ -123915,7 +123915,7 @@
         },
         "justification_flags": {
           "propertyId": 302381,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -136984,9 +136984,9 @@
         },
         "get_hand_joint_flags": {
           "methodId": 206845,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "hand",
@@ -141201,7 +141201,7 @@
         },
         "font_set_style": {
           "methodId": 209798,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -141212,16 +141212,16 @@
             },
             {
               "name": "style",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "font_get_style": {
           "methodId": 209799,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "font_rid",
@@ -144207,7 +144207,7 @@
         },
         "shaped_text_fit_to_width": {
           "methodId": 209959,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "float",
           "arguments": [
@@ -144223,8 +144223,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -144365,8 +144365,8 @@
             },
             {
               "name": "break_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -144393,8 +144393,8 @@
             },
             {
               "name": "break_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -144411,13 +144411,13 @@
             },
             {
               "name": "grapheme_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "skip_grapheme_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -144475,7 +144475,7 @@
         },
         "shaped_text_overrun_trim_to_width": {
           "methodId": 209975,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -144491,8 +144491,8 @@
             },
             {
               "name": "overrun_trim_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -145468,16 +145468,16 @@
             },
             {
               "name": "style",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "_font_get_style": {
           "methodId": 208618,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "font_rid",
@@ -148505,8 +148505,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -148660,8 +148660,8 @@
             },
             {
               "name": "break_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -148688,8 +148688,8 @@
             },
             {
               "name": "break_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -148706,13 +148706,13 @@
             },
             {
               "name": "grapheme_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "skip_grapheme_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -148786,8 +148786,8 @@
             },
             {
               "name": "trim_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -150519,7 +150519,7 @@
         },
         "set_hand_joint_flags": {
           "methodId": 207298,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -150530,16 +150530,16 @@
             },
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_hand_joint_flags": {
           "methodId": 207299,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "joint",
@@ -150788,27 +150788,27 @@
         },
         "set_body_flags": {
           "methodId": 207314,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_body_flags": {
           "methodId": 207315,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_joint_flags": {
           "methodId": 207316,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -150819,16 +150819,16 @@
             },
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_joint_flags": {
           "methodId": 207317,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "joint",
@@ -150878,7 +150878,7 @@
         },
         "body_flags": {
           "propertyId": 302904,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         }
@@ -160266,22 +160266,22 @@
         },
         "set_metadata_flags": {
           "methodId": 207730,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_metadata_flags": {
           "methodId": 207731,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_simplify_path": {
@@ -160484,7 +160484,7 @@
         },
         "metadata_flags": {
           "propertyId": 302958,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -167473,22 +167473,22 @@
         },
         "set_metadata_flags": {
           "methodId": 208031,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_metadata_flags": {
           "methodId": 208032,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_simplify_path": {
@@ -167691,7 +167691,7 @@
         },
         "metadata_flags": {
           "propertyId": 303001,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -172031,22 +172031,22 @@
         },
         "set_usage_bits": {
           "methodId": 208356,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "p_member",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_usage_bits": {
           "methodId": 208357,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_is_resolve_buffer": {
@@ -172167,7 +172167,7 @@
         },
         "usage_bits": {
           "propertyId": 303136,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -186066,42 +186066,42 @@
         },
         "set_break_flags": {
           "methodId": 210037,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_break_flags": {
           "methodId": 210038,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_justification_flags": {
           "methodId": 210039,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_justification_flags": {
           "methodId": 210040,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_text_overrun_behavior": {
@@ -186651,13 +186651,13 @@
         },
         "break_flags": {
           "propertyId": 303340,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "justification_flags": {
           "propertyId": 303341,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -186974,22 +186974,22 @@
         },
         "set_flags": {
           "methodId": 210097,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_flags": {
           "methodId": 210098,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_text_overrun_behavior": {
@@ -187215,7 +187215,7 @@
         },
         "flags": {
           "propertyId": 303353,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -193777,8 +193777,8 @@
             },
             {
               "name": "mask",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "image",
@@ -194003,8 +194003,8 @@
             },
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "tab_stops",
@@ -194516,22 +194516,22 @@
         },
         "set_justification_flags": {
           "methodId": 210739,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "justification_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_justification_flags": {
           "methodId": 210740,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_tab_stops": {
@@ -194576,22 +194576,22 @@
         },
         "set_autowrap_trim_flags": {
           "methodId": 210745,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "autowrap_trim_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_autowrap_trim_flags": {
           "methodId": 210746,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_meta_underline": {
@@ -195356,7 +195356,7 @@
         },
         "autowrap_trim_flags": {
           "propertyId": 303478,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -195392,7 +195392,7 @@
         },
         "justification_flags": {
           "propertyId": 303484,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -195556,8 +195556,8 @@
             },
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -196576,14 +196576,14 @@
         },
         "mesh_surface_get_format_offset": {
           "methodId": 210879,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "vertex_count",
@@ -196599,14 +196599,14 @@
         },
         "mesh_surface_get_format_vertex_stride": {
           "methodId": 210880,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "vertex_count",
@@ -196617,14 +196617,14 @@
         },
         "mesh_surface_get_format_normal_tangent_stride": {
           "methodId": 210881,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "vertex_count",
@@ -196635,14 +196635,14 @@
         },
         "mesh_surface_get_format_attribute_stride": {
           "methodId": 210882,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "vertex_count",
@@ -196653,14 +196653,14 @@
         },
         "mesh_surface_get_format_skin_stride": {
           "methodId": 210883,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "vertex_count",
@@ -196671,14 +196671,14 @@
         },
         "mesh_surface_get_format_index_stride": {
           "methodId": 210884,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "vertex_count",
@@ -196738,8 +196738,8 @@
             },
             {
               "name": "compress_format",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -205837,7 +205837,7 @@
         },
         "texture_create_from_extension": {
           "methodId": 211368,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "RidVariant",
           "returnTag": "rid",
           "arguments": [
@@ -205858,8 +205858,8 @@
             },
             {
               "name": "usage_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "image",
@@ -205959,7 +205959,7 @@
         },
         "texture_is_format_supported_for_usage": {
           "methodId": 211372,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "boolean",
           "returnTag": "bool",
           "arguments": [
@@ -205970,8 +205970,8 @@
             },
             {
               "name": "usage_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -206388,8 +206388,8 @@
             },
             {
               "name": "creation_bits",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -206462,8 +206462,8 @@
             },
             {
               "name": "creation_bits",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -206600,8 +206600,8 @@
             },
             {
               "name": "creation_bits",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -206623,13 +206623,13 @@
             },
             {
               "name": "usage",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "creation_bits",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -206888,8 +206888,8 @@
             },
             {
               "name": "dynamic_state_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "for_render_pass",
@@ -207017,8 +207017,8 @@
             },
             {
               "name": "draw_flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "clear_color_values",
@@ -207655,19 +207655,19 @@
         },
         "barrier": {
           "methodId": 211459,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "from",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "to",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -222031,9 +222031,9 @@
         },
         "get_mouse_button_mask": {
           "methodId": 213047,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_mouse_mode": {
@@ -228398,9 +228398,9 @@
         },
         "mouse_get_button_state": {
           "methodId": 213489,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "clipboard_set": {
@@ -235786,8 +235786,8 @@
             },
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -235908,9 +235908,9 @@
         },
         "surface_get_format": {
           "methodId": 214254,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "surf_idx",
@@ -241000,8 +241000,8 @@
             },
             {
               "name": "flags",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             },
             {
               "name": "scale",
@@ -244704,9 +244704,9 @@
         },
         "get_unix_permissions": {
           "methodId": 214889,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": [
             {
               "name": "file",
@@ -244717,7 +244717,7 @@
         },
         "set_unix_permissions": {
           "methodId": 214890,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -244728,8 +244728,8 @@
             },
             {
               "name": "permissions",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
@@ -249013,9 +249013,9 @@
         },
         "get_modifiers_mask": {
           "methodId": 215297,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         }
       },
@@ -249779,22 +249779,22 @@
       "methods": {
         "set_button_mask": {
           "methodId": 215259,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "button_mask",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "number",
+              "tag": "int"
             }
           ]
         },
         "get_button_mask": {
           "methodId": 215260,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "number",
+          "returnTag": "int",
           "arguments": []
         },
         "set_position": {
@@ -249841,7 +249841,7 @@
       "properties": {
         "button_mask": {
           "propertyId": 303962,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },

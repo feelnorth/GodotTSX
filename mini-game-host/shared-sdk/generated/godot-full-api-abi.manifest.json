@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 15317
+    "memberCount": 15427
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 4791
+    "memberCount": 4681
   },
   "classes": {
     "AnimationRootNode": {
@@ -12579,7 +12579,7 @@
         },
         "set_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -12591,13 +12591,13 @@
         },
         "get_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.LineBreakFlag",
           "arguments": []
         },
         "set_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -12609,7 +12609,7 @@
         },
         "get_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.JustificationFlag",
           "arguments": []
         },
@@ -12915,7 +12915,7 @@
         },
         "autowrap_trim_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_autowrap_trim_flags",
@@ -12923,7 +12923,7 @@
         },
         "justification_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_justification_flags",
@@ -13111,7 +13111,7 @@
         },
         "set_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -13123,7 +13123,7 @@
         },
         "get_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.LineBreakFlag",
           "arguments": []
         },
@@ -13341,7 +13341,7 @@
         },
         "autowrap_trim_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_autowrap_trim_flags",
@@ -13588,7 +13588,7 @@
         },
         "set_button_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -13600,7 +13600,7 @@
         },
         "get_button_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::MouseButtonMask",
           "arguments": []
         },
@@ -13718,7 +13718,7 @@
         },
         "button_mask": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_button_mask",
@@ -34522,7 +34522,7 @@
         },
         "set_path_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -34534,7 +34534,7 @@
         },
         "get_path_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::NavigationPathQueryParameters3D.PathMetadataFlags",
           "arguments": []
         },
@@ -35024,7 +35024,7 @@
         },
         "path_metadata_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_path_metadata_flags",
@@ -44398,7 +44398,7 @@
         },
         "set_body_update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -44410,7 +44410,7 @@
         },
         "get_body_update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::XRBodyModifier3D.BodyUpdate",
           "arguments": []
         },
@@ -44444,7 +44444,7 @@
         },
         "body_update": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_body_update",
@@ -47290,7 +47290,7 @@
       "methods": {
         "set_copy_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -47307,7 +47307,7 @@
         },
         "get_copy_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::CopyTransformModifier3D.TransformFlag",
           "arguments": [
             {
@@ -47319,7 +47319,7 @@
         },
         "set_axis_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -47336,7 +47336,7 @@
         },
         "get_axis_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::CopyTransformModifier3D.AxisFlag",
           "arguments": [
             {
@@ -47348,7 +47348,7 @@
         },
         "set_invert_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -47365,7 +47365,7 @@
         },
         "get_invert_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::CopyTransformModifier3D.AxisFlag",
           "arguments": [
             {
@@ -50012,7 +50012,7 @@
         },
         "set_enable_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -50024,7 +50024,7 @@
         },
         "get_enable_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::RetargetModifier3D.TransformFlag",
           "arguments": []
         },
@@ -50102,7 +50102,7 @@
         },
         "enable": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_enable_flags",
@@ -56927,7 +56927,7 @@
         },
         "set_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -56939,13 +56939,13 @@
         },
         "get_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.LineBreakFlag",
           "arguments": []
         },
         "set_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -56957,7 +56957,7 @@
         },
         "get_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.JustificationFlag",
           "arguments": []
         },
@@ -57388,7 +57388,7 @@
         },
         "autowrap_trim_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_autowrap_trim_flags",
@@ -57396,7 +57396,7 @@
         },
         "justification_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_justification_flags",
@@ -71942,7 +71942,7 @@
         },
         "set_path_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -71954,7 +71954,7 @@
         },
         "get_path_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::NavigationPathQueryParameters2D.PathMetadataFlags",
           "arguments": []
         },
@@ -72454,7 +72454,7 @@
         },
         "path_metadata_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_path_metadata_flags",
@@ -77169,7 +77169,7 @@
         },
         "set_font_style": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -85769,7 +85769,7 @@
         },
         "set_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -85781,7 +85781,7 @@
         },
         "get_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.JustificationFlag",
           "arguments": []
         },
@@ -86033,7 +86033,7 @@
         },
         "justification_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_justification_flags",
@@ -96568,7 +96568,7 @@
         },
         "get_hand_joint_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::OpenXRInterface.HandJointFlags",
           "arguments": [
             {
@@ -103271,7 +103271,7 @@
         },
         "set_hand_joint_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103288,7 +103288,7 @@
         },
         "get_hand_joint_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::XRHandTracker.HandJointFlags",
           "arguments": [
             {
@@ -103527,7 +103527,7 @@
         },
         "set_body_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103539,13 +103539,13 @@
         },
         "get_body_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::XRBodyTracker.BodyFlags",
           "arguments": []
         },
         "set_joint_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103562,7 +103562,7 @@
         },
         "get_joint_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::XRBodyTracker.JointFlags",
           "arguments": [
             {
@@ -103613,7 +103613,7 @@
         },
         "body_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_body_flags",
@@ -109667,7 +109667,7 @@
         },
         "set_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109679,7 +109679,7 @@
         },
         "get_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::NavigationPathQueryParameters3D.PathMetadataFlags",
           "arguments": []
         },
@@ -109879,7 +109879,7 @@
         },
         "metadata_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_metadata_flags",
@@ -114084,7 +114084,7 @@
         },
         "set_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -114096,7 +114096,7 @@
         },
         "get_metadata_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::NavigationPathQueryParameters2D.PathMetadataFlags",
           "arguments": []
         },
@@ -114296,7 +114296,7 @@
         },
         "metadata_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_metadata_flags",
@@ -118557,7 +118557,7 @@
         },
         "set_usage_bits": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -118569,7 +118569,7 @@
         },
         "get_usage_bits": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::RenderingDevice.TextureUsageBits",
           "arguments": []
         },
@@ -118701,7 +118701,7 @@
         },
         "usage_bits": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_usage_bits",
@@ -139167,7 +139167,7 @@
         },
         "font_set_style": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -139184,7 +139184,7 @@
         },
         "font_get_style": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.FontStyle",
           "arguments": [
             {
@@ -142012,7 +142012,7 @@
         },
         "shaped_text_fit_to_width": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -142264,7 +142264,7 @@
         },
         "shaped_text_overrun_trim_to_width": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -143240,7 +143240,7 @@
         },
         "set_break_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -143252,13 +143252,13 @@
         },
         "get_break_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.LineBreakFlag",
           "arguments": []
         },
         "set_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -143270,7 +143270,7 @@
         },
         "get_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.JustificationFlag",
           "arguments": []
         },
@@ -143798,7 +143798,7 @@
         },
         "break_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_break_flags",
@@ -143806,7 +143806,7 @@
         },
         "justification_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_justification_flags",
@@ -144113,7 +144113,7 @@
         },
         "set_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -144125,7 +144125,7 @@
         },
         "get_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.JustificationFlag",
           "arguments": []
         },
@@ -144348,7 +144348,7 @@
         },
         "flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_flags",
@@ -153053,7 +153053,7 @@
         },
         "set_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -153065,7 +153065,7 @@
         },
         "get_justification_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.JustificationFlag",
           "arguments": []
         },
@@ -153107,7 +153107,7 @@
         },
         "set_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -153119,7 +153119,7 @@
         },
         "get_autowrap_trim_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.LineBreakFlag",
           "arguments": []
         },
@@ -153825,7 +153825,7 @@
         },
         "autowrap_trim_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_autowrap_trim_flags",
@@ -153873,7 +153873,7 @@
         },
         "justification_flags": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_justification_flags",
@@ -155032,7 +155032,7 @@
         },
         "mesh_surface_get_format_offset": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -155054,7 +155054,7 @@
         },
         "mesh_surface_get_format_vertex_stride": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -155071,7 +155071,7 @@
         },
         "mesh_surface_get_format_normal_tangent_stride": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -155088,7 +155088,7 @@
         },
         "mesh_surface_get_format_attribute_stride": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -155105,7 +155105,7 @@
         },
         "mesh_surface_get_format_skin_stride": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -155122,7 +155122,7 @@
         },
         "mesh_surface_get_format_index_stride": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -163807,7 +163807,7 @@
         },
         "texture_create_from_extension": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -163925,7 +163925,7 @@
         },
         "texture_is_format_supported_for_usage": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -165534,7 +165534,7 @@
         },
         "barrier": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -179163,7 +179163,7 @@
         },
         "set_process_thread_messages": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -179175,7 +179175,7 @@
         },
         "get_process_thread_messages": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::Node.ProcessThreadMessages",
           "arguments": []
         },
@@ -179792,7 +179792,7 @@
         },
         "process_thread_messages": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_process_thread_messages",
@@ -188385,7 +188385,7 @@
         },
         "get_mouse_button_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::MouseButtonMask",
           "arguments": []
         },
@@ -192137,7 +192137,7 @@
         },
         "get_font_style": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::TextServer.FontStyle",
           "arguments": []
         },
@@ -192190,7 +192190,7 @@
         },
         "get_string_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -192232,7 +192232,7 @@
         },
         "get_multiline_string_size": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [
             {
@@ -192284,7 +192284,7 @@
         },
         "draw_string": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -192346,7 +192346,7 @@
         },
         "draw_multiline_string": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -192418,7 +192418,7 @@
         },
         "draw_string_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -192485,7 +192485,7 @@
         },
         "draw_multiline_string_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195587,7 +195587,7 @@
         },
         "mouse_get_button_state": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::MouseButtonMask",
           "arguments": []
         },
@@ -200339,7 +200339,7 @@
         },
         "set_h_size_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -200351,7 +200351,7 @@
         },
         "get_h_size_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::Control.SizeFlags",
           "arguments": []
         },
@@ -200375,7 +200375,7 @@
         },
         "set_v_size_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -200387,7 +200387,7 @@
         },
         "get_v_size_flags": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::Control.SizeFlags",
           "arguments": []
         },
@@ -201655,7 +201655,7 @@
         },
         "size_flags_horizontal": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_h_size_flags",
@@ -201663,7 +201663,7 @@
         },
         "size_flags_vertical": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_v_size_flags",
@@ -206722,7 +206722,7 @@
         },
         "surface_get_format": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::Mesh.ArrayFormat",
           "arguments": [
             {
@@ -215727,7 +215727,7 @@
         },
         "get_unix_permissions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::FileAccess.UnixPermissionFlags",
           "arguments": [
             {
@@ -215739,7 +215739,7 @@
         },
         "set_unix_permissions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -220621,7 +220621,7 @@
       "methods": {
         "set_button_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -220633,7 +220633,7 @@
         },
         "get_button_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::MouseButtonMask",
           "arguments": []
         },
@@ -220677,7 +220677,7 @@
       "properties": {
         "button_mask": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_button_mask",
@@ -221057,7 +221057,7 @@
         },
         "get_modifiers_mask": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bitfield::KeyModifierMask",
           "arguments": []
         }

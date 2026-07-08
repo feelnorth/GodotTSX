@@ -253,7 +253,7 @@ const objectSemanticVariantReturnMethods = new Set([
 function isTypedType(type) {
   if (!type) return true;
   if (typedTypes.has(type)) return true;
-  if (isEnumType(type)) return true;
+  if (isIntegerLikeGodotFlagType(type)) return true;
   if (godotClasses.has(type)) return true;
   if (/^typedarray::/i.test(type)) return false;
   if (/^(Array|Dictionary|Variant|Callable|Signal|Packed)/.test(type)) return false;
@@ -288,22 +288,30 @@ function isEnumType(type) {
   return /^enum::/.test(String(type || ""));
 }
 
+function isBitfieldType(type) {
+  return /^bitfield::/.test(String(type || ""));
+}
+
+function isIntegerLikeGodotFlagType(type) {
+  return isEnumType(type) || isBitfieldType(type);
+}
+
 function isNativeDirectArgumentType(type) {
-  if (isEnumType(type)) {
+  if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
   return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
 }
 
 function isNativeDirectReturnType(type) {
-  if (isEnumType(type)) {
+  if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
   return type === "void" || (nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type));
 }
 
 function isNativeDirectPropertyType(type) {
-  if (isEnumType(type)) {
+  if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
   return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
@@ -330,7 +338,7 @@ function isSafeAccessorMethod(method) {
 
 function isIntegerAbiCompatibleType(a, b) {
   if (a === b) return true;
-  return (a === "int" && isEnumType(b)) || (isEnumType(a) && b === "int");
+  return (a === "int" && isIntegerLikeGodotFlagType(b)) || (isIntegerLikeGodotFlagType(a) && b === "int");
 }
 
 function hasNativeDirectPropertyAccessorProof(cls, property) {

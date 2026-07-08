@@ -282,7 +282,7 @@ function tsType(value, exposedClassNames = new Set()) {
   if (type === "void") return "void";
   if (type === "bool") return "boolean";
   if (type === "int" || type === "float") return "number";
-  if (isEnumType(type)) return "number";
+  if (isIntegerLikeGodotFlagType(type)) return "number";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
   if (type === "Vector2") return "Vector2";
   if (type === "Vector2i") return "Vector2i";
@@ -310,7 +310,7 @@ function typeTag(value, exposedClassNames = new Set()) {
   if (type === "void") return "void";
   if (type === "bool") return "bool";
   if (type === "int") return "int";
-  if (isEnumType(type)) return "int";
+  if (isIntegerLikeGodotFlagType(type)) return "int";
   if (type === "float") return "float";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
   if (type === "Vector2") return "vector2";
@@ -1137,29 +1137,37 @@ function isEnumType(type) {
   return /^enum::/.test(type);
 }
 
+function isBitfieldType(type) {
+  return /^bitfield::/.test(type);
+}
+
+function isIntegerLikeGodotFlagType(type) {
+  return isEnumType(type) || isBitfieldType(type);
+}
+
 function isSupportedNativeDirectArgumentType(type) {
-  if (isEnumType(type)) {
+  if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
   return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
 }
 
 function isSupportedNativeDirectReturnType(type) {
-  if (isEnumType(type)) {
+  if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
   return type === "void" || (NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type));
 }
 
 function isSupportedNativeDirectPropertyType(type) {
-  if (isEnumType(type)) {
+  if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
   return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
 }
 
 function isSupportedManualNativeDirectArgumentType(type, exposedClassNames) {
-  return isSupportedNativeDirectArgumentType(type) || isEnumType(type) || (exposedClassNames.has(type) && !isUnsafeNativeDirectType(type));
+  return isSupportedNativeDirectArgumentType(type) || (exposedClassNames.has(type) && !isUnsafeNativeDirectType(type));
 }
 
 function isSupportedManualNativeDirectReturnType(type, exposedClassNames) {
@@ -1182,7 +1190,7 @@ function isIntegerAbiCompatibleType(a, b) {
   const left = normalizeType(a);
   const right = normalizeType(b);
   if (left === right) return true;
-  return (left === "int" && isEnumType(right)) || (isEnumType(left) && right === "int");
+  return (left === "int" && isIntegerLikeGodotFlagType(right)) || (isIntegerLikeGodotFlagType(left) && right === "int");
 }
 
 function hasNativeDirectPropertyAccessorProof(cls, property) {
@@ -1215,7 +1223,7 @@ function effectivePropertyTypedType(cls, property) {
 
   if (
     propertyType === "int" &&
-    isEnumType(getterReturnType) &&
+    isIntegerLikeGodotFlagType(getterReturnType) &&
     getterReturnType === setterValueType &&
     hasNativeDirectPropertyAccessorProof(cls, property)
   ) {
@@ -1353,6 +1361,9 @@ function cppArgType(type) {
   if (isEnumType(type)) {
     return cppEnumType(type);
   }
+  if (isBitfieldType(type)) {
+    return `BitField<${cppEnumType(type)}>`;
+  }
   switch (type) {
     case "bool":
       return "bool";
@@ -1409,6 +1420,9 @@ function cppReturnType(type) {
   if (isEnumType(type)) {
     return cppEnumType(type);
   }
+  if (isBitfieldType(type)) {
+    return `BitField<${cppEnumType(type)}>`;
+  }
   switch (type) {
     case "void":
       return "void";
@@ -1464,7 +1478,7 @@ function cppReturnType(type) {
 }
 
 function cppEnumType(type) {
-  const enumPath = type.replace(/^enum::/, "");
+  const enumPath = type.replace(/^(?:enum|bitfield)::/, "");
   const [className, ...enumParts] = enumPath.split(".");
   if (enumParts.length === 0) {
     return enumPath.replace(/\./g, "::");
@@ -1513,6 +1527,18 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
   const type = normalizeType(arg.type);
   const name = cppLocalName(arg.name ? camel(arg.name) : `arg${index}`, index);
   const cppType = cppArgType(type);
+
+  if (isBitfieldType(type)) {
+    const rawName = `${name}_raw`;
+    const lines = [];
+    lines.push(`  int64_t ${rawName};`);
+    lines.push(`  if (!decode_int(args[${index}], ${rawName})) {`);
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push(`  ${cppType} ${name}(${rawName});`);
+    return { name, lines };
+  }
+
   const lines = [`  ${cppVariableDeclaration(cppType, name)}`];
 
   if (isEnumType(type)) {
@@ -1629,7 +1655,7 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
     "  JsBradgeTypedReturnValue typed_return;",
   ];
 
-  if (isEnumType(returnType)) {
+  if (isIntegerLikeGodotFlagType(returnType)) {
     lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
     lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(${expression}));`);
     lines.push("  JsBradgeTypedCallResult result;");

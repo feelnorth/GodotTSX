@@ -108,6 +108,10 @@ assert.ok(
   directMembers.has("VisualShaderNodeTexture.get_texture_type"),
   "enum return accessors must be eligible for native direct call coverage"
 );
+assert.ok(directMembers.has("BaseButton.set_button_mask"), "bitfield argument methods must use typed integer ABI coverage");
+assert.ok(directMembers.has("BaseButton.get_button_mask"), "bitfield return methods must use typed integer ABI coverage");
+assert.ok(directMembers.has("Label.set_autowrap_trim_flags"), "class-scoped bitfield argument methods must use typed integer ABI coverage");
+assert.ok(directMembers.has("Label.get_autowrap_trim_flags"), "class-scoped bitfield return methods must use typed integer ABI coverage");
 
 const directProperties = new Set(report.nativeDirectPropertyMembers.map((item) => item.member));
 assert.ok(directProperties.has("RigidBody3D.linear_velocity"), "RigidBody3D.linear_velocity must be eligible for Vector3 property ptrcall coverage");
@@ -156,6 +160,10 @@ for (const member of [
 assert.ok(
   !report.genericVariantMembers.some((item) => /requires-generic-variant-types:enum::/.test(item.reason)),
   "enum values must be normalized to typed integer ABI instead of generic Variant slow path"
+);
+assert.ok(
+  !report.genericVariantMembers.some((item) => /requires-generic-variant-types:bitfield::/.test(item.reason)),
+  "bitfield values must be normalized to typed integer ABI instead of generic Variant slow path"
 );
 
 console.log("Godot typed fast path analyzer regression passed.");

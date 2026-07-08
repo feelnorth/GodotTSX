@@ -6062,8 +6062,12 @@ JsBradgeTypedCallResult jsb_typed_call_Node_set_process_thread_messages(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_process_thread_messages"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Node::ProcessThreadMessages> flags(flags_raw);
+  target->set_process_thread_messages(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -6084,9 +6088,13 @@ JsBradgeTypedCallResult jsb_typed_call_Node_get_process_thread_messages(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_process_thread_messages"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<Node::ProcessThreadMessages> ret = target->get_process_thread_messages();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Node_set_process_thread_group_order(
@@ -7924,8 +7932,13 @@ JsBradgeTypedCallResult jsb_typed_get_Node_process_thread_messages(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("process_thread_messages"));
-  return make_variant_slow_path_result(ret);
+  BitField<Node::ProcessThreadMessages> ret = target->get_process_thread_messages();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Node_process_thread_messages(
@@ -7945,7 +7958,12 @@ JsBradgeTypedCallResult jsb_typed_set_Node_process_thread_messages(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("process_thread_messages"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Node::ProcessThreadMessages> arg0_value(arg0_value_raw);
+  target->set_process_thread_messages(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -15745,8 +15763,12 @@ JsBradgeTypedCallResult jsb_typed_call_Control_set_h_size_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_h_size_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Control::SizeFlags> flags(flags_raw);
+  target->set_h_size_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -15767,9 +15789,13 @@ JsBradgeTypedCallResult jsb_typed_call_Control_get_h_size_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_h_size_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<Control::SizeFlags> ret = target->get_h_size_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Control_set_stretch_ratio(
@@ -15840,8 +15866,12 @@ JsBradgeTypedCallResult jsb_typed_call_Control_set_v_size_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_v_size_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Control::SizeFlags> flags(flags_raw);
+  target->set_v_size_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -15862,9 +15892,13 @@ JsBradgeTypedCallResult jsb_typed_call_Control_get_v_size_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_v_size_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<Control::SizeFlags> ret = target->get_v_size_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Control_set_theme(
@@ -19513,8 +19547,13 @@ JsBradgeTypedCallResult jsb_typed_get_Control_size_flags_horizontal(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("size_flags_horizontal"));
-  return make_variant_slow_path_result(ret);
+  BitField<Control::SizeFlags> ret = target->get_h_size_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Control_size_flags_horizontal(
@@ -19534,7 +19573,12 @@ JsBradgeTypedCallResult jsb_typed_set_Control_size_flags_horizontal(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("size_flags_horizontal"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Control::SizeFlags> arg0_value(arg0_value_raw);
+  target->set_h_size_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -19555,8 +19599,13 @@ JsBradgeTypedCallResult jsb_typed_get_Control_size_flags_vertical(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("size_flags_vertical"));
-  return make_variant_slow_path_result(ret);
+  BitField<Control::SizeFlags> ret = target->get_v_size_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Control_size_flags_vertical(
@@ -19576,7 +19625,12 @@ JsBradgeTypedCallResult jsb_typed_set_Control_size_flags_vertical(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("size_flags_vertical"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Control::SizeFlags> arg0_value(arg0_value_raw);
+  target->set_v_size_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -29903,8 +29957,12 @@ JsBradgeTypedCallResult jsb_typed_call_BaseButton_set_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_button_mask"), variant_args);
+  int64_t mask_raw;
+  if (!decode_int(args[0], mask_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<MouseButtonMask> mask(mask_raw);
+  target->set_button_mask(mask);
   return JsBradgeTypedCallResult();
 }
 
@@ -29925,9 +29983,13 @@ JsBradgeTypedCallResult jsb_typed_call_BaseButton_get_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_button_mask"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<MouseButtonMask> ret = target->get_button_mask();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_BaseButton_get_draw_mode(
@@ -30369,8 +30431,13 @@ JsBradgeTypedCallResult jsb_typed_get_BaseButton_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("button_mask"));
-  return make_variant_slow_path_result(ret);
+  BitField<MouseButtonMask> ret = target->get_button_mask();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_BaseButton_button_mask(
@@ -30390,7 +30457,12 @@ JsBradgeTypedCallResult jsb_typed_set_BaseButton_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("button_mask"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<MouseButtonMask> arg0_value(arg0_value_raw);
+  target->set_button_mask(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -30816,8 +30888,12 @@ JsBradgeTypedCallResult jsb_typed_call_Button_set_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_autowrap_trim_flags"), variant_args);
+  int64_t autowrapTrimFlags_raw;
+  if (!decode_int(args[0], autowrapTrimFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> autowrapTrimFlags(autowrapTrimFlags_raw);
+  target->set_autowrap_trim_flags(autowrapTrimFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -30838,9 +30914,13 @@ JsBradgeTypedCallResult jsb_typed_call_Button_get_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_autowrap_trim_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Button_set_text_direction(
@@ -31623,8 +31703,13 @@ JsBradgeTypedCallResult jsb_typed_get_Button_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("autowrap_trim_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Button_autowrap_trim_flags(
@@ -31644,7 +31729,12 @@ JsBradgeTypedCallResult jsb_typed_set_Button_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("autowrap_trim_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> arg0_value(arg0_value_raw);
+  target->set_autowrap_trim_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -70938,8 +71028,12 @@ JsBradgeTypedCallResult jsb_typed_call_Label_set_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_autowrap_trim_flags"), variant_args);
+  int64_t autowrapTrimFlags_raw;
+  if (!decode_int(args[0], autowrapTrimFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> autowrapTrimFlags(autowrapTrimFlags_raw);
+  target->set_autowrap_trim_flags(autowrapTrimFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -70960,9 +71054,13 @@ JsBradgeTypedCallResult jsb_typed_call_Label_get_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_autowrap_trim_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Label_set_justification_flags(
@@ -70982,8 +71080,12 @@ JsBradgeTypedCallResult jsb_typed_call_Label_set_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_justification_flags"), variant_args);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[0], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  target->set_justification_flags(justificationFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -71004,9 +71106,13 @@ JsBradgeTypedCallResult jsb_typed_call_Label_get_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_justification_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Label_set_clip_text(
@@ -72020,8 +72126,13 @@ JsBradgeTypedCallResult jsb_typed_get_Label_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("autowrap_trim_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Label_autowrap_trim_flags(
@@ -72041,7 +72152,12 @@ JsBradgeTypedCallResult jsb_typed_set_Label_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("autowrap_trim_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> arg0_value(arg0_value_raw);
+  target->set_autowrap_trim_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -72062,8 +72178,13 @@ JsBradgeTypedCallResult jsb_typed_get_Label_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("justification_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Label_justification_flags(
@@ -72083,7 +72204,12 @@ JsBradgeTypedCallResult jsb_typed_set_Label_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("justification_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> arg0_value(arg0_value_raw);
+  target->set_justification_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -144243,8 +144369,12 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_set_path_metadata_flags
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_path_metadata_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> flags(flags_raw);
+  target->set_path_metadata_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -144265,9 +144395,13 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_get_path_metadata_flags
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_path_metadata_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> ret = target->get_path_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_set_navigation_map(
@@ -145910,8 +146044,13 @@ JsBradgeTypedCallResult jsb_typed_get_NavigationAgent3D_path_metadata_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("path_metadata_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> ret = target->get_path_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_NavigationAgent3D_path_metadata_flags(
@@ -145931,7 +146070,12 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationAgent3D_path_metadata_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("path_metadata_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> arg0_value(arg0_value_raw);
+  target->set_path_metadata_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -184139,8 +184283,12 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyModifier3D_set_body_update(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_body_update"), variant_args);
+  int64_t bodyUpdate_raw;
+  if (!decode_int(args[0], bodyUpdate_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<XRBodyModifier3D::BodyUpdate> bodyUpdate(bodyUpdate_raw);
+  target->set_body_update(bodyUpdate);
   return JsBradgeTypedCallResult();
 }
 
@@ -184161,9 +184309,13 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyModifier3D_get_body_update(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_body_update"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<XRBodyModifier3D::BodyUpdate> ret = target->get_body_update();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_XRBodyModifier3D_set_bone_update(
@@ -184278,8 +184430,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRBodyModifier3D_body_update(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("body_update"));
-  return make_variant_slow_path_result(ret);
+  BitField<XRBodyModifier3D::BodyUpdate> ret = target->get_body_update();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRBodyModifier3D_body_update(
@@ -184299,7 +184456,12 @@ JsBradgeTypedCallResult jsb_typed_set_XRBodyModifier3D_body_update(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("body_update"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<XRBodyModifier3D::BodyUpdate> arg0_value(arg0_value_raw);
+  target->set_body_update(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -193331,8 +193493,16 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_copy_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_copy_flags"), variant_args);
+  int64_t index;
+  if (!decode_int(args[0], index)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t copyFlags_raw;
+  if (!decode_int(args[1], copyFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<CopyTransformModifier3D::TransformFlag> copyFlags(copyFlags_raw);
+  target->set_copy_flags(index, copyFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -193353,9 +193523,17 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_get_copy_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_copy_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t index;
+  if (!decode_int(args[0], index)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<CopyTransformModifier3D::TransformFlag> ret = target->get_copy_flags(index);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_flags(
@@ -193375,8 +193553,16 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_axis_flags"), variant_args);
+  int64_t index;
+  if (!decode_int(args[0], index)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t axisFlags_raw;
+  if (!decode_int(args[1], axisFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<CopyTransformModifier3D::AxisFlag> axisFlags(axisFlags_raw);
+  target->set_axis_flags(index, axisFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -193397,9 +193583,17 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_get_axis_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_axis_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t index;
+  if (!decode_int(args[0], index)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<CopyTransformModifier3D::AxisFlag> ret = target->get_axis_flags(index);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_invert_flags(
@@ -193419,8 +193613,16 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_invert_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_invert_flags"), variant_args);
+  int64_t index;
+  if (!decode_int(args[0], index)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t axisFlags_raw;
+  if (!decode_int(args[1], axisFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<CopyTransformModifier3D::AxisFlag> axisFlags(axisFlags_raw);
+  target->set_invert_flags(index, axisFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -193441,9 +193643,17 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_get_invert_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_invert_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t index;
+  if (!decode_int(args[0], index)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<CopyTransformModifier3D::AxisFlag> ret = target->get_invert_flags(index);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_copy_position(
@@ -199079,8 +199289,12 @@ JsBradgeTypedCallResult jsb_typed_call_RetargetModifier3D_set_enable_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_enable_flags"), variant_args);
+  int64_t enableFlags_raw;
+  if (!decode_int(args[0], enableFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RetargetModifier3D::TransformFlag> enableFlags(enableFlags_raw);
+  target->set_enable_flags(enableFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -199101,9 +199315,13 @@ JsBradgeTypedCallResult jsb_typed_call_RetargetModifier3D_get_enable_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_enable_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<RetargetModifier3D::TransformFlag> ret = target->get_enable_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RetargetModifier3D_set_position_enabled(
@@ -199369,8 +199587,13 @@ JsBradgeTypedCallResult jsb_typed_get_RetargetModifier3D_enable(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("enable"));
-  return make_variant_slow_path_result(ret);
+  BitField<RetargetModifier3D::TransformFlag> ret = target->get_enable_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_RetargetModifier3D_enable(
@@ -199390,7 +199613,12 @@ JsBradgeTypedCallResult jsb_typed_set_RetargetModifier3D_enable(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("enable"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RetargetModifier3D::TransformFlag> arg0_value(arg0_value_raw);
+  target->set_enable_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -223906,8 +224134,12 @@ JsBradgeTypedCallResult jsb_typed_call_Label3D_set_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_autowrap_trim_flags"), variant_args);
+  int64_t autowrapTrimFlags_raw;
+  if (!decode_int(args[0], autowrapTrimFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> autowrapTrimFlags(autowrapTrimFlags_raw);
+  target->set_autowrap_trim_flags(autowrapTrimFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -223928,9 +224160,13 @@ JsBradgeTypedCallResult jsb_typed_call_Label3D_get_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_autowrap_trim_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Label3D_set_justification_flags(
@@ -223950,8 +224186,12 @@ JsBradgeTypedCallResult jsb_typed_call_Label3D_set_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_justification_flags"), variant_args);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[0], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  target->set_justification_flags(justificationFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -223972,9 +224212,13 @@ JsBradgeTypedCallResult jsb_typed_call_Label3D_get_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_justification_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Label3D_set_width(
@@ -225892,8 +226136,13 @@ JsBradgeTypedCallResult jsb_typed_get_Label3D_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("autowrap_trim_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Label3D_autowrap_trim_flags(
@@ -225913,7 +226162,12 @@ JsBradgeTypedCallResult jsb_typed_set_Label3D_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("autowrap_trim_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> arg0_value(arg0_value_raw);
+  target->set_autowrap_trim_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -225934,8 +226188,13 @@ JsBradgeTypedCallResult jsb_typed_get_Label3D_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("justification_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Label3D_justification_flags(
@@ -225955,7 +226214,12 @@ JsBradgeTypedCallResult jsb_typed_set_Label3D_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("justification_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> arg0_value(arg0_value_raw);
+  target->set_justification_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -271368,8 +271632,12 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_set_path_metadata_flags
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_path_metadata_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> flags(flags_raw);
+  target->set_path_metadata_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -271390,9 +271658,13 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_get_path_metadata_flags
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_path_metadata_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> ret = target->get_path_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_set_navigation_map(
@@ -273035,8 +273307,13 @@ JsBradgeTypedCallResult jsb_typed_get_NavigationAgent2D_path_metadata_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("path_metadata_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> ret = target->get_path_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_NavigationAgent2D_path_metadata_flags(
@@ -273056,7 +273333,12 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationAgent2D_path_metadata_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("path_metadata_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> arg0_value(arg0_value_raw);
+  target->set_path_metadata_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -288137,9 +288419,13 @@ JsBradgeTypedCallResult jsb_typed_call_Font_get_font_style(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_font_style"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::FontStyle> ret = target->get_font_style();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Font_get_font_weight(
@@ -288294,9 +288580,48 @@ JsBradgeTypedCallResult jsb_typed_call_Font_get_string_size(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_string_size"), variant_args);
-  return make_variant_slow_path_result(ret);
+  String text;
+  if (!decode_string(args[0], text)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  HorizontalAlignment alignment;
+  int64_t alignment_raw;
+  if (!decode_int(args[1], alignment_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  alignment = static_cast<HorizontalAlignment>(alignment_raw);
+  double width;
+  if (!decode_float(args[2], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t fontSize;
+  if (!decode_int(args[3], fontSize)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[4], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  TextServer::Direction direction;
+  int64_t direction_raw;
+  if (!decode_int(args[5], direction_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  direction = static_cast<TextServer::Direction>(direction_raw);
+  TextServer::Orientation orientation;
+  int64_t orientation_raw;
+  if (!decode_int(args[6], orientation_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  orientation = static_cast<TextServer::Orientation>(orientation_raw);
+  Vector2 ret = target->get_string_size(text, alignment, width, fontSize, justificationFlags, direction, orientation);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Font_get_multiline_string_size(
@@ -288316,9 +288641,57 @@ JsBradgeTypedCallResult jsb_typed_call_Font_get_multiline_string_size(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_multiline_string_size"), variant_args);
-  return make_variant_slow_path_result(ret);
+  String text;
+  if (!decode_string(args[0], text)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  HorizontalAlignment alignment;
+  int64_t alignment_raw;
+  if (!decode_int(args[1], alignment_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  alignment = static_cast<HorizontalAlignment>(alignment_raw);
+  double width;
+  if (!decode_float(args[2], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t fontSize;
+  if (!decode_int(args[3], fontSize)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t maxLines;
+  if (!decode_int(args[4], maxLines)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t brkFlags_raw;
+  if (!decode_int(args[5], brkFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> brkFlags(brkFlags_raw);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[6], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  TextServer::Direction direction;
+  int64_t direction_raw;
+  if (!decode_int(args[7], direction_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  direction = static_cast<TextServer::Direction>(direction_raw);
+  TextServer::Orientation orientation;
+  int64_t orientation_raw;
+  if (!decode_int(args[8], orientation_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  orientation = static_cast<TextServer::Orientation>(orientation_raw);
+  Vector2 ret = target->get_multiline_string_size(text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Font_draw_string(
@@ -288338,8 +288711,58 @@ JsBradgeTypedCallResult jsb_typed_call_Font_draw_string(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("draw_string"), variant_args);
+  RID canvasItem;
+  if (!decode_rid(args[0], canvasItem)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector2 pos;
+  if (!decode_vector2(args[1], pos)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String text;
+  if (!decode_string(args[2], text)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  HorizontalAlignment alignment;
+  int64_t alignment_raw;
+  if (!decode_int(args[3], alignment_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  alignment = static_cast<HorizontalAlignment>(alignment_raw);
+  double width;
+  if (!decode_float(args[4], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t fontSize;
+  if (!decode_int(args[5], fontSize)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Color modulate;
+  if (!decode_color(args[6], modulate)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[7], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  TextServer::Direction direction;
+  int64_t direction_raw;
+  if (!decode_int(args[8], direction_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  direction = static_cast<TextServer::Direction>(direction_raw);
+  TextServer::Orientation orientation;
+  int64_t orientation_raw;
+  if (!decode_int(args[9], orientation_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  orientation = static_cast<TextServer::Orientation>(orientation_raw);
+  double oversampling;
+  if (!decode_float(args[10], oversampling)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->draw_string(canvasItem, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling);
   return JsBradgeTypedCallResult();
 }
 
@@ -288360,8 +288783,67 @@ JsBradgeTypedCallResult jsb_typed_call_Font_draw_multiline_string(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("draw_multiline_string"), variant_args);
+  RID canvasItem;
+  if (!decode_rid(args[0], canvasItem)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector2 pos;
+  if (!decode_vector2(args[1], pos)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String text;
+  if (!decode_string(args[2], text)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  HorizontalAlignment alignment;
+  int64_t alignment_raw;
+  if (!decode_int(args[3], alignment_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  alignment = static_cast<HorizontalAlignment>(alignment_raw);
+  double width;
+  if (!decode_float(args[4], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t fontSize;
+  if (!decode_int(args[5], fontSize)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t maxLines;
+  if (!decode_int(args[6], maxLines)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Color modulate;
+  if (!decode_color(args[7], modulate)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t brkFlags_raw;
+  if (!decode_int(args[8], brkFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> brkFlags(brkFlags_raw);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[9], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  TextServer::Direction direction;
+  int64_t direction_raw;
+  if (!decode_int(args[10], direction_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  direction = static_cast<TextServer::Direction>(direction_raw);
+  TextServer::Orientation orientation;
+  int64_t orientation_raw;
+  if (!decode_int(args[11], orientation_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  orientation = static_cast<TextServer::Orientation>(orientation_raw);
+  double oversampling;
+  if (!decode_float(args[12], oversampling)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->draw_multiline_string(canvasItem, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling);
   return JsBradgeTypedCallResult();
 }
 
@@ -288382,8 +288864,62 @@ JsBradgeTypedCallResult jsb_typed_call_Font_draw_string_outline(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("draw_string_outline"), variant_args);
+  RID canvasItem;
+  if (!decode_rid(args[0], canvasItem)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector2 pos;
+  if (!decode_vector2(args[1], pos)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String text;
+  if (!decode_string(args[2], text)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  HorizontalAlignment alignment;
+  int64_t alignment_raw;
+  if (!decode_int(args[3], alignment_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  alignment = static_cast<HorizontalAlignment>(alignment_raw);
+  double width;
+  if (!decode_float(args[4], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t fontSize;
+  if (!decode_int(args[5], fontSize)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t size;
+  if (!decode_int(args[6], size)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Color modulate;
+  if (!decode_color(args[7], modulate)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[8], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  TextServer::Direction direction;
+  int64_t direction_raw;
+  if (!decode_int(args[9], direction_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  direction = static_cast<TextServer::Direction>(direction_raw);
+  TextServer::Orientation orientation;
+  int64_t orientation_raw;
+  if (!decode_int(args[10], orientation_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  orientation = static_cast<TextServer::Orientation>(orientation_raw);
+  double oversampling;
+  if (!decode_float(args[11], oversampling)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->draw_string_outline(canvasItem, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling);
   return JsBradgeTypedCallResult();
 }
 
@@ -288404,8 +288940,71 @@ JsBradgeTypedCallResult jsb_typed_call_Font_draw_multiline_string_outline(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("draw_multiline_string_outline"), variant_args);
+  RID canvasItem;
+  if (!decode_rid(args[0], canvasItem)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Vector2 pos;
+  if (!decode_vector2(args[1], pos)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  String text;
+  if (!decode_string(args[2], text)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  HorizontalAlignment alignment;
+  int64_t alignment_raw;
+  if (!decode_int(args[3], alignment_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  alignment = static_cast<HorizontalAlignment>(alignment_raw);
+  double width;
+  if (!decode_float(args[4], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t fontSize;
+  if (!decode_int(args[5], fontSize)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t maxLines;
+  if (!decode_int(args[6], maxLines)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t size;
+  if (!decode_int(args[7], size)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  Color modulate;
+  if (!decode_color(args[8], modulate)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t brkFlags_raw;
+  if (!decode_int(args[9], brkFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> brkFlags(brkFlags_raw);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[10], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  TextServer::Direction direction;
+  int64_t direction_raw;
+  if (!decode_int(args[11], direction_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  direction = static_cast<TextServer::Direction>(direction_raw);
+  TextServer::Orientation orientation;
+  int64_t orientation_raw;
+  if (!decode_int(args[12], orientation_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  orientation = static_cast<TextServer::Orientation>(orientation_raw);
+  double oversampling;
+  if (!decode_float(args[13], oversampling)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->draw_multiline_string_outline(canvasItem, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling);
   return JsBradgeTypedCallResult();
 }
 
@@ -291482,8 +292081,12 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_font_style(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_font_style"), variant_args);
+  int64_t style_raw;
+  if (!decode_int(args[0], style_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::FontStyle> style(style_raw);
+  target->set_font_style(style);
   return JsBradgeTypedCallResult();
 }
 
@@ -320840,8 +321443,12 @@ JsBradgeTypedCallResult jsb_typed_call_TextMesh_set_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_justification_flags"), variant_args);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[0], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  target->set_justification_flags(justificationFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -320862,9 +321469,13 @@ JsBradgeTypedCallResult jsb_typed_call_TextMesh_get_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_justification_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_TextMesh_set_depth(
@@ -321796,8 +322407,13 @@ JsBradgeTypedCallResult jsb_typed_get_TextMesh_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("justification_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_TextMesh_justification_flags(
@@ -321817,7 +322433,12 @@ JsBradgeTypedCallResult jsb_typed_set_TextMesh_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("justification_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> arg0_value(arg0_value_raw);
+  target->set_justification_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -361567,9 +362188,25 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_hand_joint_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_hand_joint_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  OpenXRInterface::Hand hand;
+  int64_t hand_raw;
+  if (!decode_int(args[0], hand_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  hand = static_cast<OpenXRInterface::Hand>(hand_raw);
+  OpenXRInterface::HandJoints joint;
+  int64_t joint_raw;
+  if (!decode_int(args[1], joint_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  joint = static_cast<OpenXRInterface::HandJoints>(joint_raw);
+  BitField<OpenXRInterface::HandJointFlags> ret = target->get_hand_joint_flags(hand, joint);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_hand_joint_rotation(
@@ -375355,8 +375992,16 @@ JsBradgeTypedCallResult jsb_typed_call_TextServer_font_set_style(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("font_set_style"), variant_args);
+  RID fontRid;
+  if (!decode_rid(args[0], fontRid)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t style_raw;
+  if (!decode_int(args[1], style_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::FontStyle> style(style_raw);
+  target->font_set_style(fontRid, style);
   return JsBradgeTypedCallResult();
 }
 
@@ -375377,9 +376022,17 @@ JsBradgeTypedCallResult jsb_typed_call_TextServer_font_get_style(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("font_get_style"), variant_args);
-  return make_variant_slow_path_result(ret);
+  RID fontRid;
+  if (!decode_rid(args[0], fontRid)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::FontStyle> ret = target->font_get_style(fontRid);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_TextServer_font_set_name(
@@ -380220,9 +380873,26 @@ JsBradgeTypedCallResult jsb_typed_call_TextServer_shaped_text_fit_to_width(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("shaped_text_fit_to_width"), variant_args);
-  return make_variant_slow_path_result(ret);
+  RID shaped;
+  if (!decode_rid(args[0], shaped)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  double width;
+  if (!decode_float(args[1], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[2], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  double ret = target->shaped_text_fit_to_width(shaped, width, justificationFlags);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_TextServer_shaped_text_tab_align(
@@ -380636,8 +381306,20 @@ JsBradgeTypedCallResult jsb_typed_call_TextServer_shaped_text_overrun_trim_to_wi
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("shaped_text_overrun_trim_to_width"), variant_args);
+  RID shaped;
+  if (!decode_rid(args[0], shaped)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  double width;
+  if (!decode_float(args[1], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t overrunTrimFlags_raw;
+  if (!decode_int(args[2], overrunTrimFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::TextOverrunFlag> overrunTrimFlags(overrunTrimFlags_raw);
+  target->shaped_text_overrun_trim_to_width(shaped, width, overrunTrimFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -389311,8 +389993,18 @@ JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_set_hand_joint_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_hand_joint_flags"), variant_args);
+  XRHandTracker::HandJoint joint;
+  int64_t joint_raw;
+  if (!decode_int(args[0], joint_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  joint = static_cast<XRHandTracker::HandJoint>(joint_raw);
+  int64_t flags_raw;
+  if (!decode_int(args[1], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<XRHandTracker::HandJointFlags> flags(flags_raw);
+  target->set_hand_joint_flags(joint, flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -389333,9 +390025,19 @@ JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_get_hand_joint_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_hand_joint_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  XRHandTracker::HandJoint joint;
+  int64_t joint_raw;
+  if (!decode_int(args[0], joint_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  joint = static_cast<XRHandTracker::HandJoint>(joint_raw);
+  BitField<XRHandTracker::HandJointFlags> ret = target->get_hand_joint_flags(joint);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_set_hand_joint_transform(
@@ -389944,8 +390646,12 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_set_body_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_body_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<XRBodyTracker::BodyFlags> flags(flags_raw);
+  target->set_body_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -389966,9 +390672,13 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_get_body_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_body_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<XRBodyTracker::BodyFlags> ret = target->get_body_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_set_joint_flags(
@@ -389988,8 +390698,18 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_set_joint_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_joint_flags"), variant_args);
+  XRBodyTracker::Joint joint;
+  int64_t joint_raw;
+  if (!decode_int(args[0], joint_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  joint = static_cast<XRBodyTracker::Joint>(joint_raw);
+  int64_t flags_raw;
+  if (!decode_int(args[1], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<XRBodyTracker::JointFlags> flags(flags_raw);
+  target->set_joint_flags(joint, flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -390010,9 +390730,19 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_get_joint_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_joint_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  XRBodyTracker::Joint joint;
+  int64_t joint_raw;
+  if (!decode_int(args[0], joint_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  joint = static_cast<XRBodyTracker::Joint>(joint_raw);
+  BitField<XRBodyTracker::JointFlags> ret = target->get_joint_flags(joint);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_set_joint_transform(
@@ -390146,8 +390876,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRBodyTracker_body_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("body_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<XRBodyTracker::BodyFlags> ret = target->get_body_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRBodyTracker_body_flags(
@@ -390167,7 +390902,12 @@ JsBradgeTypedCallResult jsb_typed_set_XRBodyTracker_body_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("body_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<XRBodyTracker::BodyFlags> arg0_value(arg0_value_raw);
+  target->set_body_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -407224,8 +407964,12 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryParameters3D_set_metad
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_metadata_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> flags(flags_raw);
+  target->set_metadata_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -407246,9 +407990,13 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryParameters3D_get_metad
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_metadata_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> ret = target->get_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryParameters3D_set_simplify_path(
@@ -407972,8 +408720,13 @@ JsBradgeTypedCallResult jsb_typed_get_NavigationPathQueryParameters3D_metadata_f
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("metadata_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> ret = target->get_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters3D_metadata_flags(
@@ -407993,7 +408746,12 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters3D_metadata_f
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("metadata_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters3D::PathMetadataFlags> arg0_value(arg0_value_raw);
+  target->set_metadata_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -421281,8 +422039,12 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryParameters2D_set_metad
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_metadata_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> flags(flags_raw);
+  target->set_metadata_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -421303,9 +422065,13 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryParameters2D_get_metad
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_metadata_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> ret = target->get_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryParameters2D_set_simplify_path(
@@ -422029,8 +422795,13 @@ JsBradgeTypedCallResult jsb_typed_get_NavigationPathQueryParameters2D_metadata_f
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("metadata_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> ret = target->get_metadata_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters2D_metadata_flags(
@@ -422050,7 +422821,12 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters2D_metadata_f
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("metadata_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<NavigationPathQueryParameters2D::PathMetadataFlags> arg0_value(arg0_value_raw);
+  target->set_metadata_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -436537,8 +437313,12 @@ JsBradgeTypedCallResult jsb_typed_call_RDTextureFormat_set_usage_bits(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_usage_bits"), variant_args);
+  int64_t pMember_raw;
+  if (!decode_int(args[0], pMember_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingDevice::TextureUsageBits> pMember(pMember_raw);
+  target->set_usage_bits(pMember);
   return JsBradgeTypedCallResult();
 }
 
@@ -436559,9 +437339,13 @@ JsBradgeTypedCallResult jsb_typed_call_RDTextureFormat_get_usage_bits(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_usage_bits"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<RenderingDevice::TextureUsageBits> ret = target->get_usage_bits();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RDTextureFormat_set_is_resolve_buffer(
@@ -437151,8 +437935,13 @@ JsBradgeTypedCallResult jsb_typed_get_RDTextureFormat_usage_bits(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("usage_bits"));
-  return make_variant_slow_path_result(ret);
+  BitField<RenderingDevice::TextureUsageBits> ret = target->get_usage_bits();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_RDTextureFormat_usage_bits(
@@ -437172,7 +437961,12 @@ JsBradgeTypedCallResult jsb_typed_set_RDTextureFormat_usage_bits(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("usage_bits"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingDevice::TextureUsageBits> arg0_value(arg0_value_raw);
+  target->set_usage_bits(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -470094,8 +470888,12 @@ JsBradgeTypedCallResult jsb_typed_call_TextParagraph_set_break_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_break_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> flags(flags_raw);
+  target->set_break_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -470116,9 +470914,13 @@ JsBradgeTypedCallResult jsb_typed_call_TextParagraph_get_break_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_break_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_break_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_TextParagraph_set_justification_flags(
@@ -470138,8 +470940,12 @@ JsBradgeTypedCallResult jsb_typed_call_TextParagraph_set_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_justification_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> flags(flags_raw);
+  target->set_justification_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -470160,9 +470966,13 @@ JsBradgeTypedCallResult jsb_typed_call_TextParagraph_get_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_justification_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_TextParagraph_set_text_overrun_behavior(
@@ -471523,8 +472333,13 @@ JsBradgeTypedCallResult jsb_typed_get_TextParagraph_break_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("break_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_break_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_TextParagraph_break_flags(
@@ -471544,7 +472359,12 @@ JsBradgeTypedCallResult jsb_typed_set_TextParagraph_break_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("break_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> arg0_value(arg0_value_raw);
+  target->set_break_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -471565,8 +472385,13 @@ JsBradgeTypedCallResult jsb_typed_get_TextParagraph_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("justification_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_TextParagraph_justification_flags(
@@ -471586,7 +472411,12 @@ JsBradgeTypedCallResult jsb_typed_set_TextParagraph_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("justification_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> arg0_value(arg0_value_raw);
+  target->set_justification_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -472388,8 +473218,12 @@ JsBradgeTypedCallResult jsb_typed_call_TextLine_set_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_flags"), variant_args);
+  int64_t flags_raw;
+  if (!decode_int(args[0], flags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> flags(flags_raw);
+  target->set_flags(flags);
   return JsBradgeTypedCallResult();
 }
 
@@ -472410,9 +473244,13 @@ JsBradgeTypedCallResult jsb_typed_call_TextLine_get_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_TextLine_set_text_overrun_behavior(
@@ -473182,8 +474020,13 @@ JsBradgeTypedCallResult jsb_typed_get_TextLine_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_TextLine_flags(
@@ -473203,7 +474046,12 @@ JsBradgeTypedCallResult jsb_typed_set_TextLine_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> arg0_value(arg0_value_raw);
+  target->set_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -490201,8 +491049,12 @@ JsBradgeTypedCallResult jsb_typed_call_RichTextLabel_set_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_justification_flags"), variant_args);
+  int64_t justificationFlags_raw;
+  if (!decode_int(args[0], justificationFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> justificationFlags(justificationFlags_raw);
+  target->set_justification_flags(justificationFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -490223,9 +491075,13 @@ JsBradgeTypedCallResult jsb_typed_call_RichTextLabel_get_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_justification_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RichTextLabel_set_tab_stops(
@@ -490342,8 +491198,12 @@ JsBradgeTypedCallResult jsb_typed_call_RichTextLabel_set_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_autowrap_trim_flags"), variant_args);
+  int64_t autowrapTrimFlags_raw;
+  if (!decode_int(args[0], autowrapTrimFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> autowrapTrimFlags(autowrapTrimFlags_raw);
+  target->set_autowrap_trim_flags(autowrapTrimFlags);
   return JsBradgeTypedCallResult();
 }
 
@@ -490364,9 +491224,13 @@ JsBradgeTypedCallResult jsb_typed_call_RichTextLabel_get_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_autowrap_trim_flags"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RichTextLabel_set_meta_underline(
@@ -492632,8 +493496,13 @@ JsBradgeTypedCallResult jsb_typed_get_RichTextLabel_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("autowrap_trim_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_autowrap_trim_flags(
@@ -492653,7 +493522,12 @@ JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_autowrap_trim_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("autowrap_trim_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::LineBreakFlag> arg0_value(arg0_value_raw);
+  target->set_autowrap_trim_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -492933,8 +493807,13 @@ JsBradgeTypedCallResult jsb_typed_get_RichTextLabel_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("justification_flags"));
-  return make_variant_slow_path_result(ret);
+  BitField<TextServer::JustificationFlag> ret = target->get_justification_flags();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_justification_flags(
@@ -492954,7 +493833,12 @@ JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_justification_flags(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("justification_flags"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<TextServer::JustificationFlag> arg0_value(arg0_value_raw);
+  target->set_justification_flags(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -495252,9 +496136,26 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_o
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("mesh_surface_get_format_offset"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingServer::ArrayFormat> format(format_raw);
+  int64_t vertexCount;
+  if (!decode_int(args[1], vertexCount)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t arrayIndex;
+  if (!decode_int(args[2], arrayIndex)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t ret = target->mesh_surface_get_format_offset(format, vertexCount, arrayIndex);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_vertex_stride(
@@ -495271,9 +496172,22 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_v
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("mesh_surface_get_format_vertex_stride"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingServer::ArrayFormat> format(format_raw);
+  int64_t vertexCount;
+  if (!decode_int(args[1], vertexCount)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t ret = target->mesh_surface_get_format_vertex_stride(format, vertexCount);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_normal_tangent_stride(
@@ -495290,9 +496204,22 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_n
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("mesh_surface_get_format_normal_tangent_stride"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingServer::ArrayFormat> format(format_raw);
+  int64_t vertexCount;
+  if (!decode_int(args[1], vertexCount)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t ret = target->mesh_surface_get_format_normal_tangent_stride(format, vertexCount);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_attribute_stride(
@@ -495309,9 +496236,22 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_a
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("mesh_surface_get_format_attribute_stride"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingServer::ArrayFormat> format(format_raw);
+  int64_t vertexCount;
+  if (!decode_int(args[1], vertexCount)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t ret = target->mesh_surface_get_format_attribute_stride(format, vertexCount);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_skin_stride(
@@ -495328,9 +496268,22 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_s
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("mesh_surface_get_format_skin_stride"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingServer::ArrayFormat> format(format_raw);
+  int64_t vertexCount;
+  if (!decode_int(args[1], vertexCount)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t ret = target->mesh_surface_get_format_skin_stride(format, vertexCount);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_index_stride(
@@ -495347,9 +496300,22 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_surface_get_format_i
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("mesh_surface_get_format_index_stride"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingServer::ArrayFormat> format(format_raw);
+  int64_t vertexCount;
+  if (!decode_int(args[1], vertexCount)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t ret = target->mesh_surface_get_format_index_stride(format, vertexCount);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingServer_mesh_add_surface(
@@ -508250,9 +509216,60 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_texture_create_from_exten
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("texture_create_from_extension"), variant_args);
-  return make_variant_slow_path_result(ret);
+  RenderingDevice::TextureType type;
+  int64_t type_raw;
+  if (!decode_int(args[0], type_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  type = static_cast<RenderingDevice::TextureType>(type_raw);
+  RenderingDevice::DataFormat format;
+  int64_t format_raw;
+  if (!decode_int(args[1], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  format = static_cast<RenderingDevice::DataFormat>(format_raw);
+  RenderingDevice::TextureSamples samples;
+  int64_t samples_raw;
+  if (!decode_int(args[2], samples_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  samples = static_cast<RenderingDevice::TextureSamples>(samples_raw);
+  int64_t usageFlags_raw;
+  if (!decode_int(args[3], usageFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingDevice::TextureUsageBits> usageFlags(usageFlags_raw);
+  int64_t image;
+  if (!decode_int(args[4], image)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t width;
+  if (!decode_int(args[5], width)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t height;
+  if (!decode_int(args[6], height)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t depth;
+  if (!decode_int(args[7], depth)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t layers;
+  if (!decode_int(args[8], layers)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t mipmaps;
+  if (!decode_int(args[9], mipmaps)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  RID ret = target->texture_create_from_extension(type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_texture_update(
@@ -508338,9 +509355,24 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_texture_is_format_support
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("texture_is_format_supported_for_usage"), variant_args);
-  return make_variant_slow_path_result(ret);
+  RenderingDevice::DataFormat format;
+  int64_t format_raw;
+  if (!decode_int(args[0], format_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  format = static_cast<RenderingDevice::DataFormat>(format_raw);
+  int64_t usageFlags_raw;
+  if (!decode_int(args[1], usageFlags_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingDevice::TextureUsageBits> usageFlags(usageFlags_raw);
+  bool ret = target->texture_is_format_supported_for_usage(format, usageFlags);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_texture_is_shared(
@@ -510779,8 +511811,17 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_barrier(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("barrier"), variant_args);
+  int64_t from_raw;
+  if (!decode_int(args[0], from_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingDevice::BarrierMask> from(from_raw);
+  int64_t to_raw;
+  if (!decode_int(args[1], to_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<RenderingDevice::BarrierMask> to(to_raw);
+  target->barrier(from, to);
   return JsBradgeTypedCallResult();
 }
 
@@ -539446,9 +540487,13 @@ JsBradgeTypedCallResult jsb_typed_call_Input_get_mouse_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_mouse_button_mask"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<MouseButtonMask> ret = target->get_mouse_button_mask();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_Input_set_mouse_mode(
@@ -551537,9 +552582,13 @@ JsBradgeTypedCallResult jsb_typed_call_DisplayServer_mouse_get_button_state(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("mouse_get_button_state"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<MouseButtonMask> ret = target->mouse_get_button_state();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_DisplayServer_clipboard_set(
@@ -566841,9 +567890,17 @@ JsBradgeTypedCallResult jsb_typed_call_ArrayMesh_surface_get_format(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("surface_get_format"), variant_args);
-  return make_variant_slow_path_result(ret);
+  int64_t surfIdx;
+  if (!decode_int(args[0], surfIdx)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<Mesh::ArrayFormat> ret = target->surface_get_format(surfIdx);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_ArrayMesh_surface_get_primitive_type(
@@ -586803,9 +587860,17 @@ JsBradgeTypedCallResult jsb_typed_call_FileAccess_get_unix_permissions(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("get_unix_permissions"), variant_args);
-  return make_variant_slow_path_result(ret);
+  String file;
+  if (!decode_string(args[0], file)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<FileAccess::UnixPermissionFlags> ret = target->get_unix_permissions(file);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_FileAccess_set_unix_permissions(
@@ -586825,9 +587890,22 @@ JsBradgeTypedCallResult jsb_typed_call_FileAccess_set_unix_permissions(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  Variant ret = target->callv(StringName("set_unix_permissions"), variant_args);
-  return make_variant_slow_path_result(ret);
+  String file;
+  if (!decode_string(args[0], file)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  int64_t permissions_raw;
+  if (!decode_int(args[1], permissions_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<FileAccess::UnixPermissionFlags> permissions(permissions_raw);
+  Error ret = target->set_unix_permissions(file, permissions);
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_FileAccess_get_hidden_attribute(
@@ -596836,9 +597914,13 @@ JsBradgeTypedCallResult jsb_typed_call_InputEventWithModifiers_get_modifiers_mas
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_modifiers_mask"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<KeyModifierMask> ret = target->get_modifiers_mask();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_InputEventWithModifiers_command_or_control_autoremap(
@@ -599710,8 +600792,12 @@ JsBradgeTypedCallResult jsb_typed_call_InputEventMouse_set_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args = make_variant_argument_array(args, arg_count);
-  target->callv(StringName("set_button_mask"), variant_args);
+  int64_t buttonMask_raw;
+  if (!decode_int(args[0], buttonMask_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<MouseButtonMask> buttonMask(buttonMask_raw);
+  target->set_button_mask(buttonMask);
   return JsBradgeTypedCallResult();
 }
 
@@ -599732,9 +600818,13 @@ JsBradgeTypedCallResult jsb_typed_call_InputEventMouse_get_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_button_mask"), variant_args);
-  return make_variant_slow_path_result(ret);
+  BitField<MouseButtonMask> ret = target->get_button_mask();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_InputEventMouse_set_position(
@@ -599856,8 +600946,13 @@ JsBradgeTypedCallResult jsb_typed_get_InputEventMouse_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("button_mask"));
-  return make_variant_slow_path_result(ret);
+  BitField<MouseButtonMask> ret = target->get_button_mask();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_InputEventMouse_button_mask(
@@ -599877,7 +600972,12 @@ JsBradgeTypedCallResult jsb_typed_set_InputEventMouse_button_mask(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("button_mask"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  BitField<MouseButtonMask> arg0_value(arg0_value_raw);
+  target->set_button_mask(arg0_value);
   return JsBradgeTypedCallResult();
 }
 

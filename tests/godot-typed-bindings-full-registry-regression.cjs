@@ -88,6 +88,18 @@ assert.equal(methodManifest("VisualShaderNodeTexture", "get_texture_type").retur
 assert.equal(propertyManifest("VisualShaderNodeTexture", "texture_type").path, "typed-fast-path");
 assert.equal(propertyManifest("VisualShaderNodeTexture", "texture_type").type, "number");
 assert.equal(propertyManifest("VisualShaderNodeTexture", "texture_type").tag, "int");
+assert.equal(methodManifest("BaseButton", "set_button_mask").path, "typed-fast-path");
+assert.equal(methodManifest("BaseButton", "set_button_mask").arguments[0].type, "number");
+assert.equal(methodManifest("BaseButton", "set_button_mask").arguments[0].tag, "int");
+assert.equal(methodManifest("BaseButton", "get_button_mask").path, "typed-fast-path");
+assert.equal(methodManifest("BaseButton", "get_button_mask").returnType, "number");
+assert.equal(methodManifest("BaseButton", "get_button_mask").returnTag, "int");
+assert.equal(methodManifest("Label", "set_autowrap_trim_flags").path, "typed-fast-path");
+assert.equal(methodManifest("Label", "set_autowrap_trim_flags").arguments[0].type, "number");
+assert.equal(methodManifest("Label", "set_autowrap_trim_flags").arguments[0].tag, "int");
+assert.equal(methodManifest("Label", "get_autowrap_trim_flags").path, "typed-fast-path");
+assert.equal(methodManifest("Label", "get_autowrap_trim_flags").returnType, "number");
+assert.equal(methodManifest("Label", "get_autowrap_trim_flags").returnTag, "int");
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnType, "AnimationRootNode");
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnTag, "class:AnimationRootNode");
 assert.equal(methodManifest("Viewport", "get_world_3d").returnType, "World3D");
@@ -102,6 +114,17 @@ assert.match(generated, /target->set_process_mode\(/);
 assert.match(generated, /target->set_process_callback\(/);
 assert.match(generated, /target->get_process_callback\(\)/);
 assert.match(generated, /target->get_texture_type\(\)/);
+assert.match(generated, /BitField<MouseButtonMask> mask\(mask_raw\);/);
+assert.match(generated, /BitField<MouseButtonMask> ret = target->get_button_mask\(\);/);
+assert.match(generated, /BitField<TextServer::LineBreakFlag> autowrapTrimFlags\(autowrapTrimFlags_raw\);/);
+assert.match(generated, /BitField<TextServer::LineBreakFlag> ret = target->get_autowrap_trim_flags\(\);/);
+assert.match(generated, /BitField<MouseButtonMask> arg0_value\(arg0_value_raw\);/);
+assert.match(generated, /BitField<TextServer::LineBreakFlag> arg0_value\(arg0_value_raw\);/);
+assert.doesNotMatch(
+  generated,
+  /BitField<[^>\n]+>\s+\w+;\s*\n\s*int64_t\s+\w+_raw;/,
+  "BitField<T> has no default constructor; generated code must decode raw int first and initialize BitField<T> directly"
+);
 assert.match(generated, /static_cast<int64_t>\(ret\)/);
 assert.match(generated, /target->is_action_pressed\(/);
 assert.doesNotMatch(generated, /target->_get_width\(/);
@@ -116,7 +139,13 @@ assert.match(typedTs, /setProcessCallback\(mode: number\): void/);
 assert.match(typedTs, /getProcessCallback\(\): number/);
 assert.match(typedTs, /setTextureType2\(value: number\): void/);
 assert.match(typedTs, /getTextureType2\(\): number/);
+assert.match(typedTs, /setButtonMask2\(mask: number\): void/);
+assert.match(typedTs, /getButtonMask2\(\): number/);
+assert.match(typedTs, /setAutowrapTrimFlags2\(autowrapTrimFlags: number\): void/);
+assert.match(typedTs, /getAutowrapTrimFlags2\(\): number/);
 assert.doesNotMatch(typedTs, /getProcessCallback\(\): GodotVariant/);
 assert.doesNotMatch(typedTs, /getTextureType2\(\): GodotVariant/);
+assert.doesNotMatch(typedTs, /getButtonMask2\(\): GodotVariant/);
+assert.doesNotMatch(typedTs, /getAutowrapTrimFlags2\(\): GodotVariant/);
 
 console.log("Godot typed bindings full registry regression passed.");
