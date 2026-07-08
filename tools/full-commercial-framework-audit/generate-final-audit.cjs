@@ -348,7 +348,7 @@ const methodBindMultiArgSignatureFamilyDispatch = checks.methodBindMultiArgSigna
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodbind_ptrcall_multi_arg_signature_family_validation_passed") &&
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("methodBindMultiArgSignatureFamilyExpansion=true") &&
   checks.methodBindMultiArgSignatureFamilyScript.value.includes("Node3D.look_at") &&
-  checks.typedRegistryHeader.value.includes("JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 8") &&
+  checks.typedRegistryHeader.value.includes("JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 14") &&
   checks.typedRegistryCpp.value.includes("kMaxMethodBindPtrcallArgs = JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS") &&
   checks.typedRegistryCpp.value.includes("parse_method_signature") &&
   !checks.typedRegistryCpp.value.includes("is_void_vector3_vector3_bool_method_hotspot");
@@ -604,7 +604,7 @@ const lines = [
   `- methodBindExtendedArgSignatureFamilyDispatch=${methodBindExtendedArgSignatureFamilyDispatch}`,
   `- methodBindExtendedArgSignatureFamilyExpansion=${methodBindExtendedArgSignatureFamilyCandidates > 0 && methodBindSignatureFamilyMaxArgs >= 8 && methodBindExtendedArgSignatureFamilyDispatch}`,
   `- methodBindExtendedArgSignatureFamilyCandidates=${methodBindExtendedArgSignatureFamilyCandidates}`,
-  "- methodBindExtendedArgSignatureFamilyBoundary=当前 MethodBind::ptrcall 固定容量参数槽已扩展到 0-8 参数，并通过 TextEdit.search(String,int,int,int): Vector2i 真实 Godot headless 验证；这仍不代表全量 MethodBind ptrcall 完成。",
+  "- methodBindExtendedArgSignatureFamilyBoundary=当前 MethodBind::ptrcall 固定容量参数槽已扩展到 0-14 参数，并通过 TextEdit.search(String,int,int,int): Vector2i 与 GraphNode.set_slot(10 参数) 真实 Godot headless 验证；这仍不代表全量 MethodBind ptrcall 完成。",
   `- methodBindObjectHandleSignatureFamilyDispatch=${methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyExpansion=${methodBindObjectHandleSignatureFamilyCandidates.length > 0 && methodBindObjectHandleSignatureFamilyDispatch}`,
   `- methodBindObjectHandleSignatureFamilyCandidates=${methodBindObjectHandleSignatureFamilyCandidates.length}`,
@@ -634,7 +634,7 @@ const lines = [
   `- methodBindVariantCallCandidates=${methodBindVariantCallCandidates.length}`,
   `- methodBindVariantCallMembers=${methodBindVariantCallMembers.join(", ")}`,
   "- methodBindVariantCallBoundary=当前 vararg 方法不伪装成 ptrcall；Object.call/Object.emit_signal/Node.rpc 等 vararg 通过真实 GDExtension `object_method_bind_call` 走 MethodBind Variant call，避免退回字符串 `Object::callv(StringName)` 查找。",
-  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2-8 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。",
+  "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2-14 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。",
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,

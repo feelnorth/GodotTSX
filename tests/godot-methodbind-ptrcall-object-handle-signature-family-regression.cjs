@@ -53,7 +53,7 @@ for (const signatureKey of [
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
-assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*8/);
+assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/);
 assert.match(registryHeader, /return_class_id/);
 assert.match(registryHeader, /argument_class_ids/);
 assertStaticMethodBindHotspot(generatedCpp, "Node", "add_child");

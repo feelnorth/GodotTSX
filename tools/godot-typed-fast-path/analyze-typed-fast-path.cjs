@@ -90,7 +90,7 @@ const nativeDirectValueTypes = new Set([
   "Projection",
 ]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
-const methodBindPtrcallMaxArgs = 8;
+const methodBindPtrcallMaxArgs = 14;
 const methodBindPtrcallValueTypes = new Set([
   "Variant",
   "Array",

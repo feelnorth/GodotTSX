@@ -68,6 +68,50 @@ func _init() -> void:
 	if String(hotspot.get("signatureKey", "")) != "method:Vector2i(String,int,int,int)":
 		_fail("methodbind_ptrcall_extended_arg_signature_mismatch", hotspot)
 
+	var graph_node := GraphNode.new()
+	graph_node.name = "PtrcallHighArgGraphNode"
+	graph_node.add_child(Label.new())
+	root.add_child(graph_node)
+	await process_frame
+
+	var graph_ref: Dictionary = runtime.register_external_object("ptrcall_high_arg_graph_node", graph_node, "GraphNode")
+	var graph_handle := _typed_handle_from_ref(graph_ref)
+	if graph_handle <= 0:
+		_fail("methodbind_ptrcall_high_arg_missing_handle", graph_ref)
+
+	var left_icon := ImageTexture.new()
+	var right_icon := ImageTexture.new()
+	var set_slot_result := _call(runtime, 100795, graph_handle, 213182, [
+		0,
+		true,
+		3,
+		Color(1.0, 0.25, 0.125, 1.0),
+		true,
+		7,
+		Color(0.125, 0.5, 1.0, 1.0),
+		left_icon,
+		right_icon,
+		true,
+	])
+	_expect_ok("GraphNode.set_slot", set_slot_result)
+	if graph_node.is_slot_enabled_left(0) != true or graph_node.get_slot_type_left(0) != 3:
+		_fail("GraphNode.set_slot_left_semantic_mismatch", set_slot_result)
+	if graph_node.is_slot_enabled_right(0) != true or graph_node.get_slot_type_right(0) != 7:
+		_fail("GraphNode.set_slot_right_semantic_mismatch", set_slot_result)
+	if graph_node.is_slot_draw_stylebox(0) != true:
+		_fail("GraphNode.set_slot_stylebox_semantic_mismatch", set_slot_result)
+
+	report = runtime.call("get_methodbind_ptrcall_report")
+	var graph_hotspot := _find_hotspot(report, "GraphNode.set_slot")
+	if graph_hotspot.is_empty() or int(graph_hotspot.get("dispatchCount", 0)) < 1:
+		_fail("methodbind_ptrcall_high_arg_hotspot_not_hit", {
+			"methodPtrcallDispatchCount": int(report.get("methodPtrcallDispatchCount", 0)),
+			"ptrcallDispatchMissCount": int(report.get("ptrcallDispatchMissCount", 0)),
+			"hotspot": graph_hotspot,
+		})
+	if String(graph_hotspot.get("signatureKey", "")) != "method:void(int,bool,int,Color,bool,int,Color,Texture2D,Texture2D,bool)":
+		_fail("methodbind_ptrcall_high_arg_signature_mismatch", graph_hotspot)
+
 	print("methodbind_ptrcall_extended_arg_signature_family_validation_passed methodBindExtendedArgSignatureFamilyExpansion=true methodPtrcallDispatchCount=%d" % [
 		int(report.get("methodPtrcallDispatchCount", 0)),
 	])

@@ -12,7 +12,7 @@
 
 namespace godot {
 
-static constexpr int JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 8;
+static constexpr int JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 14;
 
 typedef JsBradgeTypedCallResult (*JsBradgeTypedMethodThunk)(
     JsBradgeTypedHandleStore &store,

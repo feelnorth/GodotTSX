@@ -29,6 +29,7 @@ const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn
 const objectSemanticVariantReturnMethods = new Set([
   "WeakRef.get_ref",
 ]);
+const methodBindPtrcallMaxArgs = 14;
 const utilityCandidateFunctions = utilityCandidates
   .map((item) => utilityFunctionsByName.get(item.function))
   .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
@@ -157,10 +158,10 @@ function classIdLiteralForType(type) {
 
 function fixedMethodBindArgumentClassIds(argumentTypes) {
   const ids = argumentTypes.map(classIdLiteralForType);
-  while (ids.length < 8) {
+  while (ids.length < methodBindPtrcallMaxArgs) {
     ids.push("0");
   }
-  return ids.slice(0, 8);
+  return ids.slice(0, methodBindPtrcallMaxArgs);
 }
 
 const objectAwareUtilityAllowlist = new Set([
