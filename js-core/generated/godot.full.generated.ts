@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 
@@ -93450,14 +93450,14 @@ export class PhysicsDirectSpaceState3D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsDirectSpaceState3D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number): GodotArray<GodotPhysicsIntersection3D> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection3D>;
   }
-  intersectRay(parameters: PhysicsRayQueryParameters3D): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_ray"], [parameters]) as GodotDictionary;
+  intersectRay(parameters: PhysicsRayQueryParameters3D): GodotPhysicsRayResult3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_ray"], [parameters]) as GodotPhysicsRayResult3D;
   }
-  intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<GodotPhysicsIntersection3D> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection3D>;
   }
   castMotion(parameters: PhysicsShapeQueryParameters3D): PackedFloat32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.cast_motion"], [parameters]) as PackedFloat32Array;
@@ -93465,8 +93465,8 @@ export class PhysicsDirectSpaceState3D extends TypedGodotObject {
   collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number): GodotArray<Vector3> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.collide_shape"], [parameters, maxResults]) as GodotArray<Vector3>;
   }
-  getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.get_rest_info"], [parameters]) as GodotDictionary;
+  getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotPhysicsRestInfo3D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState3D.get_rest_info"], [parameters]) as GodotPhysicsRestInfo3D;
   }
 }
 
@@ -93476,14 +93476,14 @@ export class PhysicsDirectSpaceState2D extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.PhysicsDirectSpaceState2D) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number): GodotArray<GodotPhysicsIntersection2D> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection2D>;
   }
-  intersectRay(parameters: PhysicsRayQueryParameters2D): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_ray"], [parameters]) as GodotDictionary;
+  intersectRay(parameters: PhysicsRayQueryParameters2D): GodotPhysicsRayResult2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_ray"], [parameters]) as GodotPhysicsRayResult2D;
   }
-  intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<GodotPhysicsIntersection2D> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection2D>;
   }
   castMotion(parameters: PhysicsShapeQueryParameters2D): PackedFloat32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.cast_motion"], [parameters]) as PackedFloat32Array;
@@ -93491,8 +93491,8 @@ export class PhysicsDirectSpaceState2D extends TypedGodotObject {
   collideShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number): GodotArray<Vector2> {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.collide_shape"], [parameters, maxResults]) as GodotArray<Vector2>;
   }
-  getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.get_rest_info"], [parameters]) as GodotDictionary;
+  getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotPhysicsRestInfo2D {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsDirectSpaceState2D.get_rest_info"], [parameters]) as GodotPhysicsRestInfo2D;
   }
 }
 

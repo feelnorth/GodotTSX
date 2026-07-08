@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from "./godot.typed.ids.js";
 
@@ -182530,29 +182530,29 @@ export class PhysicsDirectSpaceState3D extends Object {
     }
     super(nativeObject, classId);
   }
-  intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number = 32): GodotVariant {
+  intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: number = 32): GodotArray<GodotPhysicsIntersection3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectPoint"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotVariant;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotArray<GodotPhysicsIntersection3D>;
     }
-    return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults]) as GodotVariant;
+    return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection3D>;
   }
-  intersectRay(parameters: PhysicsRayQueryParameters3D): GodotDictionary {
+  intersectRay(parameters: PhysicsRayQueryParameters3D): GodotPhysicsRayResult3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectRay"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotDictionary;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotPhysicsRayResult3D;
     }
-    return this.callDirectTypedMethod("intersectRay", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_ray"], [parameters]) as GodotDictionary;
+    return this.callDirectTypedMethod("intersectRay", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_ray"], [parameters]) as GodotPhysicsRayResult3D;
   }
-  intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number = 32): GodotVariant {
+  intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number = 32): GodotArray<GodotPhysicsIntersection3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectShape"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotVariant;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotArray<GodotPhysicsIntersection3D>;
     }
-    return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults]) as GodotVariant;
+    return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection3D>;
   }
   castMotion(parameters: PhysicsShapeQueryParameters3D): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -182570,13 +182570,13 @@ export class PhysicsDirectSpaceState3D extends Object {
     }
     return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.collide_shape"], [parameters, maxResults]) as GodotVariant;
   }
-  getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotDictionary {
+  getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotPhysicsRestInfo3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRestInfo"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotDictionary;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotPhysicsRestInfo3D;
     }
-    return this.callDirectTypedMethod("getRestInfo", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.get_rest_info"], [parameters]) as GodotDictionary;
+    return this.callDirectTypedMethod("getRestInfo", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.get_rest_info"], [parameters]) as GodotPhysicsRestInfo3D;
   }
 }
 
@@ -188497,29 +188497,29 @@ export class PhysicsDirectSpaceState2D extends Object {
     }
     super(nativeObject, classId);
   }
-  intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number = 32): GodotVariant {
+  intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: number = 32): GodotArray<GodotPhysicsIntersection2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectPoint"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotVariant;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotArray<GodotPhysicsIntersection2D>;
     }
-    return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults]) as GodotVariant;
+    return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection2D>;
   }
-  intersectRay(parameters: PhysicsRayQueryParameters2D): GodotDictionary {
+  intersectRay(parameters: PhysicsRayQueryParameters2D): GodotPhysicsRayResult2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectRay"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotDictionary;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotPhysicsRayResult2D;
     }
-    return this.callDirectTypedMethod("intersectRay", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_ray"], [parameters]) as GodotDictionary;
+    return this.callDirectTypedMethod("intersectRay", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_ray"], [parameters]) as GodotPhysicsRayResult2D;
   }
-  intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number = 32): GodotVariant {
+  intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number = 32): GodotArray<GodotPhysicsIntersection2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectShape"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotVariant;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotArray<GodotPhysicsIntersection2D>;
     }
-    return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults]) as GodotVariant;
+    return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults]) as GodotArray<GodotPhysicsIntersection2D>;
   }
   castMotion(parameters: PhysicsShapeQueryParameters2D): GodotVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -188537,13 +188537,13 @@ export class PhysicsDirectSpaceState2D extends Object {
     }
     return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.collide_shape"], [parameters, maxResults]) as GodotVariant;
   }
-  getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotDictionary {
+  getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotPhysicsRestInfo2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRestInfo"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotDictionary;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject()) as GodotPhysicsRestInfo2D;
     }
-    return this.callDirectTypedMethod("getRestInfo", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.get_rest_info"], [parameters]) as GodotDictionary;
+    return this.callDirectTypedMethod("getRestInfo", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.get_rest_info"], [parameters]) as GodotPhysicsRestInfo2D;
   }
 }
 

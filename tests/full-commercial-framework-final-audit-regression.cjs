@@ -209,6 +209,8 @@ assert.match(audit, /Rect2\/Rect2i\.get_center\/get_area\/has_area/);
 assert.match(audit, /AABB\.get_center\/get_volume\/has_volume\/has_surface/);
 assert.match(audit, /structuredDictionaryFacadeEvidence=true/);
 assert.match(audit, /GodotGraphEditConnectionDictionary/);
+assert.match(audit, /PhysicsDirectSpaceState2D\/3D 查询结果字典/);
+assert.match(audit, /GodotPhysicsRayResult2D\/3D/);
 assert.match(audit, /GodotPropertyInfoDictionary/);
 assert.match(audit, /GodotHttpHeadersDictionary/);
 assert.match(audit, /GodotAudioTagsDictionary/);

@@ -132,6 +132,49 @@ export type GodotSignalConnectionInfoDictionary = GodotDictionary<string, GodotV
     callable?: CallableVariant | GodotVariant;
     flags?: number;
   }>;
+export type GodotPhysicsIntersection2D = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    collider?: GodotVariant;
+    collider_id?: number;
+    rid?: RidVariant;
+    shape?: number;
+  }>;
+export type GodotPhysicsIntersection3D = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    collider?: GodotVariant;
+    collider_id?: number;
+    rid?: RidVariant;
+    shape?: number;
+  }>;
+export type GodotPhysicsRayResult2D = GodotPhysicsIntersection2D &
+  Readonly<{
+    normal?: Vector2;
+    position?: Vector2;
+  }>;
+export type GodotPhysicsRayResult3D = GodotPhysicsIntersection3D &
+  Readonly<{
+    face_index?: number;
+    normal?: Vector3;
+    position?: Vector3;
+  }>;
+export type GodotPhysicsRestInfo2D = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    collider_id?: number;
+    linear_velocity?: Vector2;
+    normal?: Vector2;
+    point?: Vector2;
+    rid?: RidVariant;
+    shape?: number;
+  }>;
+export type GodotPhysicsRestInfo3D = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    collider_id?: number;
+    linear_velocity?: Vector3;
+    normal?: Vector3;
+    point?: Vector3;
+    rid?: RidVariant;
+    shape?: number;
+  }>;
 export type PackedByteArray = Uint8Array;
 export type PackedFloat32Array = Float32Array;
 export type PackedFloat64Array = Float64Array;

@@ -153274,7 +153274,7 @@
         "intersect_point": {
           "methodId": 211947,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPhysicsIntersection3D>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -153292,7 +153292,7 @@
         "intersect_ray": {
           "methodId": 211948,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotPhysicsRayResult3D",
           "returnTag": "variant",
           "arguments": [
             {
@@ -153305,7 +153305,7 @@
         "intersect_shape": {
           "methodId": 211949,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPhysicsIntersection3D>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -153354,7 +153354,7 @@
         "get_rest_info": {
           "methodId": 211952,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotPhysicsRestInfo3D",
           "returnTag": "variant",
           "arguments": [
             {
@@ -162616,7 +162616,7 @@
         "intersect_point": {
           "methodId": 211953,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPhysicsIntersection2D>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -162634,7 +162634,7 @@
         "intersect_ray": {
           "methodId": 211954,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotPhysicsRayResult2D",
           "returnTag": "variant",
           "arguments": [
             {
@@ -162647,7 +162647,7 @@
         "intersect_shape": {
           "methodId": 211955,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPhysicsIntersection2D>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -162696,7 +162696,7 @@
         "get_rest_info": {
           "methodId": 211958,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotPhysicsRestInfo2D",
           "returnTag": "variant",
           "arguments": [
             {
