@@ -145,6 +145,71 @@ export type GodotTextToSpeechVoiceDictionary = GodotDictionary<string, GodotVari
     language?: string;
     name?: string;
 }>;
+export type GodotVisualShaderNodeConnectionDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    from_node?: number;
+    from_port?: number;
+    to_node?: number;
+    to_port?: number;
+}>;
+export type GodotNamedInterfaceDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    id: number;
+    name: string;
+}>;
+export type GodotTextServerGlyphDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    start?: number;
+    end?: number;
+    repeat?: number;
+    count?: number;
+    flags?: number;
+    offset?: Vector2;
+    advance?: number;
+    font_rid?: RidVariant;
+    font_size?: number;
+    index?: number;
+}>;
+export type GodotTextServerFontSizeCacheInfoDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    size_px?: Vector2i;
+    viewport_oversampling?: number;
+    glyphs?: number;
+    textures?: number;
+    textures_size?: number;
+}>;
+export type GodotAStarGridPointDataDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    id?: Vector2i;
+    position?: Vector2;
+    solid?: boolean;
+    weight_scale?: number;
+}>;
+export type GodotEngineCopyrightPartDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    files?: GodotArray<string>;
+    copyright?: GodotArray<string>;
+    license?: string;
+}>;
+export type GodotEngineCopyrightInfoDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    parts?: GodotArray<GodotEngineCopyrightPartDictionary>;
+}>;
+export type GodotProjectGlobalClassDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    base?: string;
+    class?: string;
+    icon?: string;
+    language?: string;
+    path?: string;
+}>;
+export type GodotDisplayServerFileDialogOptionDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    values?: PackedStringArray;
+    default?: number | boolean;
+}>;
+export type GodotCodeCompletionOptionDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    kind?: number;
+    display_text?: string;
+    insert_text?: string;
+    font_color?: Color;
+    icon?: GodotVariant;
+    location?: number;
+    default_value?: GodotVariant;
+}>;
 export type PackedByteArray = Uint8Array;
 export type PackedFloat32Array = Float32Array;
 export type PackedFloat64Array = Float64Array;

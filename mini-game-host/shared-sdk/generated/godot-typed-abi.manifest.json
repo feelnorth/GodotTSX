@@ -66336,7 +66336,7 @@
         "get_node_connections": {
           "methodId": 202350,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotVisualShaderNodeConnectionDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -142051,7 +142051,7 @@
         "font_get_size_cache_info": {
           "methodId": 209853,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotTextServerFontSizeCacheInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144288,7 +144288,7 @@
         "shaped_text_get_glyphs": {
           "methodId": 209964,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotTextServerGlyphDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144301,7 +144301,7 @@
         "shaped_text_sort_logical": {
           "methodId": 209965,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotTextServerGlyphDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144450,7 +144450,7 @@
         "shaped_text_get_ellipsis_glyphs": {
           "methodId": 209973,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotTextServerGlyphDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -146307,7 +146307,7 @@
         "_font_get_size_cache_info": {
           "methodId": 208672,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotTextServerFontSizeCacheInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -149846,7 +149846,7 @@
         "get_interfaces": {
           "methodId": 207249,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotNamedInterfaceDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -175126,7 +175126,7 @@
         "get_interfaces": {
           "methodId": 208841,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotNamedInterfaceDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -176415,7 +176415,7 @@
         "get_copyright_info": {
           "methodId": 208989,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotEngineCopyrightInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -208221,7 +208221,7 @@
         "get_global_class_list": {
           "methodId": 211501,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotProjectGlobalClassDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -231122,7 +231122,7 @@
             },
             {
               "name": "options",
-              "type": "GodotVariant",
+              "type": "GodotArray<GodotDisplayServerFileDialogOptionDictionary>",
               "tag": "variant"
             },
             {
@@ -232787,12 +232787,12 @@
         "_filter_code_completion_candidates": {
           "methodId": 213942,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotCodeCompletionOptionDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
               "name": "candidates",
-              "type": "GodotVariant",
+              "type": "GodotArray<GodotCodeCompletionOptionDictionary>",
               "tag": "variant"
             }
           ]
@@ -233841,7 +233841,7 @@
         "get_code_completion_options": {
           "methodId": 214032,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotCodeCompletionOptionDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -241641,7 +241641,7 @@
         "get_point_data_in_region": {
           "methodId": 214670,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotAStarGridPointDataDictionary>",
           "returnTag": "variant",
           "arguments": [
             {

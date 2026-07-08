@@ -43,6 +43,24 @@ for (const source of [variantTypes]) {
   assert.match(source, /addresses\?: PackedStringArray/);
   assert.match(source, /export type GodotTextToSpeechVoiceDictionary\b/);
   assert.match(source, /language\?: string/);
+  assert.match(source, /export type GodotVisualShaderNodeConnectionDictionary\b/);
+  assert.match(source, /from_node\?: number/);
+  assert.match(source, /export type GodotNamedInterfaceDictionary\b/);
+  assert.match(source, /id: number/);
+  assert.match(source, /export type GodotTextServerGlyphDictionary\b/);
+  assert.match(source, /font_rid\?: RidVariant/);
+  assert.match(source, /export type GodotTextServerFontSizeCacheInfoDictionary\b/);
+  assert.match(source, /viewport_oversampling\?: number/);
+  assert.match(source, /export type GodotAStarGridPointDataDictionary\b/);
+  assert.match(source, /weight_scale\?: number/);
+  assert.match(source, /export type GodotEngineCopyrightInfoDictionary\b/);
+  assert.match(source, /parts\?: GodotArray<GodotEngineCopyrightPartDictionary>/);
+  assert.match(source, /export type GodotProjectGlobalClassDictionary\b/);
+  assert.match(source, /base\?: string/);
+  assert.match(source, /export type GodotDisplayServerFileDialogOptionDictionary\b/);
+  assert.match(source, /values\?: PackedStringArray/);
+  assert.match(source, /export type GodotCodeCompletionOptionDictionary\b/);
+  assert.match(source, /display_text\?: string/);
 }
 
 for (const source of [fullTs, fullDts]) {
@@ -86,6 +104,18 @@ for (const source of [fullTs, fullDts]) {
   assert.match(source, /static canvasItemGetInstanceShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
   assert.match(source, /static getLocalInterfaces\(\): GodotArray<GodotNetworkInterfaceDictionary>/);
   assert.match(source, /static ttsGetVoices\(\): GodotArray<GodotTextToSpeechVoiceDictionary>/);
+  assert.match(source, /getNodeConnections\(type: VisualShaderType\): GodotArray<GodotVisualShaderNodeConnectionDictionary>/);
+  assert.match(source, /fontGetSizeCacheInfo\(fontRid: RidVariant\): GodotArray<GodotTextServerFontSizeCacheInfoDictionary>/);
+  assert.match(source, /shapedTextGetGlyphs\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /shapedTextSortLogical\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /shapedTextGetEllipsisGlyphs\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /getPointDataInRegion\(region: Rect2i\): GodotArray<GodotAStarGridPointDataDictionary>/);
+  assert.match(source, /static getInterfaces\(\): GodotArray<GodotNamedInterfaceDictionary>/);
+  assert.match(source, /static getCopyrightInfo\(\): GodotArray<GodotEngineCopyrightInfoDictionary>/);
+  assert.match(source, /static getGlobalClassList\(\): GodotArray<GodotProjectGlobalClassDictionary>/);
+  assert.match(source, /options: GodotArray<GodotDisplayServerFileDialogOptionDictionary>/);
+  assert.match(source, /getCodeCompletionOptions\(\): GodotArray<GodotCodeCompletionOptionDictionary>/);
+  assert.match(source, /filterCodeCompletionCandidates\(candidates: GodotArray<GodotCodeCompletionOptionDictionary>\): GodotArray<GodotCodeCompletionOptionDictionary>/);
 }
 
 assert.match(
@@ -133,6 +163,18 @@ for (const source of [typedTs, typedDts]) {
   assert.match(source, /static canvasItemGetInstanceShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
   assert.match(source, /static getLocalInterfaces\(\): GodotArray<GodotNetworkInterfaceDictionary>/);
   assert.match(source, /static ttsGetVoices\(\): GodotArray<GodotTextToSpeechVoiceDictionary>/);
+  assert.match(source, /getNodeConnections\(type: number\): GodotArray<GodotVisualShaderNodeConnectionDictionary>/);
+  assert.match(source, /fontGetSizeCacheInfo\(fontRid: RidVariant\): GodotArray<GodotTextServerFontSizeCacheInfoDictionary>/);
+  assert.match(source, /shapedTextGetGlyphs\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /shapedTextSortLogical\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /shapedTextGetEllipsisGlyphs\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /getPointDataInRegion\(region: Rect2i\): GodotArray<GodotAStarGridPointDataDictionary>/);
+  assert.match(source, /static getInterfaces\(\): GodotArray<GodotNamedInterfaceDictionary>/);
+  assert.match(source, /static getCopyrightInfo\(\): GodotArray<GodotEngineCopyrightInfoDictionary>/);
+  assert.match(source, /static getGlobalClassList\(\): GodotArray<GodotProjectGlobalClassDictionary>/);
+  assert.match(source, /options: GodotArray<GodotDisplayServerFileDialogOptionDictionary>/);
+  assert.match(source, /getCodeCompletionOptions\(\): GodotArray<GodotCodeCompletionOptionDictionary>/);
+  assert.match(source, /filterCodeCompletionCandidates\(candidates: GodotArray<GodotCodeCompletionOptionDictionary>\): GodotArray<GodotCodeCompletionOptionDictionary>/);
 }
 assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotSignalInfoDictionary>/);
 assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotPropertyInfoDictionary>/);
@@ -153,5 +195,11 @@ assert.doesNotMatch(fullTs, /intersectRay\(parameters: PhysicsRayQueryParameters
 assert.doesNotMatch(typedTs, /intersectPoint\(parameters: PhysicsPointQueryParameters3D, maxResults: number = 32\): GodotVariant \{/);
 assert.doesNotMatch(fullTs, /getLocalInterfaces\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
 assert.doesNotMatch(typedTs, /getLocalInterfaces\(\): GodotVariant/);
+assert.doesNotMatch(fullTs, /getNodeConnections\(type: VisualShaderType\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(typedTs, /shapedTextGetGlyphs\(shaped: RidVariant\): GodotVariant/);
+assert.doesNotMatch(typedTs, /getPointDataInRegion\(region: Rect2i\): GodotVariant/);
+assert.doesNotMatch(fullTs, /getGlobalClassList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /options: GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getCodeCompletionOptions\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
 
 console.log("Godot structured dictionary type regression passed.");
