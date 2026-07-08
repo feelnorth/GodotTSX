@@ -34,6 +34,20 @@ assert.ok(
   "Node3D.position must be a native direct property member",
 );
 assert.ok(
+  report.nativeDirectPropertyMembers.length >= 2500,
+  `native direct property coverage must be generated from accessor proofs, got ${report.nativeDirectPropertyMembers.length}`,
+);
+for (const member of ["GraphEdit.zoom", "Label.text", "GraphFrame.tint_color"]) {
+  assert.ok(
+    report.nativeDirectPropertyMembers.some((item) => item.member === member && item.reason === "native-direct-property-accessor-proof"),
+    `${member} must be a generated native direct property member proven from getter/setter signatures`,
+  );
+  assert.ok(
+    !report.genericVariantMembers.some((item) => item.member === member),
+    `${member} must not remain on the generic variant property path`,
+  );
+}
+assert.ok(
   report.profilePtrcallCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"),
   "profile ptrcall candidates must retain existing hot members",
 );

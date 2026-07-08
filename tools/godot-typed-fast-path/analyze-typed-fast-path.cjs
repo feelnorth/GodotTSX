@@ -296,6 +296,48 @@ function isNativeDirectReturnType(type) {
   return type === "void" || (nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type));
 }
 
+function isNativeDirectPropertyType(type) {
+  return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
+}
+
+function propertyGetterName(property) {
+  return property.getter || property.getter_name || `get_${property.name}`;
+}
+
+function propertySetterName(property) {
+  return property.setter || property.setter_name || `set_${property.name}`;
+}
+
+function isSafeAccessorMethod(method) {
+  return (
+    method &&
+    !method.name.startsWith("_") &&
+    !method.isVararg &&
+    !method.is_vararg &&
+    !method.isVirtual &&
+    !method.is_virtual
+  );
+}
+
+function hasNativeDirectPropertyAccessorProof(cls, property) {
+  if (!isNativeDirectPropertyType(property.type)) {
+    return false;
+  }
+  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
+  const getter = methodsByName.get(propertyGetterName(property));
+  const setter = methodsByName.get(propertySetterName(property));
+  const getterOk =
+    isSafeAccessorMethod(getter) &&
+    (getter.arguments || []).length === 0 &&
+    getter.returnType === property.type;
+  const setterOk =
+    isSafeAccessorMethod(setter) &&
+    (setter.arguments || []).length === 1 &&
+    (setter.arguments || [])[0].type === property.type &&
+    (setter.returnType === "void" || setter.returnType === "Nil");
+  return getterOk && setterOk;
+}
+
 function isNativeUtilityType(type) {
   const normalized = String(type || "void");
   return nativeUtilityValueTypes.has(normalized) && !isUnsafeNativeDirectType(normalized);
@@ -499,9 +541,14 @@ for (const cls of registry.classes) {
 
   for (const property of cls.properties) {
     const member = `${cls.name}.${property.name}`;
-    if (nativeDirectPropertyAllowlist.has(member)) {
+    const accessorProof = hasNativeDirectPropertyAccessorProof(cls, property);
+    if (nativeDirectPropertyAllowlist.has(member) || accessorProof) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
-      nativeDirectPropertyMembers.push({ member, kind: "property", reason: "native-direct-property-accessor" });
+      nativeDirectPropertyMembers.push({
+        member,
+        kind: "property",
+        reason: accessorProof ? "native-direct-property-accessor-proof" : "native-direct-property-accessor",
+      });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
     } else {
       const reason = isTypedType(property.type)

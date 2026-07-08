@@ -584,7 +584,7 @@ const lines = [
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
-  `- nativeDirectCallMembers=${nativeDirectCallMembers}，nativeDirectPropertyMembers=${nativeDirectPropertyMembers}，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选，代表当前可用 native direct call 覆盖，不是篮球样例特调。`,
+  `- nativeDirectCallMembers=${nativeDirectCallMembers}，nativeDirectPropertyMembers=${nativeDirectPropertyMembers}，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。`,
   `- profilePtrcallCandidates=${profilePtrcallCandidates}（热点 hot/profile 子集），ptrcallCandidates=${ptrcallCount}，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。`,
   `- methodBindPtrcallHotspots=${methodBindPtrcallHotspots}，methodBindStaticResolvedMarkers=${methodBindStaticResolvedMarkers}。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。`,
   `- methodBindResolverEntrypoint=${methodBindResolverEntrypoint}`,

@@ -1099,6 +1099,10 @@ function isSupportedNativeDirectReturnType(type) {
   return type === "void" || (NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type));
 }
 
+function isSupportedNativeDirectPropertyType(type) {
+  return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
+}
+
 function isSupportedManualNativeDirectArgumentType(type, exposedClassNames) {
   return isSupportedNativeDirectArgumentType(type) || isEnumType(type) || (exposedClassNames.has(type) && !isUnsafeNativeDirectType(type));
 }
@@ -1109,6 +1113,33 @@ function isSupportedManualNativeDirectReturnType(type, exposedClassNames) {
 
 function isVirtualMethod(method) {
   return method.isVirtual === true || method.is_virtual === true;
+}
+
+function isSafeAccessorMethod(method) {
+  return method && !method.name.startsWith("_") && !method.isVararg && !method.is_vararg && !isVirtualMethod(method);
+}
+
+function findClassMethod(cls, methodName) {
+  return (cls.methods || []).find((method) => method.name === methodName);
+}
+
+function hasNativeDirectPropertyAccessorProof(cls, property) {
+  const propertyType = normalizeType(property.type);
+  if (!isSupportedNativeDirectPropertyType(propertyType)) {
+    return false;
+  }
+  const getter = findClassMethod(cls, propertyGetterName(property));
+  const setter = findClassMethod(cls, propertySetterName(property));
+  const getterOk =
+    isSafeAccessorMethod(getter) &&
+    getArguments(getter).length === 0 &&
+    getReturnType(getter) === propertyType;
+  const setterOk =
+    isSafeAccessorMethod(setter) &&
+    getArguments(setter).length === 1 &&
+    normalizeType(getArguments(setter)[0].type) === propertyType &&
+    (getReturnType(setter) === "void" || getReturnType(setter) === "Nil");
+  return getterOk && setterOk;
 }
 
 function isNativeDirectMethod(cls, method, exposedClassNames) {
@@ -1134,7 +1165,7 @@ function isNativeDirectMethod(cls, method, exposedClassNames) {
 }
 
 function isNativeDirectProperty(cls, property) {
-  return NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property));
+  return NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property)) || hasNativeDirectPropertyAccessorProof(cls, property);
 }
 
 function memberKey(cls, member) {

@@ -48,6 +48,33 @@ if (!nativeBindings.includes("target->instantiate(editState)")) {
 if (!nativeBindings.includes("target->load(path, typeHint, cacheMode)")) {
   throw new Error("Expected ResourceLoader.load typed fast path to preserve cacheMode argument.");
 }
+for (const expectedPropertyThunk of [
+  "double ret = target->get_zoom();",
+  "String ret = target->get_text();",
+  "Color ret = target->get_tint_color();",
+]) {
+  if (!nativeBindings.includes(expectedPropertyThunk)) {
+    throw new Error(`Expected generated property accessor fast path: ${expectedPropertyThunk}`);
+  }
+}
+for (const expectedPropertySetter of ["set_zoom", "set_text", "set_tint_color"]) {
+  const setterPattern = new RegExp(`target->${expectedPropertySetter}\\([^)]*\\);`);
+  if (!setterPattern.test(nativeBindings)) {
+    throw new Error(`Expected generated property setter fast path: target->${expectedPropertySetter}(...)`);
+  }
+}
+for (const forbiddenPropertySlowPath of [
+  'target->get(StringName("zoom"))',
+  'target->set(StringName("zoom")',
+  'target->get(StringName("text"))',
+  'target->set(StringName("text")',
+  'target->get(StringName("tint_color"))',
+  'target->set(StringName("tint_color")',
+]) {
+  if (nativeBindings.includes(forbiddenPropertySlowPath)) {
+    throw new Error(`Accessor-proven properties must not use generic property slow path: ${forbiddenPropertySlowPath}`);
+  }
+}
 if (nativeBindings.includes("ClassDB::get_method") || nativeBindings.includes("MethodBind")) {
   throw new Error("Expected native typed bindings not to use dynamic MethodBind lookup in the commercial hot path.");
 }
@@ -62,6 +89,19 @@ if (manifest.schemaVersion !== 1) {
 }
 if (manifest.failClosed !== true) {
   throw new Error("Expected typed ABI manifest failClosed to be true.");
+}
+for (const [className, propertyName] of [
+  ["GraphEdit", "zoom"],
+  ["Label", "text"],
+  ["GraphFrame", "tint_color"],
+]) {
+  const property = manifest.classes?.[className]?.properties?.[propertyName];
+  if (!property) {
+    throw new Error(`Expected typed ABI manifest property ${className}.${propertyName}`);
+  }
+  if (property.path !== "typed-fast-path") {
+    throw new Error(`Expected accessor-proven property ${className}.${propertyName} to use typed-fast-path, got ${property.path}`);
+  }
 }
 
 const slowPathMembers = new Set(manifest.variantSlowPathMembers || []);
