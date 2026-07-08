@@ -9138,12 +9138,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as boolean;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["isFinite"] = function(this: Vector2, ): boolean {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_finite"],
-      this,
-      [],
-    ) as boolean;
+    return (Number.isFinite(this.x) && Number.isFinite(this.y)) as boolean;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["posmod"] = function(this: Vector2, mod: number): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9258,20 +9253,10 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["floor"] = function(this: Vector2, ): Vector2 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.floor"],
-      this,
-      [],
-    ) as Vector2;
+    return new Vector2(Math.floor(this.x), Math.floor(this.y)) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["ceil"] = function(this: Vector2, ): Vector2 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.ceil"],
-      this,
-      [],
-    ) as Vector2;
+    return new Vector2(Math.ceil(this.x), Math.ceil(this.y)) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["round"] = function(this: Vector2, ): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9320,20 +9305,10 @@ function installGodotBuiltinMethodFacades(): void {
     return (this.x * with_.y - this.y * with_.x) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["abs"] = function(this: Vector2, ): Vector2 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.abs"],
-      this,
-      [],
-    ) as Vector2;
+    return new Vector2(Math.abs(this.x), Math.abs(this.y)) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["sign"] = function(this: Vector2, ): Vector2 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.sign"],
-      this,
-      [],
-    ) as Vector2;
+    return new Vector2(Math.sign(this.x), Math.sign(this.y)) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["clamp"] = function(this: Vector2, min: Vector2, max: Vector2): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9799,12 +9774,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as boolean;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["isFinite"] = function(this: Vector3, ): boolean {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_finite"],
-      this,
-      [],
-    ) as boolean;
+    return (Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(this.z)) as boolean;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["inverse"] = function(this: Vector3, ): Vector3 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9929,28 +9899,13 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Basis;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["abs"] = function(this: Vector3, ): Vector3 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.abs"],
-      this,
-      [],
-    ) as Vector3;
+    return new Vector3(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z)) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["floor"] = function(this: Vector3, ): Vector3 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.floor"],
-      this,
-      [],
-    ) as Vector3;
+    return new Vector3(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z)) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["ceil"] = function(this: Vector3, ): Vector3 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.ceil"],
-      this,
-      [],
-    ) as Vector3;
+    return new Vector3(Math.ceil(this.x), Math.ceil(this.y), Math.ceil(this.z)) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["round"] = function(this: Vector3, ): Vector3 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10009,12 +9964,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["sign"] = function(this: Vector3, ): Vector3 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.sign"],
-      this,
-      [],
-    ) as Vector3;
+    return new Vector3(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z)) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["octahedronEncode"] = function(this: Vector3, ): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10345,36 +10295,16 @@ function installGodotBuiltinMethodFacades(): void {
     return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["abs"] = function(this: Vector4, ): Vector4 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.abs"],
-      this,
-      [],
-    ) as Vector4;
+    return new Vector4(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z), Math.abs(this.w)) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["sign"] = function(this: Vector4, ): Vector4 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.sign"],
-      this,
-      [],
-    ) as Vector4;
+    return new Vector4(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z), Math.sign(this.w)) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["floor"] = function(this: Vector4, ): Vector4 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.floor"],
-      this,
-      [],
-    ) as Vector4;
+    return new Vector4(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z), Math.floor(this.w)) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["ceil"] = function(this: Vector4, ): Vector4 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.ceil"],
-      this,
-      [],
-    ) as Vector4;
+    return new Vector4(Math.ceil(this.x), Math.ceil(this.y), Math.ceil(this.z), Math.ceil(this.w)) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["round"] = function(this: Vector4, ): Vector4 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10513,12 +10443,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as boolean;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["isFinite"] = function(this: Vector4, ): boolean {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_finite"],
-      this,
-      [],
-    ) as boolean;
+    return (Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(this.z) && Number.isFinite(this.w)) as boolean;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["min"] = function(this: Vector4, with_: Vector4): Vector4 {
     return getGodotRuntimeBridge().callBuiltinMethod(

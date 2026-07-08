@@ -39,8 +39,13 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
 
     const vector = new sdk.Vector3(3, 0, 4);
     const vector2 = new sdk.Vector2(6, 8);
+    const vector2Component = new sdk.Vector2(-1.25, 2.75);
     const vector2i = new sdk.Vector2i(-3, 4);
+    const vector3Component = new sdk.Vector3(-1.25, 2.75, -3.5);
+    const vector3NonFinite = new sdk.Vector3(1, Number.POSITIVE_INFINITY, 3);
     const vector4 = new sdk.Vector4(2, 4, 4, 4);
+    const vector4Component = new sdk.Vector4(-1.25, 2.75, -3.5, 4.5);
+    const vector4NonFinite = new sdk.Vector4(1, 2, Number.NaN, 4);
     const vector3i = new sdk.Vector3i(-2, 3, -6);
     const vector4i = new sdk.Vector4i(-1, 2, -2, 4);
     const quaternion = new sdk.Quaternion(0, 3, 0, 4);
@@ -57,6 +62,9 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     if (typeof vector2.normalized !== "function" || typeof vector2.dot !== "function" || typeof vector2.length !== "function") {
       throw new Error("default SDK entry must install Vector2 local builtin method facades");
     }
+    if (typeof vector2Component.abs !== "function" || typeof vector2Component.sign !== "function" || typeof vector2Component.floor !== "function" || typeof vector2Component.ceil !== "function" || typeof vector2Component.isFinite !== "function") {
+      throw new Error("default SDK entry must install Vector2 component local builtin method facades");
+    }
     if (typeof vector2i.length !== "function" || typeof vector2i.distanceTo !== "function" || typeof vector2i.abs !== "function" || typeof vector2i.sign !== "function") {
       throw new Error("default SDK entry must install Vector2i local builtin method facades");
     }
@@ -66,8 +74,14 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     if (typeof vector.distanceTo !== "function" || typeof vector.cross !== "function") {
       throw new Error("default SDK entry must install Vector3 extended local builtin method facades");
     }
+    if (typeof vector3Component.abs !== "function" || typeof vector3Component.sign !== "function" || typeof vector3Component.floor !== "function" || typeof vector3Component.ceil !== "function" || typeof vector3Component.isFinite !== "function") {
+      throw new Error("default SDK entry must install Vector3 component local builtin method facades");
+    }
     if (typeof vector4.normalized !== "function" || typeof vector4.dot !== "function" || typeof vector4.distanceTo !== "function") {
       throw new Error("default SDK entry must install Vector4 local builtin method facades");
+    }
+    if (typeof vector4Component.abs !== "function" || typeof vector4Component.sign !== "function" || typeof vector4Component.floor !== "function" || typeof vector4Component.ceil !== "function" || typeof vector4Component.isFinite !== "function") {
+      throw new Error("default SDK entry must install Vector4 component local builtin method facades");
     }
     if (typeof vector3i.length !== "function" || typeof vector3i.distanceTo !== "function" || typeof vector3i.abs !== "function" || typeof vector3i.sign !== "function") {
       throw new Error("default SDK entry must install Vector3i local builtin method facades");
@@ -99,6 +113,11 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     const vector2Normalized = vector2.normalized();
     const vector2Dot = vector2.dot(new sdk.Vector2(1, 2));
     const vector2Cross = vector2.cross(new sdk.Vector2(1, 2));
+    const vector2Abs = vector2Component.abs();
+    const vector2Sign = vector2Component.sign();
+    const vector2Floor = vector2Component.floor();
+    const vector2Ceil = vector2Component.ceil();
+    const vector2IsFinite = vector2Component.isFinite();
     const vector2iLength = vector2i.length();
     const vector2iLengthSquared = vector2i.lengthSquared();
     const vector2iDistance = vector2i.distanceTo(new sdk.Vector2i(0, 8));
@@ -117,12 +136,24 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     const vector3iDistanceSquared = vector3i.distanceSquaredTo(new sdk.Vector3i(1, -1, -6));
     const vector3iAbs = vector3i.abs();
     const vector3iSign = vector3i.sign();
+    const vector3Abs = vector3Component.abs();
+    const vector3Sign = vector3Component.sign();
+    const vector3Floor = vector3Component.floor();
+    const vector3Ceil = vector3Component.ceil();
+    const vector3IsFinite = vector3Component.isFinite();
+    const vector3NonFiniteResult = vector3NonFinite.isFinite();
     const vector4iLength = vector4i.length();
     const vector4iLengthSquared = vector4i.lengthSquared();
     const vector4iDistance = vector4i.distanceTo(new sdk.Vector4i(2, -2, -2, 4));
     const vector4iDistanceSquared = vector4i.distanceSquaredTo(new sdk.Vector4i(2, -2, -2, 4));
     const vector4iAbs = vector4i.abs();
     const vector4iSign = vector4i.sign();
+    const vector4Abs = vector4Component.abs();
+    const vector4Sign = vector4Component.sign();
+    const vector4Floor = vector4Component.floor();
+    const vector4Ceil = vector4Component.ceil();
+    const vector4IsFinite = vector4Component.isFinite();
+    const vector4NonFiniteResult = vector4NonFinite.isFinite();
     const quaternionLength = quaternion.length();
     const quaternionLengthSquared = quaternion.lengthSquared();
     const quaternionNormalized = quaternion.normalized();
@@ -151,6 +182,9 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     if (vector2Length !== 10 || vector2Distance !== 5 || vector2DistanceSquared !== 25 || Math.abs(vector2Normalized.x - 0.6) > 0.000001 || Math.abs(vector2Normalized.y - 0.8) > 0.000001 || vector2Dot !== 22 || vector2Cross !== 4) {
       throw new Error("default SDK entry must install Vector2 JS fast paths");
     }
+    if (vector2Abs.x !== 1.25 || vector2Abs.y !== 2.75 || vector2Sign.x !== -1 || vector2Sign.y !== 1 || vector2Floor.x !== -2 || vector2Floor.y !== 2 || vector2Ceil.x !== -1 || vector2Ceil.y !== 3 || vector2IsFinite !== true) {
+      throw new Error("default SDK entry must install Vector2 component JS fast paths");
+    }
     if (vector2iLength !== 5 || vector2iLengthSquared !== 25 || vector2iDistance !== 5 || vector2iDistanceSquared !== 25 || vector2iAbs.x !== 3 || vector2iAbs.y !== 4 || vector2iSign.x !== -1 || vector2iSign.y !== 1) {
       throw new Error("default SDK entry must install Vector2i JS fast paths");
     }
@@ -160,8 +194,14 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     if (vector3iLength !== 7 || vector3iLengthSquared !== 49 || vector3iDistance !== 5 || vector3iDistanceSquared !== 25 || vector3iAbs.x !== 2 || vector3iAbs.y !== 3 || vector3iAbs.z !== 6 || vector3iSign.x !== -1 || vector3iSign.y !== 1 || vector3iSign.z !== -1) {
       throw new Error("default SDK entry must install Vector3i JS fast paths");
     }
+    if (vector3Abs.x !== 1.25 || vector3Abs.y !== 2.75 || vector3Abs.z !== 3.5 || vector3Sign.x !== -1 || vector3Sign.y !== 1 || vector3Sign.z !== -1 || vector3Floor.x !== -2 || vector3Floor.y !== 2 || vector3Floor.z !== -4 || vector3Ceil.x !== -1 || vector3Ceil.y !== 3 || vector3Ceil.z !== -3 || vector3IsFinite !== true || vector3NonFiniteResult !== false) {
+      throw new Error("default SDK entry must install Vector3 component JS fast paths");
+    }
     if (vector4iLength !== 5 || vector4iLengthSquared !== 25 || vector4iDistance !== 5 || vector4iDistanceSquared !== 25 || vector4iAbs.x !== 1 || vector4iAbs.y !== 2 || vector4iAbs.z !== 2 || vector4iAbs.w !== 4 || vector4iSign.x !== -1 || vector4iSign.y !== 1 || vector4iSign.z !== -1 || vector4iSign.w !== 1) {
       throw new Error("default SDK entry must install Vector4i JS fast paths");
+    }
+    if (vector4Abs.x !== 1.25 || vector4Abs.y !== 2.75 || vector4Abs.z !== 3.5 || vector4Abs.w !== 4.5 || vector4Sign.x !== -1 || vector4Sign.y !== 1 || vector4Sign.z !== -1 || vector4Sign.w !== 1 || vector4Floor.x !== -2 || vector4Floor.y !== 2 || vector4Floor.z !== -4 || vector4Floor.w !== 4 || vector4Ceil.x !== -1 || vector4Ceil.y !== 3 || vector4Ceil.z !== -3 || vector4Ceil.w !== 5 || vector4IsFinite !== true || vector4NonFiniteResult !== false) {
+      throw new Error("default SDK entry must install Vector4 component JS fast paths");
     }
     if (quaternionLength !== 5 || quaternionLengthSquared !== 25 || quaternionNormalized.x !== 0 || Math.abs(quaternionNormalized.y - 0.6) > 0.000001 || quaternionNormalized.z !== 0 || Math.abs(quaternionNormalized.w - 0.8) > 0.000001 || quaternionDot !== 11) {
       throw new Error("default SDK entry must install Quaternion JS fast paths");
@@ -201,8 +241,13 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
 
   const vector = new typedApi.Vector3(3, 0, 4);
   const vector2 = new typedApi.Vector2(6, 8);
+  const vector2Component = new typedApi.Vector2(-1.25, 2.75);
   const vector2i = new typedApi.Vector2i(-3, 4);
+  const vector3Component = new typedApi.Vector3(-1.25, 2.75, -3.5);
+  const vector3NonFinite = new typedApi.Vector3(1, Number.POSITIVE_INFINITY, 3);
   const vector4 = new typedApi.Vector4(2, 4, 4, 4);
+  const vector4Component = new typedApi.Vector4(-1.25, 2.75, -3.5, 4.5);
+  const vector4NonFinite = new typedApi.Vector4(1, 2, Number.NaN, 4);
   const vector3i = new typedApi.Vector3i(-2, 3, -6);
   const vector4i = new typedApi.Vector4i(-1, 2, -2, 4);
   const quaternion = new typedApi.Quaternion(0, 3, 0, 4);
@@ -221,6 +266,11 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   const vector2Normalized = vector2.normalized();
   const vector2Dot = vector2.dot(new typedApi.Vector2(1, 2));
   const vector2Cross = vector2.cross(new typedApi.Vector2(1, 2));
+  const vector2Abs = vector2Component.abs();
+  const vector2Sign = vector2Component.sign();
+  const vector2Floor = vector2Component.floor();
+  const vector2Ceil = vector2Component.ceil();
+  const vector2IsFinite = vector2Component.isFinite();
   const vector2iLength = vector2i.length();
   const vector2iLengthSquared = vector2i.lengthSquared();
   const vector2iDistance = vector2i.distanceTo(new typedApi.Vector2i(0, 8));
@@ -239,12 +289,24 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   const vector3iDistanceSquared = vector3i.distanceSquaredTo(new typedApi.Vector3i(1, -1, -6));
   const vector3iAbs = vector3i.abs();
   const vector3iSign = vector3i.sign();
+  const vector3Abs = vector3Component.abs();
+  const vector3Sign = vector3Component.sign();
+  const vector3Floor = vector3Component.floor();
+  const vector3Ceil = vector3Component.ceil();
+  const vector3IsFinite = vector3Component.isFinite();
+  const vector3NonFiniteResult = vector3NonFinite.isFinite();
   const vector4iLength = vector4i.length();
   const vector4iLengthSquared = vector4i.lengthSquared();
   const vector4iDistance = vector4i.distanceTo(new typedApi.Vector4i(2, -2, -2, 4));
   const vector4iDistanceSquared = vector4i.distanceSquaredTo(new typedApi.Vector4i(2, -2, -2, 4));
   const vector4iAbs = vector4i.abs();
   const vector4iSign = vector4i.sign();
+  const vector4Abs = vector4Component.abs();
+  const vector4Sign = vector4Component.sign();
+  const vector4Floor = vector4Component.floor();
+  const vector4Ceil = vector4Component.ceil();
+  const vector4IsFinite = vector4Component.isFinite();
+  const vector4NonFiniteResult = vector4NonFinite.isFinite();
   const quaternionLength = quaternion.length();
   const quaternionLengthSquared = quaternion.lengthSquared();
   const quaternionNormalized = quaternion.normalized();
@@ -277,6 +339,15 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   assert.equal(Math.abs(vector2Normalized.y - 0.8) < 0.000001, true);
   assert.equal(vector2Dot, 22);
   assert.equal(vector2Cross, 4);
+  assert.equal(vector2Abs.x, 1.25);
+  assert.equal(vector2Abs.y, 2.75);
+  assert.equal(vector2Sign.x, -1);
+  assert.equal(vector2Sign.y, 1);
+  assert.equal(vector2Floor.x, -2);
+  assert.equal(vector2Floor.y, 2);
+  assert.equal(vector2Ceil.x, -1);
+  assert.equal(vector2Ceil.y, 3);
+  assert.equal(vector2IsFinite, true);
   assert.equal(vector2iLength, 5);
   assert.equal(vector2iLengthSquared, 25);
   assert.equal(vector2iDistance, 5);
@@ -304,6 +375,20 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   assert.equal(vector3iSign.x, -1);
   assert.equal(vector3iSign.y, 1);
   assert.equal(vector3iSign.z, -1);
+  assert.equal(vector3Abs.x, 1.25);
+  assert.equal(vector3Abs.y, 2.75);
+  assert.equal(vector3Abs.z, 3.5);
+  assert.equal(vector3Sign.x, -1);
+  assert.equal(vector3Sign.y, 1);
+  assert.equal(vector3Sign.z, -1);
+  assert.equal(vector3Floor.x, -2);
+  assert.equal(vector3Floor.y, 2);
+  assert.equal(vector3Floor.z, -4);
+  assert.equal(vector3Ceil.x, -1);
+  assert.equal(vector3Ceil.y, 3);
+  assert.equal(vector3Ceil.z, -3);
+  assert.equal(vector3IsFinite, true);
+  assert.equal(vector3NonFiniteResult, false);
   assert.equal(vector4iLength, 5);
   assert.equal(vector4iLengthSquared, 25);
   assert.equal(vector4iDistance, 5);
@@ -316,6 +401,24 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   assert.equal(vector4iSign.y, 1);
   assert.equal(vector4iSign.z, -1);
   assert.equal(vector4iSign.w, 1);
+  assert.equal(vector4Abs.x, 1.25);
+  assert.equal(vector4Abs.y, 2.75);
+  assert.equal(vector4Abs.z, 3.5);
+  assert.equal(vector4Abs.w, 4.5);
+  assert.equal(vector4Sign.x, -1);
+  assert.equal(vector4Sign.y, 1);
+  assert.equal(vector4Sign.z, -1);
+  assert.equal(vector4Sign.w, 1);
+  assert.equal(vector4Floor.x, -2);
+  assert.equal(vector4Floor.y, 2);
+  assert.equal(vector4Floor.z, -4);
+  assert.equal(vector4Floor.w, 4);
+  assert.equal(vector4Ceil.x, -1);
+  assert.equal(vector4Ceil.y, 3);
+  assert.equal(vector4Ceil.z, -3);
+  assert.equal(vector4Ceil.w, 5);
+  assert.equal(vector4IsFinite, true);
+  assert.equal(vector4NonFiniteResult, false);
   assert.equal(quaternionLength, 5);
   assert.equal(quaternionLengthSquared, 25);
   assert.equal(quaternionNormalized.x, 0);

@@ -830,6 +830,18 @@ function vectorSignFastPath(className, components) {
   ];
 }
 
+function vectorComponentFastPath(className, components, operation) {
+  return (returnType) => [
+    `    return new ${className}(${components.map((component) => `${operation}(this.${component})`).join(", ")}) as ${returnType};`,
+  ];
+}
+
+function vectorIsFiniteFastPath(components) {
+  return (returnType) => [
+    `    return (${components.map((component) => `Number.isFinite(this.${component})`).join(" && ")}) as ${returnType};`,
+  ];
+}
+
 function rectCenterFastPath(className, vectorClassName, integer = false) {
   return (returnType) => {
     const xExpression = `this.position.x + this.size.x / 2`;
@@ -900,6 +912,11 @@ const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
   ["Vector2.cross", localFastPath("cross", 1, (returnType) => [
     "    return (this.x * with_.y - this.y * with_.x) as " + returnType + ";",
   ])],
+  ["Vector2.abs", localFastPath("abs", 0, vectorComponentFastPath("Vector2", ["x", "y"], "Math.abs"))],
+  ["Vector2.sign", localFastPath("sign", 0, vectorSignFastPath("Vector2", ["x", "y"]))],
+  ["Vector2.floor", localFastPath("floor", 0, vectorComponentFastPath("Vector2", ["x", "y"], "Math.floor"))],
+  ["Vector2.ceil", localFastPath("ceil", 0, vectorComponentFastPath("Vector2", ["x", "y"], "Math.ceil"))],
+  ["Vector2.is_finite", localFastPath("isFinite", 0, vectorIsFiniteFastPath(["x", "y"]))],
   ["Vector2i.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y"]))],
   ["Vector2i.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y"]))],
   ["Vector2i.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y"]))],
@@ -919,6 +936,11 @@ const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
     "      this.x * with_.y - this.y * with_.x,",
     "    ) as " + returnType + ";",
   ])],
+  ["Vector3.abs", localFastPath("abs", 0, vectorComponentFastPath("Vector3", ["x", "y", "z"], "Math.abs"))],
+  ["Vector3.sign", localFastPath("sign", 0, vectorSignFastPath("Vector3", ["x", "y", "z"]))],
+  ["Vector3.floor", localFastPath("floor", 0, vectorComponentFastPath("Vector3", ["x", "y", "z"], "Math.floor"))],
+  ["Vector3.ceil", localFastPath("ceil", 0, vectorComponentFastPath("Vector3", ["x", "y", "z"], "Math.ceil"))],
+  ["Vector3.is_finite", localFastPath("isFinite", 0, vectorIsFiniteFastPath(["x", "y", "z"]))],
   ["Vector3i.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z"]))],
   ["Vector3i.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z"]))],
   ["Vector3i.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z"]))],
@@ -931,6 +953,11 @@ const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
   ["Vector4.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y", "z", "w"]))],
   ["Vector4.normalized", localFastPath("normalized", 0, vectorNormalizedFastPath("Vector4", ["x", "y", "z", "w"], [0, 0, 0, 0]))],
   ["Vector4.dot", localFastPath("dot", 1, dotFastPath(["x", "y", "z", "w"]))],
+  ["Vector4.abs", localFastPath("abs", 0, vectorComponentFastPath("Vector4", ["x", "y", "z", "w"], "Math.abs"))],
+  ["Vector4.sign", localFastPath("sign", 0, vectorSignFastPath("Vector4", ["x", "y", "z", "w"]))],
+  ["Vector4.floor", localFastPath("floor", 0, vectorComponentFastPath("Vector4", ["x", "y", "z", "w"], "Math.floor"))],
+  ["Vector4.ceil", localFastPath("ceil", 0, vectorComponentFastPath("Vector4", ["x", "y", "z", "w"], "Math.ceil"))],
+  ["Vector4.is_finite", localFastPath("isFinite", 0, vectorIsFiniteFastPath(["x", "y", "z", "w"]))],
   ["Vector4i.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z", "w"]))],
   ["Vector4i.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
   ["Vector4i.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z", "w"]))],
