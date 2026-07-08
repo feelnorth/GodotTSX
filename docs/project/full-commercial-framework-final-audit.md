@@ -38,6 +38,7 @@ autoEvidenceClosed=true
 - 证据文件：存在 `js-core/godot-variant-types.ts`
 - 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。
 - Full API facade 强类型：complexFacadeEvidence=true，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。
+- Godot 编码型 typedarray descriptor 已进入 TS 泛型类型映射：例如 GraphEdit.connections 为 GodotArray<GodotDictionary>，Compositor.compositorEffects 为 GodotArray<CompositorEffect>，RichTextLabel.customEffects 为 GodotArray<RichTextEffect>，Font.fallbacks 为 GodotArray<Font>，Shortcut.events 为 GodotArray<InputEvent>。
 - Builtin value facade：builtinValueFacadeEvidence=true，Vector4/Quaternion/Basis/Transform3D/Rect2 已作为一等 TS class 暴露；PackedVector4Array、Node3D quaternion/basis/transform 返回值和 GraphEdit Rect2 signal payload 已进入 generated facade。
 - Signal payload handler：signalCallbackFacadeEvidence=true，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法支持 handler 函数或 callbackId 字符串。
 - Signal payload 自动转换：signalPayloadNormalizerEvidence=true；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。

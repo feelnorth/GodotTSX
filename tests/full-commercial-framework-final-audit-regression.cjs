@@ -164,6 +164,7 @@ assert.doesNotMatch(audit, /utilityGenericVariantFunctions=\d+.*对象生命周�
 assert.doesNotMatch(audit, /utilityGenericVariantFunctions=\d+.*vararg.*不伪装/);
 assert.doesNotMatch(audit, /utility function 热点 ptrcall 仍是后续性能化边界/);
 assert.match(audit, /complexFacadeEvidence=true/);
+assert.match(audit, /编码型 typedarray descriptor/);
 assert.match(audit, /builtinValueFacadeEvidence=true/);
 assert.match(audit, /Vector4\/Quaternion\/Basis\/Transform3D\/Rect2/);
 assert.match(audit, /PackedVector4Array/);

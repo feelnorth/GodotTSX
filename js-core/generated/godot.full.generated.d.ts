@@ -9828,7 +9828,7 @@ export declare class GraphEdit extends TypedGodotObject {
   connectionLinesCurvature: number;
   connectionLinesThickness: number;
   connectionLinesAntialiased: boolean;
-  connections: GodotArray<GodotVariant>;
+  connections: GodotArray<GodotDictionary>;
   zoom: number;
   zoomMin: number;
   zoomMax: number;
@@ -17904,7 +17904,7 @@ export declare class Compositor extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  compositorEffects: GodotArray<GodotVariant>;
+  compositorEffects: GodotArray<CompositorEffect>;
   setCompositorEffects(compositorEffects: GodotArray<CompositorEffect>): void;
   getCompositorEffects(): GodotArray<CompositorEffect>;
 }
@@ -29183,7 +29183,7 @@ export declare class RichTextLabel extends TypedGodotObject {
   verticalAlignment: number;
   justificationFlags: number;
   tabStops: PackedFloat32Array;
-  customEffects: GodotArray<GodotVariant>;
+  customEffects: GodotArray<RichTextEffect>;
   metaUnderlined: boolean;
   hintUnderlined: boolean;
   threaded: boolean;
@@ -32574,7 +32574,7 @@ export declare class Font extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  fallbacks: GodotArray<GodotVariant>;
+  fallbacks: GodotArray<Font>;
   setFallbacks(fallbacks: GodotArray<Font>): void;
   getFallbacks(): GodotArray<Font>;
   findVariation(variationCoordinates: GodotDictionary, faceIndex: number, strength: number, transform: Transform2D, spacingTop: number, spacingBottom: number, spacingSpace: number, spacingGlyph: number, baselineOffset: number): RidVariant;
@@ -35716,7 +35716,7 @@ export declare class Shortcut extends TypedGodotObject {
   static readonly fullClassId: number;
   static readonly typedClassId: number;
   constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-  events: GodotArray<GodotVariant>;
+  events: GodotArray<InputEvent>;
   setEvents(events: GodotArray): void;
   getEvents(): GodotArray;
   hasValidEvent(): boolean;

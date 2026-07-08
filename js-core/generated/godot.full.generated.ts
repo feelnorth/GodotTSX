@@ -28581,10 +28581,10 @@ export class GraphEdit extends TypedGodotObject {
   set connectionLinesAntialiased(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connection_lines_antialiased"], value);
   }
-  get connections(): GodotArray<GodotVariant> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"]) as GodotArray<GodotVariant>;
+  get connections(): GodotArray<GodotDictionary> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"]) as GodotArray<GodotDictionary>;
   }
-  set connections(value: GodotArray<GodotVariant>) {
+  set connections(value: GodotArray<GodotDictionary>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"], value);
   }
   get zoom(): number {
@@ -53799,10 +53799,10 @@ export class Compositor extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Compositor"));
   }
-  get compositorEffects(): GodotArray<GodotVariant> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Compositor.compositor_effects"]) as GodotArray<GodotVariant>;
+  get compositorEffects(): GodotArray<CompositorEffect> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Compositor.compositor_effects"]) as GodotArray<CompositorEffect>;
   }
-  set compositorEffects(value: GodotArray<GodotVariant>) {
+  set compositorEffects(value: GodotArray<CompositorEffect>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Compositor.compositor_effects"], value);
   }
   setCompositorEffects(compositorEffects: GodotArray<CompositorEffect>): void {
@@ -89165,10 +89165,10 @@ export class RichTextLabel extends TypedGodotObject {
   set tabStops(value: PackedFloat32Array) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RichTextLabel.tab_stops"], value);
   }
-  get customEffects(): GodotArray<GodotVariant> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RichTextLabel.custom_effects"]) as GodotArray<GodotVariant>;
+  get customEffects(): GodotArray<RichTextEffect> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RichTextLabel.custom_effects"]) as GodotArray<RichTextEffect>;
   }
-  set customEffects(value: GodotArray<GodotVariant>) {
+  set customEffects(value: GodotArray<RichTextEffect>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RichTextLabel.custom_effects"], value);
   }
   get metaUnderlined(): boolean {
@@ -98922,10 +98922,10 @@ export class Font extends TypedGodotObject {
   private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.Font) {
     super(getGodotRuntimeBridge(), classId, objectHandle);
   }
-  get fallbacks(): GodotArray<GodotVariant> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Font.fallbacks"]) as GodotArray<GodotVariant>;
+  get fallbacks(): GodotArray<Font> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Font.fallbacks"]) as GodotArray<Font>;
   }
-  set fallbacks(value: GodotArray<GodotVariant>) {
+  set fallbacks(value: GodotArray<Font>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Font.fallbacks"], value);
   }
   setFallbacks(fallbacks: GodotArray<Font>): void {
@@ -108016,10 +108016,10 @@ export class Shortcut extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "Shortcut"));
   }
-  get events(): GodotArray<GodotVariant> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Shortcut.events"]) as GodotArray<GodotVariant>;
+  get events(): GodotArray<InputEvent> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["Shortcut.events"]) as GodotArray<InputEvent>;
   }
-  set events(value: GodotArray<GodotVariant>) {
+  set events(value: GodotArray<InputEvent>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["Shortcut.events"], value);
   }
   setEvents(events: GodotArray): void {

@@ -82,6 +82,46 @@ const GODOT_TYPED_API_VALUE_TYPES = [
   "Projection",
 ];
 const GODOT_TYPED_API_VALUE_TYPE_SET = new Set(GODOT_TYPED_API_VALUE_TYPES);
+const GODOT_VARIANT_TYPE_BY_CODE = new Map([
+  [1, "bool"],
+  [2, "int"],
+  [3, "float"],
+  [4, "String"],
+  [5, "Vector2"],
+  [6, "Vector2i"],
+  [7, "Rect2"],
+  [8, "Rect2i"],
+  [9, "Vector3"],
+  [10, "Vector3i"],
+  [11, "Transform2D"],
+  [12, "Vector4"],
+  [13, "Vector4i"],
+  [14, "Plane"],
+  [15, "Quaternion"],
+  [16, "AABB"],
+  [17, "Basis"],
+  [18, "Transform3D"],
+  [19, "Projection"],
+  [20, "Color"],
+  [21, "StringName"],
+  [22, "NodePath"],
+  [23, "RID"],
+  [24, "Object"],
+  [25, "Callable"],
+  [26, "Signal"],
+  [27, "Dictionary"],
+  [28, "Array"],
+  [29, "PackedByteArray"],
+  [30, "PackedInt32Array"],
+  [31, "PackedInt64Array"],
+  [32, "PackedFloat32Array"],
+  [33, "PackedFloat64Array"],
+  [34, "PackedStringArray"],
+  [35, "PackedVector2Array"],
+  [36, "PackedVector3Array"],
+  [37, "PackedColorArray"],
+  [38, "PackedVector4Array"],
+]);
 
 function pascal(value) {
   const result = String(value)
@@ -182,17 +222,32 @@ function tsArgumentType(type) {
 }
 
 function typedArrayType(innerType) {
-  return `GodotArray<${tsType(innerType)}>`;
+  return `GodotArray<${tsType(normalizeContainerTypeDescriptor(innerType))}>`;
 }
 
 function typedDictionaryType(innerType) {
   const [keyType, valueType] = innerType.split(";");
-  return `GodotDictionary<${dictionaryKeyType(keyType)}, ${tsType(valueType)}>`;
+  return `GodotDictionary<${dictionaryKeyType(normalizeContainerTypeDescriptor(keyType))}, ${tsType(normalizeContainerTypeDescriptor(valueType))}>`;
 }
 
 function dictionaryKeyType(type) {
   const mapped = tsType(type);
   return mapped === "number" || mapped === "string" ? mapped : "string";
+}
+
+function normalizeContainerTypeDescriptor(type) {
+  const normalized = String(type || "Variant").trim();
+  const separator = normalized.indexOf(":");
+  if (separator < 0) {
+    return normalized || "Variant";
+  }
+  const className = normalized.slice(separator + 1).trim();
+  if (className) {
+    return className;
+  }
+  const codeText = normalized.slice(0, separator).split("/")[0];
+  const code = Number.parseInt(codeText, 10);
+  return GODOT_VARIANT_TYPE_BY_CODE.get(code) || "Variant";
 }
 
 function write(fileName, content) {

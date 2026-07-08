@@ -12,6 +12,7 @@ const ts = read("js-core/generated/godot.full.generated.ts");
 const dts = read("js-core/generated/godot.full.generated.d.ts");
 const variantTypes = read("js-core/godot-variant-types.ts");
 const typedApi = read("js-core/godot-typed-api.ts");
+const propertyTypePattern = (name, type) => new RegExp(`(?:get\\s+)?${name}(?:\\(\\))?: ${type}`);
 
 for (const token of ["PackedByteArray", "PackedInt64Array", "PackedStringArray", "PackedVector4Array"]) {
   assert.match(variantTypes, new RegExp(`export type ${token}\\b`));
@@ -36,6 +37,11 @@ for (const source of [ts, dts]) {
   assert.match(source, /import \{[^}]*Rect2/);
   assert.match(source, /getAnimationLibraryList\(\): GodotArray<string>/);
   assert.match(source, /setConnections\(connections: GodotArray<GodotDictionary>\): void/);
+  assert.match(source, propertyTypePattern("connections", "GodotArray<GodotDictionary>"));
+  assert.match(source, propertyTypePattern("compositorEffects", "GodotArray<CompositorEffect>"));
+  assert.match(source, propertyTypePattern("customEffects", "GodotArray<RichTextEffect>"));
+  assert.match(source, propertyTypePattern("fallbacks", "GodotArray<Font>"));
+  assert.match(source, propertyTypePattern("events", "GodotArray<InputEvent>"));
   assert.match(source, /tweenCallback\(callback: CallableVariant \| GodotCallableFunction\): CallbackTweener/);
   assert.match(source, /getCurrentNavigationPath\(\): PackedVector3Array/);
   assert.match(source, /getQuaternion\(\): Quaternion/);
@@ -49,5 +55,8 @@ assert.doesNotMatch(ts, /tweenCallback\(callback: GodotVariant\): GodotVariant/)
 assert.doesNotMatch(ts, /getCurrentNavigationPath\(\): GodotVariant/);
 assert.doesNotMatch(ts, /getQuaternion\(\): GodotVariant/);
 assert.doesNotMatch(ts, /GraphEditFrameRectChangedHandler = \(frame: GraphFrame, newRect: GodotVariant\) => void/);
+assert.doesNotMatch(ts, /compositorEffects\(\): GodotArray<GodotVariant>/);
+assert.doesNotMatch(ts, /get compositorEffects\(\): GodotArray<GodotVariant>/);
+assert.doesNotMatch(ts, /get connections\(\): GodotArray<GodotVariant>/);
 
 console.log("Godot full API complex type facade regression passed.");

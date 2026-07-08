@@ -21669,8 +21669,8 @@ export declare class GraphEdit extends TypedGodotObject {
     set connectionLinesThickness(value: number);
     get connectionLinesAntialiased(): boolean;
     set connectionLinesAntialiased(value: boolean);
-    get connections(): GodotArray<GodotVariant>;
-    set connections(value: GodotArray<GodotVariant>);
+    get connections(): GodotArray<GodotDictionary>;
+    set connections(value: GodotArray<GodotDictionary>);
     get zoom(): number;
     set zoom(value: number);
     get zoomMin(): number;
@@ -32126,8 +32126,8 @@ export declare class Compositor extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get compositorEffects(): GodotArray<GodotVariant>;
-    set compositorEffects(value: GodotArray<GodotVariant>);
+    get compositorEffects(): GodotArray<CompositorEffect>;
+    set compositorEffects(value: GodotArray<CompositorEffect>);
     setCompositorEffects(compositorEffects: GodotArray<CompositorEffect>): void;
     getCompositorEffects(): GodotArray<CompositorEffect>;
 }
@@ -46610,8 +46610,8 @@ export declare class RichTextLabel extends TypedGodotObject {
     set justificationFlags(value: number);
     get tabStops(): PackedFloat32Array;
     set tabStops(value: PackedFloat32Array);
-    get customEffects(): GodotArray<GodotVariant>;
-    set customEffects(value: GodotArray<GodotVariant>);
+    get customEffects(): GodotArray<RichTextEffect>;
+    set customEffects(value: GodotArray<RichTextEffect>);
     get metaUnderlined(): boolean;
     set metaUnderlined(value: boolean);
     get hintUnderlined(): boolean;
@@ -51855,8 +51855,8 @@ export declare class Font extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     private constructor();
-    get fallbacks(): GodotArray<GodotVariant>;
-    set fallbacks(value: GodotArray<GodotVariant>);
+    get fallbacks(): GodotArray<Font>;
+    set fallbacks(value: GodotArray<Font>);
     setFallbacks(fallbacks: GodotArray<Font>): void;
     getFallbacks(): GodotArray<Font>;
     findVariation(variationCoordinates: GodotDictionary, faceIndex: number, strength: number, transform: Transform2D, spacingTop: number, spacingBottom: number, spacingSpace: number, spacingGlyph: number, baselineOffset: number): RidVariant;
@@ -55861,8 +55861,8 @@ export declare class Shortcut extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get events(): GodotArray<GodotVariant>;
-    set events(value: GodotArray<GodotVariant>);
+    get events(): GodotArray<InputEvent>;
+    set events(value: GodotArray<InputEvent>);
     setEvents(events: GodotArray): void;
     getEvents(): GodotArray;
     hasValidEvent(): boolean;
