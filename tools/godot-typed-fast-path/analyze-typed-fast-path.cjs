@@ -230,6 +230,20 @@ const nativeObjectUtilityAllowlist = new Set([
   "is_instance_valid",
   "is_same",
 ]);
+const nativeVarargUtilityAllowlist = new Set([
+  "max",
+  "min",
+  "str",
+  "print",
+  "print_rich",
+  "printerr",
+  "printt",
+  "prints",
+  "printraw",
+  "print_verbose",
+  "push_error",
+  "push_warning",
+]);
 const objectSemanticVariantReturnMethods = new Set([
   "WeakRef.get_ref",
 ]);
@@ -341,6 +355,17 @@ function isNativeObjectUtility(fn) {
     !fn.is_vararg &&
     safeReturnTypes.has(fn.returnType) &&
     (fn.arguments || []).every((arg) => safeArgumentTypes.has(arg.type))
+  );
+}
+
+function isNativeVarargUtility(fn) {
+  const safeReturnTypes = new Set(["Variant", "String", "void", "Nil"]);
+  return (
+    nativeVarargUtilityAllowlist.has(fn.name) &&
+    (fn.isVararg || fn.is_vararg) &&
+    safeReturnTypes.has(fn.returnType || "void") &&
+    (fn.arguments || []).length > 0 &&
+    (fn.arguments || []).every((arg) => arg.type === "Variant")
   );
 }
 
@@ -507,7 +532,8 @@ for (const fn of registry.utilityFunctions || []) {
   const isVariantQueryUtility = isNativeVariantQueryUtility(fn);
   const isPackedOrRidUtility = isNativePackedOrRidUtility(fn);
   const isObjectUtility = isNativeObjectUtility(fn);
-  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility) {
+  const isVarargUtility = isNativeVarargUtility(fn);
+  if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility || isVarargUtility) {
     const reason = isVariantMathUtility
       ? "utility-signature-is-variant-math"
       : isVariantQueryUtility
@@ -516,9 +542,11 @@ for (const fn of registry.utilityFunctions || []) {
           ? "utility-signature-is-packed-or-rid"
           : isObjectUtility
             ? "utility-signature-is-object-lifecycle"
-            : "utility-signature-is-static";
+            : isVarargUtility
+              ? "utility-signature-is-vararg"
+              : "utility-signature-is-static";
     utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason });
-    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility) {
+    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility || isVarargUtility) {
       utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason });
     }
   } else {

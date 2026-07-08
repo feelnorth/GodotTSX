@@ -84,6 +84,20 @@ static bool decode_variant_with_objects(JsBradgeTypedHandleStore &store, const J
   return true;
 }
 
+static constexpr int JSBRADGE_UTILITY_VARARG_MAX_ARGS = 16;
+
+static bool decode_vararg_variants_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count, Variant *out_values) {
+  if (arg_count < 0 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return false;
+  }
+  for (int index = 0; index < arg_count; index += 1) {
+    if (!decode_variant_with_objects(store, args[index], out_values[index])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {
   if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {
     return false;
@@ -99,6 +113,602 @@ static JsBradgeTypedCallResult make_utility_type_mismatch() {
   return result;
 }
 
+static Variant call_utility_max_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 2:
+      return UtilityFunctions::max(variants[0], variants[1]);
+    case 3:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2]);
+    case 4:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3]);
+    case 5:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4]);
+    case 6:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+    case 7:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+    case 8:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+    case 9:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+    case 10:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+    case 11:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+    case 12:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+    case 13:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+    case 14:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+    case 15:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+    case 16:
+      return UtilityFunctions::max(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+    default:
+      return Variant();
+  }
+}
+static Variant call_utility_min_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 2:
+      return UtilityFunctions::min(variants[0], variants[1]);
+    case 3:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2]);
+    case 4:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3]);
+    case 5:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4]);
+    case 6:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+    case 7:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+    case 8:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+    case 9:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+    case 10:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+    case 11:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+    case 12:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+    case 13:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+    case 14:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+    case 15:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+    case 16:
+      return UtilityFunctions::min(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+    default:
+      return Variant();
+  }
+}
+static String call_utility_str_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      return UtilityFunctions::str(variants[0]);
+    case 2:
+      return UtilityFunctions::str(variants[0], variants[1]);
+    case 3:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2]);
+    case 4:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3]);
+    case 5:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4]);
+    case 6:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+    case 7:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+    case 8:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+    case 9:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+    case 10:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+    case 11:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+    case 12:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+    case 13:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+    case 14:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+    case 15:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+    case 16:
+      return UtilityFunctions::str(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+    default:
+      return String();
+  }
+}
+static void call_utility_print_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::print(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::print(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::print(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::print(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_print_rich_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::print_rich(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::print_rich(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::print_rich(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_printerr_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::printerr(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::printerr(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::printerr(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_printt_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::printt(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::printt(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::printt(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_prints_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::prints(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::prints(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::prints(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_printraw_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::printraw(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::printraw(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::printraw(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_print_verbose_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::print_verbose(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::print_verbose(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::print_verbose(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_push_error_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::push_error(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::push_error(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::push_error(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
+static void call_utility_push_warning_vararg(const Variant *variants, int arg_count) {
+  switch (arg_count) {
+    case 1:
+      UtilityFunctions::push_warning(variants[0]);
+      return;
+    case 2:
+      UtilityFunctions::push_warning(variants[0], variants[1]);
+      return;
+    case 3:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2]);
+      return;
+    case 4:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3]);
+      return;
+    case 5:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4]);
+      return;
+    case 6:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5]);
+      return;
+    case 7:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6]);
+      return;
+    case 8:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7]);
+      return;
+    case 9:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8]);
+      return;
+    case 10:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9]);
+      return;
+    case 11:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10]);
+      return;
+    case 12:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11]);
+      return;
+    case 13:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12]);
+      return;
+    case 14:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13]);
+      return;
+    case 15:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14]);
+      return;
+    case 16:
+      UtilityFunctions::push_warning(variants[0], variants[1], variants[2], variants[3], variants[4], variants[5], variants[6], variants[7], variants[8], variants[9], variants[10], variants[11], variants[12], variants[13], variants[14], variants[15]);
+      return;
+    default:
+      return;
+  }
+}
 static JsBradgeTypedCallResult jsb_utility_call_sin(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   (void)store;
@@ -1274,6 +1884,20 @@ static JsBradgeTypedCallResult jsb_utility_call_wrapf(JsBradgeTypedHandleStore &
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
   return result;
 }
+static JsBradgeTypedCallResult jsb_utility_call_max(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 2 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = call_utility_max_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
+  return result;
+}
 static JsBradgeTypedCallResult jsb_utility_call_maxi(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
   JsBradgeTypedCallResult result;
   (void)store;
@@ -1310,6 +1934,20 @@ static JsBradgeTypedCallResult jsb_utility_call_maxf(JsBradgeTypedHandleStore &s
   const double ret = UtilityFunctions::maxf(a, b);
   result.value.kind = JsBradgeTypedReturnKind::FLOAT;
   result.value.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_min(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 2 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  const Variant ret = call_utility_min_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
+  result.value.variant_slow_path = ret;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_mini(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
@@ -1608,6 +2246,137 @@ static JsBradgeTypedCallResult jsb_utility_call_type_convert(JsBradgeTypedHandle
   const Variant ret = UtilityFunctions::type_convert(variant, type);
   result.value.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
   result.value.variant_slow_path = ret;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_str(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  const String ret = call_utility_str_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::STRING;
+  result.value.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_print(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_print_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_print_rich(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_print_rich_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_printerr(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_printerr_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_printt(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_printt_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_prints(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_prints_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_printraw(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_printraw_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_print_verbose(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_print_verbose_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_push_error(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_push_error_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
+  return result;
+}
+static JsBradgeTypedCallResult jsb_utility_call_push_warning(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
+  JsBradgeTypedCallResult result;
+  if (arg_count < 1 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {
+    return make_utility_type_mismatch();
+  }
+  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];
+  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {
+    return make_utility_type_mismatch();
+  }
+  call_utility_push_warning_vararg(variant_args, arg_count);
+  result.value.kind = JsBradgeTypedReturnKind::NIL;
   return result;
 }
 static JsBradgeTypedCallResult jsb_utility_call_var_to_str(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {
@@ -332087,8 +332856,10 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720064, jsb_utility_call_wrap);
   registry.register_utility_function(720065, jsb_utility_call_wrapi);
   registry.register_utility_function(720066, jsb_utility_call_wrapf);
+  registry.register_utility_function(720067, jsb_utility_call_max);
   registry.register_utility_function(720068, jsb_utility_call_maxi);
   registry.register_utility_function(720069, jsb_utility_call_maxf);
+  registry.register_utility_function(720070, jsb_utility_call_min);
   registry.register_utility_function(720071, jsb_utility_call_mini);
   registry.register_utility_function(720072, jsb_utility_call_minf);
   registry.register_utility_function(720073, jsb_utility_call_clamp);
@@ -332106,6 +332877,16 @@ void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &reg
   registry.register_utility_function(720086, jsb_utility_call_weakref);
   registry.register_utility_function(720087, jsb_utility_call_typeof_);
   registry.register_utility_function(720088, jsb_utility_call_type_convert);
+  registry.register_utility_function(720089, jsb_utility_call_str);
+  registry.register_utility_function(720092, jsb_utility_call_print);
+  registry.register_utility_function(720093, jsb_utility_call_print_rich);
+  registry.register_utility_function(720094, jsb_utility_call_printerr);
+  registry.register_utility_function(720095, jsb_utility_call_printt);
+  registry.register_utility_function(720096, jsb_utility_call_prints);
+  registry.register_utility_function(720097, jsb_utility_call_printraw);
+  registry.register_utility_function(720098, jsb_utility_call_print_verbose);
+  registry.register_utility_function(720099, jsb_utility_call_push_error);
+  registry.register_utility_function(720100, jsb_utility_call_push_warning);
   registry.register_utility_function(720101, jsb_utility_call_var_to_str);
   registry.register_utility_function(720102, jsb_utility_call_str_to_var);
   registry.register_utility_function(720103, jsb_utility_call_var_to_bytes);

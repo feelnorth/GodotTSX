@@ -169,9 +169,32 @@ const objectAwareUtilityAllowlist = new Set([
   "is_instance_valid",
   "is_same",
 ]);
+const nativeVarargUtilityAllowlist = new Set([
+  "max",
+  "min",
+  "str",
+  "print",
+  "print_rich",
+  "printerr",
+  "printt",
+  "prints",
+  "printraw",
+  "print_verbose",
+  "push_error",
+  "push_warning",
+]);
+const utilityVarargMaxArgs = 16;
 
 function isObjectAwareUtility(fn) {
   return objectAwareUtilityAllowlist.has(fn.name);
+}
+
+function isNativeVarargUtility(fn) {
+  return nativeVarargUtilityAllowlist.has(fn.name) && (fn.isVararg || fn.is_vararg);
+}
+
+function utilityMinimumArgCount(fn) {
+  return (fn.arguments || []).length;
 }
 
 function utilityReturnKind(type) {
@@ -272,6 +295,46 @@ function utilityReturnDeclaration(fn, call) {
   return `  const ${utilityCppType(fn.returnType)} ret = ${call};`;
 }
 
+function utilityVarargHelperName(fn) {
+  return `call_utility_${cppIdentifier(fn.name)}_vararg`;
+}
+
+function utilityVarargArguments(count) {
+  return Array.from({ length: count }, (_, index) => `variants[${index}]`).join(", ");
+}
+
+function emitUtilityVarargCallHelper(fn) {
+  if (!isNativeVarargUtility(fn)) {
+    return "";
+  }
+  const lines = [];
+  const returnType = utilityCppType(fn.returnType);
+  const cppCallName = utilityCppCallName(fn);
+  const minArgs = utilityMinimumArgCount(fn);
+  const isVoid = fn.returnType === "void" || fn.returnType === "Nil";
+  lines.push(`static ${isVoid ? "void" : returnType} ${utilityVarargHelperName(fn)}(const Variant *variants, int arg_count) {`);
+  lines.push("  switch (arg_count) {");
+  for (let count = minArgs; count <= utilityVarargMaxArgs; count += 1) {
+    const call = `UtilityFunctions::${cppCallName}(${utilityVarargArguments(count)})`;
+    lines.push(`    case ${count}:`);
+    if (isVoid) {
+      lines.push(`      ${call};`);
+      lines.push("      return;");
+    } else {
+      lines.push(`      return ${call};`);
+    }
+  }
+  lines.push("    default:");
+  if (isVoid) {
+    lines.push("      return;");
+  } else {
+    lines.push(`      return ${returnType}();`);
+  }
+  lines.push("  }");
+  lines.push("}");
+  return lines.join("\n");
+}
+
 function emitUtilityDecodeHelpers() {
   return [
     "static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value) {",
@@ -344,6 +407,20 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
+    `static constexpr int JSBRADGE_UTILITY_VARARG_MAX_ARGS = ${utilityVarargMaxArgs};`,
+    "",
+    "static bool decode_vararg_variants_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count, Variant *out_values) {",
+    "  if (arg_count < 0 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {",
+    "    return false;",
+    "  }",
+    "  for (int index = 0; index < arg_count; index += 1) {",
+    "    if (!decode_variant_with_objects(store, args[index], out_values[index])) {",
+    "      return false;",
+    "    }",
+    "  }",
+    "  return true;",
+    "}",
+    "",
     "static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {",
     "  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {",
     "    return false;",
@@ -362,6 +439,35 @@ function emitUtilityDecodeHelpers() {
   ].join("\n");
 }
 
+function emitUtilityVarargThunk(fn) {
+  const returnKind = utilityReturnKindForFunction(fn);
+  const minArgs = utilityMinimumArgCount(fn);
+  const lines = [];
+  const isVoid = fn.returnType === "void" || fn.returnType === "Nil";
+  if (!returnKind || (!isVoid && !utilityCppType(fn.returnType))) {
+    return "";
+  }
+  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {`);
+  lines.push("  JsBradgeTypedCallResult result;");
+  lines.push(`  if (arg_count < ${minArgs} || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {`);
+  lines.push("    return make_utility_type_mismatch();");
+  lines.push("  }");
+  lines.push("  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];");
+  lines.push("  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {");
+  lines.push("    return make_utility_type_mismatch();");
+  lines.push("  }");
+  if (isVoid) {
+    lines.push(`  ${utilityVarargHelperName(fn)}(variant_args, arg_count);`);
+  } else {
+    lines.push(`  const ${utilityCppType(fn.returnType)} ret = ${utilityVarargHelperName(fn)}(variant_args, arg_count);`);
+  }
+  lines.push(`  result.value.kind = ${returnKind};`);
+  lines.push(...utilityEncodeReturn(fn, "ret"));
+  lines.push("  return result;");
+  lines.push("}");
+  return lines.join("\n");
+}
+
 function emitUtilityThunk(fn) {
   const lines = [];
   const args = fn.arguments || [];
@@ -369,6 +475,9 @@ function emitUtilityThunk(fn) {
   const objectAware = isObjectAwareUtility(fn);
   if (!returnKind) {
     return "";
+  }
+  if (isNativeVarargUtility(fn)) {
+    return emitUtilityVarargThunk(fn);
   }
   lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {`);
   lines.push("  JsBradgeTypedCallResult result;");
@@ -474,6 +583,7 @@ const body = [
   "namespace {",
   "",
   emitUtilityDecodeHelpers(),
+  ...utilityCandidateFunctions.map(emitUtilityVarargCallHelper).filter(Boolean),
   ...utilityCandidateFunctions.map(emitUtilityThunk).filter(Boolean),
   "",
   "static constexpr JsBradgeMethodBindPtrcallHotspot kGeneratedMethodBindPtrcallHotspots[] = {",

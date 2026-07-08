@@ -81,10 +81,18 @@ for (const utilityName of ["weakref", "instance_from_id", "is_instance_valid", "
     `${utilityName} must not remain on the generic utility path`,
   );
 }
-for (const utilityName of ["max", "min", "str", "print"]) {
+for (const utilityName of ["max", "min", "str", "print", "print_rich", "printerr", "printt", "prints", "printraw", "print_verbose", "push_error", "push_warning"]) {
   assert.ok(
-    report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
-    `${utilityName} must stay generic until vararg/object/serialization safety is proven`,
+    report.utilityFastPathFunctions.some((item) => item.function === utilityName && item.reason === "utility-signature-is-vararg"),
+    `${utilityName} must use the native vararg utility fast path`,
+  );
+  assert.ok(
+    report.utilityPtrcallCandidates.some((item) => item.function === utilityName && item.reason === "utility-signature-is-vararg"),
+    `${utilityName} must be emitted as a native vararg utility thunk`,
+  );
+  assert.ok(
+    !report.utilityGenericVariantFunctions.some((item) => item.function === utilityName),
+    `${utilityName} must not remain on the generic utility path`,
   );
 }
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);

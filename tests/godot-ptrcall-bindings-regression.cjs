@@ -67,6 +67,12 @@ assert.match(cpp, /jsb_utility_call_is_same/);
 assert.match(cpp, /UtilityFunctions::is_same\(/);
 assert.match(cpp, /decode_variant_with_objects\(store, args\[0\], instance\)/);
 assert.match(cpp, /store\.bind_object\(ret, jsbradge_typed_class_id_for_object\(ret\), false\)/);
+for (const utilityName of ["max", "min", "str", "print", "print_rich", "printerr", "printt", "prints", "printraw", "print_verbose", "push_error", "push_warning"]) {
+  assert.match(cpp, new RegExp(`jsb_utility_call_${utilityName}`));
+  assert.match(cpp, new RegExp(`call_utility_${utilityName}_vararg`));
+  assert.match(cpp, new RegExp(`registry\\.register_utility_function\\(\\d+, jsb_utility_call_${utilityName}\\)`));
+}
+assert.match(cpp, /decode_vararg_variants_with_objects\(store, args, arg_count, variant_args\)/);
 assert.match(cpp, /kGeneratedMethodBindPtrcallHotspots\[\]/);
 assert.match(cpp, /for \(const JsBradgeMethodBindPtrcallHotspot &hotspot : kGeneratedMethodBindPtrcallHotspots\)/);
 assert.doesNotMatch(
