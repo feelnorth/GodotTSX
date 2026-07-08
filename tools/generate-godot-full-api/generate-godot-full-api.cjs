@@ -652,7 +652,43 @@ function emitBuiltinMethodFacades(registry) {
 }
 
 function emitBuiltinMethodJsFastPath(cls, method, publicName, returnType) {
+  if (cls.name === "Vector2") {
+    if (method.name === "length" && publicName === "length" && (method.arguments || []).length === 0) {
+      return [
+        "    return Math.sqrt(this.x * this.x + this.y * this.y) as " + returnType + ";",
+      ];
+    }
+    if (method.name === "length_squared" && publicName === "lengthSquared" && (method.arguments || []).length === 0) {
+      return [
+        "    return (this.x * this.x + this.y * this.y) as " + returnType + ";",
+      ];
+    }
+    if (method.name === "normalized" && publicName === "normalized" && (method.arguments || []).length === 0) {
+      return [
+        "    const length = Math.sqrt(this.x * this.x + this.y * this.y);",
+        "    if (length === 0) {",
+        "      return new Vector2(0, 0) as " + returnType + ";",
+        "    }",
+        "    return new Vector2(this.x / length, this.y / length) as " + returnType + ";",
+      ];
+    }
+    if (method.name === "dot" && publicName === "dot" && (method.arguments || []).length === 1) {
+      return [
+        "    return (this.x * with_.x + this.y * with_.y) as " + returnType + ";",
+      ];
+    }
+  }
   if (cls.name !== "Vector3") {
+    if (cls.name === "Color" && method.name === "lerp" && publicName === "lerp" && (method.arguments || []).length === 2) {
+      return [
+        "    return new Color(",
+        "      this.r + (to.r - this.r) * weight,",
+        "      this.g + (to.g - this.g) * weight,",
+        "      this.b + (to.b - this.b) * weight,",
+        "      this.a + (to.a - this.a) * weight,",
+        "    ) as " + returnType + ";",
+      ];
+    }
     return [];
   }
   if (method.name === "length" && publicName === "length" && (method.arguments || []).length === 0) {

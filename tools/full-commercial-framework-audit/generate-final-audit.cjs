@@ -412,7 +412,14 @@ const builtinMethodRuntimeSamples = [
   "Quaternion.normalized",
   "Transform3D.translated",
 ];
-const builtinMethodLocalFastPathSamples = new Set(["Vector3.normalized", "Vector3.dot"]);
+const builtinMethodLocalFastPathSamples = new Set([
+  "Vector2.length",
+  "Vector2.normalized",
+  "Vector2.dot",
+  "Vector3.normalized",
+  "Vector3.dot",
+  "Color.lerp",
+]);
 const builtinMethodBridgeFacadeSamples = builtinMethodRuntimeSamples.filter((sample) => {
   return sample !== "String.length" && !builtinMethodLocalFastPathSamples.has(sample);
 });
@@ -549,7 +556,7 @@ const lines = [
   `- 枚举/常量：enumCount=${enumCount}，bitfieldEnumCount=${bitfieldEnumCount}，constantCount=${constantCount}，TS facade 已生成类枚举、bitfield 枚举、类常量与稳定 ID，证据来自 \`GODOT_FULL_ENUM_IDS\`、\`GODOT_FULL_CONSTANT_IDS\`、\`GODOT_FULL_ENUM_BITFIELD_FLAGS\`。`,
   `- Non-class API：globalEnums=${globalEnums.length}，globalConstants=${globalConstants.length}，utilityFunctions=${utilityFunctions.length}，builtinClasses=${builtinClasses.length}，totalBuiltinMethods=${totalBuiltinMethods}，totalBuiltinMembers=${totalBuiltinMembers}，nonClassFacadeEvidence=${nonClassFacadeEvidence}。`,
   "- Non-class 稳定 ID：证据来自 `GODOT_FULL_GLOBAL_ENUM_IDS`、`GODOT_FULL_GLOBAL_CONSTANT_IDS`、`GODOT_FULL_UTILITY_FUNCTION_IDS`、`GODOT_FULL_BUILTIN_CLASS_IDS`。",
-  `- Builtin method facade：generatedBuiltinMethodIds=${generatedBuiltinMethodIds}，generatedBuiltinMethodFacades=${generatedBuiltinMethodFacades}，builtinMethodFacadeEvidence=${builtinMethodFacadeEvidence}，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径。`,
+  `- Builtin method facade：generatedBuiltinMethodIds=${generatedBuiltinMethodIds}，generatedBuiltinMethodFacades=${generatedBuiltinMethodFacades}，builtinMethodFacadeEvidence=${builtinMethodFacadeEvidence}，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径，当前本地快路径覆盖 Vector2.length/normalized/dot、Vector3.normalized/dot 和 Color.lerp。`,
   `- Builtin method native ptrcall：builtinMethodNativePtrcallEvidence=${builtinMethodNativePtrcallEvidence}，builtinMethodGeneratedNativeTableEvidence=${builtinMethodGeneratedNativeTableEvidence}，typed.builtin.call 使用 Godot GDExtension \`variant_get_ptr_builtin_method\`，签名来源为 methodId -> generated native table -> ptr builtin method，并通过 String.length、Vector2.length、Vector3.normalized/dot、Rect2.has_point、Color.lerp、Quaternion.normalized、Transform3D.translated 的 Godot headless 多类型验证闭合。`,
   "- utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。",
   `- utility function native fast path：utilityNativeFastPathFunctions=${utilityNativeFastPathFunctions}，utilityPtrcallCandidates=${utilityPtrcallCandidates}，typed.utility.call native fast path 已生成；静态签名 utility function、${variantMathUtilityCandidates.length} 个 Variant 数学 utility、${variantQueryUtilityCandidates.length} 个 Variant 查询/转换 utility、${packedRidUtilityCandidates.length} 个 Packed/RID utility、${objectLifecycleUtilityCandidates.length} 个对象生命周期 utility、${varargUtilityCandidates.length} 个 vararg utility 通过生成式 native thunk 调用 Godot UtilityFunctions。`,

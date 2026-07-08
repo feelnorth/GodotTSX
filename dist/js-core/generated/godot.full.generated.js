@@ -7283,16 +7283,20 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.distance_squared_to"], this, [to]);
     };
     Vector2.prototype["length"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.length"], this, []);
+        return Math.sqrt(this.x * this.x + this.y * this.y);
     };
     Vector2.prototype["lengthSquared"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.length_squared"], this, []);
+        return (this.x * this.x + this.y * this.y);
     };
     Vector2.prototype["limitLength"] = function (length) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.limit_length"], this, [length]);
     };
     Vector2.prototype["normalized"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.normalized"], this, []);
+        const length = Math.sqrt(this.x * this.x + this.y * this.y);
+        if (length === 0) {
+            return new Vector2(0, 0);
+        }
+        return new Vector2(this.x / length, this.y / length);
     };
     Vector2.prototype["isNormalized"] = function () {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_normalized"], this, []);
@@ -7361,7 +7365,7 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.aspect"], this, []);
     };
     Vector2.prototype["dot"] = function (with_) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.dot"], this, [with_]);
+        return (this.x * with_.x + this.y * with_.y);
     };
     Vector2.prototype["slide"] = function (n) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.slide"], this, [n]);
@@ -8193,7 +8197,7 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.inverted"], this, []);
     };
     Color.prototype["lerp"] = function (to, weight) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.lerp"], this, [to, weight]);
+        return new Color(this.r + (to.r - this.r) * weight, this.g + (to.g - this.g) * weight, this.b + (to.b - this.b) * weight, this.a + (to.a - this.a) * weight);
     };
     Color.prototype["lightened"] = function (amount) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Color"], GODOT_FULL_BUILTIN_METHOD_IDS["Color.lightened"], this, [amount]);

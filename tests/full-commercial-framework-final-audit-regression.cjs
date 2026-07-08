@@ -44,6 +44,7 @@ assert.match(audit, /generatedBuiltinMethodFacades=\d+/);
 assert.match(audit, /builtinMethodFacadeEvidence=true/);
 assert.match(audit, /builtinMethodNativePtrcallEvidence=true/);
 assert.match(audit, /builtinMethodGeneratedNativeTableEvidence=true/);
+assert.match(audit, /Vector2\.length\/normalized\/dot、Vector3\.normalized\/dot 和 Color\.lerp/);
 assert.match(audit, /GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID/);
 assert.match(audit, /typed\.builtin\.call 使用 Godot GDExtension `variant_get_ptr_builtin_method`/);
 assert.match(audit, /methodId -> generated native table -> ptr builtin method/);

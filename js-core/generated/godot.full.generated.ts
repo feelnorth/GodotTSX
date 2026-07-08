@@ -9103,20 +9103,10 @@ function installGodotBuiltinMethodFacades(): void {
     ) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["length"] = function(this: Vector2, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.length"],
-      this,
-      [],
-    ) as number;
+    return Math.sqrt(this.x * this.x + this.y * this.y) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["lengthSquared"] = function(this: Vector2, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.length_squared"],
-      this,
-      [],
-    ) as number;
+    return (this.x * this.x + this.y * this.y) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["limitLength"] = function(this: Vector2, length: number): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9127,12 +9117,11 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["normalized"] = function(this: Vector2, ): Vector2 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.normalized"],
-      this,
-      [],
-    ) as Vector2;
+    const length = Math.sqrt(this.x * this.x + this.y * this.y);
+    if (length === 0) {
+      return new Vector2(0, 0) as Vector2;
+    }
+    return new Vector2(this.x / length, this.y / length) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["isNormalized"] = function(this: Vector2, ): boolean {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9311,12 +9300,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["dot"] = function(this: Vector2, with_: Vector2): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.dot"],
-      this,
-      [with_],
-    ) as number;
+    return (this.x * with_.x + this.y * with_.y) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["slide"] = function(this: Vector2, n: Vector2): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -11503,11 +11487,11 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Color;
   };
   ((Color.prototype as unknown) as Record<string, unknown>)["lerp"] = function(this: Color, to: Color, weight: number): Color {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Color"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Color.lerp"],
-      this,
-      [to, weight],
+    return new Color(
+      this.r + (to.r - this.r) * weight,
+      this.g + (to.g - this.g) * weight,
+      this.b + (to.b - this.b) * weight,
+      this.a + (to.a - this.a) * weight,
     ) as Color;
   };
   ((Color.prototype as unknown) as Record<string, unknown>)["lightened"] = function(this: Color, amount: number): Color {
