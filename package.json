@@ -59,7 +59,7 @@
     "test:minigame-typed-abi-performance-report": "node tools/minigame-typed-abi-performance/report-writer.cjs --fixture && node tests/minigame-typed-abi-performance-report-regression.cjs",
     "generate:high-performance-benchmark": "node tools/high-performance-benchmark/report-writer.cjs",
     "test:high-performance-benchmark": "npm run generate:high-performance-benchmark && node tests/high-performance-benchmark-regression.cjs",
-    "test:high-performance-benchmark-external-comparison": "npm run generate:high-performance-benchmark && node tests/high-performance-benchmark-external-comparison-regression.cjs",
+    "test:high-performance-benchmark-external-comparison": "npm run generate:high-performance-benchmark && node tests/high-performance-benchmark-external-comparison-regression.cjs && node tests/high-performance-benchmark-import-regression.cjs",
     "generate:godotjs-direct-benchmark": "node tools/godotjs-direct-benchmark/report-writer.cjs",
     "validate:godotjs-direct-benchmark": "node tools/godotjs-direct-benchmark/report-writer.cjs --validate",
     "test:godotjs-direct-benchmark": "npm run test:godotjs-direct-runner && npm run test:jsbradge-direct-runner && node tests/godotjs-direct-benchmark-regression.cjs && node tests/godot-ts-commercial-core-performance-regression.cjs && npm run generate:godotjs-direct-benchmark && npm run validate:godotjs-direct-benchmark",
