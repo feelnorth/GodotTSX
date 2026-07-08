@@ -14,7 +14,7 @@ const dts = read("js-core/generated/godot.full.generated.d.ts");
 for (const source of [ts, dts]) {
   assert.match(source, /export type TimerTimeoutHandler = \(\) => void;/);
   assert.match(source, /connectTimeout\(callback: TimerTimeoutHandler \| string\): void/);
-  assert.match(source, /export type NavigationAgent3DWaypointReachedHandler = \(details: GodotDictionary\) => void;/);
+  assert.match(source, /export type NavigationAgent3DWaypointReachedHandler = \(details: GodotNavigationWaypointDetails3D\) => void;/);
   assert.match(source, /connectWaypointReached\(callback: NavigationAgent3DWaypointReachedHandler \| string\): void/);
   assert.match(source, /export type GraphEditGraphElementsLinkedToFrameRequestHandler = \(elements: GodotArray, frame: string\) => void;/);
   assert.match(source, /connectGraphElementsLinkedToFrameRequest\(callback: GraphEditGraphElementsLinkedToFrameRequestHandler \| string\): void/);

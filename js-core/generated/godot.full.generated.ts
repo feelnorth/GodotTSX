@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 
@@ -27501,8 +27501,8 @@ export type CPUParticles2DFinishedHandler = () => void;
 export type VisualShaderNodeInputInputTypeChangedHandler = () => void;
 export type NavigationAgent3DPathChangedHandler = () => void;
 export type NavigationAgent3DTargetReachedHandler = () => void;
-export type NavigationAgent3DWaypointReachedHandler = (details: GodotDictionary) => void;
-export type NavigationAgent3DLinkReachedHandler = (details: GodotDictionary) => void;
+export type NavigationAgent3DWaypointReachedHandler = (details: GodotNavigationWaypointDetails3D) => void;
+export type NavigationAgent3DLinkReachedHandler = (details: GodotNavigationLinkDetails3D) => void;
 export type NavigationAgent3DNavigationFinishedHandler = () => void;
 export type NavigationAgent3DVelocityComputedHandler = (safeVelocity: Vector3) => void;
 export type NavigationRegion3DNavigationMeshChangedHandler = () => void;
@@ -27538,8 +27538,8 @@ export type AnimationNodeStateMachineTransitionAdvanceConditionChangedHandler = 
 export type SceneTreeTimerTimeoutHandler = () => void;
 export type NavigationAgent2DPathChangedHandler = () => void;
 export type NavigationAgent2DTargetReachedHandler = () => void;
-export type NavigationAgent2DWaypointReachedHandler = (details: GodotDictionary) => void;
-export type NavigationAgent2DLinkReachedHandler = (details: GodotDictionary) => void;
+export type NavigationAgent2DWaypointReachedHandler = (details: GodotNavigationWaypointDetails2D) => void;
+export type NavigationAgent2DLinkReachedHandler = (details: GodotNavigationLinkDetails2D) => void;
 export type NavigationAgent2DNavigationFinishedHandler = () => void;
 export type NavigationAgent2DVelocityComputedHandler = (safeVelocity: Vector2) => void;
 export type NavigationRegion2DNavigationPolygonChangedHandler = () => void;
@@ -28494,10 +28494,10 @@ export class GraphEdit extends TypedGodotObject {
   set connectionLinesAntialiased(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connection_lines_antialiased"], value);
   }
-  get connections(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  get connections(): GodotArray<GodotGraphEditConnectionDictionary> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"]) as GodotArray<GodotGraphEditConnectionDictionary>;
   }
-  set connections(value: GodotArray<GodotDictionary<string, GodotVariant>>) {
+  set connections(value: GodotArray<GodotGraphEditConnectionDictionary>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GraphEdit.connections"], value);
   }
   get zoom(): number {
@@ -28659,23 +28659,23 @@ export class GraphEdit extends TypedGodotObject {
   setConnectionActivity(fromNode: string, fromPort: number, toNode: string, toPort: number, amount: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.set_connection_activity"], [fromNode, fromPort, toNode, toPort, amount]) as void;
   }
-  setConnections(connections: GodotArray<GodotDictionary<string, GodotVariant>>): void {
+  setConnections(connections: GodotArray<GodotGraphEditConnectionDictionary>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.set_connections"], [connections]) as void;
   }
-  getConnectionList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getConnectionList(): GodotArray<GodotGraphEditConnectionDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list"], []) as GodotArray<GodotGraphEditConnectionDictionary>;
   }
   getConnectionCount(fromNode: string, fromPort: number): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_count"], [fromNode, fromPort]) as number;
   }
-  getClosestConnectionAtPoint(point: Vector2, maxDistance: number): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_closest_connection_at_point"], [point, maxDistance]) as GodotDictionary;
+  getClosestConnectionAtPoint(point: Vector2, maxDistance: number): GodotGraphEditConnectionDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_closest_connection_at_point"], [point, maxDistance]) as GodotGraphEditConnectionDictionary;
   }
-  getConnectionListFromNode(node: string): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list_from_node"], [node]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getConnectionListFromNode(node: string): GodotArray<GodotGraphEditConnectionDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connection_list_from_node"], [node]) as GodotArray<GodotGraphEditConnectionDictionary>;
   }
-  getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connections_intersecting_with_rect"], [rect]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotGraphEditConnectionDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_connections_intersecting_with_rect"], [rect]) as GodotArray<GodotGraphEditConnectionDictionary>;
   }
   clearConnections(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.clear_connections"], []) as void;
@@ -28857,11 +28857,11 @@ export class GraphEdit extends TypedGodotObject {
   isRightDisconnectsEnabled(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.is_right_disconnects_enabled"], []) as boolean;
   }
-  setTypeNames(typeNames: GodotDictionary): void {
+  setTypeNames(typeNames: GodotDictionary<number, string>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.set_type_names"], [typeNames]) as void;
   }
-  getTypeNames(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_type_names"], []) as GodotDictionary;
+  getTypeNames(): GodotDictionary<number, string> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_type_names"], []) as GodotDictionary<number, string>;
   }
   getMenuHbox(): HBoxContainer {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GraphEdit.get_menu_hbox"], []) as HBoxContainer;
@@ -30015,22 +30015,22 @@ export class CodeHighlighter extends TypedGodotObject {
   set memberVariableColor(value: Color) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.member_variable_color"], value);
   }
-  get keywordColors(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.keyword_colors"]) as GodotDictionary;
+  get keywordColors(): GodotDictionary<string, Color> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.keyword_colors"]) as GodotDictionary<string, Color>;
   }
-  set keywordColors(value: GodotDictionary) {
+  set keywordColors(value: GodotDictionary<string, Color>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.keyword_colors"], value);
   }
-  get memberKeywordColors(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.member_keyword_colors"]) as GodotDictionary;
+  get memberKeywordColors(): GodotDictionary<string, Color> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.member_keyword_colors"]) as GodotDictionary<string, Color>;
   }
-  set memberKeywordColors(value: GodotDictionary) {
+  set memberKeywordColors(value: GodotDictionary<string, Color>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.member_keyword_colors"], value);
   }
-  get colorRegions(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.color_regions"]) as GodotDictionary;
+  get colorRegions(): GodotDictionary<string, Color> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.color_regions"]) as GodotDictionary<string, Color>;
   }
-  set colorRegions(value: GodotDictionary) {
+  set colorRegions(value: GodotDictionary<string, Color>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CodeHighlighter.color_regions"], value);
   }
   addKeywordColor(keyword: string, color: Color): void {
@@ -30045,14 +30045,14 @@ export class CodeHighlighter extends TypedGodotObject {
   getKeywordColor(keyword: string): Color {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_keyword_color"], [keyword]) as Color;
   }
-  setKeywordColors(keywords: GodotDictionary): void {
+  setKeywordColors(keywords: GodotDictionary<string, Color>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.set_keyword_colors"], [keywords]) as void;
   }
   clearKeywordColors(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.clear_keyword_colors"], []) as void;
   }
-  getKeywordColors(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_keyword_colors"], []) as GodotDictionary;
+  getKeywordColors(): GodotDictionary<string, Color> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_keyword_colors"], []) as GodotDictionary<string, Color>;
   }
   addMemberKeywordColor(memberKeyword: string, color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.add_member_keyword_color"], [memberKeyword, color]) as void;
@@ -30066,14 +30066,14 @@ export class CodeHighlighter extends TypedGodotObject {
   getMemberKeywordColor(memberKeyword: string): Color {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_member_keyword_color"], [memberKeyword]) as Color;
   }
-  setMemberKeywordColors(memberKeyword: GodotDictionary): void {
+  setMemberKeywordColors(memberKeyword: GodotDictionary<string, Color>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.set_member_keyword_colors"], [memberKeyword]) as void;
   }
   clearMemberKeywordColors(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.clear_member_keyword_colors"], []) as void;
   }
-  getMemberKeywordColors(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_member_keyword_colors"], []) as GodotDictionary;
+  getMemberKeywordColors(): GodotDictionary<string, Color> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_member_keyword_colors"], []) as GodotDictionary<string, Color>;
   }
   addColorRegion(startKey: string, endKey: string, color: Color, lineOnly: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.add_color_region"], [startKey, endKey, color, lineOnly]) as void;
@@ -30084,14 +30084,14 @@ export class CodeHighlighter extends TypedGodotObject {
   hasColorRegion(startKey: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.has_color_region"], [startKey]) as boolean;
   }
-  setColorRegions(colorRegions: GodotDictionary): void {
+  setColorRegions(colorRegions: GodotDictionary<string, Color>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.set_color_regions"], [colorRegions]) as void;
   }
   clearColorRegions(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.clear_color_regions"], []) as void;
   }
-  getColorRegions(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_color_regions"], []) as GodotDictionary;
+  getColorRegions(): GodotDictionary<string, Color> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.get_color_regions"], []) as GodotDictionary<string, Color>;
   }
   setFunctionColor(color: Color): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CodeHighlighter.set_function_color"], [color]) as void;
@@ -68837,10 +68837,10 @@ export class RegExMatch extends TypedGodotObject {
   set subject(value: string) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RegExMatch.subject"], value);
   }
-  get names(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RegExMatch.names"]) as GodotDictionary;
+  get names(): GodotDictionary<string, number> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["RegExMatch.names"]) as GodotDictionary<string, number>;
   }
-  set names(value: GodotDictionary) {
+  set names(value: GodotDictionary<string, number>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["RegExMatch.names"], value);
   }
   get strings(): GodotArray {
@@ -68855,8 +68855,8 @@ export class RegExMatch extends TypedGodotObject {
   getGroupCount(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegExMatch.get_group_count"], []) as number;
   }
-  getNames(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegExMatch.get_names"], []) as GodotDictionary;
+  getNames(): GodotDictionary<string, number> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegExMatch.get_names"], []) as GodotDictionary<string, number>;
   }
   getStrings(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["RegExMatch.get_strings"], []) as PackedStringArray;
@@ -71564,17 +71564,17 @@ export class JSONRPC extends TypedGodotObject {
   processString(action: string): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.process_string"], [action]) as string;
   }
-  makeRequest(method: string, params: GodotVariant, id: GodotVariant): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_request"], [method, params, id]) as GodotDictionary;
+  makeRequest(method: string, params: GodotVariant, id: GodotVariant): GodotJsonRpcRequestDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_request"], [method, params, id]) as GodotJsonRpcRequestDictionary;
   }
-  makeResponse(result: GodotVariant, id: GodotVariant): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_response"], [result, id]) as GodotDictionary;
+  makeResponse(result: GodotVariant, id: GodotVariant): GodotJsonRpcResponseDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_response"], [result, id]) as GodotJsonRpcResponseDictionary;
   }
-  makeNotification(method: string, params: GodotVariant): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_notification"], [method, params]) as GodotDictionary;
+  makeNotification(method: string, params: GodotVariant): GodotJsonRpcNotificationDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_notification"], [method, params]) as GodotJsonRpcNotificationDictionary;
   }
-  makeResponseError(code: number, message: string, id: GodotVariant): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_response_error"], [code, message, id]) as GodotDictionary;
+  makeResponseError(code: number, message: string, id: GodotVariant): GodotJsonRpcResponseDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JSONRPC.make_response_error"], [code, message, id]) as GodotJsonRpcResponseDictionary;
   }
 }
 
@@ -72366,16 +72366,16 @@ export class GLTFSkin extends TypedGodotObject {
   set skeleton(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.skeleton"], value);
   }
-  get jointIToBoneI(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.joint_i_to_bone_i"]) as GodotDictionary;
+  get jointIToBoneI(): GodotDictionary<number, number> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.joint_i_to_bone_i"]) as GodotDictionary<number, number>;
   }
-  set jointIToBoneI(value: GodotDictionary) {
+  set jointIToBoneI(value: GodotDictionary<number, number>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.joint_i_to_bone_i"], value);
   }
-  get jointIToName(): GodotDictionary {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.joint_i_to_name"]) as GodotDictionary;
+  get jointIToName(): GodotDictionary<number, string> {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.joint_i_to_name"]) as GodotDictionary<number, string>;
   }
-  set jointIToName(value: GodotDictionary) {
+  set jointIToName(value: GodotDictionary<number, string>) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GLTFSkin.joint_i_to_name"], value);
   }
   get godotSkin(): Skin {
@@ -72426,16 +72426,16 @@ export class GLTFSkin extends TypedGodotObject {
   setSkeleton(skeleton: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.set_skeleton"], [skeleton]) as void;
   }
-  getJointIToBoneI(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.get_joint_i_to_bone_i"], []) as GodotDictionary;
+  getJointIToBoneI(): GodotDictionary<number, number> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.get_joint_i_to_bone_i"], []) as GodotDictionary<number, number>;
   }
-  setJointIToBoneI(jointIToBoneI: GodotDictionary): void {
+  setJointIToBoneI(jointIToBoneI: GodotDictionary<number, number>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.set_joint_i_to_bone_i"], [jointIToBoneI]) as void;
   }
-  getJointIToName(): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.get_joint_i_to_name"], []) as GodotDictionary;
+  getJointIToName(): GodotDictionary<number, string> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.get_joint_i_to_name"], []) as GodotDictionary<number, string>;
   }
-  setJointIToName(jointIToName: GodotDictionary): void {
+  setJointIToName(jointIToName: GodotDictionary<number, string>): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GLTFSkin.set_joint_i_to_name"], [jointIToName]) as void;
   }
   getGodotSkin(): Skin {
@@ -108758,14 +108758,14 @@ export class Time extends TypedGodotObject {
   }
   static readonly TimeMonth = TimeMonth;
   static readonly TimeWeekday = TimeWeekday;
-  static getDatetimeDictFromUnixTime(unixTimeVal: number): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_unix_time"], [unixTimeVal]) as GodotDictionary;
+  static getDatetimeDictFromUnixTime(unixTimeVal: number): GodotDateTimeDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_unix_time"], [unixTimeVal]) as GodotDateTimeDictionary;
   }
-  static getDateDictFromUnixTime(unixTimeVal: number): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_date_dict_from_unix_time"], [unixTimeVal]) as GodotDictionary;
+  static getDateDictFromUnixTime(unixTimeVal: number): GodotDateDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_date_dict_from_unix_time"], [unixTimeVal]) as GodotDateDictionary;
   }
-  static getTimeDictFromUnixTime(unixTimeVal: number): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_dict_from_unix_time"], [unixTimeVal]) as GodotDictionary;
+  static getTimeDictFromUnixTime(unixTimeVal: number): GodotTimeDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_dict_from_unix_time"], [unixTimeVal]) as GodotTimeDictionary;
   }
   static getDatetimeStringFromUnixTime(unixTimeVal: number, useSpace: boolean): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_string_from_unix_time"], [unixTimeVal, useSpace]) as string;
@@ -108776,13 +108776,13 @@ export class Time extends TypedGodotObject {
   static getTimeStringFromUnixTime(unixTimeVal: number): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_string_from_unix_time"], [unixTimeVal]) as string;
   }
-  static getDatetimeDictFromDatetimeString(datetime: string, weekday: boolean): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_datetime_string"], [datetime, weekday]) as GodotDictionary;
+  static getDatetimeDictFromDatetimeString(datetime: string, weekday: boolean): GodotDateTimeDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_datetime_string"], [datetime, weekday]) as GodotDateTimeDictionary;
   }
-  static getDatetimeStringFromDatetimeDict(datetime: GodotDictionary, useSpace: boolean): string {
+  static getDatetimeStringFromDatetimeDict(datetime: GodotDateTimeDictionary, useSpace: boolean): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_string_from_datetime_dict"], [datetime, useSpace]) as string;
   }
-  static getUnixTimeFromDatetimeDict(datetime: GodotDictionary): number {
+  static getUnixTimeFromDatetimeDict(datetime: GodotDateTimeDictionary): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_unix_time_from_datetime_dict"], [datetime]) as number;
   }
   static getUnixTimeFromDatetimeString(datetime: string): number {
@@ -108791,14 +108791,14 @@ export class Time extends TypedGodotObject {
   static getOffsetStringFromOffsetMinutes(offsetMinutes: number): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_offset_string_from_offset_minutes"], [offsetMinutes]) as string;
   }
-  static getDatetimeDictFromSystem(utc: boolean): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_system"], [utc]) as GodotDictionary;
+  static getDatetimeDictFromSystem(utc: boolean): GodotDateTimeDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_dict_from_system"], [utc]) as GodotDateTimeDictionary;
   }
-  static getDateDictFromSystem(utc: boolean): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_date_dict_from_system"], [utc]) as GodotDictionary;
+  static getDateDictFromSystem(utc: boolean): GodotDateDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_date_dict_from_system"], [utc]) as GodotDateDictionary;
   }
-  static getTimeDictFromSystem(utc: boolean): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_dict_from_system"], [utc]) as GodotDictionary;
+  static getTimeDictFromSystem(utc: boolean): GodotTimeDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_dict_from_system"], [utc]) as GodotTimeDictionary;
   }
   static getDatetimeStringFromSystem(utc: boolean, useSpace: boolean): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_datetime_string_from_system"], [utc, useSpace]) as string;
@@ -108809,8 +108809,8 @@ export class Time extends TypedGodotObject {
   static getTimeStringFromSystem(utc: boolean): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_string_from_system"], [utc]) as string;
   }
-  static getTimeZoneFromSystem(): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_zone_from_system"], []) as GodotDictionary;
+  static getTimeZoneFromSystem(): GodotTimeZoneDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_time_zone_from_system"], []) as GodotTimeZoneDictionary;
   }
   static getUnixTimeFromSystem(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.Time, GODOT_FULL_METHOD_IDS["Time.get_unix_time_from_system"], []) as number;

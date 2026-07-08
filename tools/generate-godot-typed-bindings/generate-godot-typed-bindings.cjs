@@ -279,7 +279,100 @@ function normalizeType(value) {
   return value.type || value.name || "void";
 }
 
-function tsType(value, exposedClassNames = new Set()) {
+const STRUCTURED_DICTIONARY_TYPE_IMPORTS = [
+  "GodotArray",
+  "GodotDateDictionary",
+  "GodotDateTimeDictionary",
+  "GodotDictionary",
+  "GodotGraphEditConnectionDictionary",
+  "GodotJsonRpcNotificationDictionary",
+  "GodotJsonRpcRequestDictionary",
+  "GodotJsonRpcResponseDictionary",
+  "GodotNavigationLinkDetails2D",
+  "GodotNavigationLinkDetails3D",
+  "GodotNavigationWaypointDetails2D",
+  "GodotNavigationWaypointDetails3D",
+  "GodotTimeDictionary",
+  "GodotTimeZoneDictionary",
+  "RidVariant",
+];
+
+const STRUCTURED_DICTIONARY_MEMBER_TYPES = new Map([
+  ["property:GraphEdit.connections", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["property:GraphEdit.type_names", "GodotDictionary<number, string>"],
+  ["property:CodeHighlighter.keyword_colors", "GodotDictionary<string, Color>"],
+  ["property:CodeHighlighter.member_keyword_colors", "GodotDictionary<string, Color>"],
+  ["property:CodeHighlighter.color_regions", "GodotDictionary<string, Color>"],
+  ["property:RegExMatch.names", "GodotDictionary<string, number>"],
+  ["property:GLTFSkin.joint_i_to_bone_i", "GodotDictionary<number, number>"],
+  ["property:GLTFSkin.joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:return:GraphEdit.get_connection_list", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:return:GraphEdit.get_closest_connection_at_point", "GodotGraphEditConnectionDictionary"],
+  ["method:return:GraphEdit.get_connection_list_from_node", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:return:GraphEdit.get_connections_intersecting_with_rect", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:return:GraphEdit.get_type_names", "GodotDictionary<number, string>"],
+  ["method:return:CodeHighlighter.get_keyword_colors", "GodotDictionary<string, Color>"],
+  ["method:return:CodeHighlighter.get_member_keyword_colors", "GodotDictionary<string, Color>"],
+  ["method:return:CodeHighlighter.get_color_regions", "GodotDictionary<string, Color>"],
+  ["method:return:RegExMatch.get_names", "GodotDictionary<string, number>"],
+  ["method:return:JSONRPC.make_request", "GodotJsonRpcRequestDictionary"],
+  ["method:return:JSONRPC.make_response", "GodotJsonRpcResponseDictionary"],
+  ["method:return:JSONRPC.make_notification", "GodotJsonRpcNotificationDictionary"],
+  ["method:return:JSONRPC.make_response_error", "GodotJsonRpcResponseDictionary"],
+  ["method:return:GLTFSkin.get_joint_i_to_bone_i", "GodotDictionary<number, number>"],
+  ["method:return:GLTFSkin.get_joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:return:Time.get_datetime_dict_from_unix_time", "GodotDateTimeDictionary"],
+  ["method:return:Time.get_date_dict_from_unix_time", "GodotDateDictionary"],
+  ["method:return:Time.get_time_dict_from_unix_time", "GodotTimeDictionary"],
+  ["method:return:Time.get_datetime_dict_from_datetime_string", "GodotDateTimeDictionary"],
+  ["method:return:Time.get_datetime_dict_from_system", "GodotDateTimeDictionary"],
+  ["method:return:Time.get_date_dict_from_system", "GodotDateDictionary"],
+  ["method:return:Time.get_time_dict_from_system", "GodotTimeDictionary"],
+  ["method:return:Time.get_time_zone_from_system", "GodotTimeZoneDictionary"],
+  ["signal:arg:NavigationAgent3D.waypoint_reached.details", "GodotNavigationWaypointDetails3D"],
+  ["signal:arg:NavigationAgent3D.link_reached.details", "GodotNavigationLinkDetails3D"],
+  ["signal:arg:NavigationAgent2D.waypoint_reached.details", "GodotNavigationWaypointDetails2D"],
+  ["signal:arg:NavigationAgent2D.link_reached.details", "GodotNavigationLinkDetails2D"],
+]);
+
+const STRUCTURED_DICTIONARY_ARGUMENT_TYPES = new Map([
+  ["method:arg:GraphEdit.set_connections.connections", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:arg:GraphEdit.set_type_names.type_names", "GodotDictionary<number, string>"],
+  ["method:arg:CodeHighlighter.set_keyword_colors.keywords", "GodotDictionary<string, Color>"],
+  ["method:arg:CodeHighlighter.set_member_keyword_colors.member_keyword", "GodotDictionary<string, Color>"],
+  ["method:arg:CodeHighlighter.set_color_regions.color_regions", "GodotDictionary<string, Color>"],
+  ["method:arg:GLTFSkin.set_joint_i_to_bone_i.joint_i_to_bone_i", "GodotDictionary<number, number>"],
+  ["method:arg:GLTFSkin.set_joint_i_to_name.joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:arg:Time.get_datetime_string_from_datetime_dict.datetime", "GodotDateTimeDictionary"],
+  ["method:arg:Time.get_unix_time_from_datetime_dict.datetime", "GodotDateTimeDictionary"],
+]);
+
+function structuredDictionaryContextType(context) {
+  if (!context) {
+    return undefined;
+  }
+  if (context.kind === "property") {
+    return STRUCTURED_DICTIONARY_MEMBER_TYPES.get(`property:${context.className}.${context.memberName}`);
+  }
+  if (context.kind === "method-return") {
+    return STRUCTURED_DICTIONARY_MEMBER_TYPES.get(`method:return:${context.className}.${context.memberName}`);
+  }
+  if (context.kind === "method-arg") {
+    return STRUCTURED_DICTIONARY_ARGUMENT_TYPES.get(
+      `method:arg:${context.className}.${context.memberName}.${context.argName}`
+    );
+  }
+  if (context.kind === "signal-arg") {
+    return STRUCTURED_DICTIONARY_MEMBER_TYPES.get(
+      `signal:arg:${context.className}.${context.memberName}.${context.argName}`
+    );
+  }
+  return undefined;
+}
+
+function tsType(value, exposedClassNames = new Set(), context) {
+  const structuredType = structuredDictionaryContextType(context);
+  if (structuredType) return structuredType;
   const type = normalizeType(value);
   if (type === "void") return "void";
   if (type === "bool") return "boolean";
@@ -302,6 +395,8 @@ function tsType(value, exposedClassNames = new Set()) {
   if (type === "AABB") return "AABB";
   if (type === "Color") return "Color";
   if (type === "Projection") return "Projection";
+  if (type === "Array") return "GodotArray";
+  if (type === "Dictionary") return "GodotDictionary";
   if (type === "RID") return "RidVariant";
   if (exposedClassNames.has(type)) return type;
   return "GodotVariant";
@@ -389,11 +484,16 @@ function tsDefaultValue(arg) {
   return undefined;
 }
 
-function tsArgumentList(method, exposedClassNames, declaration = false) {
+function tsArgumentList(method, exposedClassNames, declaration = false, className = "") {
   return getArguments(method)
     .map((arg, index) => {
       const name = arg.name ? camel(arg.name) : `arg${index}`;
-      const type = tsType(arg.type, exposedClassNames);
+      const type = tsType(arg.type, exposedClassNames, {
+        kind: "method-arg",
+        className,
+        memberName: method.name,
+        argName: arg.name || `arg${index}`,
+      });
       const defaultValue = tsDefaultValue(arg);
       if (declaration) {
         return defaultValue === undefined ? `${name}: ${type}` : `${name}?: ${type}`;
@@ -2505,9 +2605,10 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
+  const variantTypeImports = STRUCTURED_DICTIONARY_TYPE_IMPORTS.join(", ");
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
-    "import type { RidVariant } from \"../godot-variant-types.js\";",
+    `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
     "",
@@ -2553,7 +2654,11 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       lines.push("  // No exposed typed members.");
     }
     for (const property of cls.properties) {
-      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames);
+      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames, {
+        kind: "property",
+        className: cls.name,
+        memberName: property.name,
+      });
       const propertyKey = `${cls.name}.${property.name}`;
       const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
       lines.push(`  get ${publicName}(): ${propertyType} {`);
@@ -2608,12 +2713,17 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       lines.push("  }");
     }
     for (const method of cls.methods) {
-      const args = tsArgumentList(method, exposedClassNames);
+      const args = tsArgumentList(method, exposedClassNames, false, cls.name);
       const methodPrefix = singleton ? "static " : "";
       const reservedMethodNames = new Set([...inheritedMemberNames, ...emittedNonMethodNames]);
       const publicMethodName = makeUniqueMemberName(camel(method.name), emittedMethodNames, reservedMethodNames);
       const useDirectNativeMethod = !NATIVE_TYPED_OBJECT_BRIDGE_MEMBER_NAMES.has(publicMethodName);
-      lines.push(`  ${methodPrefix}${publicMethodName}(${args}): ${tsType(getReturnType(method), exposedClassNames)} {`);
+      const methodReturnTsType = tsType(getReturnType(method), exposedClassNames, {
+        kind: "method-return",
+        className: cls.name,
+        memberName: method.name,
+      });
+      lines.push(`  ${methodPrefix}${publicMethodName}(${args}): ${methodReturnTsType} {`);
       const methodArgs = getArguments(method);
       const callArgs = methodArgs.map((arg, index) => (arg.name ? camel(arg.name) : `arg${index}`));
       const directArgs = methodArgs.map((arg, index) => {
@@ -2640,7 +2750,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
         } else if (exposedClassNames.has(returnType)) {
           lines.push(`      return this.wrapTypedObject(${returnType}, ${directCallExpression});`);
         } else {
-          lines.push(`      return ${directCallExpression} as ${tsType(returnType, exposedClassNames)};`);
+          lines.push(`      return ${directCallExpression} as ${methodReturnTsType};`);
         }
         lines.push("    }");
       }
@@ -2653,7 +2763,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
           lines.push(`    return this.wrapTypedObject(${returnType}, ${callExpression});`);
         }
       } else {
-        lines.push(`    return ${callExpression} as ${tsType(returnType, exposedClassNames)};`);
+        lines.push(`    return ${callExpression} as ${methodReturnTsType};`);
       }
       lines.push("  }");
     }
@@ -2667,9 +2777,10 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
 function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
+  const variantTypeImports = STRUCTURED_DICTIONARY_TYPE_IMPORTS.join(", ");
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
-    "import type { RidVariant } from \"../godot-variant-types.js\";",
+    `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     "",
   ];
 
@@ -2691,7 +2802,11 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
       lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
     }
     for (const property of cls.properties) {
-      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames);
+      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames, {
+        kind: "property",
+        className: cls.name,
+        memberName: property.name,
+      });
       const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
       lines.push(`  ${publicName}: ${propertyType};`);
       const getterMethodName = `get${pascal(property.name)}`;
@@ -2713,11 +2828,15 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
       lines.push(`  ${signalMethodName}(callback: TypedSignalCallback | string): void;`);
     }
     for (const method of cls.methods) {
-      const args = tsArgumentList(method, exposedClassNames, true);
+      const args = tsArgumentList(method, exposedClassNames, true, cls.name);
       const methodPrefix = singleton ? "static " : "";
       const reservedMethodNames = new Set([...inheritedMemberNames, ...emittedNonMethodNames]);
       const publicMethodName = makeUniqueMemberName(camel(method.name), emittedMethodNames, reservedMethodNames);
-      lines.push(`  ${methodPrefix}${publicMethodName}(${args}): ${tsType(getReturnType(method), exposedClassNames)};`);
+      lines.push(`  ${methodPrefix}${publicMethodName}(${args}): ${tsType(getReturnType(method), exposedClassNames, {
+        kind: "method-return",
+        className: cls.name,
+        memberName: method.name,
+      })};`);
     }
     lines.push("}");
     lines.push("");
@@ -2743,11 +2862,20 @@ function emitManifest(classes, exposure, exposedClassNames) {
       manifestClasses[cls.name].methods[method.name] = {
         methodId: method.methodId,
         path: methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers),
-        returnType: tsType(getReturnType(method), exposedClassNames),
+        returnType: tsType(getReturnType(method), exposedClassNames, {
+          kind: "method-return",
+          className: cls.name,
+          memberName: method.name,
+        }),
         returnTag: typeTag(getReturnType(method), exposedClassNames),
         arguments: getArguments(method).map((arg) => ({
           name: arg.name,
-          type: tsType(arg.type, exposedClassNames),
+          type: tsType(arg.type, exposedClassNames, {
+            kind: "method-arg",
+            className: cls.name,
+            memberName: method.name,
+            argName: arg.name,
+          }),
           tag: typeTag(arg.type, exposedClassNames),
         })),
       };
@@ -2757,7 +2885,11 @@ function emitManifest(classes, exposure, exposedClassNames) {
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
-        type: tsType(propertyType, exposedClassNames),
+        type: tsType(propertyType, exposedClassNames, {
+          kind: "property",
+          className: cls.name,
+          memberName: property.name,
+        }),
         tag: typeTag(propertyType, exposedClassNames),
       };
     }
@@ -2767,7 +2899,12 @@ function emitManifest(classes, exposure, exposedClassNames) {
         path: signalPath(cls, signal, slowPathMembers, typedPathMembers),
         arguments: getArguments(signal).map((arg) => ({
           name: arg.name,
-          type: tsType(arg.type, exposedClassNames),
+          type: tsType(arg.type, exposedClassNames, {
+            kind: "signal-arg",
+            className: cls.name,
+            memberName: signal.name,
+            argName: arg.name,
+          }),
           tag: typeTag(arg.type, exposedClassNames),
         })),
       };
@@ -2813,11 +2950,20 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
       manifestClasses[cls.name].methods[method.name] = {
         methodId: method.methodId,
         path: methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers),
-        returnType: tsType(getReturnType(method), exposedClassNames),
+        returnType: tsType(getReturnType(method), exposedClassNames, {
+          kind: "method-return",
+          className: cls.name,
+          memberName: method.name,
+        }),
         returnTag: typeTag(getReturnType(method), exposedClassNames),
         arguments: getArguments(method).map((arg) => ({
           name: arg.name,
-          type: tsType(arg.type, exposedClassNames),
+          type: tsType(arg.type, exposedClassNames, {
+            kind: "method-arg",
+            className: cls.name,
+            memberName: method.name,
+            argName: arg.name,
+          }),
           tag: typeTag(arg.type, exposedClassNames),
         })),
       };
@@ -2827,7 +2973,11 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
-        type: tsType(propertyType, exposedClassNames),
+        type: tsType(propertyType, exposedClassNames, {
+          kind: "property",
+          className: cls.name,
+          memberName: property.name,
+        }),
         tag: typeTag(propertyType, exposedClassNames),
       };
     }
@@ -2837,7 +2987,12 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
         path: signalPath(cls, signal, slowPathMembers, typedPathMembers),
         arguments: getArguments(signal).map((arg) => ({
           name: arg.name,
-          type: tsType(arg.type, exposedClassNames),
+          type: tsType(arg.type, exposedClassNames, {
+            kind: "signal-arg",
+            className: cls.name,
+            memberName: signal.name,
+            argName: arg.name,
+          }),
           tag: typeTag(arg.type, exposedClassNames),
         })),
       };

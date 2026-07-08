@@ -36,8 +36,8 @@ for (const source of [ts, dts]) {
   assert.match(source, /import \{[^}]*Transform3D/);
   assert.match(source, /import \{[^}]*Rect2/);
   assert.match(source, /getAnimationLibraryList\(\): GodotArray<string>/);
-  assert.match(source, /setConnections\(connections: GodotArray<GodotDictionary<string, GodotVariant>>\): void/);
-  assert.match(source, propertyTypePattern("connections", "GodotArray<GodotDictionary<string, GodotVariant>>"));
+  assert.match(source, /setConnections\(connections: GodotArray<GodotGraphEditConnectionDictionary>\): void/);
+  assert.match(source, propertyTypePattern("connections", "GodotArray<GodotGraphEditConnectionDictionary>"));
   assert.match(source, propertyTypePattern("compositorEffects", "GodotArray<CompositorEffect>"));
   assert.match(source, propertyTypePattern("customEffects", "GodotArray<RichTextEffect>"));
   assert.match(source, propertyTypePattern("fallbacks", "GodotArray<Font>"));

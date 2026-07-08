@@ -203,6 +203,8 @@ assert.match(audit, /最终人工验收结论必须由人工验收文档和用�
 assert.match(audit, /PURE_BUILTIN_METHOD_JS_FAST_PATHS/);
 assert.match(audit, /Vector2\/Vector3\/Vector4/);
 assert.match(audit, /Quaternion\.length\/length_squared\/normalized\/dot/);
+assert.match(audit, /structuredDictionaryFacadeEvidence=true/);
+assert.match(audit, /GodotGraphEditConnectionDictionary/);
 
 console.log("Full commercial framework final audit regression passed.");
 

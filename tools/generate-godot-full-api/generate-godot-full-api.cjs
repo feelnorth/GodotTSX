@@ -185,7 +185,97 @@ function uniqueArgumentNames(args) {
   });
 }
 
-function tsType(type) {
+const STRUCTURED_DICTIONARY_TYPE_IMPORTS = [
+  "GodotDateDictionary",
+  "GodotDateTimeDictionary",
+  "GodotGraphEditConnectionDictionary",
+  "GodotJsonRpcNotificationDictionary",
+  "GodotJsonRpcRequestDictionary",
+  "GodotJsonRpcResponseDictionary",
+  "GodotNavigationLinkDetails2D",
+  "GodotNavigationLinkDetails3D",
+  "GodotNavigationWaypointDetails2D",
+  "GodotNavigationWaypointDetails3D",
+  "GodotTimeDictionary",
+  "GodotTimeZoneDictionary",
+];
+
+const STRUCTURED_DICTIONARY_MEMBER_TYPES = new Map([
+  ["property:GraphEdit.connections", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["property:GraphEdit.type_names", "GodotDictionary<number, string>"],
+  ["property:CodeHighlighter.keyword_colors", "GodotDictionary<string, Color>"],
+  ["property:CodeHighlighter.member_keyword_colors", "GodotDictionary<string, Color>"],
+  ["property:CodeHighlighter.color_regions", "GodotDictionary<string, Color>"],
+  ["property:RegExMatch.names", "GodotDictionary<string, number>"],
+  ["property:GLTFSkin.joint_i_to_bone_i", "GodotDictionary<number, number>"],
+  ["property:GLTFSkin.joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:return:GraphEdit.get_connection_list", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:return:GraphEdit.get_closest_connection_at_point", "GodotGraphEditConnectionDictionary"],
+  ["method:return:GraphEdit.get_connection_list_from_node", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:return:GraphEdit.get_connections_intersecting_with_rect", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:return:GraphEdit.get_type_names", "GodotDictionary<number, string>"],
+  ["method:return:CodeHighlighter.get_keyword_colors", "GodotDictionary<string, Color>"],
+  ["method:return:CodeHighlighter.get_member_keyword_colors", "GodotDictionary<string, Color>"],
+  ["method:return:CodeHighlighter.get_color_regions", "GodotDictionary<string, Color>"],
+  ["method:return:RegExMatch.get_names", "GodotDictionary<string, number>"],
+  ["method:return:JSONRPC.make_request", "GodotJsonRpcRequestDictionary"],
+  ["method:return:JSONRPC.make_response", "GodotJsonRpcResponseDictionary"],
+  ["method:return:JSONRPC.make_notification", "GodotJsonRpcNotificationDictionary"],
+  ["method:return:JSONRPC.make_response_error", "GodotJsonRpcResponseDictionary"],
+  ["method:return:GLTFSkin.get_joint_i_to_bone_i", "GodotDictionary<number, number>"],
+  ["method:return:GLTFSkin.get_joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:return:Time.get_datetime_dict_from_unix_time", "GodotDateTimeDictionary"],
+  ["method:return:Time.get_date_dict_from_unix_time", "GodotDateDictionary"],
+  ["method:return:Time.get_time_dict_from_unix_time", "GodotTimeDictionary"],
+  ["method:return:Time.get_datetime_dict_from_datetime_string", "GodotDateTimeDictionary"],
+  ["method:return:Time.get_datetime_dict_from_system", "GodotDateTimeDictionary"],
+  ["method:return:Time.get_date_dict_from_system", "GodotDateDictionary"],
+  ["method:return:Time.get_time_dict_from_system", "GodotTimeDictionary"],
+  ["method:return:Time.get_time_zone_from_system", "GodotTimeZoneDictionary"],
+  ["signal:arg:NavigationAgent3D.waypoint_reached.details", "GodotNavigationWaypointDetails3D"],
+  ["signal:arg:NavigationAgent3D.link_reached.details", "GodotNavigationLinkDetails3D"],
+  ["signal:arg:NavigationAgent2D.waypoint_reached.details", "GodotNavigationWaypointDetails2D"],
+  ["signal:arg:NavigationAgent2D.link_reached.details", "GodotNavigationLinkDetails2D"],
+]);
+
+const STRUCTURED_DICTIONARY_ARGUMENT_TYPES = new Map([
+  ["method:arg:GraphEdit.set_connections.connections", "GodotArray<GodotGraphEditConnectionDictionary>"],
+  ["method:arg:GraphEdit.set_type_names.type_names", "GodotDictionary<number, string>"],
+  ["method:arg:CodeHighlighter.set_keyword_colors.keywords", "GodotDictionary<string, Color>"],
+  ["method:arg:CodeHighlighter.set_member_keyword_colors.member_keyword", "GodotDictionary<string, Color>"],
+  ["method:arg:CodeHighlighter.set_color_regions.color_regions", "GodotDictionary<string, Color>"],
+  ["method:arg:GLTFSkin.set_joint_i_to_bone_i.joint_i_to_bone_i", "GodotDictionary<number, number>"],
+  ["method:arg:GLTFSkin.set_joint_i_to_name.joint_i_to_name", "GodotDictionary<number, string>"],
+  ["method:arg:Time.get_datetime_string_from_datetime_dict.datetime", "GodotDateTimeDictionary"],
+  ["method:arg:Time.get_unix_time_from_datetime_dict.datetime", "GodotDateTimeDictionary"],
+]);
+
+function structuredDictionaryContextType(context) {
+  if (!context) {
+    return undefined;
+  }
+  if (context.kind === "property") {
+    return STRUCTURED_DICTIONARY_MEMBER_TYPES.get(`property:${context.className}.${context.memberName}`);
+  }
+  if (context.kind === "method-return") {
+    return STRUCTURED_DICTIONARY_MEMBER_TYPES.get(`method:return:${context.className}.${context.memberName}`);
+  }
+  if (context.kind === "method-arg") {
+    return STRUCTURED_DICTIONARY_ARGUMENT_TYPES.get(
+      `method:arg:${context.className}.${context.memberName}.${context.argName}`
+    );
+  }
+  if (context.kind === "signal-arg") {
+    return STRUCTURED_DICTIONARY_MEMBER_TYPES.get(
+      `signal:arg:${context.className}.${context.memberName}.${context.argName}`
+    );
+  }
+  return undefined;
+}
+
+function tsType(type, context) {
+  const structuredType = structuredDictionaryContextType(context);
+  if (structuredType) return structuredType;
   const normalized = String(type || "Variant");
   if (normalized === "void") return "void";
   if (normalized === "bool") return "boolean";
@@ -215,10 +305,10 @@ function tsType(type) {
   return "GodotVariant";
 }
 
-function tsArgumentType(type) {
+function tsArgumentType(type, context) {
   const normalized = String(type || "Variant");
   if (normalized === "Callable") return "CallableVariant | GodotCallableFunction";
-  return tsType(type);
+  return tsType(type, context);
 }
 
 function typedArrayType(innerType) {
@@ -490,7 +580,14 @@ function emitDeclarationConstantExports(cls) {
 function emitSignalHandlerType(cls, signal) {
   const signalArgs = signal.arguments || [];
   const argNames = uniqueArgumentNames(signalArgs);
-  const args = signalArgs.map((arg, index) => `${argNames[index]}: ${tsType(arg.type)}`).join(", ");
+  const args = signalArgs
+    .map((arg, index) => `${argNames[index]}: ${tsType(arg.type, {
+      kind: "signal-arg",
+      className: cls.name,
+      memberName: signal.name,
+      argName: arg.name || `arg${index}`,
+    })}`)
+    .join(", ");
   return `export type ${exportedSignalHandlerName(cls, signal)} = (${args}) => void;`;
 }
 
@@ -882,9 +979,16 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
 
 function emitMethod(cls, method, publicName, singleton) {
   const argNames = uniqueArgumentNames(method.arguments);
-  const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`).join(", ");
+  const args = method.arguments
+    .map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, {
+      kind: "method-arg",
+      className: cls.name,
+      memberName: method.name,
+      argName: arg.name || `arg${index}`,
+    })}`)
+    .join(", ");
   const argList = `[${argNames.join(", ")}]`;
-  const returnType = tsType(method.returnType);
+  const returnType = tsType(method.returnType, { kind: "method-return", className: cls.name, memberName: method.name });
   const key = JSON.stringify(methodKey(cls, method));
   if (singleton) {
     return [
@@ -901,7 +1005,7 @@ function emitMethod(cls, method, publicName, singleton) {
 }
 
 function emitProperty(cls, property, publicName) {
-  const type = tsType(property.type);
+  const type = tsType(property.type, { kind: "property", className: cls.name, memberName: property.name });
   const key = JSON.stringify(propertyKey(cls, property));
   return [
     `  get ${publicName}(): ${type} {`,
@@ -1014,7 +1118,7 @@ function emitDeclarationClass(cls, singletonTypes) {
   if (!singleton) {
     for (const property of cls.properties) {
       const publicName = safePublicName(property.name, usedNames);
-      lines.push(`  ${publicName}: ${tsType(property.type)};`);
+      lines.push(`  ${publicName}: ${tsType(property.type, { kind: "property", className: cls.name, memberName: property.name })};`);
     }
     for (const signal of cls.signals) {
       const publicName = safePublicName(`connect_${signal.name}`, usedNames);
@@ -1024,9 +1128,16 @@ function emitDeclarationClass(cls, singletonTypes) {
   for (const method of cls.methods) {
     const publicName = safePublicName(method.name, usedNames);
     const argNames = uniqueArgumentNames(method.arguments);
-    const args = method.arguments.map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`).join(", ");
+    const args = method.arguments
+      .map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, {
+        kind: "method-arg",
+        className: cls.name,
+        memberName: method.name,
+        argName: arg.name || `arg${index}`,
+      })}`)
+      .join(", ");
     const prefix = singleton ? "static " : "";
-    lines.push(`  ${prefix}${publicName}(${args}): ${tsType(method.returnType)};`);
+    lines.push(`  ${prefix}${publicName}(${args}): ${tsType(method.returnType, { kind: "method-return", className: cls.name, memberName: method.name })};`);
   }
   lines.push("}");
   return lines.join("\n");
@@ -1044,10 +1155,28 @@ function main() {
   emitNativeBuiltinMethodBindings(registry, ids);
 
   const typedApiValueImports = GODOT_TYPED_API_VALUE_TYPES.join(", ");
+  const variantTypeImports = [
+    "CallableVariant",
+    "GodotArray",
+    "GodotDictionary",
+    ...STRUCTURED_DICTIONARY_TYPE_IMPORTS,
+    "PackedByteArray",
+    "PackedFloat32Array",
+    "PackedFloat64Array",
+    "PackedInt32Array",
+    "PackedInt64Array",
+    "PackedStringArray",
+    "PackedVector2Array",
+    "PackedVector3Array",
+    "PackedVector4Array",
+    "PackedColorArray",
+    "RidVariant",
+    "SignalVariant",
+  ].join(", ");
   const header = [
     `import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, ${typedApiValueImports}, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";`,
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
-    'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
+    `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
     'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";',
     "",
@@ -1092,7 +1221,7 @@ function main() {
   const declarationHeader = [
     `import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, ${typedApiValueImports} } from "../godot-typed-api.js";`,
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
-    'import type { CallableVariant, GodotArray, GodotDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";',
+    `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     "",
   ].join("\n");
   const declarationEnumConstantExports = registry.classes

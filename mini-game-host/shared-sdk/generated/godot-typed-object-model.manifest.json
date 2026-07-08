@@ -20381,7 +20381,7 @@
             },
             {
               "name": "arguments",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -20482,7 +20482,7 @@
             },
             {
               "name": "arg_array",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -21106,14 +21106,14 @@
         "_get_child_nodes": {
           "methodId": 214414,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
         "_get_parameter_list": {
           "methodId": 214415,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -21526,7 +21526,7 @@
         "filters": {
           "propertyId": 303848,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -21986,7 +21986,7 @@
         "get_node_and_resource": {
           "methodId": 212390,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -22237,7 +22237,7 @@
             },
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -26384,7 +26384,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -29304,7 +29304,7 @@
           "arguments": [
             {
               "name": "connections",
-              "type": "GodotVariant",
+              "type": "GodotArray<GodotGraphEditConnectionDictionary>",
               "tag": "variant"
             }
           ]
@@ -29312,7 +29312,7 @@
         "get_connection_list": {
           "methodId": 200120,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotGraphEditConnectionDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -29337,7 +29337,7 @@
         "get_closest_connection_at_point": {
           "methodId": 200122,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotGraphEditConnectionDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -29355,7 +29355,7 @@
         "get_connection_list_from_node": {
           "methodId": 200123,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotGraphEditConnectionDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -29368,7 +29368,7 @@
         "get_connections_intersecting_with_rect": {
           "methodId": 200124,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotGraphEditConnectionDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -30041,7 +30041,7 @@
           "arguments": [
             {
               "name": "type_names",
-              "type": "GodotVariant",
+              "type": "GodotDictionary<number, string>",
               "tag": "variant"
             }
           ]
@@ -30049,7 +30049,7 @@
         "get_type_names": {
           "methodId": 200186,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<number, string>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -30127,7 +30127,7 @@
         "type_names": {
           "propertyId": 300029,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<number, string>",
           "tag": "variant"
         },
         "connection_lines_curvature": {
@@ -30151,7 +30151,7 @@
         "connections": {
           "propertyId": 300033,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray<GodotGraphEditConnectionDictionary>",
           "tag": "variant"
         },
         "zoom": {
@@ -30450,7 +30450,7 @@
           "arguments": [
             {
               "name": "elements",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -31499,7 +31499,7 @@
         "get_environment": {
           "methodId": 200261,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -31511,7 +31511,7 @@
           "arguments": [
             {
               "name": "environment",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -31663,7 +31663,7 @@
         "env": {
           "propertyId": 300080,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "glyph_index": {
@@ -34064,7 +34064,7 @@
         "_get_line_syntax_highlighting": {
           "methodId": 200389,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -34091,7 +34091,7 @@
         "get_line_syntax_highlighting": {
           "methodId": 200392,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -34197,7 +34197,7 @@
           "arguments": [
             {
               "name": "keywords",
-              "type": "GodotVariant",
+              "type": "GodotDictionary<string, Color>",
               "tag": "variant"
             }
           ]
@@ -34212,7 +34212,7 @@
         "get_keyword_colors": {
           "methodId": 200367,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<string, Color>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -34281,7 +34281,7 @@
           "arguments": [
             {
               "name": "member_keyword",
-              "type": "GodotVariant",
+              "type": "GodotDictionary<string, Color>",
               "tag": "variant"
             }
           ]
@@ -34296,7 +34296,7 @@
         "get_member_keyword_colors": {
           "methodId": 200374,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<string, Color>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -34362,7 +34362,7 @@
           "arguments": [
             {
               "name": "color_regions",
-              "type": "GodotVariant",
+              "type": "GodotDictionary<string, Color>",
               "tag": "variant"
             }
           ]
@@ -34377,7 +34377,7 @@
         "get_color_regions": {
           "methodId": 200380,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<string, Color>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -34490,19 +34490,19 @@
         "keyword_colors": {
           "propertyId": 300121,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<string, Color>",
           "tag": "variant"
         },
         "member_keyword_colors": {
           "propertyId": 300122,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<string, Color>",
           "tag": "variant"
         },
         "color_regions": {
           "propertyId": 300123,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<string, Color>",
           "tag": "variant"
         }
       },
@@ -38916,7 +38916,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -38924,7 +38924,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 200463,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -39783,7 +39783,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 300170,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "right_icon": {
@@ -43519,7 +43519,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -43527,7 +43527,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 200788,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         }
@@ -43584,7 +43584,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 300274,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -45018,7 +45018,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -45026,7 +45026,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 200920,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -45174,7 +45174,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 300327,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -46607,7 +46607,7 @@
         "resources": {
           "propertyId": 300358,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -47189,7 +47189,7 @@
             },
             {
               "name": "arguments",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -47383,7 +47383,7 @@
             },
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -54636,7 +54636,7 @@
           "arguments": [
             {
               "name": "polygons",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -54644,7 +54644,7 @@
         "get_polygons": {
           "methodId": 201546,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -55058,13 +55058,13 @@
         "polygons": {
           "propertyId": 300542,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "bones": {
           "propertyId": 300543,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "internal_vertex_count": {
@@ -55599,7 +55599,7 @@
         "get_collision_result": {
           "methodId": 201621,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         }
@@ -55650,7 +55650,7 @@
         "collision_result": {
           "propertyId": 300556,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "collide_with_areas": {
@@ -61657,7 +61657,7 @@
           "arguments": [
             {
               "name": "values",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -61665,7 +61665,7 @@
         "get_default_input_values": {
           "methodId": 202331,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -61700,13 +61700,13 @@
         "default_input_values": {
           "propertyId": 300871,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "expanded_output_ports": {
           "propertyId": 300872,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "linked_parent_graph_frame": {
@@ -66509,7 +66509,7 @@
         "get_shader_uniform_list": {
           "methodId": 210481,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -69584,7 +69584,7 @@
           "arguments": [
             {
               "name": "details",
-              "type": "GodotVariant",
+              "type": "GodotNavigationWaypointDetails3D",
               "tag": "variant"
             }
           ]
@@ -69595,7 +69595,7 @@
           "arguments": [
             {
               "name": "details",
-              "type": "GodotVariant",
+              "type": "GodotNavigationLinkDetails3D",
               "tag": "variant"
             }
           ]
@@ -70226,7 +70226,7 @@
         "polygons": {
           "propertyId": 300926,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "sample_partition_type": {
@@ -70750,7 +70750,7 @@
           "arguments": [
             {
               "name": "mesh_array",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -70834,7 +70834,7 @@
           "arguments": [
             {
               "name": "projected_obstructions",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -70842,7 +70842,7 @@
         "get_projected_obstructions": {
           "methodId": 202583,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -70870,7 +70870,7 @@
         "projected_obstructions": {
           "propertyId": 300959,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -73847,7 +73847,7 @@
         "get_collision_result": {
           "methodId": 202748,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -73918,7 +73918,7 @@
         "collision_result": {
           "propertyId": 301021,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "collide_with_areas": {
@@ -91664,13 +91664,13 @@
         "user_data": {
           "propertyId": 301365,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "probe_data": {
           "propertyId": 301366,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "light_texture": {
@@ -91682,7 +91682,7 @@
         "light_textures": {
           "propertyId": 301368,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -94404,7 +94404,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -94412,7 +94412,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 204019,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -95051,7 +95051,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 301510,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -96138,7 +96138,7 @@
         "_surface_get_arrays": {
           "methodId": 204135,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -96164,7 +96164,7 @@
         "_surface_get_lods": {
           "methodId": 204137,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -96320,7 +96320,7 @@
         "surface_get_arrays": {
           "methodId": 204151,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -100682,7 +100682,7 @@
           "arguments": [
             {
               "name": "dictionary",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -100690,7 +100690,7 @@
         "to_dictionary": {
           "methodId": 204585,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -100915,7 +100915,7 @@
           "arguments": [
             {
               "name": "dictionary",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -100923,7 +100923,7 @@
         "to_dictionary": {
           "methodId": 204603,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -101280,7 +101280,7 @@
         "instance_materials": {
           "propertyId": 301739,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -101320,7 +101320,7 @@
           "arguments": [
             {
               "name": "dictionary",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -101328,7 +101328,7 @@
         "to_dictionary": {
           "methodId": 204633,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -101558,7 +101558,7 @@
           "arguments": [
             {
               "name": "dictionary",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -101566,7 +101566,7 @@
         "to_dictionary": {
           "methodId": 204651,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -101732,7 +101732,7 @@
           "arguments": [
             {
               "name": "dictionary",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -101740,7 +101740,7 @@
         "to_dictionary": {
           "methodId": 204664,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -102013,7 +102013,7 @@
           "arguments": [
             {
               "name": "dictionary",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -102021,7 +102021,7 @@
         "to_dictionary": {
           "methodId": 204684,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -102633,7 +102633,7 @@
         "node_paths": {
           "propertyId": 301776,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "object_model_type": {
@@ -103206,7 +103206,7 @@
             },
             {
               "name": "extensions",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -103259,7 +103259,7 @@
             },
             {
               "name": "texture_json",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -103359,7 +103359,7 @@
             },
             {
               "name": "json",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -103522,7 +103522,7 @@
             },
             {
               "name": "image_dict",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -103583,7 +103583,7 @@
             },
             {
               "name": "texture_json",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -103616,7 +103616,7 @@
             },
             {
               "name": "json",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -103720,7 +103720,7 @@
         "get_json": {
           "methodId": 204797,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -103732,7 +103732,7 @@
           "arguments": [
             {
               "name": "json",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -104425,7 +104425,7 @@
         "json": {
           "propertyId": 301797,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "major_version": {
@@ -104461,37 +104461,37 @@
         "nodes": {
           "propertyId": 301803,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "buffers": {
           "propertyId": 301804,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "buffer_views": {
           "propertyId": 301805,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "accessors": {
           "propertyId": 301806,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "meshes": {
           "propertyId": 301807,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "materials": {
           "propertyId": 301808,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "scene_name": {
@@ -104521,55 +104521,55 @@
         "textures": {
           "propertyId": 301813,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "texture_samplers": {
           "propertyId": 301814,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "images": {
           "propertyId": 301815,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "skins": {
           "propertyId": 301816,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "cameras": {
           "propertyId": 301817,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "lights": {
           "propertyId": 301818,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "unique_names": {
           "propertyId": 301819,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "unique_animation_names": {
           "propertyId": 301820,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "skeletons": {
           "propertyId": 301821,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "create_animations": {
@@ -104587,7 +104587,7 @@
         "animations": {
           "propertyId": 301824,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "handle_binary_image_mode": {
@@ -105393,7 +105393,7 @@
         "_get_tags": {
           "methodId": 208567,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -105630,7 +105630,7 @@
           "arguments": [
             {
               "name": "tags",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -105638,7 +105638,7 @@
         "get_tags": {
           "methodId": 204903,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         }
@@ -105671,7 +105671,7 @@
         "tags": {
           "propertyId": 301835,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "loop": {
@@ -105914,7 +105914,7 @@
         "get_meshes": {
           "methodId": 204946,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -108227,7 +108227,7 @@
         "get_connection_binds": {
           "methodId": 205072,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -108383,7 +108383,7 @@
         "data": {
           "propertyId": 301906,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         }
       },
@@ -109940,7 +109940,7 @@
           "arguments": [
             {
               "name": "details",
-              "type": "GodotVariant",
+              "type": "GodotNavigationWaypointDetails2D",
               "tag": "variant"
             }
           ]
@@ -109951,7 +109951,7 @@
           "arguments": [
             {
               "name": "details",
-              "type": "GodotVariant",
+              "type": "GodotNavigationLinkDetails2D",
               "tag": "variant"
             }
           ]
@@ -110662,13 +110662,13 @@
         "polygons": {
           "propertyId": 301958,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "outlines": {
           "propertyId": 301959,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "sample_partition_type": {
@@ -110892,7 +110892,7 @@
           "arguments": [
             {
               "name": "projected_obstructions",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -110900,7 +110900,7 @@
         "get_projected_obstructions": {
           "methodId": 205277,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -110916,19 +110916,19 @@
         "traversable_outlines": {
           "propertyId": 301970,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "obstruction_outlines": {
           "propertyId": 301971,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "projected_obstructions": {
           "propertyId": 301972,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -112268,7 +112268,7 @@
             },
             {
               "name": "options",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -112286,7 +112286,7 @@
             },
             {
               "name": "options",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -112439,7 +112439,7 @@
           "arguments": [
             {
               "name": "tags",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -112447,7 +112447,7 @@
         "get_tags": {
           "methodId": 205375,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -112511,7 +112511,7 @@
         "tags": {
           "propertyId": 302016,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         }
       },
@@ -114212,7 +114212,7 @@
           "arguments": [
             {
               "name": "variation_coordinates",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -114346,7 +114346,7 @@
         "get_ot_name_strings": {
           "methodId": 213294,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -114387,7 +114387,7 @@
         "get_opentype_features": {
           "methodId": 213299,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -114935,14 +114935,14 @@
         "get_supported_feature_list": {
           "methodId": 213314,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
         "get_supported_variation_list": {
           "methodId": 213315,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -115437,7 +115437,7 @@
           "arguments": [
             {
               "name": "coords",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -115445,7 +115445,7 @@
         "get_variation_opentype": {
           "methodId": 205505,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -115517,7 +115517,7 @@
           "arguments": [
             {
               "name": "features",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -115571,7 +115571,7 @@
         "variation_opentype": {
           "propertyId": 302088,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "variation_face_index": {
@@ -115595,7 +115595,7 @@
         "opentype_features": {
           "propertyId": 302092,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "spacing_glyph": {
@@ -116132,7 +116132,7 @@
             },
             {
               "name": "variation_coordinates",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -116140,7 +116140,7 @@
         "get_variation_coordinates": {
           "methodId": 205562,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -117266,7 +117266,7 @@
           "arguments": [
             {
               "name": "overrides",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -117274,7 +117274,7 @@
         "get_opentype_feature_overrides": {
           "methodId": 205619,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -117444,7 +117444,7 @@
         "opentype_feature_overrides": {
           "propertyId": 302118,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "oversampling": {
@@ -117975,7 +117975,7 @@
             },
             {
               "name": "color_map",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -118048,7 +118048,7 @@
           "arguments": [
             {
               "name": "color_map",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -118056,7 +118056,7 @@
         "get_color_map": {
           "methodId": 205657,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -119944,7 +119944,7 @@
         "points": {
           "propertyId": 302182,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -120560,7 +120560,7 @@
             },
             {
               "name": "shapes",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -120677,7 +120677,7 @@
         "get_item_shapes": {
           "methodId": 205818,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -123916,7 +123916,7 @@
         "_create_mesh_array": {
           "methodId": 206167,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -123943,7 +123943,7 @@
         "get_mesh_arrays": {
           "methodId": 206170,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -124913,7 +124913,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -124921,7 +124921,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 206104,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -125052,7 +125052,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 302390,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -131298,7 +131298,7 @@
         "get_system_info": {
           "methodId": 207363,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -131505,7 +131505,7 @@
         "get_supported_environment_blend_modes": {
           "methodId": 207381,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -131752,7 +131752,7 @@
         "get_available_display_refresh_rates": {
           "methodId": 206493,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         }
@@ -132234,7 +132234,7 @@
           "arguments": [
             {
               "name": "configuration",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -132252,7 +132252,7 @@
             },
             {
               "name": "options",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -132446,7 +132446,7 @@
           "arguments": [
             {
               "name": "p_config",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -132464,7 +132464,7 @@
             },
             {
               "name": "p_config",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -132853,7 +132853,7 @@
         "get_names": {
           "methodId": 206539,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<string, number>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -132914,13 +132914,13 @@
         "names": {
           "propertyId": 302604,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<string, number>",
           "tag": "variant"
         },
         "strings": {
           "propertyId": 302605,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -132935,7 +132935,7 @@
         "_get_requested_extensions": {
           "methodId": 208890,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -133369,7 +133369,7 @@
             },
             {
               "name": "property_values",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -133389,7 +133389,7 @@
         "_get_viewport_composition_layer_extension_property_defaults": {
           "methodId": 208931,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -133414,7 +133414,7 @@
           "arguments": [
             {
               "name": "property_values",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -137290,7 +137290,7 @@
           "arguments": [
             {
               "name": "binding_modifiers",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -137298,7 +137298,7 @@
         "get_binding_modifiers": {
           "methodId": 206776,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -137581,7 +137581,7 @@
           "arguments": [
             {
               "name": "bindings",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -137589,7 +137589,7 @@
         "get_bindings": {
           "methodId": 206793,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -137621,7 +137621,7 @@
           "arguments": [
             {
               "name": "binding_modifiers",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -137629,7 +137629,7 @@
         "get_binding_modifiers": {
           "methodId": 206797,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         }
@@ -137670,7 +137670,7 @@
           "arguments": [
             {
               "name": "action_sets",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -137678,7 +137678,7 @@
         "get_action_sets": {
           "methodId": 206799,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -137749,7 +137749,7 @@
           "arguments": [
             {
               "name": "interaction_profiles",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -137757,7 +137757,7 @@
         "get_interaction_profiles": {
           "methodId": 206806,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -137905,7 +137905,7 @@
           "arguments": [
             {
               "name": "actions",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -137913,7 +137913,7 @@
         "get_actions": {
           "methodId": 206819,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -138189,14 +138189,14 @@
         "get_action_sets": {
           "methodId": 206840,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
         "get_available_display_refresh_rates": {
           "methodId": 206841,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -140080,7 +140080,7 @@
         "make_request": {
           "methodId": 206962,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotJsonRpcRequestDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -140103,7 +140103,7 @@
         "make_response": {
           "methodId": 206963,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotJsonRpcResponseDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -140121,7 +140121,7 @@
         "make_notification": {
           "methodId": 206964,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotJsonRpcNotificationDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -140139,7 +140139,7 @@
         "make_response_error": {
           "methodId": 206965,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotJsonRpcResponseDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -141674,7 +141674,7 @@
         "get_joint_i_to_bone_i": {
           "methodId": 207041,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<number, number>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -141686,7 +141686,7 @@
           "arguments": [
             {
               "name": "joint_i_to_bone_i",
-              "type": "GodotVariant",
+              "type": "GodotDictionary<number, number>",
               "tag": "variant"
             }
           ]
@@ -141694,7 +141694,7 @@
         "get_joint_i_to_name": {
           "methodId": 207043,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary<number, string>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -141706,7 +141706,7 @@
           "arguments": [
             {
               "name": "joint_i_to_name",
-              "type": "GodotVariant",
+              "type": "GodotDictionary<number, string>",
               "tag": "variant"
             }
           ]
@@ -141748,7 +141748,7 @@
         "inverse_binds": {
           "propertyId": 302819,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "joints": {
@@ -141778,13 +141778,13 @@
         "joint_i_to_bone_i": {
           "propertyId": 302824,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<number, number>",
           "tag": "variant"
         },
         "joint_i_to_name": {
           "propertyId": 302825,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary<number, string>",
           "tag": "variant"
         },
         "godot_skin": {
@@ -141872,7 +141872,7 @@
         "get_godot_bone_node": {
           "methodId": 207054,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -141884,7 +141884,7 @@
           "arguments": [
             {
               "name": "godot_bone_node",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -141926,13 +141926,13 @@
         "unique_names": {
           "propertyId": 302829,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "godot_bone_node": {
           "propertyId": 302830,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         }
       },
@@ -141956,7 +141956,7 @@
         "get_stored_values": {
           "methodId": 207198,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -142576,7 +142576,7 @@
         "font_get_ot_name_strings": {
           "methodId": 209802,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -143267,7 +143267,7 @@
             },
             {
               "name": "variation_coordinates",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -143275,7 +143275,7 @@
         "font_get_variation_coordinates": {
           "methodId": 209847,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144102,7 +144102,7 @@
         "font_get_glyph_contours": {
           "methodId": 209886,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144662,7 +144662,7 @@
             },
             {
               "name": "overrides",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -144670,7 +144670,7 @@
         "font_get_opentype_feature_overrides": {
           "methodId": 209912,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144683,7 +144683,7 @@
         "font_supported_feature_list": {
           "methodId": 209913,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144696,7 +144696,7 @@
         "font_supported_variation_list": {
           "methodId": 209914,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -144878,7 +144878,7 @@
             },
             {
               "name": "override",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -145107,7 +145107,7 @@
             },
             {
               "name": "opentype_features",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -145337,7 +145337,7 @@
             },
             {
               "name": "opentype_features",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -145811,7 +145811,7 @@
         "shaped_text_get_objects": {
           "methodId": 209976,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -145956,7 +145956,7 @@
         "shaped_text_get_carets": {
           "methodId": 209986,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -146492,7 +146492,7 @@
             },
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -146834,7 +146834,7 @@
         "_font_get_ot_name_strings": {
           "methodId": 208621,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -147525,7 +147525,7 @@
             },
             {
               "name": "variation_coordinates",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -147533,7 +147533,7 @@
         "_font_get_variation_coordinates": {
           "methodId": 208666,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -148360,7 +148360,7 @@
         "_font_get_glyph_contours": {
           "methodId": 208705,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -148920,7 +148920,7 @@
             },
             {
               "name": "overrides",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -148928,7 +148928,7 @@
         "_font_get_opentype_feature_overrides": {
           "methodId": 208731,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -148941,7 +148941,7 @@
         "_font_supported_feature_list": {
           "methodId": 208732,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -148954,7 +148954,7 @@
         "_font_supported_variation_list": {
           "methodId": 208733,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -149162,7 +149162,7 @@
             },
             {
               "name": "override",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -149391,7 +149391,7 @@
             },
             {
               "name": "opentype_features",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -149621,7 +149621,7 @@
             },
             {
               "name": "opentype_features",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -150108,7 +150108,7 @@
         "_shaped_text_get_objects": {
           "methodId": 208798,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -150794,7 +150794,7 @@
             },
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -150948,7 +150948,7 @@
         "get_script_constant_map": {
           "methodId": 215526,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -151214,7 +151214,7 @@
         "get_trackers": {
           "methodId": 207253,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -151406,7 +151406,7 @@
         "_get_system_info": {
           "methodId": 207262,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -152867,7 +152867,7 @@
         "exclude_objects": {
           "propertyId": 302929,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "recovery_as_collision": {
@@ -153292,7 +153292,7 @@
         "intersect_ray": {
           "methodId": 211948,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -153354,7 +153354,7 @@
         "get_rest_info": {
           "methodId": 211952,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -162183,7 +162183,7 @@
         "exclude_objects": {
           "propertyId": 302972,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         },
         "recovery_as_collision": {
@@ -162634,7 +162634,7 @@
         "intersect_ray": {
           "methodId": 211954,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -162696,7 +162696,7 @@
         "get_rest_info": {
           "methodId": 211958,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -169422,7 +169422,7 @@
         "get_formats": {
           "methodId": 208073,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -169439,7 +169439,7 @@
             },
             {
               "name": "parameters",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -169461,7 +169461,7 @@
         "formats": {
           "propertyId": 303012,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -177389,7 +177389,7 @@
         "class_get_signal": {
           "methodId": 208951,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -177949,14 +177949,14 @@
         "get_version_info": {
           "methodId": 208987,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
         "get_author_info": {
           "methodId": 208988,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -177970,14 +177970,14 @@
         "get_donor_info": {
           "methodId": 208990,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
         "get_license_info": {
           "methodId": 208991,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -179010,7 +179010,7 @@
           "arguments": [
             {
               "name": "channels_config",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -179028,7 +179028,7 @@
             },
             {
               "name": "channels_config",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -179046,7 +179046,7 @@
             },
             {
               "name": "channels_config",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -179103,7 +179103,7 @@
         "get_peer": {
           "methodId": 209217,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -179116,7 +179116,7 @@
         "get_peers": {
           "methodId": 209218,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         }
@@ -180130,7 +180130,7 @@
             },
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -180138,7 +180138,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 209290,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -180432,7 +180432,7 @@
         "get_range_config": {
           "methodId": 209308,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -185040,7 +185040,7 @@
         "get_coords_level_tile_proxy": {
           "methodId": 209619,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -185132,7 +185132,7 @@
         "get_alternative_level_tile_proxy": {
           "methodId": 209623,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -185201,7 +185201,7 @@
         "map_tile_proxy": {
           "methodId": 209626,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -187463,7 +187463,7 @@
           "arguments": [
             {
               "name": "override",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -187846,7 +187846,7 @@
         "get_line_objects": {
           "methodId": 210058,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -188393,7 +188393,7 @@
           "arguments": [
             {
               "name": "override",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -188621,7 +188621,7 @@
         "get_objects": {
           "methodId": 210103,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -189018,7 +189018,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -189026,7 +189026,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 210133,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -192277,7 +192277,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 303402,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -192716,7 +192716,7 @@
           "arguments": [
             {
               "name": "arrays",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -192793,7 +192793,7 @@
         "commit_to_arrays": {
           "methodId": 210401,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         }
@@ -193099,7 +193099,7 @@
         "animations": {
           "propertyId": 303403,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -195958,7 +195958,7 @@
             },
             {
               "name": "env",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -196026,7 +196026,7 @@
           "arguments": [
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -196034,7 +196034,7 @@
         "get_structured_text_bidi_override_options": {
           "methodId": 210730,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -196837,7 +196837,7 @@
         "parse_expressions_for_values": {
           "methodId": 210813,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -196855,7 +196855,7 @@
           "arguments": [
             {
               "name": "effects",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -196863,7 +196863,7 @@
         "get_effects": {
           "methodId": 210815,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -197093,7 +197093,7 @@
         "structured_text_bidi_override_options": {
           "propertyId": 303500,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotArray",
           "tag": "variant"
         }
       },
@@ -197298,7 +197298,7 @@
             },
             {
               "name": "progress",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -198310,7 +198310,7 @@
             },
             {
               "name": "surface",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -198333,17 +198333,17 @@
             },
             {
               "name": "arrays",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
               "name": "blend_shapes",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
               "name": "lods",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -198441,7 +198441,7 @@
         "mesh_get_surface": {
           "methodId": 210892,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -198459,7 +198459,7 @@
         "mesh_surface_get_arrays": {
           "methodId": 210893,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -209954,7 +209954,7 @@
           "arguments": [
             {
               "name": "hint",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -212800,7 +212800,7 @@
             },
             {
               "name": "arguments",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -213455,7 +213455,7 @@
             },
             {
               "name": "args",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -214266,7 +214266,7 @@
             },
             {
               "name": "output",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -214284,7 +214284,7 @@
         "execute_with_pipe": {
           "methodId": 212225,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -214658,7 +214658,7 @@
         "get_memory_info": {
           "methodId": 212259,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -223438,7 +223438,7 @@
         "get_joy_info": {
           "methodId": 213027,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -223995,7 +223995,7 @@
             },
             {
               "name": "arrays",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -224005,7 +224005,7 @@
             },
             {
               "name": "lods",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -224061,7 +224061,7 @@
         "get_surface_arrays": {
           "methodId": 213073,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -224074,7 +224074,7 @@
         "get_surface_blend_shape_arrays": {
           "methodId": 213074,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -224218,7 +224218,7 @@
             },
             {
               "name": "bone_transform_array",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -224502,7 +224502,7 @@
         "get_resolve_item_addresses": {
           "methodId": 213103,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -225394,14 +225394,14 @@
         "get_meshes": {
           "methodId": 213173,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
         "get_bake_meshes": {
           "methodId": 213174,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -227050,7 +227050,7 @@
         "make_atlas": {
           "methodId": 213258,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -227304,7 +227304,7 @@
         "get_selected_options": {
           "methodId": 213333,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -227854,7 +227854,7 @@
           "arguments": [
             {
               "name": "inputs",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -227975,7 +227975,7 @@
             },
             {
               "name": "data",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -227998,7 +227998,7 @@
             },
             {
               "name": "arguments",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -228067,7 +228067,7 @@
             },
             {
               "name": "data",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -228487,7 +228487,7 @@
         "service": {
           "methodId": 213405,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -229877,7 +229877,7 @@
         "global_menu_get_system_menu_roots": {
           "methodId": 213470,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -234672,7 +234672,7 @@
           "arguments": [
             {
               "name": "pairs",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -234680,7 +234680,7 @@
         "get_auto_brace_completion_pairs": {
           "methodId": 213961,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -235538,7 +235538,7 @@
         "get_code_completion_option": {
           "methodId": 214033,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -235892,7 +235892,7 @@
         "auto_brace_completion_pairs": {
           "propertyId": 303790,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         }
       },
@@ -236170,7 +236170,7 @@
         "data": {
           "propertyId": 303804,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         }
       },
@@ -237473,7 +237473,7 @@
             },
             {
               "name": "arrays",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -237483,7 +237483,7 @@
             },
             {
               "name": "lods",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -240818,7 +240818,7 @@
         "method_track_get_params": {
           "methodId": 214482,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -242242,7 +242242,7 @@
             },
             {
               "name": "options",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -242255,7 +242255,7 @@
           "arguments": [
             {
               "name": "data",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -246718,7 +246718,7 @@
         "intersect_segment": {
           "methodId": 214903,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -246736,7 +246736,7 @@
         "intersect_ray": {
           "methodId": 214904,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -247263,7 +247263,7 @@
         "messages": {
           "propertyId": 303903,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         },
         "locale": {
@@ -247868,7 +247868,7 @@
         "put_partial_data": {
           "methodId": 215139,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -247881,7 +247881,7 @@
         "get_data": {
           "methodId": 215140,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -247894,7 +247894,7 @@
         "get_partial_data": {
           "methodId": 215141,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -249051,7 +249051,7 @@
         "get_response_headers_as_dictionary": {
           "methodId": 215039,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -249167,7 +249167,7 @@
           "arguments": [
             {
               "name": "fields",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -252317,7 +252317,7 @@
           "arguments": [
             {
               "name": "events",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -252325,7 +252325,7 @@
         "get_events": {
           "methodId": 215316,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": []
         },
@@ -253018,7 +253018,7 @@
         "compute_image_metrics": {
           "methodId": 215371,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -253439,7 +253439,7 @@
         "data": {
           "propertyId": 303981,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
+          "type": "GodotDictionary",
           "tag": "variant"
         }
       },
@@ -253645,7 +253645,7 @@
         "_validate": {
           "methodId": 215413,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -253816,7 +253816,7 @@
         "_complete_code": {
           "methodId": 215426,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -253839,7 +253839,7 @@
         "_lookup_code": {
           "methodId": 215427,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254006,7 +254006,7 @@
         "_debug_get_stack_level_locals": {
           "methodId": 215439,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254029,7 +254029,7 @@
         "_debug_get_stack_level_members": {
           "methodId": 215440,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254065,7 +254065,7 @@
         "_debug_get_globals": {
           "methodId": 215442,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254130,7 +254130,7 @@
           "arguments": [
             {
               "name": "scripts",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -254175,7 +254175,7 @@
         "_get_public_constants": {
           "methodId": 215450,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -254272,7 +254272,7 @@
         "_get_global_class_name": {
           "methodId": 215459,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254495,7 +254495,7 @@
         "_get_method_info": {
           "methodId": 215480,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254616,7 +254616,7 @@
         "_get_constants": {
           "methodId": 215493,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -255073,7 +255073,7 @@
             },
             {
               "name": "renames",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -255145,7 +255145,7 @@
         "get_datetime_dict_from_unix_time": {
           "methodId": 215547,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255158,7 +255158,7 @@
         "get_date_dict_from_unix_time": {
           "methodId": 215548,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255171,7 +255171,7 @@
         "get_time_dict_from_unix_time": {
           "methodId": 215549,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255228,7 +255228,7 @@
         "get_datetime_dict_from_datetime_string": {
           "methodId": 215553,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255251,7 +255251,7 @@
           "arguments": [
             {
               "name": "datetime",
-              "type": "GodotVariant",
+              "type": "GodotDateTimeDictionary",
               "tag": "variant"
             },
             {
@@ -255269,7 +255269,7 @@
           "arguments": [
             {
               "name": "datetime",
-              "type": "GodotVariant",
+              "type": "GodotDateTimeDictionary",
               "tag": "variant"
             }
           ]
@@ -255303,7 +255303,7 @@
         "get_datetime_dict_from_system": {
           "methodId": 215558,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255316,7 +255316,7 @@
         "get_date_dict_from_system": {
           "methodId": 215559,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255329,7 +255329,7 @@
         "get_time_dict_from_system": {
           "methodId": 215560,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -255386,7 +255386,7 @@
         "get_time_zone_from_system": {
           "methodId": 215564,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotTimeZoneDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -255470,7 +255470,7 @@
             },
             {
               "name": "arguments",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -255694,14 +255694,14 @@
         "get_version_info": {
           "methodId": 208987,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
         "get_author_info": {
           "methodId": 208988,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -255715,14 +255715,14 @@
         "get_donor_info": {
           "methodId": 208990,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
         "get_license_info": {
           "methodId": 208991,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -256163,7 +256163,7 @@
           "arguments": [
             {
               "name": "hint",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -256599,7 +256599,7 @@
             },
             {
               "name": "output",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
@@ -256617,7 +256617,7 @@
         "execute_with_pipe": {
           "methodId": 212225,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -256991,7 +256991,7 @@
         "get_memory_info": {
           "methodId": 212259,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -257258,7 +257258,7 @@
         "get_datetime_dict_from_unix_time": {
           "methodId": 215547,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257271,7 +257271,7 @@
         "get_date_dict_from_unix_time": {
           "methodId": 215548,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257284,7 +257284,7 @@
         "get_time_dict_from_unix_time": {
           "methodId": 215549,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257341,7 +257341,7 @@
         "get_datetime_dict_from_datetime_string": {
           "methodId": 215553,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257364,7 +257364,7 @@
           "arguments": [
             {
               "name": "datetime",
-              "type": "GodotVariant",
+              "type": "GodotDateTimeDictionary",
               "tag": "variant"
             },
             {
@@ -257382,7 +257382,7 @@
           "arguments": [
             {
               "name": "datetime",
-              "type": "GodotVariant",
+              "type": "GodotDateTimeDictionary",
               "tag": "variant"
             }
           ]
@@ -257416,7 +257416,7 @@
         "get_datetime_dict_from_system": {
           "methodId": 215558,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257429,7 +257429,7 @@
         "get_date_dict_from_system": {
           "methodId": 215559,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDateDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257442,7 +257442,7 @@
         "get_time_dict_from_system": {
           "methodId": 215560,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotTimeDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -257499,7 +257499,7 @@
         "get_time_zone_from_system": {
           "methodId": 215564,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotTimeZoneDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -258005,7 +258005,7 @@
         "get_resolve_item_addresses": {
           "methodId": 213103,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -258518,7 +258518,7 @@
         "make_atlas": {
           "methodId": 213258,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -258970,7 +258970,7 @@
             },
             {
               "name": "progress",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -259396,7 +259396,7 @@
         "class_get_signal": {
           "methodId": 208951,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -260710,7 +260710,7 @@
         "get_joy_info": {
           "methodId": 213027,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -261491,7 +261491,7 @@
             },
             {
               "name": "data",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -261514,7 +261514,7 @@
             },
             {
               "name": "arguments",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -261583,7 +261583,7 @@
             },
             {
               "name": "data",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             }
           ]
@@ -264636,7 +264636,7 @@
         "global_menu_get_system_menu_roots": {
           "methodId": 213470,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": []
         },
@@ -270202,7 +270202,7 @@
             },
             {
               "name": "surface",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             }
           ]
@@ -270225,17 +270225,17 @@
             },
             {
               "name": "arrays",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
               "name": "blend_shapes",
-              "type": "GodotVariant",
+              "type": "GodotArray",
               "tag": "variant"
             },
             {
               "name": "lods",
-              "type": "GodotVariant",
+              "type": "GodotDictionary",
               "tag": "variant"
             },
             {
@@ -270333,7 +270333,7 @@
         "mesh_get_surface": {
           "methodId": 210892,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -270351,7 +270351,7 @@
         "mesh_surface_get_arrays": {
           "methodId": 210893,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray",
           "returnTag": "variant",
           "arguments": [
             {
@@ -289055,7 +289055,7 @@
         "get_trackers": {
           "methodId": 207253,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotDictionary",
           "returnTag": "variant",
           "arguments": [
             {

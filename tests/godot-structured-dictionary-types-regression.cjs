@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/^\uFEFF/, "");
+
+const variantTypes = read("js-core/godot-variant-types.ts");
+const fullTs = read("js-core/generated/godot.full.generated.ts");
+const fullDts = read("js-core/generated/godot.full.generated.d.ts");
+const typedTs = read("js-core/generated/godot.typed.generated.ts");
+const typedDts = read("js-core/generated/godot.typed.generated.d.ts");
+const propertyTypePattern = (name, type) => new RegExp(`(?:get\\s+)?${name}(?:\\(\\))?: ${type}`);
+
+for (const source of [variantTypes]) {
+  assert.match(source, /export type GodotGraphEditConnectionDictionary\b/);
+  assert.match(source, /from_node\?: string/);
+  assert.match(source, /to_port\?: number/);
+  assert.match(source, /export type GodotNavigationWaypointDetails3D\b/);
+  assert.match(source, /export type GodotNavigationLinkDetails2D\b/);
+  assert.match(source, /export type GodotJsonRpcRequestDictionary\b/);
+  assert.match(source, /export type GodotDateTimeDictionary\b/);
+}
+
+for (const source of [fullTs, fullDts]) {
+  assert.match(source, /GodotGraphEditConnectionDictionary/);
+  assert.match(source, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number\): GodotGraphEditConnectionDictionary/);
+  assert.match(source, /setTypeNames\(typeNames: GodotDictionary<number, string>\): void/);
+  assert.match(source, /getTypeNames\(\): GodotDictionary<number, string>/);
+  assert.match(source, /export type NavigationAgent3DWaypointReachedHandler = \(details: GodotNavigationWaypointDetails3D\) => void;/);
+  assert.match(source, /export type NavigationAgent2DLinkReachedHandler = \(details: GodotNavigationLinkDetails2D\) => void;/);
+  assert.match(source, propertyTypePattern("keywordColors", "GodotDictionary<string, Color>"));
+  assert.match(source, propertyTypePattern("names", "GodotDictionary<string, number>"));
+  assert.match(source, /static getDatetimeDictFromUnixTime\(unixTimeVal: number\): GodotDateTimeDictionary/);
+  assert.match(source, /makeRequest\(method: string, params: GodotVariant, id: GodotVariant\): GodotJsonRpcRequestDictionary/);
+}
+
+assert.match(
+  typedTs,
+  /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number = 4.0\): GodotGraphEditConnectionDictionary/,
+);
+assert.match(
+  typedDts,
+  /getClosestConnectionAtPoint\(point: Vector2, maxDistance\?: number\): GodotGraphEditConnectionDictionary/,
+);
+
+for (const source of [typedTs, typedDts]) {
+  assert.match(source, /GodotGraphEditConnectionDictionary/);
+  assert.match(source, /setTypeNames\(value: GodotDictionary<number, string>\): void/);
+  assert.match(source, /setTypeNames2\(typeNames: GodotDictionary<number, string>\): void/);
+  assert.match(source, /getTypeNames\(\): GodotDictionary<number, string>/);
+  assert.match(source, propertyTypePattern("keywordColors", "GodotDictionary<string, Color>"));
+  assert.match(source, propertyTypePattern("names", "GodotDictionary<string, number>"));
+  assert.match(source, /static getDatetimeDictFromUnixTime\(unixTimeVal: number\): GodotDateTimeDictionary/);
+  assert.match(source, /makeRequest\(method: string, params: GodotVariant, id: GodotVariant\): GodotJsonRpcRequestDictionary/);
+}
+
+assert.doesNotMatch(fullTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number\): GodotDictionary \{/);
+assert.doesNotMatch(typedTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number = 4.0\): GodotVariant \{/);
+
+console.log("Godot structured dictionary type regression passed.");

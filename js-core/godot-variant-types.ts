@@ -20,6 +20,81 @@ import {
 
 export type GodotArray<T = GodotVariant> = readonly T[];
 export type GodotDictionary<TKey extends string | number = string, TValue = GodotVariant> = Readonly<Record<TKey, TValue>>;
+export type GodotGraphEditConnectionDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    from_node?: string;
+    from_port?: number;
+    to_node?: string;
+    to_port?: number;
+    keep_alive?: boolean;
+  }>;
+export type GodotNavigationWaypointDetails2D = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    position?: Vector2;
+    type?: number;
+    rid?: RidVariant;
+    owner?: GodotVariant;
+  }>;
+export type GodotNavigationWaypointDetails3D = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    position?: Vector3;
+    type?: number;
+    rid?: RidVariant;
+    owner?: GodotVariant;
+  }>;
+export type GodotNavigationLinkDetails2D = GodotNavigationWaypointDetails2D &
+  Readonly<{
+    link_entry_position?: Vector2;
+    link_exit_position?: Vector2;
+    link_owner?: GodotVariant;
+    link_rid?: RidVariant;
+  }>;
+export type GodotNavigationLinkDetails3D = GodotNavigationWaypointDetails3D &
+  Readonly<{
+    link_entry_position?: Vector3;
+    link_exit_position?: Vector3;
+    link_owner?: GodotVariant;
+    link_rid?: RidVariant;
+  }>;
+export type GodotJsonRpcRequestDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    jsonrpc?: string;
+    method: string;
+    params: GodotVariant;
+    id: GodotVariant;
+  }>;
+export type GodotJsonRpcResponseDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    jsonrpc?: string;
+    result?: GodotVariant;
+    error?: GodotVariant;
+    id: GodotVariant;
+  }>;
+export type GodotJsonRpcNotificationDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    jsonrpc?: string;
+    method: string;
+    params: GodotVariant;
+  }>;
+export type GodotDateDictionary = GodotDictionary<string, number> &
+  Readonly<{
+    year: number;
+    month: number;
+    day: number;
+    weekday?: number;
+  }>;
+export type GodotTimeDictionary = GodotDictionary<string, number> &
+  Readonly<{
+    hour: number;
+    minute: number;
+    second: number;
+  }>;
+export type GodotDateTimeDictionary = GodotDateDictionary & GodotTimeDictionary;
+export type GodotTimeZoneDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    bias?: number;
+    name?: string;
+  }>;
 export type PackedByteArray = Uint8Array;
 export type PackedFloat32Array = Float32Array;
 export type PackedFloat64Array = Float64Array;

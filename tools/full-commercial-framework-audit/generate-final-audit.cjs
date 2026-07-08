@@ -390,6 +390,14 @@ const nonClassFacadeEvidence = [
 const complexFacadeEvidence = ["GodotArray<", "GodotDictionary", "CallableVariant", "SignalVariant", "PackedVector3Array"].every((token) =>
   checks.fullTsApi.value.includes(token),
 );
+const structuredDictionaryFacadeEvidence = [
+  "GodotGraphEditConnectionDictionary",
+  "getClosestConnectionAtPoint(point: Vector2, maxDistance: number): GodotGraphEditConnectionDictionary",
+  "NavigationAgent3DWaypointReachedHandler = (details: GodotNavigationWaypointDetails3D) => void",
+  "static getDatetimeDictFromUnixTime(unixTimeVal: number): GodotDateTimeDictionary",
+  "makeRequest(method: string, params: GodotVariant, id: GodotVariant): GodotJsonRpcRequestDictionary",
+  "keywordColors(): GodotDictionary<string, Color>",
+].every((token) => checks.fullTsApi.value.includes(token) || checks.complexTypes.value.includes(token));
 const builtinValueFacadeEvidence = [
   checks.typedApi.value.includes("export class Vector4"),
   checks.typedApi.value.includes("export class Quaternion"),
@@ -484,7 +492,7 @@ const builtinMethodGeneratedNativeTableEvidence = [
 ].every(Boolean);
 const signalCallbackFacadeEvidence = [
   "export type TimerTimeoutHandler = () => void;",
-  "export type NavigationAgent3DWaypointReachedHandler = (details: GodotDictionary) => void;",
+  "export type NavigationAgent3DWaypointReachedHandler = (details: GodotNavigationWaypointDetails3D) => void;",
   "export type Area3DBodyShapeEnteredHandler = (bodyRid: RidVariant, body: Node3D, bodyShapeIndex: number, localShapeIndex: number) => void;",
   "connectWaypointReached(callback: NavigationAgent3DWaypointReachedHandler | string)",
 ].every((token) => checks.fullTsApi.value.includes(token));
@@ -599,7 +607,8 @@ const lines = [
   `- 证据文件：${status(checks.complexTypes)} ${rel("js-core/godot-variant-types.ts")}`,
   "- 覆盖边界：复杂 Variant 类型进入 generic path；可静态证明的基础类型、Vector、NodePath、StringName 等进入 typed path。",
   `- Full API facade 强类型：complexFacadeEvidence=${complexFacadeEvidence}，覆盖 TypedArray、Dictionary、Callable、Signal、PackedArray 和 Godot 对象引用的 TS 类型入口。`,
-  "- Godot 编码型 typedarray descriptor 已进入 TS 泛型类型映射：例如 GraphEdit.connections 为 GodotArray<GodotDictionary<string, GodotVariant>>，Compositor.compositorEffects 为 GodotArray<CompositorEffect>，RichTextLabel.customEffects 为 GodotArray<RichTextEffect>，Font.fallbacks 为 GodotArray<Font>，Shortcut.events 为 GodotArray<InputEvent>。",
+  `- 结构化 Dictionary facade：structuredDictionaryFacadeEvidence=${structuredDictionaryFacadeEvidence}；GraphEdit 连接字典、NavigationAgent waypoint/link details、JSONRPC 请求/响应、Time 日期时间字典、CodeHighlighter 颜色字典和 RegExMatch names 已进入 Full API 与 typed API 的 TS 类型入口。`,
+  "- Godot 编码型 typedarray descriptor 已进入 TS 泛型类型映射：例如 GraphEdit.connections 为 GodotArray<GodotGraphEditConnectionDictionary>，Compositor.compositorEffects 为 GodotArray<CompositorEffect>，RichTextLabel.customEffects 为 GodotArray<RichTextEffect>，Font.fallbacks 为 GodotArray<Font>，Shortcut.events 为 GodotArray<InputEvent>。",
   "- 嵌套容器显式泛型：typedarray::Dictionary 生成 GodotArray<GodotDictionary<string, GodotVariant>>，typedarray::Array 生成 GodotArray<GodotArray<GodotVariant>>；Mesh.surface_get_blend_shape_arrays、OggPacketSequence.packet_data 和 RenderingServer.mesh_create_from_surfaces 已有回归约束。",
   `- Builtin value facade：builtinValueFacadeEvidence=${builtinValueFacadeEvidence}，Vector4/Quaternion/Basis/Transform3D/Rect2 已作为一等 TS class 暴露；PackedVector4Array、Node3D quaternion/basis/transform 返回值和 GraphEdit Rect2 signal payload 已进入 generated facade。`,
   `- Signal payload handler：signalCallbackFacadeEvidence=${signalCallbackFacadeEvidence}，Full API facade 已生成信号 payload handler 类型，例如 Timer、NavigationAgent3D、Area3D；connect 方法支持 handler 函数或 callbackId 字符串。`,
@@ -608,7 +617,7 @@ const lines = [
   `- Native complex Variant slot：nativeComplexVariantSlotEvidence=${nativeComplexVariantSlotEvidence}，typed ABI 已提供 \`VARIANT\` 参数槽，复杂参数不再降级为 nil。`,
   `- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=${nativeV8ComplexArgumentEvidence}，JS Function 通过 \`V8JsFunctionCallable\` 转 Godot \`CallableCustom\`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 \`v8_builtin_object_to_typed_value\` 进入 typed ABI slot，并通过 typed return builder 返回带 \`__godotType\` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
   `- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=${nativeQuickJsComplexArgumentEvidence}，JS Function 通过 \`QuickJsFunctionCallable\` 转 Godot \`CallableCustom\`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 \`quickjs_builtin_object_to_typed_value\` 进入 typed ABI slot，并通过 typed return builder 返回带 \`__godotType\` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
-  "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。Builtin value method 已有 generated facade 与 methodId 查 generated native table 后的 native ptrcall 样本闭环；更深层容器泛型类型标注、复杂 utility、更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。",
+  "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。Builtin value method 已有 generated facade 与 methodId 查 generated native table 后的 native ptrcall 样本闭环；更多 API 专属 Dictionary schema、复杂 utility、更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。",
   "",
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,

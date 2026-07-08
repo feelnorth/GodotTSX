@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 export declare class Object extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
@@ -26,14 +26,14 @@ export declare class Object extends TypedGodotObject {
     getMeta(name: string, default_: GodotVariant): GodotVariant;
     hasMeta(name: string): boolean;
     getMetaList(): GodotVariant;
-    addUserSignal(signal: string, arguments_: GodotVariant): void;
+    addUserSignal(signal: string, arguments_: GodotArray): void;
     hasUserSignal(signal: string): boolean;
     removeUserSignal(signal: string): void;
     emitSignal(signal: string): number;
     call(method: string): GodotVariant;
     callDeferred(method: string): GodotVariant;
     setDeferred(property: string, value: GodotVariant): void;
-    callv(method: string, argArray: GodotVariant): GodotVariant;
+    callv(method: string, argArray: GodotArray): GodotVariant;
     hasMethod(method: string): boolean;
     getMethodArgumentCount(method: string): number;
     hasSignal(signal: string): boolean;
@@ -119,16 +119,16 @@ export declare class AnimationNode extends Resource {
     set filterEnabled(value: boolean);
     getFilterEnabled(): boolean;
     setFilterEnabled(value: boolean): void;
-    get filters(): GodotVariant;
-    set filters(value: GodotVariant);
-    getFilters(): GodotVariant;
-    setFilters(value: GodotVariant): void;
+    get filters(): GodotArray;
+    set filters(value: GodotArray);
+    getFilters(): GodotArray;
+    setFilters(value: GodotArray): void;
     connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
     connectTreeChanged(callback: TypedSignalCallback | string): void;
     connectAnimationNodeRenamed(callback: TypedSignalCallback | string): void;
     connectAnimationNodeRemoved(callback: TypedSignalCallback | string): void;
-    getChildNodes(): GodotVariant;
-    getParameterList(): GodotVariant;
+    getChildNodes(): GodotDictionary;
+    getParameterList(): GodotArray;
     getChildByName(name: string): AnimationNode;
     getParameterDefaultValue(parameter: string): GodotVariant;
     isParameterReadOnly(parameter: string): boolean;
@@ -259,7 +259,7 @@ export declare class Node extends Object {
     findChildren(pattern: string, type?: string, recursive?: boolean, owned?: boolean): GodotVariant;
     findParent(pattern: string): Node;
     hasNodeAndResource(path: string): boolean;
-    getNodeAndResource(path: string): GodotVariant;
+    getNodeAndResource(path: string): GodotArray;
     isInsideTree(): boolean;
     isPartOfEditedScene(): boolean;
     isAncestorOf(node: Node): boolean;
@@ -281,7 +281,7 @@ export declare class Node extends Object {
     setSceneFilePath2(sceneFilePath: string): void;
     getSceneFilePath2(): string;
     propagateNotification(what: number): void;
-    propagateCall(method: string, args: GodotVariant, parentFirst?: boolean): void;
+    propagateCall(method: string, args: GodotArray, parentFirst?: boolean): void;
     setPhysicsProcess(enable: boolean): void;
     getPhysicsProcessDeltaTime(): number;
     isPhysicsProcessing(): boolean;
@@ -936,7 +936,7 @@ export declare class Control extends CanvasItem {
     connectMinimumSizeChanged(callback: TypedSignalCallback | string): void;
     connectThemeChanged(callback: TypedSignalCallback | string): void;
     hasPoint(point: Vector2): boolean;
-    structuredTextParser(args: GodotVariant, text: string): GodotVariant;
+    structuredTextParser(args: GodotArray, text: string): GodotVariant;
     getMinimumSize(): Vector2;
     getTooltip(atPosition: Vector2): string;
     getDragData(atPosition: Vector2): GodotVariant;
@@ -1216,10 +1216,10 @@ export declare class GraphEdit extends Control {
     set rightDisconnects(value: boolean);
     getRightDisconnects(): boolean;
     setRightDisconnects(value: boolean): void;
-    get typeNames(): GodotVariant;
-    set typeNames(value: GodotVariant);
-    getTypeNames(): GodotVariant;
-    setTypeNames(value: GodotVariant): void;
+    get typeNames(): GodotDictionary<number, string>;
+    set typeNames(value: GodotDictionary<number, string>);
+    getTypeNames(): GodotDictionary<number, string>;
+    setTypeNames(value: GodotDictionary<number, string>): void;
     get connectionLinesCurvature(): number;
     set connectionLinesCurvature(value: number);
     getConnectionLinesCurvature(): number;
@@ -1232,10 +1232,10 @@ export declare class GraphEdit extends Control {
     set connectionLinesAntialiased(value: boolean);
     getConnectionLinesAntialiased(): boolean;
     setConnectionLinesAntialiased(value: boolean): void;
-    get connections(): GodotVariant;
-    set connections(value: GodotVariant);
-    getConnections(): GodotVariant;
-    setConnections(value: GodotVariant): void;
+    get connections(): GodotArray<GodotGraphEditConnectionDictionary>;
+    set connections(value: GodotArray<GodotGraphEditConnectionDictionary>);
+    getConnections(): GodotArray<GodotGraphEditConnectionDictionary>;
+    setConnections(value: GodotArray<GodotGraphEditConnectionDictionary>): void;
     get zoom(): number;
     set zoom(value: number);
     getZoom(): number;
@@ -1316,12 +1316,12 @@ export declare class GraphEdit extends Control {
     isNodeConnected(fromNode: string, fromPort: number, toNode: string, toPort: number): boolean;
     disconnectNode(fromNode: string, fromPort: number, toNode: string, toPort: number): void;
     setConnectionActivity(fromNode: string, fromPort: number, toNode: string, toPort: number, amount: number): void;
-    setConnections2(connections: GodotVariant): void;
-    getConnectionList(): GodotVariant;
+    setConnections2(connections: GodotArray<GodotGraphEditConnectionDictionary>): void;
+    getConnectionList(): GodotArray<GodotGraphEditConnectionDictionary>;
     getConnectionCount(fromNode: string, fromPort: number): number;
-    getClosestConnectionAtPoint(point: Vector2, maxDistance?: number): GodotVariant;
-    getConnectionListFromNode(node: string): GodotVariant;
-    getConnectionsIntersectingWithRect(rect: Rect2): GodotVariant;
+    getClosestConnectionAtPoint(point: Vector2, maxDistance?: number): GodotGraphEditConnectionDictionary;
+    getConnectionListFromNode(node: string): GodotArray<GodotGraphEditConnectionDictionary>;
+    getConnectionsIntersectingWithRect(rect: Rect2): GodotArray<GodotGraphEditConnectionDictionary>;
     clearConnections(): void;
     forceConnectionDragEnd(): void;
     getScrollOffset2(): Vector2;
@@ -1382,8 +1382,8 @@ export declare class GraphEdit extends Control {
     isShowingArrangeButton(): boolean;
     setRightDisconnects2(enable: boolean): void;
     isRightDisconnectsEnabled(): boolean;
-    setTypeNames2(typeNames: GodotVariant): void;
-    getTypeNames2(): GodotVariant;
+    setTypeNames2(typeNames: GodotDictionary<number, string>): void;
+    getTypeNames2(): GodotDictionary<number, string>;
     getMenuHbox(): HBoxContainer;
     arrangeNodes(): void;
     setSelected(node: Node): void;
@@ -1619,10 +1619,10 @@ export declare class CharFXTransform extends RefCounted {
     set color(value: Color);
     getColor(): Color;
     setColor(value: Color): void;
-    get env(): GodotVariant;
-    set env(value: GodotVariant);
-    getEnv(): GodotVariant;
-    setEnv(value: GodotVariant): void;
+    get env(): GodotDictionary;
+    set env(value: GodotDictionary);
+    getEnv(): GodotDictionary;
+    setEnv(value: GodotDictionary): void;
     get glyphIndex(): number;
     set glyphIndex(value: number);
     getGlyphIndex(): number;
@@ -1657,8 +1657,8 @@ export declare class CharFXTransform extends RefCounted {
     setOffset2(offset: Vector2): void;
     getColor2(): Color;
     setColor2(color: Color): void;
-    getEnvironment(): GodotVariant;
-    setEnvironment(environment: GodotVariant): void;
+    getEnvironment(): GodotDictionary;
+    setEnvironment(environment: GodotDictionary): void;
     getGlyphIndex2(): number;
     setGlyphIndex2(glyphIndex: number): void;
     getRelativeIndex2(): number;
@@ -2171,10 +2171,10 @@ export declare class MenuBar extends Control {
 export declare class SyntaxHighlighter extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getLineSyntaxHighlighting(line: number): GodotVariant;
+    getLineSyntaxHighlighting(line: number): GodotDictionary;
     clearHighlightingCache(): void;
     updateCache(): void;
-    getLineSyntaxHighlighting2(line: number): GodotVariant;
+    getLineSyntaxHighlighting2(line: number): GodotDictionary;
     updateCache2(): void;
     clearHighlightingCache2(): void;
     getTextEdit(): TextEdit;
@@ -2198,38 +2198,38 @@ export declare class CodeHighlighter extends SyntaxHighlighter {
     set memberVariableColor(value: Color);
     getMemberVariableColor(): Color;
     setMemberVariableColor(value: Color): void;
-    get keywordColors(): GodotVariant;
-    set keywordColors(value: GodotVariant);
-    getKeywordColors(): GodotVariant;
-    setKeywordColors(value: GodotVariant): void;
-    get memberKeywordColors(): GodotVariant;
-    set memberKeywordColors(value: GodotVariant);
-    getMemberKeywordColors(): GodotVariant;
-    setMemberKeywordColors(value: GodotVariant): void;
-    get colorRegions(): GodotVariant;
-    set colorRegions(value: GodotVariant);
-    getColorRegions(): GodotVariant;
-    setColorRegions(value: GodotVariant): void;
+    get keywordColors(): GodotDictionary<string, Color>;
+    set keywordColors(value: GodotDictionary<string, Color>);
+    getKeywordColors(): GodotDictionary<string, Color>;
+    setKeywordColors(value: GodotDictionary<string, Color>): void;
+    get memberKeywordColors(): GodotDictionary<string, Color>;
+    set memberKeywordColors(value: GodotDictionary<string, Color>);
+    getMemberKeywordColors(): GodotDictionary<string, Color>;
+    setMemberKeywordColors(value: GodotDictionary<string, Color>): void;
+    get colorRegions(): GodotDictionary<string, Color>;
+    set colorRegions(value: GodotDictionary<string, Color>);
+    getColorRegions(): GodotDictionary<string, Color>;
+    setColorRegions(value: GodotDictionary<string, Color>): void;
     addKeywordColor(keyword: string, color: Color): void;
     removeKeywordColor(keyword: string): void;
     hasKeywordColor(keyword: string): boolean;
     getKeywordColor(keyword: string): Color;
-    setKeywordColors2(keywords: GodotVariant): void;
+    setKeywordColors2(keywords: GodotDictionary<string, Color>): void;
     clearKeywordColors(): void;
-    getKeywordColors2(): GodotVariant;
+    getKeywordColors2(): GodotDictionary<string, Color>;
     addMemberKeywordColor(memberKeyword: string, color: Color): void;
     removeMemberKeywordColor(memberKeyword: string): void;
     hasMemberKeywordColor(memberKeyword: string): boolean;
     getMemberKeywordColor(memberKeyword: string): Color;
-    setMemberKeywordColors2(memberKeyword: GodotVariant): void;
+    setMemberKeywordColors2(memberKeyword: GodotDictionary<string, Color>): void;
     clearMemberKeywordColors(): void;
-    getMemberKeywordColors2(): GodotVariant;
+    getMemberKeywordColors2(): GodotDictionary<string, Color>;
     addColorRegion(startKey: string, endKey: string, color: Color, lineOnly?: boolean): void;
     removeColorRegion(startKey: string): void;
     hasColorRegion(startKey: string): boolean;
-    setColorRegions2(colorRegions: GodotVariant): void;
+    setColorRegions2(colorRegions: GodotDictionary<string, Color>): void;
     clearColorRegions(): void;
-    getColorRegions2(): GodotVariant;
+    getColorRegions2(): GodotDictionary<string, Color>;
     setFunctionColor2(color: Color): void;
     getFunctionColor2(): Color;
     setNumberColor2(color: Color): void;
@@ -3166,10 +3166,10 @@ export declare class LineEdit extends Control {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     get rightIcon(): Texture2D;
     set rightIcon(value: Texture2D);
     getRightIcon(): Texture2D;
@@ -3217,8 +3217,8 @@ export declare class LineEdit extends Control {
     getLanguage2(): string;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
     setPlaceholder(text: string): void;
     getPlaceholder(): string;
     setCaretColumn2(position: number): void;
@@ -4027,10 +4027,10 @@ export declare class LinkButton extends BaseButton {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     setText2(text: string): void;
     getText2(): string;
     setTextOverrunBehavior2(overrunBehavior: number): void;
@@ -4047,8 +4047,8 @@ export declare class LinkButton extends BaseButton {
     getUnderlineMode(): number;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
 }
 export declare class CheckButton extends Button {
     static readonly typedClassId: number;
@@ -4340,10 +4340,10 @@ export declare class Label extends Control {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     setHorizontalAlignment2(alignment: number): void;
     getHorizontalAlignment2(): number;
     setVerticalAlignment2(alignment: number): void;
@@ -4390,8 +4390,8 @@ export declare class Label extends Control {
     getMaxLinesVisible2(): number;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
     getCharacterBounds(pos: number): Rect2;
 }
 export declare class ButtonGroup extends Resource {
@@ -4527,10 +4527,10 @@ export declare class Theme extends Resource {
 export declare class ResourcePreloader extends Node {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get resources(): GodotVariant;
-    set resources(value: GodotVariant);
-    getResources(): GodotVariant;
-    setResources(value: GodotVariant): void;
+    get resources(): GodotArray;
+    set resources(value: GodotArray);
+    getResources(): GodotArray;
+    setResources(value: GodotArray): void;
     addResource(name: string, resource: Resource): void;
     removeResource(name: string): void;
     renameResource(name: string, newname: string): void;
@@ -4672,7 +4672,7 @@ export declare class MultiplayerAPI extends RefCounted {
     isServer(): boolean;
     getRemoteSenderId(): number;
     poll(): number;
-    rpc(peer: number, object: Object, method: string, arguments_: GodotVariant): number;
+    rpc(peer: number, object: Object, method: string, arguments_: GodotArray): number;
     objectConfigurationAdd(object: Object, configuration: GodotVariant): number;
     objectConfigurationRemove(object: Object, configuration: GodotVariant): number;
     getPeers(): GodotVariant;
@@ -4688,7 +4688,7 @@ export declare class MultiplayerAPIExtension extends MultiplayerAPI {
     getMultiplayerPeer2(): MultiplayerPeer;
     getUniqueId2(): number;
     getPeerIds(): GodotVariant;
-    rpc2(peer: number, object: Object, method: string, args: GodotVariant): number;
+    rpc2(peer: number, object: Object, method: string, args: GodotArray): number;
     getRemoteSenderId2(): number;
     objectConfigurationAdd2(object: Object, configuration: GodotVariant): number;
     objectConfigurationRemove2(object: Object, configuration: GodotVariant): number;
@@ -6099,14 +6099,14 @@ export declare class Polygon2D extends Node2D {
     set vertexColors(value: GodotVariant);
     getVertexColors(): GodotVariant;
     setVertexColors(value: GodotVariant): void;
-    get polygons(): GodotVariant;
-    set polygons(value: GodotVariant);
-    getPolygons(): GodotVariant;
-    setPolygons(value: GodotVariant): void;
-    get bones(): GodotVariant;
-    set bones(value: GodotVariant);
-    getBones(): GodotVariant;
-    setBones(value: GodotVariant): void;
+    get polygons(): GodotArray;
+    set polygons(value: GodotArray);
+    getPolygons(): GodotArray;
+    setPolygons(value: GodotArray): void;
+    get bones(): GodotArray;
+    set bones(value: GodotArray);
+    getBones(): GodotArray;
+    setBones(value: GodotArray): void;
     get internalVertexCount(): number;
     set internalVertexCount(value: number);
     getInternalVertexCount(): number;
@@ -6117,8 +6117,8 @@ export declare class Polygon2D extends Node2D {
     getUv2(): GodotVariant;
     setColor2(color: Color): void;
     getColor2(): Color;
-    setPolygons2(polygons: GodotVariant): void;
-    getPolygons2(): GodotVariant;
+    setPolygons2(polygons: GodotArray): void;
+    getPolygons2(): GodotArray;
     setVertexColors2(vertexColors: GodotVariant): void;
     getVertexColors2(): GodotVariant;
     setTexture2(texture: Texture2D): void;
@@ -6217,10 +6217,10 @@ export declare class ShapeCast2D extends Node2D {
     set collisionMask(value: number);
     getCollisionMask(): number;
     setCollisionMask(value: number): void;
-    get collisionResult(): GodotVariant;
-    set collisionResult(value: GodotVariant);
-    getCollisionResult(): GodotVariant;
-    setCollisionResult(value: GodotVariant): void;
+    get collisionResult(): GodotArray;
+    set collisionResult(value: GodotArray);
+    getCollisionResult(): GodotArray;
+    setCollisionResult(value: GodotArray): void;
     get collideWithAreas(): boolean;
     set collideWithAreas(value: boolean);
     getCollideWithAreas(): boolean;
@@ -6264,7 +6264,7 @@ export declare class ShapeCast2D extends Node2D {
     isCollideWithAreasEnabled(): boolean;
     setCollideWithBodies2(enable: boolean): void;
     isCollideWithBodiesEnabled(): boolean;
-    getCollisionResult2(): GodotVariant;
+    getCollisionResult2(): GodotArray;
 }
 export declare class RayCast2D extends Node2D {
     static readonly typedClassId: number;
@@ -7545,14 +7545,14 @@ export declare class VisualShaderNode extends Resource {
     set outputPortForPreview(value: number);
     getOutputPortForPreview(): number;
     setOutputPortForPreview(value: number): void;
-    get defaultInputValues(): GodotVariant;
-    set defaultInputValues(value: GodotVariant);
-    getDefaultInputValues(): GodotVariant;
-    setDefaultInputValues(value: GodotVariant): void;
-    get expandedOutputPorts(): GodotVariant;
-    set expandedOutputPorts(value: GodotVariant);
-    getExpandedOutputPorts(): GodotVariant;
-    setExpandedOutputPorts(value: GodotVariant): void;
+    get defaultInputValues(): GodotArray;
+    set defaultInputValues(value: GodotArray);
+    getDefaultInputValues(): GodotArray;
+    setDefaultInputValues(value: GodotArray): void;
+    get expandedOutputPorts(): GodotArray;
+    set expandedOutputPorts(value: GodotArray);
+    getExpandedOutputPorts(): GodotArray;
+    setExpandedOutputPorts(value: GodotArray): void;
     get linkedParentGraphFrame(): number;
     set linkedParentGraphFrame(value: number);
     getLinkedParentGraphFrame(): number;
@@ -7564,8 +7564,8 @@ export declare class VisualShaderNode extends Resource {
     getInputPortDefaultValue(port: number): GodotVariant;
     removeInputPortDefaultValue(port: number): void;
     clearDefaultInputValues(): void;
-    setDefaultInputValues2(values: GodotVariant): void;
-    getDefaultInputValues2(): GodotVariant;
+    setDefaultInputValues2(values: GodotArray): void;
+    getDefaultInputValues2(): GodotArray;
     setFrame(frame: number): void;
     getFrame(): number;
 }
@@ -8782,7 +8782,7 @@ export declare class Shader extends Resource {
     getCode2(): string;
     setDefaultTextureParameter(name: string, texture: Texture, index?: number): void;
     getDefaultTextureParameter(name: string, index?: number): Texture;
-    getShaderUniformList(getGroups?: boolean): GodotVariant;
+    getShaderUniformList(getGroups?: boolean): GodotArray;
     inspectNativeShaderCode(): void;
 }
 export declare class VisualShader extends Shader {
@@ -9314,10 +9314,10 @@ export declare class NavigationMesh extends Resource {
     set vertices(value: GodotVariant);
     getVertices(): GodotVariant;
     setVertices(value: GodotVariant): void;
-    get polygons(): GodotVariant;
-    set polygons(value: GodotVariant);
-    getPolygons(): GodotVariant;
-    setPolygons(value: GodotVariant): void;
+    get polygons(): GodotArray;
+    set polygons(value: GodotArray);
+    getPolygons(): GodotArray;
+    setPolygons(value: GodotArray): void;
     get samplePartitionType(): number;
     set samplePartitionType(value: number);
     getSamplePartitionType(): number;
@@ -9536,10 +9536,10 @@ export declare class NavigationMeshSourceGeometryData3D extends Resource {
     set indices(value: GodotVariant);
     getIndices(): GodotVariant;
     setIndices(value: GodotVariant): void;
-    get projectedObstructions(): GodotVariant;
-    set projectedObstructions(value: GodotVariant);
-    getProjectedObstructions(): GodotVariant;
-    setProjectedObstructions(value: GodotVariant): void;
+    get projectedObstructions(): GodotArray;
+    set projectedObstructions(value: GodotArray);
+    getProjectedObstructions(): GodotArray;
+    setProjectedObstructions(value: GodotArray): void;
     setVertices2(vertices: GodotVariant): void;
     getVertices2(): GodotVariant;
     setIndices2(indices: GodotVariant): void;
@@ -9548,13 +9548,13 @@ export declare class NavigationMeshSourceGeometryData3D extends Resource {
     clear(): void;
     hasData(): boolean;
     addMesh(mesh: Mesh, xform: Transform3D): void;
-    addMeshArray(meshArray: GodotVariant, xform: Transform3D): void;
+    addMeshArray(meshArray: GodotArray, xform: Transform3D): void;
     addFaces(faces: GodotVariant, xform: Transform3D): void;
     merge(otherGeometry: NavigationMeshSourceGeometryData3D): void;
     addProjectedObstruction(vertices: GodotVariant, elevation: number, height: number, carve: boolean): void;
     clearProjectedObstructions(): void;
-    setProjectedObstructions2(projectedObstructions: GodotVariant): void;
-    getProjectedObstructions2(): GodotVariant;
+    setProjectedObstructions2(projectedObstructions: GodotArray): void;
+    getProjectedObstructions2(): GodotArray;
     getBounds(): AABB;
 }
 export declare class Joint3D extends Node3D {
@@ -10131,10 +10131,10 @@ export declare class ShapeCast3D extends Node3D {
     set collisionMask(value: number);
     getCollisionMask(): number;
     setCollisionMask(value: number): void;
-    get collisionResult(): GodotVariant;
-    set collisionResult(value: GodotVariant);
-    getCollisionResult(): GodotVariant;
-    setCollisionResult(value: GodotVariant): void;
+    get collisionResult(): GodotArray;
+    set collisionResult(value: GodotArray);
+    getCollisionResult(): GodotArray;
+    setCollisionResult(value: GodotArray): void;
     get collideWithAreas(): boolean;
     set collideWithAreas(value: boolean);
     getCollideWithAreas(): boolean;
@@ -10183,7 +10183,7 @@ export declare class ShapeCast3D extends Node3D {
     isCollideWithAreasEnabled(): boolean;
     setCollideWithBodies2(enable: boolean): void;
     isCollideWithBodiesEnabled(): boolean;
-    getCollisionResult2(): GodotVariant;
+    getCollisionResult2(): GodotArray;
     setDebugShapeCustomColor2(debugShapeCustomColor: Color): void;
     getDebugShapeCustomColor2(): Color;
 }
@@ -13275,22 +13275,22 @@ export declare class LightmapGIData extends Resource {
     set usesSphericalHarmonics(value: boolean);
     getUsesSphericalHarmonics(): boolean;
     setUsesSphericalHarmonics(value: boolean): void;
-    get userData(): GodotVariant;
-    set userData(value: GodotVariant);
-    getUserData(): GodotVariant;
-    setUserData(value: GodotVariant): void;
-    get probeData(): GodotVariant;
-    set probeData(value: GodotVariant);
-    getProbeData(): GodotVariant;
-    setProbeData(value: GodotVariant): void;
+    get userData(): GodotArray;
+    set userData(value: GodotArray);
+    getUserData(): GodotArray;
+    setUserData(value: GodotArray): void;
+    get probeData(): GodotDictionary;
+    set probeData(value: GodotDictionary);
+    getProbeData(): GodotDictionary;
+    setProbeData(value: GodotDictionary): void;
     get lightTexture(): TextureLayered;
     set lightTexture(value: TextureLayered);
     getLightTexture(): TextureLayered;
     setLightTexture(value: TextureLayered): void;
-    get lightTextures(): GodotVariant;
-    set lightTextures(value: GodotVariant);
-    getLightTextures(): GodotVariant;
-    setLightTextures(value: GodotVariant): void;
+    get lightTextures(): GodotArray;
+    set lightTextures(value: GodotArray);
+    getLightTextures(): GodotArray;
+    setLightTextures(value: GodotArray): void;
     setLightmapTextures2(lightTextures: GodotVariant): void;
     getLightmapTextures2(): GodotVariant;
     setShadowmaskTextures2(shadowmaskTextures: GodotVariant): void;
@@ -14085,10 +14085,10 @@ export declare class Label3D extends GeometryInstance3D {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     setHorizontalAlignment2(alignment: number): void;
     getHorizontalAlignment2(): number;
     setVerticalAlignment2(alignment: number): void;
@@ -14105,8 +14105,8 @@ export declare class Label3D extends GeometryInstance3D {
     getLanguage2(): string;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
     setUppercase2(enable: boolean): void;
     isUppercase(): boolean;
     setRenderPriority2(priority: number): void;
@@ -14411,9 +14411,9 @@ export declare class Mesh extends Resource {
     getSurfaceCount(): number;
     surfaceGetArrayLen(index: number): number;
     surfaceGetArrayIndexLen(index: number): number;
-    surfaceGetArrays(index: number): GodotVariant;
+    surfaceGetArrays(index: number): GodotArray;
     surfaceGetBlendShapeArrays(index: number): GodotVariant;
-    surfaceGetLods(index: number): GodotVariant;
+    surfaceGetLods(index: number): GodotDictionary;
     surfaceGetFormat(index: number): number;
     surfaceGetPrimitiveType(index: number): number;
     surfaceSetMaterial(index: number, material: Material): void;
@@ -14427,7 +14427,7 @@ export declare class Mesh extends Resource {
     getAabb2(): AABB;
     getFaces(): GodotVariant;
     getSurfaceCount2(): number;
-    surfaceGetArrays2(surfIdx: number): GodotVariant;
+    surfaceGetArrays2(surfIdx: number): GodotArray;
     surfaceGetBlendShapeArrays2(surfIdx: number): GodotVariant;
     surfaceSetMaterial2(surfIdx: number, material: Material): void;
     surfaceGetMaterial2(surfIdx: number): Material;
@@ -15416,8 +15416,8 @@ export declare class GLTFPhysicsShape extends Resource {
     toNode(cacheShapes?: boolean): CollisionShape3D;
     fromResource(shapeResource: Shape3D): GLTFPhysicsShape;
     toResource(cacheShapes?: boolean): Shape3D;
-    fromDictionary(dictionary: GodotVariant): GLTFPhysicsShape;
-    toDictionary(): GodotVariant;
+    fromDictionary(dictionary: GodotDictionary): GLTFPhysicsShape;
+    toDictionary(): GodotDictionary;
     getShapeType2(): string;
     setShapeType2(shapeType: string): void;
     getSize2(): Vector3;
@@ -15470,8 +15470,8 @@ export declare class GLTFPhysicsBody extends Resource {
     setInertiaTensor(value: Basis): void;
     fromNode(bodyNode: CollisionObject3D): GLTFPhysicsBody;
     toNode(): CollisionObject3D;
-    fromDictionary(dictionary: GodotVariant): GLTFPhysicsBody;
-    toDictionary(): GodotVariant;
+    fromDictionary(dictionary: GodotDictionary): GLTFPhysicsBody;
+    toDictionary(): GodotDictionary;
     getBodyType2(): string;
     setBodyType2(bodyType: string): void;
     getMass2(): number;
@@ -15504,10 +15504,10 @@ export declare class GLTFMesh extends Resource {
     set blendWeights(value: GodotVariant);
     getBlendWeights(): GodotVariant;
     setBlendWeights(value: GodotVariant): void;
-    get instanceMaterials(): GodotVariant;
-    set instanceMaterials(value: GodotVariant);
-    getInstanceMaterials(): GodotVariant;
-    setInstanceMaterials(value: GodotVariant): void;
+    get instanceMaterials(): GodotArray;
+    set instanceMaterials(value: GodotArray);
+    getInstanceMaterials(): GodotArray;
+    setInstanceMaterials(value: GodotArray): void;
     getOriginalName2(): string;
     setOriginalName2(originalName: string): void;
     getMesh2(): ImporterMesh;
@@ -15548,8 +15548,8 @@ export declare class GLTFLight extends Resource {
     setOuterConeAngle(value: number): void;
     fromNode(lightNode: Light3D): GLTFLight;
     toNode(): Light3D;
-    fromDictionary(dictionary: GodotVariant): GLTFLight;
-    toDictionary(): GodotVariant;
+    fromDictionary(dictionary: GodotDictionary): GLTFLight;
+    toDictionary(): GodotDictionary;
     getColor2(): Color;
     setColor2(color: Color): void;
     getIntensity2(): number;
@@ -15590,8 +15590,8 @@ export declare class GLTFCamera extends Resource {
     setDepthNear(value: number): void;
     fromNode(cameraNode: Camera3D): GLTFCamera;
     toNode(): Camera3D;
-    fromDictionary(dictionary: GodotVariant): GLTFCamera;
-    toDictionary(): GodotVariant;
+    fromDictionary(dictionary: GodotDictionary): GLTFCamera;
+    toDictionary(): GodotDictionary;
     getPerspective2(): boolean;
     setPerspective2(perspective: boolean): void;
     getFov2(): number;
@@ -15631,8 +15631,8 @@ export declare class GLTFBufferView extends Resource {
     getVertexAttributes(): boolean;
     setVertexAttributes(value: boolean): void;
     loadBufferViewData(state: GLTFState): GodotVariant;
-    fromDictionary(dictionary: GodotVariant): GLTFBufferView;
-    toDictionary(): GodotVariant;
+    fromDictionary(dictionary: GodotDictionary): GLTFBufferView;
+    toDictionary(): GodotDictionary;
     getBuffer2(): number;
     setBuffer2(buffer: number): void;
     getByteOffset2(): number;
@@ -15727,8 +15727,8 @@ export declare class GLTFAccessor extends Resource {
     set sparseValuesByteOffset(value: number);
     getSparseValuesByteOffset(): number;
     setSparseValuesByteOffset(value: number): void;
-    fromDictionary(dictionary: GodotVariant): GLTFAccessor;
-    toDictionary(): GodotVariant;
+    fromDictionary(dictionary: GodotDictionary): GLTFAccessor;
+    toDictionary(): GodotDictionary;
     getBufferView2(): number;
     setBufferView2(bufferView: number): void;
     getByteOffset2(): number;
@@ -15771,10 +15771,10 @@ export declare class GLTFObjectModelProperty extends RefCounted {
     set godotToGltfExpression(value: Expression);
     getGodotToGltfExpression(): Expression;
     setGodotToGltfExpression(value: Expression): void;
-    get nodePaths(): GodotVariant;
-    set nodePaths(value: GodotVariant);
-    getNodePaths(): GodotVariant;
-    setNodePaths(value: GodotVariant): void;
+    get nodePaths(): GodotArray;
+    set nodePaths(value: GodotArray);
+    getNodePaths(): GodotArray;
+    setNodePaths(value: GodotArray): void;
     get objectModelType(): number;
     set objectModelType(value: number);
     getObjectModelType(): number;
@@ -15919,15 +15919,15 @@ export declare class GLTFDocumentExtension extends Resource {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     importPreflight(state: GLTFState, extensions: GodotVariant): number;
     getSupportedExtensions(): GodotVariant;
-    parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotVariant): number;
+    parseNodeExtensions(state: GLTFState, gltfNode: GLTFNode, extensions: GodotDictionary): number;
     parseImageData(state: GLTFState, imageData: GodotVariant, mimeType: string, retImage: Image): number;
     getImageFileExtension(): string;
-    parseTextureJson(state: GLTFState, textureJson: GodotVariant, retGltfTexture: GLTFTexture): number;
+    parseTextureJson(state: GLTFState, textureJson: GodotDictionary, retGltfTexture: GLTFTexture): number;
     importObjectModelProperty(state: GLTFState, splitJsonPointer: GodotVariant, partialPaths: GodotVariant): GLTFObjectModelProperty;
     importPostParse(state: GLTFState): number;
     importPreGenerate(state: GLTFState): number;
     generateSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneParent: Node): Node3D;
-    importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotVariant, node: Node): number;
+    importNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): number;
     importPost(state: GLTFState, root: Node): number;
     exportPreflight(state: GLTFState, root: Node): number;
     convertSceneNode(state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): void;
@@ -15935,10 +15935,10 @@ export declare class GLTFDocumentExtension extends Resource {
     exportPreserialize(state: GLTFState): number;
     exportObjectModelProperty(state: GLTFState, nodePath: string, godotNode: Node, gltfNodeIndex: number, targetObject: Object, targetDepth: number): GLTFObjectModelProperty;
     getSaveableImageFormats(): GodotVariant;
-    serializeImageToBytes(state: GLTFState, image: Image, imageDict: GodotVariant, imageFormat: string, lossyQuality: number): GodotVariant;
+    serializeImageToBytes(state: GLTFState, image: Image, imageDict: GodotDictionary, imageFormat: string, lossyQuality: number): GodotVariant;
     saveImageAtPath(state: GLTFState, image: Image, filePath: string, imageFormat: string, lossyQuality: number): number;
-    serializeTextureJson(state: GLTFState, textureJson: GodotVariant, gltfTexture: GLTFTexture, imageFormat: string): number;
-    exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotVariant, node: Node): number;
+    serializeTextureJson(state: GLTFState, textureJson: GodotDictionary, gltfTexture: GLTFTexture, imageFormat: string): number;
+    exportNode(state: GLTFState, gltfNode: GLTFNode, json: GodotDictionary, node: Node): number;
     exportPost(state: GLTFState): number;
 }
 export declare class GLTFDocumentExtensionConvertImporterMesh extends GLTFDocumentExtension {
@@ -15948,10 +15948,10 @@ export declare class GLTFDocumentExtensionConvertImporterMesh extends GLTFDocume
 export declare class GLTFState extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get json(): GodotVariant;
-    set json(value: GodotVariant);
-    getJson(): GodotVariant;
-    setJson(value: GodotVariant): void;
+    get json(): GodotDictionary;
+    set json(value: GodotDictionary);
+    getJson(): GodotDictionary;
+    setJson(value: GodotDictionary): void;
     get majorVersion(): number;
     set majorVersion(value: number);
     getMajorVersion(): number;
@@ -15972,30 +15972,30 @@ export declare class GLTFState extends Resource {
     set useNamedSkinBinds(value: boolean);
     getUseNamedSkinBinds(): boolean;
     setUseNamedSkinBinds(value: boolean): void;
-    get nodes(): GodotVariant;
-    set nodes(value: GodotVariant);
-    getNodes(): GodotVariant;
-    setNodes(value: GodotVariant): void;
-    get buffers(): GodotVariant;
-    set buffers(value: GodotVariant);
-    getBuffers(): GodotVariant;
-    setBuffers(value: GodotVariant): void;
-    get bufferViews(): GodotVariant;
-    set bufferViews(value: GodotVariant);
-    getBufferViews(): GodotVariant;
-    setBufferViews(value: GodotVariant): void;
-    get accessors(): GodotVariant;
-    set accessors(value: GodotVariant);
-    getAccessors(): GodotVariant;
-    setAccessors(value: GodotVariant): void;
-    get meshes(): GodotVariant;
-    set meshes(value: GodotVariant);
-    getMeshes(): GodotVariant;
-    setMeshes(value: GodotVariant): void;
-    get materials(): GodotVariant;
-    set materials(value: GodotVariant);
-    getMaterials(): GodotVariant;
-    setMaterials(value: GodotVariant): void;
+    get nodes(): GodotArray;
+    set nodes(value: GodotArray);
+    getNodes(): GodotArray;
+    setNodes(value: GodotArray): void;
+    get buffers(): GodotArray;
+    set buffers(value: GodotArray);
+    getBuffers(): GodotArray;
+    setBuffers(value: GodotArray): void;
+    get bufferViews(): GodotArray;
+    set bufferViews(value: GodotArray);
+    getBufferViews(): GodotArray;
+    setBufferViews(value: GodotArray): void;
+    get accessors(): GodotArray;
+    set accessors(value: GodotArray);
+    getAccessors(): GodotArray;
+    setAccessors(value: GodotArray): void;
+    get meshes(): GodotArray;
+    set meshes(value: GodotArray);
+    getMeshes(): GodotArray;
+    setMeshes(value: GodotArray): void;
+    get materials(): GodotArray;
+    set materials(value: GodotArray);
+    getMaterials(): GodotArray;
+    setMaterials(value: GodotArray): void;
     get sceneName(): string;
     set sceneName(value: string);
     getSceneName(): string;
@@ -16012,42 +16012,42 @@ export declare class GLTFState extends Resource {
     set rootNodes(value: GodotVariant);
     getRootNodes(): GodotVariant;
     setRootNodes(value: GodotVariant): void;
-    get textures(): GodotVariant;
-    set textures(value: GodotVariant);
-    getTextures(): GodotVariant;
-    setTextures(value: GodotVariant): void;
-    get textureSamplers(): GodotVariant;
-    set textureSamplers(value: GodotVariant);
-    getTextureSamplers(): GodotVariant;
-    setTextureSamplers(value: GodotVariant): void;
-    get images(): GodotVariant;
-    set images(value: GodotVariant);
-    getImages(): GodotVariant;
-    setImages(value: GodotVariant): void;
-    get skins(): GodotVariant;
-    set skins(value: GodotVariant);
-    getSkins(): GodotVariant;
-    setSkins(value: GodotVariant): void;
-    get cameras(): GodotVariant;
-    set cameras(value: GodotVariant);
-    getCameras(): GodotVariant;
-    setCameras(value: GodotVariant): void;
-    get lights(): GodotVariant;
-    set lights(value: GodotVariant);
-    getLights(): GodotVariant;
-    setLights(value: GodotVariant): void;
-    get uniqueNames(): GodotVariant;
-    set uniqueNames(value: GodotVariant);
-    getUniqueNames(): GodotVariant;
-    setUniqueNames(value: GodotVariant): void;
-    get uniqueAnimationNames(): GodotVariant;
-    set uniqueAnimationNames(value: GodotVariant);
-    getUniqueAnimationNames(): GodotVariant;
-    setUniqueAnimationNames(value: GodotVariant): void;
-    get skeletons(): GodotVariant;
-    set skeletons(value: GodotVariant);
-    getSkeletons(): GodotVariant;
-    setSkeletons(value: GodotVariant): void;
+    get textures(): GodotArray;
+    set textures(value: GodotArray);
+    getTextures(): GodotArray;
+    setTextures(value: GodotArray): void;
+    get textureSamplers(): GodotArray;
+    set textureSamplers(value: GodotArray);
+    getTextureSamplers(): GodotArray;
+    setTextureSamplers(value: GodotArray): void;
+    get images(): GodotArray;
+    set images(value: GodotArray);
+    getImages(): GodotArray;
+    setImages(value: GodotArray): void;
+    get skins(): GodotArray;
+    set skins(value: GodotArray);
+    getSkins(): GodotArray;
+    setSkins(value: GodotArray): void;
+    get cameras(): GodotArray;
+    set cameras(value: GodotArray);
+    getCameras(): GodotArray;
+    setCameras(value: GodotArray): void;
+    get lights(): GodotArray;
+    set lights(value: GodotArray);
+    getLights(): GodotArray;
+    setLights(value: GodotArray): void;
+    get uniqueNames(): GodotArray;
+    set uniqueNames(value: GodotArray);
+    getUniqueNames(): GodotArray;
+    setUniqueNames(value: GodotArray): void;
+    get uniqueAnimationNames(): GodotArray;
+    set uniqueAnimationNames(value: GodotArray);
+    getUniqueAnimationNames(): GodotArray;
+    setUniqueAnimationNames(value: GodotArray): void;
+    get skeletons(): GodotArray;
+    set skeletons(value: GodotArray);
+    getSkeletons(): GodotArray;
+    setSkeletons(value: GodotArray): void;
     get createAnimations(): boolean;
     set createAnimations(value: boolean);
     getCreateAnimations(): boolean;
@@ -16056,10 +16056,10 @@ export declare class GLTFState extends Resource {
     set importAsSkeletonBones(value: boolean);
     getImportAsSkeletonBones(): boolean;
     setImportAsSkeletonBones(value: boolean): void;
-    get animations(): GodotVariant;
-    set animations(value: GodotVariant);
-    getAnimations(): GodotVariant;
-    setAnimations(value: GodotVariant): void;
+    get animations(): GodotArray;
+    set animations(value: GodotArray);
+    getAnimations(): GodotArray;
+    setAnimations(value: GodotArray): void;
     get handleBinaryImageMode(): number;
     set handleBinaryImageMode(value: number);
     getHandleBinaryImageMode(): number;
@@ -16075,8 +16075,8 @@ export declare class GLTFState extends Resource {
     addUsedExtension(extensionName: string, required: boolean): void;
     appendDataToBuffers(data: GodotVariant, deduplication: boolean): number;
     appendGltfNode(gltfNode: GLTFNode, godotSceneNode: Node, parentNodeIndex: number): number;
-    getJson2(): GodotVariant;
-    setJson2(json: GodotVariant): void;
+    getJson2(): GodotDictionary;
+    setJson2(json: GodotDictionary): void;
     getMajorVersion2(): number;
     setMajorVersion2(majorVersion: number): void;
     getMinorVersion2(): number;
@@ -16263,7 +16263,7 @@ export declare class AudioStream extends Resource {
     isMonophonic(): boolean;
     getBpm(): number;
     getBeatCount(): number;
-    getTags(): GodotVariant;
+    getTags(): GodotDictionary;
     getParameterList(): GodotVariant;
     hasLoop(): boolean;
     getBarBeats(): number;
@@ -16290,9 +16290,9 @@ export declare class AudioStreamOggVorbis extends AudioStream {
     get barBeats(): number;
     set barBeats(value: number);
     setBarBeats(value: number): void;
-    get tags(): GodotVariant;
-    set tags(value: GodotVariant);
-    setTags(value: GodotVariant): void;
+    get tags(): GodotDictionary;
+    set tags(value: GodotDictionary);
+    setTags(value: GodotDictionary): void;
     get loop(): boolean;
     set loop(value: boolean);
     getLoop(): boolean;
@@ -16315,8 +16315,8 @@ export declare class AudioStreamOggVorbis extends AudioStream {
     getBeatCount2(): number;
     setBarBeats2(count: number): void;
     getBarBeats2(): number;
-    setTags2(tags: GodotVariant): void;
-    getTags2(): GodotVariant;
+    setTags2(tags: GodotDictionary): void;
+    getTags2(): GodotDictionary;
 }
 export declare class CSGShape3D extends GeometryInstance3D {
     static readonly typedClassId: number;
@@ -16369,7 +16369,7 @@ export declare class CSGShape3D extends GeometryInstance3D {
     bakeCollisionShape(): ConcavePolygonShape3D;
     setCalculateTangents2(enabled: boolean): void;
     isCalculatingTangents(): boolean;
-    getMeshes(): GodotVariant;
+    getMeshes(): GodotArray;
     bakeStaticMesh(): ArrayMesh;
 }
 export declare class CSGPrimitive3D extends CSGShape3D {
@@ -16825,16 +16825,16 @@ export declare class SceneState extends RefCounted {
     getConnectionTarget(idx: number): string;
     getConnectionMethod(idx: number): string;
     getConnectionFlags(idx: number): number;
-    getConnectionBinds(idx: number): GodotVariant;
+    getConnectionBinds(idx: number): GodotArray;
     getConnectionUnbinds(idx: number): number;
 }
 export declare class PolygonPathFinder extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get data(): GodotVariant;
-    set data(value: GodotVariant);
-    getData(): GodotVariant;
-    setData(value: GodotVariant): void;
+    get data(): GodotDictionary;
+    set data(value: GodotDictionary);
+    getData(): GodotDictionary;
+    setData(value: GodotDictionary): void;
     setup(points: GodotVariant, connections: GodotVariant): void;
     findPath(from: Vector2, to: Vector2): GodotVariant;
     getIntersections(from: Vector2, to: Vector2): GodotVariant;
@@ -17220,14 +17220,14 @@ export declare class NavigationPolygon extends Resource {
     set vertices(value: GodotVariant);
     getVertices(): GodotVariant;
     setVertices(value: GodotVariant): void;
-    get polygons(): GodotVariant;
-    set polygons(value: GodotVariant);
-    getPolygons(): GodotVariant;
-    setPolygons(value: GodotVariant): void;
-    get outlines(): GodotVariant;
-    set outlines(value: GodotVariant);
-    getOutlines(): GodotVariant;
-    setOutlines(value: GodotVariant): void;
+    get polygons(): GodotArray;
+    set polygons(value: GodotArray);
+    getPolygons(): GodotArray;
+    setPolygons(value: GodotArray): void;
+    get outlines(): GodotArray;
+    set outlines(value: GodotArray);
+    getOutlines(): GodotArray;
+    setOutlines(value: GodotArray): void;
     get samplePartitionType(): number;
     set samplePartitionType(value: number);
     getSamplePartitionType(): number;
@@ -17310,18 +17310,18 @@ export declare class NavigationPolygon extends Resource {
 export declare class NavigationMeshSourceGeometryData2D extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get traversableOutlines(): GodotVariant;
-    set traversableOutlines(value: GodotVariant);
-    getTraversableOutlines(): GodotVariant;
-    setTraversableOutlines(value: GodotVariant): void;
-    get obstructionOutlines(): GodotVariant;
-    set obstructionOutlines(value: GodotVariant);
-    getObstructionOutlines(): GodotVariant;
-    setObstructionOutlines(value: GodotVariant): void;
-    get projectedObstructions(): GodotVariant;
-    set projectedObstructions(value: GodotVariant);
-    getProjectedObstructions(): GodotVariant;
-    setProjectedObstructions(value: GodotVariant): void;
+    get traversableOutlines(): GodotArray;
+    set traversableOutlines(value: GodotArray);
+    getTraversableOutlines(): GodotArray;
+    setTraversableOutlines(value: GodotArray): void;
+    get obstructionOutlines(): GodotArray;
+    set obstructionOutlines(value: GodotArray);
+    getObstructionOutlines(): GodotArray;
+    setObstructionOutlines(value: GodotArray): void;
+    get projectedObstructions(): GodotArray;
+    set projectedObstructions(value: GodotArray);
+    getProjectedObstructions(): GodotArray;
+    setProjectedObstructions(value: GodotArray): void;
     clear(): void;
     hasData(): boolean;
     setTraversableOutlines2(traversableOutlines: GodotVariant): void;
@@ -17335,8 +17335,8 @@ export declare class NavigationMeshSourceGeometryData2D extends Resource {
     merge(otherGeometry: NavigationMeshSourceGeometryData2D): void;
     addProjectedObstruction(vertices: GodotVariant, carve: boolean): void;
     clearProjectedObstructions(): void;
-    setProjectedObstructions2(projectedObstructions: GodotVariant): void;
-    getProjectedObstructions2(): GodotVariant;
+    setProjectedObstructions2(projectedObstructions: GodotArray): void;
+    getProjectedObstructions2(): GodotArray;
     getBounds(): Rect2;
 }
 export declare class Shape2D extends Resource {
@@ -17659,11 +17659,11 @@ export declare class AudioStreamWAV extends AudioStream {
     set stereo(value: boolean);
     getStereo(): boolean;
     setStereo(value: boolean): void;
-    get tags(): GodotVariant;
-    set tags(value: GodotVariant);
-    setTags(value: GodotVariant): void;
-    loadFromBuffer(streamData: GodotVariant, options: GodotVariant): AudioStreamWAV;
-    loadFromFile(path: string, options: GodotVariant): AudioStreamWAV;
+    get tags(): GodotDictionary;
+    set tags(value: GodotDictionary);
+    setTags(value: GodotDictionary): void;
+    loadFromBuffer(streamData: GodotVariant, options: GodotDictionary): AudioStreamWAV;
+    loadFromFile(path: string, options: GodotDictionary): AudioStreamWAV;
     setData2(data: GodotVariant): void;
     getData2(): GodotVariant;
     setFormat2(format: number): void;
@@ -17678,8 +17678,8 @@ export declare class AudioStreamWAV extends AudioStream {
     getMixRate2(): number;
     setStereo2(stereo: boolean): void;
     isStereo(): boolean;
-    setTags2(tags: GodotVariant): void;
-    getTags2(): GodotVariant;
+    setTags2(tags: GodotDictionary): void;
+    getTags2(): GodotDictionary;
     saveToWav(path: string): number;
 }
 export declare class AudioStreamPlayer extends Node {
@@ -18076,7 +18076,7 @@ export declare class Font extends Resource {
     setFallbacks(value: GodotVariant): void;
     setFallbacks2(fallbacks: GodotVariant): void;
     getFallbacks2(): GodotVariant;
-    findVariation(variationCoordinates: GodotVariant, faceIndex: number | undefined, strength: number | undefined, transform: Transform2D, spacingTop?: number, spacingBottom?: number, spacingSpace?: number, spacingGlyph?: number, baselineOffset?: number): RidVariant;
+    findVariation(variationCoordinates: GodotDictionary, faceIndex: number | undefined, strength: number | undefined, transform: Transform2D, spacingTop?: number, spacingBottom?: number, spacingSpace?: number, spacingGlyph?: number, baselineOffset?: number): RidVariant;
     getRids(): GodotVariant;
     getHeight(fontSize?: number): number;
     getAscent(fontSize?: number): number;
@@ -18085,12 +18085,12 @@ export declare class Font extends Resource {
     getUnderlineThickness(fontSize?: number): number;
     getFontName(): string;
     getFontStyleName(): string;
-    getOtNameStrings(): GodotVariant;
+    getOtNameStrings(): GodotDictionary;
     getFontStyle(): number;
     getFontWeight(): number;
     getFontStretch(): number;
     getSpacing(spacing: number): number;
-    getOpentypeFeatures(): GodotVariant;
+    getOpentypeFeatures(): GodotDictionary;
     setCacheCapacity(singleLine: number, multiLine: number): void;
     getStringSize(text: string, alignment?: number, width?: number, fontSize?: number, justificationFlags?: number, direction?: number, orientation?: number): Vector2;
     getMultilineStringSize(text: string, alignment?: number, width?: number, fontSize?: number, maxLines?: number, brkFlags?: number, justificationFlags?: number, direction?: number, orientation?: number): Vector2;
@@ -18105,8 +18105,8 @@ export declare class Font extends Resource {
     getSupportedChars(): string;
     isLanguageSupported(language: string): boolean;
     isScriptSupported(script: string): boolean;
-    getSupportedFeatureList(): GodotVariant;
-    getSupportedVariationList(): GodotVariant;
+    getSupportedFeatureList(): GodotDictionary;
+    getSupportedVariationList(): GodotDictionary;
     getFaceCount(): number;
 }
 export declare class SystemFont extends Font {
@@ -18218,10 +18218,10 @@ export declare class FontVariation extends Font {
     set baseFont(value: Font);
     getBaseFont(): Font;
     setBaseFont(value: Font): void;
-    get variationOpentype(): GodotVariant;
-    set variationOpentype(value: GodotVariant);
-    getVariationOpentype(): GodotVariant;
-    setVariationOpentype(value: GodotVariant): void;
+    get variationOpentype(): GodotDictionary;
+    set variationOpentype(value: GodotDictionary);
+    getVariationOpentype(): GodotDictionary;
+    setVariationOpentype(value: GodotDictionary): void;
     get variationFaceIndex(): number;
     set variationFaceIndex(value: number);
     getVariationFaceIndex(): number;
@@ -18234,9 +18234,9 @@ export declare class FontVariation extends Font {
     set variationTransform(value: Transform2D);
     getVariationTransform(): Transform2D;
     setVariationTransform(value: Transform2D): void;
-    get opentypeFeatures(): GodotVariant;
-    set opentypeFeatures(value: GodotVariant);
-    setOpentypeFeatures(value: GodotVariant): void;
+    get opentypeFeatures(): GodotDictionary;
+    set opentypeFeatures(value: GodotDictionary);
+    setOpentypeFeatures(value: GodotDictionary): void;
     get spacingGlyph(): number;
     set spacingGlyph(value: number);
     getSpacingGlyph(): number;
@@ -18259,15 +18259,15 @@ export declare class FontVariation extends Font {
     setBaselineOffset(value: number): void;
     setBaseFont2(font: Font): void;
     getBaseFont2(): Font;
-    setVariationOpentype2(coords: GodotVariant): void;
-    getVariationOpentype2(): GodotVariant;
+    setVariationOpentype2(coords: GodotDictionary): void;
+    getVariationOpentype2(): GodotDictionary;
     setVariationEmbolden2(strength: number): void;
     getVariationEmbolden2(): number;
     setVariationFaceIndex2(faceIndex: number): void;
     getVariationFaceIndex2(): number;
     setVariationTransform2(transform: Transform2D): void;
     getVariationTransform2(): Transform2D;
-    setOpentypeFeatures2(features: GodotVariant): void;
+    setOpentypeFeatures2(features: GodotDictionary): void;
     setSpacing(spacing: number, value: number): void;
     setBaselineOffset2(baselineOffset: number): void;
     getBaselineOffset2(): number;
@@ -18351,10 +18351,10 @@ export declare class FontFile extends Font {
     set fixedSizeScaleMode(value: number);
     getFixedSizeScaleMode(): number;
     setFixedSizeScaleMode(value: number): void;
-    get opentypeFeatureOverrides(): GodotVariant;
-    set opentypeFeatureOverrides(value: GodotVariant);
-    getOpentypeFeatureOverrides(): GodotVariant;
-    setOpentypeFeatureOverrides(value: GodotVariant): void;
+    get opentypeFeatureOverrides(): GodotDictionary;
+    set opentypeFeatureOverrides(value: GodotDictionary);
+    getOpentypeFeatureOverrides(): GodotDictionary;
+    setOpentypeFeatureOverrides(value: GodotDictionary): void;
     get oversampling(): number;
     set oversampling(value: number);
     getOversampling(): number;
@@ -18404,8 +18404,8 @@ export declare class FontFile extends Font {
     getSizeCacheList(cacheIndex: number): GodotVariant;
     clearSizeCache(cacheIndex: number): void;
     removeSizeCache(cacheIndex: number, size: Vector2i): void;
-    setVariationCoordinates(cacheIndex: number, variationCoordinates: GodotVariant): void;
-    getVariationCoordinates(cacheIndex: number): GodotVariant;
+    setVariationCoordinates(cacheIndex: number, variationCoordinates: GodotDictionary): void;
+    getVariationCoordinates(cacheIndex: number): GodotDictionary;
     setEmbolden(cacheIndex: number, strength: number): void;
     getEmbolden(cacheIndex: number): number;
     setTransform(cacheIndex: number, transform: Transform2D): void;
@@ -18461,8 +18461,8 @@ export declare class FontFile extends Font {
     getScriptSupportOverride(script: string): boolean;
     removeScriptSupportOverride(script: string): void;
     getScriptSupportOverrides(): GodotVariant;
-    setOpentypeFeatureOverrides2(overrides: GodotVariant): void;
-    getOpentypeFeatureOverrides2(): GodotVariant;
+    setOpentypeFeatureOverrides2(overrides: GodotDictionary): void;
+    getOpentypeFeatureOverrides2(): GodotDictionary;
     getGlyphIndex(size: number, char: number, variationSelector: number): number;
     getCharFromGlyphIndex(size: number, glyphIndex: number): number;
 }
@@ -18577,15 +18577,15 @@ export declare class DPITexture extends Texture2D {
     set colorMap(value: GodotVariant);
     getColorMap(): GodotVariant;
     setColorMap(value: GodotVariant): void;
-    createFromString(source: string, scale: number | undefined, saturation: number | undefined, colorMap: GodotVariant): DPITexture;
+    createFromString(source: string, scale: number | undefined, saturation: number | undefined, colorMap: GodotDictionary): DPITexture;
     setSource(source: string): void;
     getSource(): string;
     setBaseScale2(baseScale: number): void;
     getBaseScale2(): number;
     setSaturation2(saturation: number): void;
     getSaturation2(): number;
-    setColorMap2(colorMap: GodotVariant): void;
-    getColorMap2(): GodotVariant;
+    setColorMap2(colorMap: GodotDictionary): void;
+    getColorMap2(): GodotDictionary;
     setSizeOverride(size: Vector2i): void;
     getScaledRid(): RidVariant;
 }
@@ -19025,10 +19025,10 @@ export declare class ConcavePolygonShape3D extends Shape3D {
 export declare class ConvexPolygonShape3D extends Shape3D {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get points(): GodotVariant;
-    set points(value: GodotVariant);
-    getPoints(): GodotVariant;
-    setPoints(value: GodotVariant): void;
+    get points(): GodotArray;
+    set points(value: GodotArray);
+    getPoints(): GodotArray;
+    setPoints(value: GodotArray): void;
     setPoints2(points: GodotVariant): void;
     getPoints2(): GodotVariant;
 }
@@ -19152,7 +19152,7 @@ export declare class MeshLibrary extends Resource {
     setItemNavigationMesh(id: number, navigationMesh: NavigationMesh): void;
     setItemNavigationMeshTransform(id: number, navigationMesh: Transform3D): void;
     setItemNavigationLayers(id: number, navigationLayers: number): void;
-    setItemShapes(id: number, shapes: GodotVariant): void;
+    setItemShapes(id: number, shapes: GodotArray): void;
     setItemPreview(id: number, texture: Texture2D): void;
     getItemName(id: number): string;
     getItemMesh(id: number): Mesh;
@@ -19161,7 +19161,7 @@ export declare class MeshLibrary extends Resource {
     getItemNavigationMesh(id: number): NavigationMesh;
     getItemNavigationMeshTransform(id: number): Transform3D;
     getItemNavigationLayers(id: number): number;
-    getItemShapes(id: number): GodotVariant;
+    getItemShapes(id: number): GodotArray;
     getItemPreview(id: number): Texture2D;
     removeItem(id: number): void;
     findItemByName(name: string): number;
@@ -20064,10 +20064,10 @@ export declare class PrimitiveMesh extends Mesh {
     set uv2Padding(value: number);
     getUv2Padding(): number;
     setUv2Padding(value: number): void;
-    createMeshArray(): GodotVariant;
+    createMeshArray(): GodotArray;
     setMaterial2(material: Material): void;
     getMaterial2(): Material;
-    getMeshArrays(): GodotVariant;
+    getMeshArrays(): GodotArray;
     setCustomAabb2(aabb: AABB): void;
     getCustomAabb2(): AABB;
     setFlipFaces2(flipFaces: boolean): void;
@@ -20273,10 +20273,10 @@ export declare class TextMesh extends PrimitiveMesh {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     setHorizontalAlignment2(alignment: number): void;
     getHorizontalAlignment2(): number;
     setVerticalAlignment2(alignment: number): void;
@@ -20309,8 +20309,8 @@ export declare class TextMesh extends PrimitiveMesh {
     getLanguage2(): string;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
     setUppercase2(enable: boolean): void;
     isUppercase(): boolean;
 }
@@ -21749,7 +21749,7 @@ export declare class XRInterface extends RefCounted {
     isInitialized(): boolean;
     initialize(): boolean;
     uninitialize(): void;
-    getSystemInfo(): GodotVariant;
+    getSystemInfo(): GodotDictionary;
     getTrackingStatus(): number;
     getRenderTargetSize(): Vector2;
     getViewCount(): number;
@@ -21767,7 +21767,7 @@ export declare class XRInterface extends RefCounted {
     stopPassthrough(): void;
     getTransformForView(view: number, camTransform: Transform3D): Transform3D;
     getProjectionForView(view: number, aspect: number, near: number, far: number): Projection;
-    getSupportedEnvironmentBlendModes(): GodotVariant;
+    getSupportedEnvironmentBlendModes(): GodotArray;
     setEnvironmentBlendMode2(mode: number): boolean;
     getEnvironmentBlendMode2(): number;
 }
@@ -21833,7 +21833,7 @@ export declare class WebXRInterface extends XRInterface {
     getVisibilityState2(): string;
     getDisplayRefreshRate(): number;
     setDisplayRefreshRate(refreshRate: number): void;
-    getAvailableDisplayRefreshRates(): GodotVariant;
+    getAvailableDisplayRefreshRates(): GodotArray;
 }
 export declare class WebRTCDataChannel extends PacketPeer {
     static readonly typedClassId: number;
@@ -21887,8 +21887,8 @@ export declare class WebRTCPeerConnection extends RefCounted {
     connectIceCandidateCreated(callback: TypedSignalCallback | string): void;
     connectDataChannelReceived(callback: TypedSignalCallback | string): void;
     setDefaultExtension(extensionClass: string): void;
-    initialize(configuration: GodotVariant): number;
-    createDataChannel(label: string, options: GodotVariant): WebRTCDataChannel;
+    initialize(configuration: GodotDictionary): number;
+    createDataChannel(label: string, options: GodotDictionary): WebRTCDataChannel;
     createOffer(): number;
     setLocalDescription(type: string, sdp: string): number;
     setRemoteDescription(type: string, sdp: string): number;
@@ -21905,8 +21905,8 @@ export declare class WebRTCPeerConnectionExtension extends WebRTCPeerConnection 
     getConnectionState2(): number;
     getGatheringState2(): number;
     getSignalingState2(): number;
-    initialize2(pConfig: GodotVariant): number;
-    createDataChannel2(pLabel: string, pConfig: GodotVariant): WebRTCDataChannel;
+    initialize2(pConfig: GodotDictionary): number;
+    createDataChannel2(pLabel: string, pConfig: GodotDictionary): WebRTCDataChannel;
     createOffer2(): number;
     setRemoteDescription2(pType: string, pSdp: string): number;
     setLocalDescription2(pType: string, pSdp: string): number;
@@ -21959,17 +21959,17 @@ export declare class RegExMatch extends RefCounted {
     set subject(value: string);
     getSubject(): string;
     setSubject(value: string): void;
-    get names(): GodotVariant;
-    set names(value: GodotVariant);
-    getNames(): GodotVariant;
-    setNames(value: GodotVariant): void;
-    get strings(): GodotVariant;
-    set strings(value: GodotVariant);
-    getStrings(): GodotVariant;
-    setStrings(value: GodotVariant): void;
+    get names(): GodotDictionary<string, number>;
+    set names(value: GodotDictionary<string, number>);
+    getNames(): GodotDictionary<string, number>;
+    setNames(value: GodotDictionary<string, number>): void;
+    get strings(): GodotArray;
+    set strings(value: GodotArray);
+    getStrings(): GodotArray;
+    setStrings(value: GodotArray): void;
     getSubject2(): string;
     getGroupCount(): number;
-    getNames2(): GodotVariant;
+    getNames2(): GodotDictionary<string, number>;
     getStrings2(): GodotVariant;
     getString(name?: GodotVariant): string;
     getStart(name?: GodotVariant): number;
@@ -21978,7 +21978,7 @@ export declare class RegExMatch extends RefCounted {
 export declare class OpenXRExtensionWrapper extends Object {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getRequestedExtensions(xrVersion: number): GodotVariant;
+    getRequestedExtensions(xrVersion: number): GodotDictionary;
     setSystemPropertiesAndGetNextPointer(nextPointer: GodotVariant): number;
     setInstanceCreateInfoAndGetNextPointer(xrVersion: number, nextPointer: GodotVariant): number;
     setSessionCreateAndGetNextPointer(nextPointer: GodotVariant): number;
@@ -22017,11 +22017,11 @@ export declare class OpenXRExtensionWrapper extends Object {
     onStateLossPending(): void;
     onStateExiting(): void;
     onEventPolled(event: GodotVariant): boolean;
-    setViewportCompositionLayerAndGetNextPointer(layer: GodotVariant, propertyValues: GodotVariant, nextPointer: GodotVariant): number;
+    setViewportCompositionLayerAndGetNextPointer(layer: GodotVariant, propertyValues: GodotDictionary, nextPointer: GodotVariant): number;
     getViewportCompositionLayerExtensionProperties(): GodotVariant;
-    getViewportCompositionLayerExtensionPropertyDefaults(): GodotVariant;
+    getViewportCompositionLayerExtensionPropertyDefaults(): GodotDictionary;
     onViewportCompositionLayerDestroyed(layer: GodotVariant): void;
-    setAndroidSurfaceSwapchainCreateInfoAndGetNextPointer(propertyValues: GodotVariant, nextPointer: GodotVariant): number;
+    setAndroidSurfaceSwapchainCreateInfoAndGetNextPointer(propertyValues: GodotDictionary, nextPointer: GodotVariant): number;
     getOpenxrApi(): OpenXRAPIExtension;
     registerExtensionWrapper(): void;
 }
@@ -22776,8 +22776,8 @@ export declare class OpenXRIPBinding extends Resource {
     getBindingPath2(): string;
     getBindingModifierCount(): number;
     getBindingModifier(index: number): OpenXRActionBindingModifier;
-    setBindingModifiers2(bindingModifiers: GodotVariant): void;
-    getBindingModifiers2(): GodotVariant;
+    setBindingModifiers2(bindingModifiers: GodotArray): void;
+    getBindingModifiers2(): GodotArray;
     setPaths2(paths: GodotVariant): void;
     getPaths2(): GodotVariant;
     getPathCount(): number;
@@ -22813,12 +22813,12 @@ export declare class OpenXRInteractionProfile extends Resource {
     getInteractionProfilePath2(): string;
     getBindingCount(): number;
     getBinding(index: number): OpenXRIPBinding;
-    setBindings2(bindings: GodotVariant): void;
-    getBindings2(): GodotVariant;
+    setBindings2(bindings: GodotArray): void;
+    getBindings2(): GodotArray;
     getBindingModifierCount(): number;
     getBindingModifier(index: number): OpenXRIPBindingModifier;
-    setBindingModifiers2(bindingModifiers: GodotVariant): void;
-    getBindingModifiers2(): GodotVariant;
+    setBindingModifiers2(bindingModifiers: GodotArray): void;
+    getBindingModifiers2(): GodotArray;
 }
 export declare class OpenXRActionMap extends Resource {
     static readonly typedClassId: number;
@@ -22831,15 +22831,15 @@ export declare class OpenXRActionMap extends Resource {
     set interactionProfiles(value: OpenXRInteractionProfile);
     getInteractionProfiles(): OpenXRInteractionProfile;
     setInteractionProfiles(value: OpenXRInteractionProfile): void;
-    setActionSets2(actionSets: GodotVariant): void;
-    getActionSets2(): GodotVariant;
+    setActionSets2(actionSets: GodotArray): void;
+    getActionSets2(): GodotArray;
     getActionSetCount(): number;
     findActionSet(name: string): OpenXRActionSet;
     getActionSet(idx: number): OpenXRActionSet;
     addActionSet(actionSet: OpenXRActionSet): void;
     removeActionSet(actionSet: OpenXRActionSet): void;
-    setInteractionProfiles2(interactionProfiles: GodotVariant): void;
-    getInteractionProfiles2(): GodotVariant;
+    setInteractionProfiles2(interactionProfiles: GodotArray): void;
+    getInteractionProfiles2(): GodotArray;
     getInteractionProfileCount(): number;
     findInteractionProfile(name: string): OpenXRInteractionProfile;
     getInteractionProfile(idx: number): OpenXRInteractionProfile;
@@ -22867,8 +22867,8 @@ export declare class OpenXRActionSet extends Resource {
     setPriority2(priority: number): void;
     getPriority2(): number;
     getActionCount(): number;
-    setActions2(actions: GodotVariant): void;
-    getActions2(): GodotVariant;
+    setActions2(actions: GodotArray): void;
+    getActions2(): GodotArray;
     addAction(action: OpenXRAction): void;
     removeAction(action: OpenXRAction): void;
 }
@@ -22945,8 +22945,8 @@ export declare class OpenXRInterface extends XRInterface {
     setFoveationDynamic2(foveationDynamic: boolean): void;
     isActionSetActive(name: string): boolean;
     setActionSetActive(name: string, active: boolean): void;
-    getActionSets(): GodotVariant;
-    getAvailableDisplayRefreshRates(): GodotVariant;
+    getActionSets(): GodotArray;
+    getAvailableDisplayRefreshRates(): GodotArray;
     setMotionRange(hand: number, motionRange: number): void;
     getMotionRange(hand: number): number;
     getHandTrackingSource(hand: number): number;
@@ -23290,10 +23290,10 @@ export declare class JSONRPC extends Object {
     setMethod(name: string, callback: GodotVariant): void;
     processAction(action: GodotVariant, recurse?: boolean): GodotVariant;
     processString(action: string): string;
-    makeRequest(method: string, params: GodotVariant, id: GodotVariant): GodotVariant;
-    makeResponse(result: GodotVariant, id: GodotVariant): GodotVariant;
-    makeNotification(method: string, params: GodotVariant): GodotVariant;
-    makeResponseError(code: number, message: string, id: GodotVariant): GodotVariant;
+    makeRequest(method: string, params: GodotVariant, id: GodotVariant): GodotJsonRpcRequestDictionary;
+    makeResponse(result: GodotVariant, id: GodotVariant): GodotJsonRpcResponseDictionary;
+    makeNotification(method: string, params: GodotVariant): GodotJsonRpcNotificationDictionary;
+    makeResponseError(code: number, message: string, id: GodotVariant): GodotJsonRpcResponseDictionary;
 }
 export declare class AudioStreamPlaybackSynchronized extends AudioStreamPlayback {
     static readonly typedClassId: number;
@@ -23719,10 +23719,10 @@ export declare class GLTFSkin extends Resource {
     set jointsOriginal(value: GodotVariant);
     getJointsOriginal(): GodotVariant;
     setJointsOriginal(value: GodotVariant): void;
-    get inverseBinds(): GodotVariant;
-    set inverseBinds(value: GodotVariant);
-    getInverseBinds(): GodotVariant;
-    setInverseBinds(value: GodotVariant): void;
+    get inverseBinds(): GodotArray;
+    set inverseBinds(value: GodotArray);
+    getInverseBinds(): GodotArray;
+    setInverseBinds(value: GodotArray): void;
     get joints(): GodotVariant;
     set joints(value: GodotVariant);
     getJoints(): GodotVariant;
@@ -23739,14 +23739,14 @@ export declare class GLTFSkin extends Resource {
     set skeleton(value: number);
     getSkeleton(): number;
     setSkeleton(value: number): void;
-    get jointIToBoneI(): GodotVariant;
-    set jointIToBoneI(value: GodotVariant);
-    getJointIToBoneI(): GodotVariant;
-    setJointIToBoneI(value: GodotVariant): void;
-    get jointIToName(): GodotVariant;
-    set jointIToName(value: GodotVariant);
-    getJointIToName(): GodotVariant;
-    setJointIToName(value: GodotVariant): void;
+    get jointIToBoneI(): GodotDictionary<number, number>;
+    set jointIToBoneI(value: GodotDictionary<number, number>);
+    getJointIToBoneI(): GodotDictionary<number, number>;
+    setJointIToBoneI(value: GodotDictionary<number, number>): void;
+    get jointIToName(): GodotDictionary<number, string>;
+    set jointIToName(value: GodotDictionary<number, string>);
+    getJointIToName(): GodotDictionary<number, string>;
+    setJointIToName(value: GodotDictionary<number, string>): void;
     get godotSkin(): Skin;
     set godotSkin(value: Skin);
     getGodotSkin(): Skin;
@@ -23765,10 +23765,10 @@ export declare class GLTFSkin extends Resource {
     setRoots2(roots: GodotVariant): void;
     getSkeleton2(): number;
     setSkeleton2(skeleton: number): void;
-    getJointIToBoneI2(): GodotVariant;
-    setJointIToBoneI2(jointIToBoneI: GodotVariant): void;
-    getJointIToName2(): GodotVariant;
-    setJointIToName2(jointIToName: GodotVariant): void;
+    getJointIToBoneI2(): GodotDictionary<number, number>;
+    setJointIToBoneI2(jointIToBoneI: GodotDictionary<number, number>): void;
+    getJointIToName2(): GodotDictionary<number, string>;
+    setJointIToName2(jointIToName: GodotDictionary<number, string>): void;
     getGodotSkin2(): Skin;
     setGodotSkin2(godotSkin: Skin): void;
 }
@@ -23783,14 +23783,14 @@ export declare class GLTFSkeleton extends Resource {
     set roots(value: GodotVariant);
     getRoots(): GodotVariant;
     setRoots(value: GodotVariant): void;
-    get uniqueNames(): GodotVariant;
-    set uniqueNames(value: GodotVariant);
-    getUniqueNames(): GodotVariant;
-    setUniqueNames(value: GodotVariant): void;
-    get godotBoneNode(): GodotVariant;
-    set godotBoneNode(value: GodotVariant);
-    getGodotBoneNode(): GodotVariant;
-    setGodotBoneNode(value: GodotVariant): void;
+    get uniqueNames(): GodotArray;
+    set uniqueNames(value: GodotArray);
+    getUniqueNames(): GodotArray;
+    setUniqueNames(value: GodotArray): void;
+    get godotBoneNode(): GodotDictionary;
+    set godotBoneNode(value: GodotDictionary);
+    getGodotBoneNode(): GodotDictionary;
+    setGodotBoneNode(value: GodotDictionary): void;
     getJoints2(): GodotVariant;
     setJoints2(joints: GodotVariant): void;
     getRoots2(): GodotVariant;
@@ -23798,8 +23798,8 @@ export declare class GLTFSkeleton extends Resource {
     getGodotSkeleton(): Skeleton3D;
     getUniqueNames2(): GodotVariant;
     setUniqueNames2(uniqueNames: GodotVariant): void;
-    getGodotBoneNode2(): GodotVariant;
-    setGodotBoneNode2(godotBoneNode: GodotVariant): void;
+    getGodotBoneNode2(): GodotDictionary;
+    setGodotBoneNode2(godotBoneNode: GodotDictionary): void;
     getBoneAttachmentCount(): number;
     getBoneAttachment(idx: number): BoneAttachment3D;
 }
@@ -23810,7 +23810,7 @@ export declare class PlaceholderMaterial extends Material {
 export declare class InstancePlaceholder extends Node {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    getStoredValues(withOrder?: boolean): GodotVariant;
+    getStoredValues(withOrder?: boolean): GodotDictionary;
     createInstance(replace: boolean | undefined, customScene: PackedScene): Node;
     getInstancePath(): string;
 }
@@ -23907,7 +23907,7 @@ export declare class TextServer extends RefCounted {
     fontGetStyle(fontRid: RidVariant): number;
     fontSetName(fontRid: RidVariant, name: string): void;
     fontGetName(fontRid: RidVariant): string;
-    fontGetOtNameStrings(fontRid: RidVariant): GodotVariant;
+    fontGetOtNameStrings(fontRid: RidVariant): GodotDictionary;
     fontSetStyleName(fontRid: RidVariant, name: string): void;
     fontGetStyleName(fontRid: RidVariant): string;
     fontSetWeight(fontRid: RidVariant, weight: number): void;
@@ -23951,8 +23951,8 @@ export declare class TextServer extends RefCounted {
     fontGetBaselineOffset(fontRid: RidVariant): number;
     fontSetTransform(fontRid: RidVariant, transform: Transform2D): void;
     fontGetTransform(fontRid: RidVariant): Transform2D;
-    fontSetVariationCoordinates(fontRid: RidVariant, variationCoordinates: GodotVariant): void;
-    fontGetVariationCoordinates(fontRid: RidVariant): GodotVariant;
+    fontSetVariationCoordinates(fontRid: RidVariant, variationCoordinates: GodotDictionary): void;
+    fontGetVariationCoordinates(fontRid: RidVariant): GodotDictionary;
     fontSetOversampling(fontRid: RidVariant, oversampling: number): void;
     fontGetOversampling(fontRid: RidVariant): number;
     fontGetSizeCacheList(fontRid: RidVariant): GodotVariant;
@@ -23991,7 +23991,7 @@ export declare class TextServer extends RefCounted {
     fontSetGlyphTextureIdx(fontRid: RidVariant, size: Vector2i, glyph: number, textureIdx: number): void;
     fontGetGlyphTextureRid(fontRid: RidVariant, size: Vector2i, glyph: number): RidVariant;
     fontGetGlyphTextureSize(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2;
-    fontGetGlyphContours(font: RidVariant, size: number, index: number): GodotVariant;
+    fontGetGlyphContours(font: RidVariant, size: number, index: number): GodotDictionary;
     fontGetKerningList(fontRid: RidVariant, size: number): GodotVariant;
     fontClearKerningMap(fontRid: RidVariant, size: number): void;
     fontRemoveKerning(fontRid: RidVariant, size: number, glyphPair: Vector2i): void;
@@ -24016,10 +24016,10 @@ export declare class TextServer extends RefCounted {
     fontGetScriptSupportOverride(fontRid: RidVariant, script: string): boolean;
     fontRemoveScriptSupportOverride(fontRid: RidVariant, script: string): void;
     fontGetScriptSupportOverrides(fontRid: RidVariant): GodotVariant;
-    fontSetOpentypeFeatureOverrides(fontRid: RidVariant, overrides: GodotVariant): void;
-    fontGetOpentypeFeatureOverrides(fontRid: RidVariant): GodotVariant;
-    fontSupportedFeatureList(fontRid: RidVariant): GodotVariant;
-    fontSupportedVariationList(fontRid: RidVariant): GodotVariant;
+    fontSetOpentypeFeatureOverrides(fontRid: RidVariant, overrides: GodotDictionary): void;
+    fontGetOpentypeFeatureOverrides(fontRid: RidVariant): GodotDictionary;
+    fontSupportedFeatureList(fontRid: RidVariant): GodotDictionary;
+    fontSupportedVariationList(fontRid: RidVariant): GodotDictionary;
     fontGetGlobalOversampling(): number;
     fontSetGlobalOversampling(oversampling: number): void;
     getHexCodeBoxSize(size: number, index: number): Vector2;
@@ -24030,7 +24030,7 @@ export declare class TextServer extends RefCounted {
     shapedTextSetDirection(shaped: RidVariant, direction?: number): void;
     shapedTextGetDirection(shaped: RidVariant): number;
     shapedTextGetInferredDirection(shaped: RidVariant): number;
-    shapedTextSetBidiOverride(shaped: RidVariant, override: GodotVariant): void;
+    shapedTextSetBidiOverride(shaped: RidVariant, override: GodotArray): void;
     shapedTextSetCustomPunctuation(shaped: RidVariant, punct: string): void;
     shapedTextGetCustomPunctuation(shaped: RidVariant): string;
     shapedTextSetCustomEllipsis(shaped: RidVariant, char: number): void;
@@ -24043,7 +24043,7 @@ export declare class TextServer extends RefCounted {
     shapedTextGetPreserveControl(shaped: RidVariant): boolean;
     shapedTextSetSpacing(shaped: RidVariant, spacing: number, value: number): void;
     shapedTextGetSpacing(shaped: RidVariant, spacing: number): number;
-    shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotVariant, size: number, opentypeFeatures: GodotVariant, language: string | undefined, meta: GodotVariant): boolean;
+    shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary, language: string | undefined, meta: GodotVariant): boolean;
     shapedTextAddObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign?: number, length?: number, baseline?: number): boolean;
     shapedTextResizeObject(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign?: number, baseline?: number): boolean;
     shapedTextHasObject(shaped: RidVariant, key: GodotVariant): boolean;
@@ -24053,7 +24053,7 @@ export declare class TextServer extends RefCounted {
     shapedGetSpanEmbeddedObject(shaped: RidVariant, index: number): GodotVariant;
     shapedGetSpanText(shaped: RidVariant, index: number): string;
     shapedGetSpanObject(shaped: RidVariant, index: number): GodotVariant;
-    shapedSetSpanUpdateFont(shaped: RidVariant, index: number, fonts: GodotVariant, size: number, opentypeFeatures: GodotVariant): void;
+    shapedSetSpanUpdateFont(shaped: RidVariant, index: number, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary): void;
     shapedGetRunCount(shaped: RidVariant): number;
     shapedGetRunText(shaped: RidVariant, index: number): string;
     shapedGetRunRange(shaped: RidVariant, index: number): Vector2i;
@@ -24081,7 +24081,7 @@ export declare class TextServer extends RefCounted {
     shapedTextGetEllipsisGlyphs(shaped: RidVariant): GodotVariant;
     shapedTextGetEllipsisGlyphCount(shaped: RidVariant): number;
     shapedTextOverrunTrimToWidth(shaped: RidVariant, width?: number, overrunTrimFlags?: number): void;
-    shapedTextGetObjects(shaped: RidVariant): GodotVariant;
+    shapedTextGetObjects(shaped: RidVariant): GodotArray;
     shapedTextGetObjectRect(shaped: RidVariant, key: GodotVariant): Rect2;
     shapedTextGetObjectRange(shaped: RidVariant, key: GodotVariant): Vector2i;
     shapedTextGetObjectGlyph(shaped: RidVariant, key: GodotVariant): number;
@@ -24091,7 +24091,7 @@ export declare class TextServer extends RefCounted {
     shapedTextGetWidth(shaped: RidVariant): number;
     shapedTextGetUnderlinePosition(shaped: RidVariant): number;
     shapedTextGetUnderlineThickness(shaped: RidVariant): number;
-    shapedTextGetCarets(shaped: RidVariant, position: number): GodotVariant;
+    shapedTextGetCarets(shaped: RidVariant, position: number): GodotDictionary;
     shapedTextGetSelection(shaped: RidVariant, start: number, end: number): GodotVariant;
     shapedTextHitTestGrapheme(shaped: RidVariant, coords: number): number;
     shapedTextHitTestPosition(shaped: RidVariant, coords: number): number;
@@ -24118,7 +24118,7 @@ export declare class TextServer extends RefCounted {
     stringToUpper(string: string, language?: string): string;
     stringToLower(string: string, language?: string): string;
     stringToTitle(string: string, language?: string): string;
-    parseStructuredText(parserType: number, args: GodotVariant, text: string): GodotVariant;
+    parseStructuredText(parserType: number, args: GodotArray, text: string): GodotVariant;
 }
 export declare class TextServerExtension extends TextServer {
     static readonly typedClassId: number;
@@ -24148,7 +24148,7 @@ export declare class TextServerExtension extends TextServer {
     fontGetStyle2(fontRid: RidVariant): number;
     fontSetName2(fontRid: RidVariant, name: string): void;
     fontGetName2(fontRid: RidVariant): string;
-    fontGetOtNameStrings2(fontRid: RidVariant): GodotVariant;
+    fontGetOtNameStrings2(fontRid: RidVariant): GodotDictionary;
     fontSetStyleName2(fontRid: RidVariant, nameStyle: string): void;
     fontGetStyleName2(fontRid: RidVariant): string;
     fontSetWeight2(fontRid: RidVariant, weight: number): void;
@@ -24192,8 +24192,8 @@ export declare class TextServerExtension extends TextServer {
     fontGetBaselineOffset2(fontRid: RidVariant): number;
     fontSetTransform2(fontRid: RidVariant, transform: Transform2D): void;
     fontGetTransform2(fontRid: RidVariant): Transform2D;
-    fontSetVariationCoordinates2(fontRid: RidVariant, variationCoordinates: GodotVariant): void;
-    fontGetVariationCoordinates2(fontRid: RidVariant): GodotVariant;
+    fontSetVariationCoordinates2(fontRid: RidVariant, variationCoordinates: GodotDictionary): void;
+    fontGetVariationCoordinates2(fontRid: RidVariant): GodotDictionary;
     fontSetOversampling2(fontRid: RidVariant, oversampling: number): void;
     fontGetOversampling2(fontRid: RidVariant): number;
     fontGetSizeCacheList2(fontRid: RidVariant): GodotVariant;
@@ -24232,7 +24232,7 @@ export declare class TextServerExtension extends TextServer {
     fontSetGlyphTextureIdx2(fontRid: RidVariant, size: Vector2i, glyph: number, textureIdx: number): void;
     fontGetGlyphTextureRid2(fontRid: RidVariant, size: Vector2i, glyph: number): RidVariant;
     fontGetGlyphTextureSize2(fontRid: RidVariant, size: Vector2i, glyph: number): Vector2;
-    fontGetGlyphContours2(fontRid: RidVariant, size: number, index: number): GodotVariant;
+    fontGetGlyphContours2(fontRid: RidVariant, size: number, index: number): GodotDictionary;
     fontGetKerningList2(fontRid: RidVariant, size: number): GodotVariant;
     fontClearKerningMap2(fontRid: RidVariant, size: number): void;
     fontRemoveKerning2(fontRid: RidVariant, size: number, glyphPair: Vector2i): void;
@@ -24257,10 +24257,10 @@ export declare class TextServerExtension extends TextServer {
     fontGetScriptSupportOverride2(fontRid: RidVariant, script: string): boolean;
     fontRemoveScriptSupportOverride2(fontRid: RidVariant, script: string): void;
     fontGetScriptSupportOverrides2(fontRid: RidVariant): GodotVariant;
-    fontSetOpentypeFeatureOverrides2(fontRid: RidVariant, overrides: GodotVariant): void;
-    fontGetOpentypeFeatureOverrides2(fontRid: RidVariant): GodotVariant;
-    fontSupportedFeatureList2(fontRid: RidVariant): GodotVariant;
-    fontSupportedVariationList2(fontRid: RidVariant): GodotVariant;
+    fontSetOpentypeFeatureOverrides2(fontRid: RidVariant, overrides: GodotDictionary): void;
+    fontGetOpentypeFeatureOverrides2(fontRid: RidVariant): GodotDictionary;
+    fontSupportedFeatureList2(fontRid: RidVariant): GodotDictionary;
+    fontSupportedVariationList2(fontRid: RidVariant): GodotDictionary;
     fontGetGlobalOversampling2(): number;
     fontSetGlobalOversampling2(oversampling: number): void;
     referenceOversamplingLevel(oversampling: number): void;
@@ -24273,7 +24273,7 @@ export declare class TextServerExtension extends TextServer {
     shapedTextSetDirection2(shaped: RidVariant, direction: number): void;
     shapedTextGetDirection2(shaped: RidVariant): number;
     shapedTextGetInferredDirection2(shaped: RidVariant): number;
-    shapedTextSetBidiOverride2(shaped: RidVariant, override: GodotVariant): void;
+    shapedTextSetBidiOverride2(shaped: RidVariant, override: GodotArray): void;
     shapedTextSetCustomPunctuation2(shaped: RidVariant, punct: string): void;
     shapedTextGetCustomPunctuation2(shaped: RidVariant): string;
     shapedTextSetCustomEllipsis2(shaped: RidVariant, char: number): void;
@@ -24286,7 +24286,7 @@ export declare class TextServerExtension extends TextServer {
     shapedTextGetPreserveControl2(shaped: RidVariant): boolean;
     shapedTextSetSpacing2(shaped: RidVariant, spacing: number, value: number): void;
     shapedTextGetSpacing2(shaped: RidVariant, spacing: number): number;
-    shapedTextAddString2(shaped: RidVariant, text: string, fonts: GodotVariant, size: number, opentypeFeatures: GodotVariant, language: string, meta: GodotVariant): boolean;
+    shapedTextAddString2(shaped: RidVariant, text: string, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean;
     shapedTextAddObject2(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: number, length: number, baseline: number): boolean;
     shapedTextResizeObject2(shaped: RidVariant, key: GodotVariant, size: Vector2, inlineAlign: number, baseline: number): boolean;
     shapedTextHasObject2(shaped: RidVariant, key: GodotVariant): boolean;
@@ -24296,7 +24296,7 @@ export declare class TextServerExtension extends TextServer {
     shapedGetSpanEmbeddedObject2(shaped: RidVariant, index: number): GodotVariant;
     shapedGetSpanText2(shaped: RidVariant, index: number): string;
     shapedGetSpanObject2(shaped: RidVariant, index: number): GodotVariant;
-    shapedSetSpanUpdateFont2(shaped: RidVariant, index: number, fonts: GodotVariant, size: number, opentypeFeatures: GodotVariant): void;
+    shapedSetSpanUpdateFont2(shaped: RidVariant, index: number, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary): void;
     shapedGetRunCount2(shaped: RidVariant): number;
     shapedGetRunText2(shaped: RidVariant, index: number): string;
     shapedGetRunRange2(shaped: RidVariant, index: number): Vector2i;
@@ -24325,7 +24325,7 @@ export declare class TextServerExtension extends TextServer {
     shapedTextGetEllipsisGlyphCount2(shaped: RidVariant): number;
     shapedTextGetEllipsisGlyphs2(shaped: RidVariant): GodotVariant;
     shapedTextOverrunTrimToWidth2(shaped: RidVariant, width: number, trimFlags: number): void;
-    shapedTextGetObjects2(shaped: RidVariant): GodotVariant;
+    shapedTextGetObjects2(shaped: RidVariant): GodotArray;
     shapedTextGetObjectRect2(shaped: RidVariant, key: GodotVariant): Rect2;
     shapedTextGetObjectRange2(shaped: RidVariant, key: GodotVariant): Vector2i;
     shapedTextGetObjectGlyph2(shaped: RidVariant, key: GodotVariant): number;
@@ -24362,7 +24362,7 @@ export declare class TextServerExtension extends TextServer {
     stringToUpper2(string: string, language: string): string;
     stringToLower2(string: string, language: string): string;
     stringToTitle2(string: string, language: string): string;
-    parseStructuredText2(parserType: number, args: GodotVariant, text: string): GodotVariant;
+    parseStructuredText2(parserType: number, args: GodotArray, text: string): GodotVariant;
     cleanup(): void;
 }
 export declare class TextServerAdvanced extends TextServerExtension {
@@ -24389,7 +24389,7 @@ export declare class Script extends Resource {
     getScriptPropertyList(): GodotVariant;
     getScriptMethodList(): GodotVariant;
     getScriptSignalList(): GodotVariant;
-    getScriptConstantMap(): GodotVariant;
+    getScriptConstantMap(): GodotDictionary;
     getPropertyDefaultValue(property: string): GodotVariant;
     isTool(): boolean;
     isAbstract(): boolean;
@@ -24444,7 +24444,7 @@ export declare class XRServer extends Object {
     static findInterface(name: string): XRInterface;
     static addTracker(tracker: XRTracker): void;
     static removeTracker(tracker: XRTracker): void;
-    static getTrackers(trackerTypes: number): GodotVariant;
+    static getTrackers(trackerTypes: number): GodotDictionary;
     static getTracker(trackerName: string): XRTracker;
     static getPrimaryInterface2(): XRInterface;
     static setPrimaryInterface2(interface_: XRInterface): void;
@@ -24457,7 +24457,7 @@ export declare class XRInterfaceExtension extends XRInterface {
     isInitialized2(): boolean;
     initialize2(): boolean;
     uninitialize2(): void;
-    getSystemInfo2(): GodotVariant;
+    getSystemInfo2(): GodotDictionary;
     supportsPlayAreaMode2(mode: number): boolean;
     getPlayAreaMode2(): number;
     setPlayAreaMode2(mode: number): boolean;
@@ -24661,10 +24661,10 @@ export declare class PhysicsTestMotionParameters3D extends RefCounted {
     set excludeBodies(value: GodotVariant);
     getExcludeBodies(): GodotVariant;
     setExcludeBodies(value: GodotVariant): void;
-    get excludeObjects(): GodotVariant;
-    set excludeObjects(value: GodotVariant);
-    getExcludeObjects(): GodotVariant;
-    setExcludeObjects(value: GodotVariant): void;
+    get excludeObjects(): GodotArray;
+    set excludeObjects(value: GodotArray);
+    getExcludeObjects(): GodotArray;
+    setExcludeObjects(value: GodotArray): void;
     get recoveryAsCollision(): boolean;
     set recoveryAsCollision(value: boolean);
     getRecoveryAsCollision(): boolean;
@@ -24782,11 +24782,11 @@ export declare class PhysicsDirectSpaceState3D extends Object {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults?: number): GodotVariant;
-    intersectRay(parameters: PhysicsRayQueryParameters3D): GodotVariant;
+    intersectRay(parameters: PhysicsRayQueryParameters3D): GodotDictionary;
     intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults?: number): GodotVariant;
     castMotion(parameters: PhysicsShapeQueryParameters3D): GodotVariant;
     collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults?: number): GodotVariant;
-    getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotVariant;
+    getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotDictionary;
 }
 export declare class PhysicsDirectSpaceState3DExtension extends PhysicsDirectSpaceState3D {
     static readonly typedClassId: number;
@@ -25530,10 +25530,10 @@ export declare class PhysicsTestMotionParameters2D extends RefCounted {
     set excludeBodies(value: GodotVariant);
     getExcludeBodies(): GodotVariant;
     setExcludeBodies(value: GodotVariant): void;
-    get excludeObjects(): GodotVariant;
-    set excludeObjects(value: GodotVariant);
-    getExcludeObjects(): GodotVariant;
-    setExcludeObjects(value: GodotVariant): void;
+    get excludeObjects(): GodotArray;
+    set excludeObjects(value: GodotArray);
+    getExcludeObjects(): GodotArray;
+    setExcludeObjects(value: GodotArray): void;
     get recoveryAsCollision(): boolean;
     set recoveryAsCollision(value: boolean);
     getRecoveryAsCollision(): boolean;
@@ -25655,11 +25655,11 @@ export declare class PhysicsDirectSpaceState2D extends Object {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults?: number): GodotVariant;
-    intersectRay(parameters: PhysicsRayQueryParameters2D): GodotVariant;
+    intersectRay(parameters: PhysicsRayQueryParameters2D): GodotDictionary;
     intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults?: number): GodotVariant;
     castMotion(parameters: PhysicsShapeQueryParameters2D): GodotVariant;
     collideShape(parameters: PhysicsShapeQueryParameters2D, maxResults?: number): GodotVariant;
-    getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotVariant;
+    getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotDictionary;
 }
 export declare class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2D {
     static readonly typedClassId: number;
@@ -26250,10 +26250,10 @@ export declare class CameraFeed extends RefCounted {
     set feedTransform(value: Transform2D);
     getFeedTransform(): Transform2D;
     setFeedTransform(value: Transform2D): void;
-    get formats(): GodotVariant;
-    set formats(value: GodotVariant);
-    getFormats(): GodotVariant;
-    setFormats(value: GodotVariant): void;
+    get formats(): GodotArray;
+    set formats(value: GodotArray);
+    getFormats(): GodotArray;
+    setFormats(value: GodotArray): void;
     connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
     connectFrameChanged(callback: TypedSignalCallback | string): void;
     connectFormatChanged(callback: TypedSignalCallback | string): void;
@@ -26274,8 +26274,8 @@ export declare class CameraFeed extends RefCounted {
     setExternal(width: number, height: number): void;
     getTextureTexId(feedImageType: number): number;
     getDatatype(): number;
-    getFormats2(): GodotVariant;
-    setFormat(index: number, parameters: GodotVariant): boolean;
+    getFormats2(): GodotArray;
+    setFormat(index: number, parameters: GodotDictionary): boolean;
 }
 export declare class UniformSetCacheRD extends Object {
     static readonly typedClassId: number;
@@ -27935,7 +27935,7 @@ export declare class ClassDB extends Object {
     static instantiate(class_: string): GodotVariant;
     static classGetApiType(class_: string): number;
     static classHasSignal(class_: string, signal: string): boolean;
-    static classGetSignal(class_: string, signal: string): GodotVariant;
+    static classGetSignal(class_: string, signal: string): GodotDictionary;
     static classGetSignalList(class_: string, noInheritance?: boolean): GodotVariant;
     static classGetPropertyList(class_: string, noInheritance?: boolean): GodotVariant;
     static classGetPropertyGetter(class_: string, property: string): string;
@@ -28004,11 +28004,11 @@ export declare class Engine extends Object {
     static getPhysicsFrames(): number;
     static getProcessFrames(): number;
     static getMainLoop(): MainLoop;
-    static getVersionInfo(): GodotVariant;
-    static getAuthorInfo(): GodotVariant;
+    static getVersionInfo(): GodotDictionary;
+    static getAuthorInfo(): GodotDictionary;
     static getCopyrightInfo(): GodotVariant;
-    static getDonorInfo(): GodotVariant;
-    static getLicenseInfo(): GodotVariant;
+    static getDonorInfo(): GodotDictionary;
+    static getLicenseInfo(): GodotDictionary;
     static getLicenseText(): string;
     static getArchitectureName(): string;
     static isInPhysicsFrame(): boolean;
@@ -28159,14 +28159,14 @@ export declare class WebSocketMultiplayerPeer extends MultiplayerPeer {
 export declare class WebRTCMultiplayerPeer extends MultiplayerPeer {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    createServer(channelsConfig: GodotVariant): number;
-    createClient(peerId: number, channelsConfig: GodotVariant): number;
-    createMesh(peerId: number, channelsConfig: GodotVariant): number;
+    createServer(channelsConfig: GodotArray): number;
+    createClient(peerId: number, channelsConfig: GodotArray): number;
+    createMesh(peerId: number, channelsConfig: GodotArray): number;
     addPeer(peer: WebRTCPeerConnection, peerId: number, unreliableLifetime?: number): number;
     removePeer(peerId: number): void;
     hasPeer(peerId: number): boolean;
-    getPeer(peerId: number): GodotVariant;
-    getPeers(): GodotVariant;
+    getPeer(peerId: number): GodotDictionary;
+    getPeers(): GodotDictionary;
 }
 export declare class VideoStreamPlayback extends Resource {
     static readonly typedClassId: number;
@@ -28305,8 +28305,8 @@ export declare class TreeItem extends Object {
     getTextOverrunBehavior(column: number): number;
     setStructuredTextBidiOverride(column: number, parser: number): void;
     getStructuredTextBidiOverride(column: number): number;
-    setStructuredTextBidiOverrideOptions(column: number, args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions(column: number): GodotVariant;
+    setStructuredTextBidiOverrideOptions(column: number, args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions(column: number): GodotArray;
     setLanguage(column: number, language: string): void;
     getLanguage(column: number): string;
     setSuffix(column: number, text: string): void;
@@ -28324,7 +28324,7 @@ export declare class TreeItem extends Object {
     setRange(column: number, value: number): void;
     getRange(column: number): number;
     setRangeConfig(column: number, min: number, max: number, step: number, expr?: boolean): void;
-    getRangeConfig(column: number): GodotVariant;
+    getRangeConfig(column: number): GodotDictionary;
     setMetadata(column: number, meta: GodotVariant): void;
     getMetadata(column: number): GodotVariant;
     setCustomDraw(column: number, object: Object, callback: string): void;
@@ -28779,14 +28779,14 @@ export declare class TileSet extends Resource {
     hasSourceLevelTileProxy(sourceFrom: number): boolean;
     removeSourceLevelTileProxy(sourceFrom: number): void;
     setCoordsLevelTileProxy(pSourceFrom: number, coordsFrom: Vector2i, sourceTo: number, coordsTo: Vector2i): void;
-    getCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): GodotVariant;
+    getCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): GodotArray;
     hasCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): boolean;
     removeCoordsLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i): void;
     setAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number, sourceTo: number, coordsTo: Vector2i, alternativeTo: number): void;
-    getAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotVariant;
+    getAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotArray;
     hasAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): boolean;
     removeAlternativeLevelTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): void;
-    mapTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotVariant;
+    mapTileProxy(sourceFrom: number, coordsFrom: Vector2i, alternativeFrom: number): GodotArray;
     cleanupInvalidTileProxies(): void;
     clearTileProxies(): void;
     addPattern(pattern: TileMapPattern, index?: number): number;
@@ -29081,7 +29081,7 @@ export declare class TextParagraph extends RefCounted {
     getPreserveInvalid2(): boolean;
     setPreserveControl2(enabled: boolean): void;
     getPreserveControl2(): boolean;
-    setBidiOverride(override: GodotVariant): void;
+    setBidiOverride(override: GodotArray): void;
     setDropcap(text: string, font: Font, fontSize: number, dropcapMargins: Rect2, language?: string): boolean;
     clearDropcap(): void;
     addString(text: string, font: Font, fontSize: number, language: string | undefined, meta: GodotVariant): boolean;
@@ -29112,7 +29112,7 @@ export declare class TextParagraph extends RefCounted {
     getMaxLinesVisible2(): number;
     setLineSpacing2(lineSpacing: number): void;
     getLineSpacing2(): number;
-    getLineObjects(line: number): GodotVariant;
+    getLineObjects(line: number): GodotArray;
     getLineObjectRect(line: number, key: GodotVariant): Rect2;
     getLineSize(line: number): Vector2;
     getLineRange(line: number): Vector2i;
@@ -29181,7 +29181,7 @@ export declare class TextLine extends RefCounted {
     getPreserveInvalid2(): boolean;
     setPreserveControl2(enabled: boolean): void;
     getPreserveControl2(): boolean;
-    setBidiOverride(override: GodotVariant): void;
+    setBidiOverride(override: GodotArray): void;
     addString(text: string, font: Font, fontSize: number, language: string | undefined, meta: GodotVariant): boolean;
     addObject(key: GodotVariant, size: Vector2, inlineAlign?: number, length?: number, baseline?: number): boolean;
     resizeObject(key: GodotVariant, size: Vector2, inlineAlign?: number, baseline?: number): boolean;
@@ -29197,7 +29197,7 @@ export declare class TextLine extends RefCounted {
     getTextOverrunBehavior2(): number;
     setEllipsisChar2(char: string): void;
     getEllipsisChar2(): string;
-    getObjects(): GodotVariant;
+    getObjects(): GodotArray;
     getObjectRect(key: GodotVariant): Rect2;
     getSize(): Vector2;
     getRid(): RidVariant;
@@ -29397,10 +29397,10 @@ export declare class TextEdit extends Control {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
     connectTextSet(callback: TypedSignalCallback | string): void;
     connectTextChanged(callback: TypedSignalCallback | string): void;
@@ -29426,8 +29426,8 @@ export declare class TextEdit extends Control {
     getLanguage2(): string;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
     setTabSize(size: number): void;
     getTabSize(): number;
     setIndentWrappedLines2(enabled: boolean): void;
@@ -29695,19 +29695,19 @@ export declare class SurfaceTool extends RefCounted {
     getPrimitiveType(): number;
     clear(): void;
     createFrom(existing: Mesh, surface: number): void;
-    createFromArrays(arrays: GodotVariant, primitiveType?: number): void;
+    createFromArrays(arrays: GodotArray, primitiveType?: number): void;
     createFromBlendShape(existing: Mesh, surface: number, blendShape: string): void;
     appendFrom(existing: Mesh, surface: number, transform: Transform3D): void;
     commit(existing: ArrayMesh, flags?: number): ArrayMesh;
-    commitToArrays(): GodotVariant;
+    commitToArrays(): GodotArray;
 }
 export declare class SpriteFrames extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get animations(): GodotVariant;
-    set animations(value: GodotVariant);
-    getAnimations(): GodotVariant;
-    setAnimations(value: GodotVariant): void;
+    get animations(): GodotArray;
+    set animations(value: GodotArray);
+    getAnimations(): GodotArray;
+    setAnimations(value: GodotArray): void;
     addAnimation(anim: string): void;
     hasAnimation(anim: string): boolean;
     duplicateAnimation(animFrom: string, animTo: string): void;
@@ -30123,10 +30123,10 @@ export declare class RichTextLabel extends Control {
     set structuredTextBidiOverride(value: number);
     getStructuredTextBidiOverride(): number;
     setStructuredTextBidiOverride(value: number): void;
-    get structuredTextBidiOverrideOptions(): GodotVariant;
-    set structuredTextBidiOverrideOptions(value: GodotVariant);
-    getStructuredTextBidiOverrideOptions(): GodotVariant;
-    setStructuredTextBidiOverrideOptions(value: GodotVariant): void;
+    get structuredTextBidiOverrideOptions(): GodotArray;
+    set structuredTextBidiOverrideOptions(value: GodotArray);
+    getStructuredTextBidiOverrideOptions(): GodotArray;
+    setStructuredTextBidiOverrideOptions(value: GodotArray): void;
     connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
     connectMetaClicked(callback: TypedSignalCallback | string): void;
     connectMetaHoverStarted(callback: TypedSignalCallback | string): void;
@@ -30170,7 +30170,7 @@ export declare class RichTextLabel extends Control {
     pushCell(): void;
     pushFgcolor(fgcolor: Color): void;
     pushBgcolor(bgcolor: Color): void;
-    pushCustomfx(effect: RichTextEffect, env: GodotVariant): void;
+    pushCustomfx(effect: RichTextEffect, env: GodotDictionary): void;
     pushContext(): void;
     popContext(): void;
     pop(): void;
@@ -30178,8 +30178,8 @@ export declare class RichTextLabel extends Control {
     clear(): void;
     setStructuredTextBidiOverride2(parser: number): void;
     getStructuredTextBidiOverride2(): number;
-    setStructuredTextBidiOverrideOptions2(args: GodotVariant): void;
-    getStructuredTextBidiOverrideOptions2(): GodotVariant;
+    setStructuredTextBidiOverrideOptions2(args: GodotArray): void;
+    getStructuredTextBidiOverrideOptions2(): GodotArray;
     setTextDirection2(direction: number): void;
     getTextDirection2(): number;
     setLanguage2(language: string): void;
@@ -30262,9 +30262,9 @@ export declare class RichTextLabel extends Control {
     getVisibleContentRect(): Rect2i;
     getLineOffset(line: number): number;
     getParagraphOffset(paragraph: number): number;
-    parseExpressionsForValues(expressions: GodotVariant): GodotVariant;
-    setEffects(effects: GodotVariant): void;
-    getEffects(): GodotVariant;
+    parseExpressionsForValues(expressions: GodotVariant): GodotDictionary;
+    setEffects(effects: GodotArray): void;
+    getEffects(): GodotArray;
     installEffect(effect: GodotVariant): void;
     reloadEffects(): void;
     getMenu(): PopupMenu;
@@ -30285,7 +30285,7 @@ export declare class ResourceLoader extends Object {
     static readonly typedClassId: number;
     protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     static loadThreadedRequest(path: string, typeHint?: string, useSubThreads?: boolean, cacheMode?: number): number;
-    static loadThreadedGetStatus(path: string, progress: GodotVariant): number;
+    static loadThreadedGetStatus(path: string, progress: GodotArray): number;
     static loadThreadedGet(path: string): Resource;
     static load(path: string, typeHint?: string, cacheMode?: number): Resource;
     static getRecognizedExtensionsForType(type: string): GodotVariant;
@@ -30355,15 +30355,15 @@ export declare class RenderingServer extends Object {
     static meshSurfaceGetFormatAttributeStride(format: number, vertexCount: number): number;
     static meshSurfaceGetFormatSkinStride(format: number, vertexCount: number): number;
     static meshSurfaceGetFormatIndexStride(format: number, vertexCount: number): number;
-    static meshAddSurface(mesh: RidVariant, surface: GodotVariant): void;
-    static meshAddSurfaceFromArrays(mesh: RidVariant, primitive: number, arrays: GodotVariant, blendShapes: GodotVariant, lods: GodotVariant, compressFormat?: number): void;
+    static meshAddSurface(mesh: RidVariant, surface: GodotDictionary): void;
+    static meshAddSurfaceFromArrays(mesh: RidVariant, primitive: number, arrays: GodotArray, blendShapes: GodotArray, lods: GodotDictionary, compressFormat?: number): void;
     static meshGetBlendShapeCount(mesh: RidVariant): number;
     static meshSetBlendShapeMode(mesh: RidVariant, mode: number): void;
     static meshGetBlendShapeMode(mesh: RidVariant): number;
     static meshSurfaceSetMaterial(mesh: RidVariant, surface: number, material: RidVariant): void;
     static meshSurfaceGetMaterial(mesh: RidVariant, surface: number): RidVariant;
-    static meshGetSurface(mesh: RidVariant, surface: number): GodotVariant;
-    static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotVariant;
+    static meshGetSurface(mesh: RidVariant, surface: number): GodotDictionary;
+    static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray;
     static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotVariant;
     static meshGetSurfaceCount(mesh: RidVariant): number;
     static meshSetCustomAabb(mesh: RidVariant, aabb: AABB): void;
@@ -31001,7 +31001,7 @@ export declare class ProjectSettings extends Object {
     static setInitialValue(name: string, value: GodotVariant): void;
     static setAsBasic(name: string, basic: boolean): void;
     static setAsInternal(name: string, internal: boolean): void;
-    static addPropertyInfo(hint: GodotVariant): void;
+    static addPropertyInfo(hint: GodotDictionary): void;
     static setRestartIfChanged(name: string, restart: boolean): void;
     static clear(name: string): void;
     static localizePath(path: string): string;
@@ -31386,7 +31386,7 @@ export declare class Performance extends Object {
     static readonly typedClassId: number;
     protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     static getMonitor(monitor: number): number;
-    static addCustomMonitor(id: string, callable: GodotVariant, arguments_: GodotVariant, type?: number): void;
+    static addCustomMonitor(id: string, callable: GodotVariant, arguments_: GodotArray, type?: number): void;
     static removeCustomMonitor(id: string): void;
     static hasCustomMonitor(id: string): boolean;
     static getCustomMonitor(id: string): GodotVariant;
@@ -31461,7 +31461,7 @@ export declare class OpenXRAPIExtension extends RefCounted {
     getSystemId(): number;
     getSession(): number;
     transformFromPose(pose: GodotVariant): Transform3D;
-    xrResult(result: number, format: string, args: GodotVariant): boolean;
+    xrResult(result: number, format: string, args: GodotArray): boolean;
     openxrIsEnabled(checkRunInEditor: boolean): boolean;
     getInstanceProcAddr(name: string): number;
     getErrorString(result: number): string;
@@ -31543,8 +31543,8 @@ export declare class OS extends Object {
     static getStdinType(): number;
     static getStdoutType(): number;
     static getStderrType(): number;
-    static execute(path: string, arguments_: GodotVariant, output: GodotVariant, readStderr?: boolean, openConsole?: boolean): number;
-    static executeWithPipe(path: string, arguments_: GodotVariant, blocking?: boolean): GodotVariant;
+    static execute(path: string, arguments_: GodotVariant, output: GodotArray, readStderr?: boolean, openConsole?: boolean): number;
+    static executeWithPipe(path: string, arguments_: GodotVariant, blocking?: boolean): GodotDictionary;
     static createProcess(path: string, arguments_: GodotVariant, openConsole?: boolean): number;
     static createInstance(arguments_: GodotVariant): number;
     static openWithProgram(programPath: string, paths: GodotVariant): number;
@@ -31578,7 +31578,7 @@ export declare class OS extends Object {
     static isDebugBuild(): boolean;
     static getStaticMemoryUsage(): number;
     static getStaticMemoryPeakUsage(): number;
-    static getMemoryInfo(): GodotVariant;
+    static getMemoryInfo(): GodotDictionary;
     static moveToTrash(path: string): number;
     static getUserDataDir(): string;
     static getSystemDir(dir: number, sharedStorage?: boolean): string;
@@ -32326,7 +32326,7 @@ export declare class Input extends Object {
     static getJoyAxis(device: number, axis: number): number;
     static getJoyName(device: number): string;
     static getJoyGuid(device: number): string;
-    static getJoyInfo(device: number): GodotVariant;
+    static getJoyInfo(device: number): GodotDictionary;
     static shouldIgnoreDevice(vendorId: number, productId: number): boolean;
     static getConnectedJoypads(): GodotVariant;
     static getJoyVibrationStrength(device: number): Vector2;
@@ -32372,12 +32372,12 @@ export declare class ImporterMesh extends Resource {
     getBlendShapeName(blendShapeIdx: number): string;
     setBlendShapeMode(mode: number): void;
     getBlendShapeMode(): number;
-    addSurface(primitive: number, arrays: GodotVariant, blendShapes: GodotVariant, lods: GodotVariant, material: Material, name?: string, flags?: number): void;
+    addSurface(primitive: number, arrays: GodotArray, blendShapes: GodotVariant, lods: GodotDictionary, material: Material, name?: string, flags?: number): void;
     getSurfaceCount(): number;
     getSurfacePrimitiveType(surfaceIdx: number): number;
     getSurfaceName(surfaceIdx: number): string;
-    getSurfaceArrays(surfaceIdx: number): GodotVariant;
-    getSurfaceBlendShapeArrays(surfaceIdx: number, blendShapeIdx: number): GodotVariant;
+    getSurfaceArrays(surfaceIdx: number): GodotArray;
+    getSurfaceBlendShapeArrays(surfaceIdx: number, blendShapeIdx: number): GodotArray;
     getSurfaceLodCount(surfaceIdx: number): number;
     getSurfaceLodSize(surfaceIdx: number, lodIdx: number): number;
     getSurfaceLodIndices(surfaceIdx: number, lodIdx: number): GodotVariant;
@@ -32385,7 +32385,7 @@ export declare class ImporterMesh extends Resource {
     getSurfaceFormat(surfaceIdx: number): number;
     setSurfaceName(surfaceIdx: number, name: string): void;
     setSurfaceMaterial(surfaceIdx: number, material: Material): void;
-    generateLods(normalMergeAngle: number, normalSplitAngle: number, boneTransformArray: GodotVariant): void;
+    generateLods(normalMergeAngle: number, normalSplitAngle: number, boneTransformArray: GodotArray): void;
     getMesh(baseMesh: ArrayMesh): ArrayMesh;
     fromMesh(mesh: Mesh): ImporterMesh;
     clear(): void;
@@ -32414,7 +32414,7 @@ export declare class IP extends Object {
     static resolveHostnameQueueItem(host: string, ipType?: number): number;
     static getResolveItemStatus(id: number): number;
     static getResolveItemAddress(id: number): string;
-    static getResolveItemAddresses(id: number): GodotVariant;
+    static getResolveItemAddresses(id: number): GodotArray;
     static eraseResolveItem(id: number): void;
     static getLocalAddresses(): GodotVariant;
     static getLocalInterfaces(): GodotVariant;
@@ -32573,8 +32573,8 @@ export declare class GridMap extends Node3D {
     clear(): void;
     getUsedCells(): GodotVariant;
     getUsedCellsByItem(item: number): GodotVariant;
-    getMeshes(): GodotVariant;
-    getBakeMeshes(): GodotVariant;
+    getMeshes(): GodotArray;
+    getBakeMeshes(): GodotArray;
     getBakeMeshInstance(idx: number): RidVariant;
     clearBakedMeshes(): void;
     makeBakedMeshes(genLightmapUv?: boolean, lightmapUvTexelSize?: number): void;
@@ -32685,7 +32685,7 @@ export declare class Geometry2D extends Object {
     static intersectPolylineWithPolygon(polyline: GodotVariant, polygon: GodotVariant): GodotVariant;
     static offsetPolygon(polygon: GodotVariant, delta: number, joinType?: number): GodotVariant;
     static offsetPolyline(polyline: GodotVariant, delta: number, joinType?: number, endType?: number): GodotVariant;
-    static makeAtlas(sizes: GodotVariant): GodotVariant;
+    static makeAtlas(sizes: GodotVariant): GodotDictionary;
     static bresenhamLine(from: Vector2i, to: Vector2i): GodotVariant;
 }
 export declare class FileDialog extends ConfirmationDialog {
@@ -32800,7 +32800,7 @@ export declare class FileDialog extends ConfirmationDialog {
     setOptionCount2(count: number): void;
     getOptionCount2(): number;
     addOption(name: string, values: GodotVariant, defaultValueIndex: number): void;
-    getSelectedOptions(): GodotVariant;
+    getSelectedOptions(): GodotDictionary;
     getCurrentDir2(): string;
     getCurrentFile2(): string;
     getCurrentPath2(): string;
@@ -32839,7 +32839,7 @@ export declare class Expression extends RefCounted {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     parse(expression: string, inputNames: GodotVariant): number;
-    execute(inputs: GodotVariant, baseInstance: Object, showError?: boolean, constCallsOnly?: boolean): GodotVariant;
+    execute(inputs: GodotArray, baseInstance: Object, showError?: boolean, constCallsOnly?: boolean): GodotVariant;
     hasExecuteFailed(): boolean;
     getErrorText(): string;
 }
@@ -32851,13 +32851,13 @@ export declare class EngineDebugger extends Object {
     static unregisterProfiler(name: string): void;
     static isProfiling(name: string): boolean;
     static hasProfiler(name: string): boolean;
-    static profilerAddFrameData(name: string, data: GodotVariant): void;
-    static profilerEnable(name: string, enable: boolean, arguments_: GodotVariant): void;
+    static profilerAddFrameData(name: string, data: GodotArray): void;
+    static profilerEnable(name: string, enable: boolean, arguments_: GodotArray): void;
     static registerMessageCapture(name: string, callable: GodotVariant): void;
     static unregisterMessageCapture(name: string): void;
     static hasCapture(name: string): boolean;
     static linePoll(): void;
-    static sendMessage(message: string, data: GodotVariant): void;
+    static sendMessage(message: string, data: GodotArray): void;
     static debug(canContinue?: boolean, isErrorBreakpoint?: boolean): void;
     static scriptDebug(language: ScriptLanguage, canContinue?: boolean, isErrorBreakpoint?: boolean): void;
     static setLinesLeft(lines: number): void;
@@ -32892,7 +32892,7 @@ export declare class ENetConnection extends RefCounted {
     createHost(maxPeers?: number, maxChannels?: number, inBandwidth?: number, outBandwidth?: number): number;
     destroy(): void;
     connectToHost(address: string, port: number, channels?: number, data?: number): ENetPacketPeer;
-    service(timeout?: number): GodotVariant;
+    service(timeout?: number): GodotArray;
     flush(): void;
     bandwidthLimit(inBandwidth?: number, outBandwidth?: number): void;
     channelLimit(limit: number): void;
@@ -32961,7 +32961,7 @@ export declare class DisplayServer extends Object {
     static globalMenuGetItemCount(menuRoot: string): number;
     static globalMenuRemoveItem(menuRoot: string, idx: number): void;
     static globalMenuClear(menuRoot: string): void;
-    static globalMenuGetSystemMenuRoots(): GodotVariant;
+    static globalMenuGetSystemMenuRoots(): GodotDictionary;
     static ttsIsSpeaking(): boolean;
     static ttsIsPaused(): boolean;
     static ttsGetVoices(): GodotVariant;
@@ -33417,10 +33417,10 @@ export declare class CodeEdit extends TextEdit {
     set autoBraceCompletionHighlightMatching(value: boolean);
     getAutoBraceCompletionHighlightMatching(): boolean;
     setAutoBraceCompletionHighlightMatching(value: boolean): void;
-    get autoBraceCompletionPairs(): GodotVariant;
-    set autoBraceCompletionPairs(value: GodotVariant);
-    getAutoBraceCompletionPairs(): GodotVariant;
-    setAutoBraceCompletionPairs(value: GodotVariant): void;
+    get autoBraceCompletionPairs(): GodotDictionary;
+    set autoBraceCompletionPairs(value: GodotDictionary);
+    getAutoBraceCompletionPairs(): GodotDictionary;
+    setAutoBraceCompletionPairs(value: GodotDictionary): void;
     connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
     connectBreakpointToggled(callback: TypedSignalCallback | string): void;
     connectCodeCompletionRequested(callback: TypedSignalCallback | string): void;
@@ -33447,8 +33447,8 @@ export declare class CodeEdit extends TextEdit {
     setHighlightMatchingBracesEnabled(enable: boolean): void;
     isHighlightMatchingBracesEnabled(): boolean;
     addAutoBraceCompletionPair(startKey: string, endKey: string): void;
-    setAutoBraceCompletionPairs2(pairs: GodotVariant): void;
-    getAutoBraceCompletionPairs2(): GodotVariant;
+    setAutoBraceCompletionPairs2(pairs: GodotDictionary): void;
+    getAutoBraceCompletionPairs2(): GodotDictionary;
     hasAutoBraceCompletionOpenKey(openKey: string): boolean;
     hasAutoBraceCompletionCloseKey(closeKey: string): boolean;
     getAutoBraceCompletionCloseKey(openKey: string): string;
@@ -33520,7 +33520,7 @@ export declare class CodeEdit extends TextEdit {
     addCodeCompletionOption(type: number, displayText: string, insertText: string, textColor: Color, icon: Resource, value: GodotVariant, location?: number): void;
     updateCodeCompletionOptions(force: boolean): void;
     getCodeCompletionOptions(): GodotVariant;
-    getCodeCompletionOption(index: number): GodotVariant;
+    getCodeCompletionOption(index: number): GodotDictionary;
     getCodeCompletionSelectedIndex(): number;
     setCodeCompletionSelectedIndex(index: number): void;
     confirmCodeCompletion2(replace?: boolean): void;
@@ -33547,10 +33547,10 @@ export declare class CodeEdit extends TextEdit {
 export declare class BitMap extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get data(): GodotVariant;
-    set data(value: GodotVariant);
-    getData(): GodotVariant;
-    setData(value: GodotVariant): void;
+    get data(): GodotDictionary;
+    set data(value: GodotDictionary);
+    getData(): GodotDictionary;
+    setData(value: GodotDictionary): void;
     create(size: Vector2i): void;
     createFromImageAlpha(image: Image, threshold?: number): void;
     setBitv(position: Vector2i, bit: boolean): void;
@@ -33722,7 +33722,7 @@ export declare class ArrayMesh extends Mesh {
     clearBlendShapes(): void;
     setBlendShapeMode2(mode: number): void;
     getBlendShapeMode2(): number;
-    addSurfaceFromArrays(primitive: number, arrays: GodotVariant, blendShapes: GodotVariant, lods: GodotVariant, flags?: number): void;
+    addSurfaceFromArrays(primitive: number, arrays: GodotArray, blendShapes: GodotVariant, lods: GodotDictionary, flags?: number): void;
     clearSurfaces(): void;
     surfaceRemove(surfIdx: number): void;
     surfaceUpdateVertexRegion(surfIdx: number, offset: number, data: GodotVariant): void;
@@ -34115,7 +34115,7 @@ export declare class Animation extends Resource {
     valueTrackGetUpdateMode(trackIdx: number): number;
     valueTrackInterpolate(trackIdx: number, timeSec: number, backward?: boolean): GodotVariant;
     methodTrackGetName(trackIdx: number, keyIdx: number): string;
-    methodTrackGetParams(trackIdx: number, keyIdx: number): GodotVariant;
+    methodTrackGetParams(trackIdx: number, keyIdx: number): GodotArray;
     bezierTrackInsertKey(trackIdx: number, time: number, value: number, inHandle: Vector2, outHandle: Vector2): number;
     bezierTrackSetKeyValue(trackIdx: number, keyIdx: number, value: number): void;
     bezierTrackSetKeyInHandle(trackIdx: number, keyIdx: number, inHandle: Vector2, balancedValueTimeRatio?: number): void;
@@ -34291,8 +34291,8 @@ export declare class AnimatedSprite2D extends Node2D {
 export declare class EngineProfiler extends RefCounted {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    toggle(enable: boolean, options: GodotVariant): void;
-    addFrame(data: GodotVariant): void;
+    toggle(enable: boolean, options: GodotArray): void;
+    addFrame(data: GodotArray): void;
     tick(frameTime: number, processTime: number, physicsTime: number, physicsFrameTime: number): void;
 }
 export declare class ResourceUID extends Object {
@@ -34784,8 +34784,8 @@ export declare class TriangleMesh extends RefCounted {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     createFromFaces(faces: GodotVariant): boolean;
     getFaces(): GodotVariant;
-    intersectSegment(begin: Vector3, end: Vector3): GodotVariant;
-    intersectRay(begin: Vector3, dir: Vector3): GodotVariant;
+    intersectSegment(begin: Vector3, end: Vector3): GodotDictionary;
+    intersectRay(begin: Vector3, dir: Vector3): GodotDictionary;
 }
 export declare class UndoRedo extends Object {
     static readonly typedClassId: number;
@@ -34823,10 +34823,10 @@ export declare class UndoRedo extends Object {
 export declare class Translation extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get messages(): GodotVariant;
-    set messages(value: GodotVariant);
-    getMessages(): GodotVariant;
-    setMessages(value: GodotVariant): void;
+    get messages(): GodotDictionary;
+    set messages(value: GodotDictionary);
+    getMessages(): GodotDictionary;
+    setMessages(value: GodotDictionary): void;
     get locale(): string;
     set locale(value: string);
     getLocale(): string;
@@ -34954,9 +34954,9 @@ export declare class StreamPeer extends RefCounted {
     getBigEndian(): boolean;
     setBigEndian(value: boolean): void;
     putData(data: GodotVariant): number;
-    putPartialData(data: GodotVariant): GodotVariant;
-    getData(bytes: number): GodotVariant;
-    getPartialData(bytes: number): GodotVariant;
+    putPartialData(data: GodotVariant): GodotArray;
+    getData(bytes: number): GodotArray;
+    getPartialData(bytes: number): GodotArray;
     getAvailableBytes(): number;
     setBigEndian2(enable: boolean): void;
     isBigEndianEnabled(): boolean;
@@ -35089,7 +35089,7 @@ export declare class HTTPClient extends RefCounted {
     isResponseChunked(): boolean;
     getResponseCode(): number;
     getResponseHeaders(): GodotVariant;
-    getResponseHeadersAsDictionary(): GodotVariant;
+    getResponseHeadersAsDictionary(): GodotDictionary;
     getResponseBodyLength(): number;
     readResponseBodyChunk(): GodotVariant;
     setReadChunkSize2(bytes: number): void;
@@ -35100,7 +35100,7 @@ export declare class HTTPClient extends RefCounted {
     poll(): number;
     setHttpProxy(host: string, port: number): void;
     setHttpsProxy(host: string, port: number): void;
-    queryStringFromDict(fields: GodotVariant): string;
+    queryStringFromDict(fields: GodotDictionary): string;
 }
 export declare class WorkerThreadPool extends Object {
     static readonly typedClassId: number;
@@ -35730,8 +35730,8 @@ export declare class Shortcut extends Resource {
     set events(value: GodotVariant);
     getEvents(): GodotVariant;
     setEvents(value: GodotVariant): void;
-    setEvents2(events: GodotVariant): void;
-    getEvents2(): GodotVariant;
+    setEvents2(events: GodotArray): void;
+    getEvents2(): GodotArray;
     hasValidEvent(): boolean;
     matchesEvent(event: InputEvent): boolean;
     getAsText(): string;
@@ -35739,10 +35739,10 @@ export declare class Shortcut extends Resource {
 export declare class Image extends Resource {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get data(): GodotVariant;
-    set data(value: GodotVariant);
-    getData(): GodotVariant;
-    setData(value: GodotVariant): void;
+    get data(): GodotDictionary;
+    set data(value: GodotDictionary);
+    getData(): GodotDictionary;
+    setData(value: GodotDictionary): void;
     getWidth(): number;
     getHeight(): number;
     getSize(): Vector2i;
@@ -35794,7 +35794,7 @@ export declare class Image extends Resource {
     normalMapToXy(): void;
     rgbeToSrgb(): Image;
     bumpMapToNormalMap(bumpScale?: number): void;
-    computeImageMetrics(comparedImage: Image, useLuma: boolean): GodotVariant;
+    computeImageMetrics(comparedImage: Image, useLuma: boolean): GodotDictionary;
     blitRect(src: Image, srcRect: Rect2i, dst: Vector2i): void;
     blitRectMask(src: Image, mask: Image, srcRect: Rect2i, dst: Vector2i): void;
     blendRect(src: Image, srcRect: Rect2i, dst: Vector2i): void;
@@ -35856,7 +35856,7 @@ export declare class ScriptLanguageExtension extends ScriptLanguage {
     makeTemplate(template: string, className: string, baseClassName: string): Script;
     getBuiltInTemplates(object: string): GodotVariant;
     isUsingTemplates(): boolean;
-    validate(script: string, path: string, validateFunctions: boolean, validateErrors: boolean, validateWarnings: boolean, validateSafeLines: boolean): GodotVariant;
+    validate(script: string, path: string, validateFunctions: boolean, validateErrors: boolean, validateWarnings: boolean, validateSafeLines: boolean): GodotDictionary;
     validatePath(path: string): string;
     createScript(): Object;
     hasNamedClasses(): boolean;
@@ -35869,8 +35869,8 @@ export declare class ScriptLanguageExtension extends ScriptLanguage {
     openInExternalEditor(script: Script, line: number, column: number): number;
     overridesExternalEditor(): boolean;
     preferredFileNameCasing(): number;
-    completeCode(code: string, path: string, owner: Object): GodotVariant;
-    lookupCode(code: string, symbol: string, path: string, owner: Object): GodotVariant;
+    completeCode(code: string, path: string, owner: Object): GodotDictionary;
+    lookupCode(code: string, symbol: string, path: string, owner: Object): GodotDictionary;
     autoIndentCode(code: string, fromLine: number, toLine: number): string;
     addGlobalConstant(name: string, value: GodotVariant): void;
     addNamedGlobalConstant(name: string, value: GodotVariant): void;
@@ -35882,18 +35882,18 @@ export declare class ScriptLanguageExtension extends ScriptLanguage {
     debugGetStackLevelLine(level: number): number;
     debugGetStackLevelFunction(level: number): string;
     debugGetStackLevelSource(level: number): string;
-    debugGetStackLevelLocals(level: number, maxSubitems: number, maxDepth: number): GodotVariant;
-    debugGetStackLevelMembers(level: number, maxSubitems: number, maxDepth: number): GodotVariant;
+    debugGetStackLevelLocals(level: number, maxSubitems: number, maxDepth: number): GodotDictionary;
+    debugGetStackLevelMembers(level: number, maxSubitems: number, maxDepth: number): GodotDictionary;
     debugGetStackLevelInstance(level: number): GodotVariant;
-    debugGetGlobals(maxSubitems: number, maxDepth: number): GodotVariant;
+    debugGetGlobals(maxSubitems: number, maxDepth: number): GodotDictionary;
     debugParseStackLevelExpression(level: number, expression: string, maxSubitems: number, maxDepth: number): string;
     debugGetCurrentStackInfo(): GodotVariant;
     reloadAllScripts(): void;
-    reloadScripts(scripts: GodotVariant, softReload: boolean): void;
+    reloadScripts(scripts: GodotArray, softReload: boolean): void;
     reloadToolScript(script: Script, softReload: boolean): void;
     getRecognizedExtensions(): GodotVariant;
     getPublicFunctions(): GodotVariant;
-    getPublicConstants(): GodotVariant;
+    getPublicConstants(): GodotDictionary;
     getPublicAnnotations(): GodotVariant;
     profilingStart(): void;
     profilingStop(): void;
@@ -35902,7 +35902,7 @@ export declare class ScriptLanguageExtension extends ScriptLanguage {
     profilingGetFrameData(infoArray: GodotVariant, infoMax: number): number;
     frame(): void;
     handlesGlobalClassType(type: string): boolean;
-    getGlobalClassName(path: string): GodotVariant;
+    getGlobalClassName(path: string): GodotDictionary;
 }
 export declare class ScriptExtension extends Script {
     static readonly typedClassId: number;
@@ -35927,7 +35927,7 @@ export declare class ScriptExtension extends Script {
     hasMethod2(method: string): boolean;
     hasStaticMethod(method: string): boolean;
     getScriptMethodArgumentCount(method: string): GodotVariant;
-    getMethodInfo(method: string): GodotVariant;
+    getMethodInfo(method: string): GodotDictionary;
     isTool2(): boolean;
     isValid(): boolean;
     isAbstract2(): boolean;
@@ -35940,7 +35940,7 @@ export declare class ScriptExtension extends Script {
     getScriptMethodList2(): GodotVariant;
     getScriptPropertyList2(): GodotVariant;
     getMemberLine(member: string): number;
-    getConstants(): GodotVariant;
+    getConstants(): GodotDictionary;
     getMembers(): GodotVariant;
     isPlaceholderFallbackEnabled(): boolean;
     getRpcConfig2(): GodotVariant;
@@ -35984,7 +35984,7 @@ export declare class ResourceFormatLoader extends RefCounted {
     getResourceScriptClass(path: string): string;
     getResourceUid(path: string): number;
     getDependencies(path: string, addTypes: boolean): GodotVariant;
-    renameDependencies(path: string, renames: GodotVariant): number;
+    renameDependencies(path: string, renames: GodotDictionary): number;
     exists(path: string): boolean;
     getClassesUsed(path: string): GodotVariant;
     load(path: string, originalPath: string, useSubThreads: boolean, cacheMode: number): GodotVariant;
@@ -35992,24 +35992,24 @@ export declare class ResourceFormatLoader extends RefCounted {
 export declare class Time extends Object {
     static readonly typedClassId: number;
     protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    static getDatetimeDictFromUnixTime(unixTimeVal: number): GodotVariant;
-    static getDateDictFromUnixTime(unixTimeVal: number): GodotVariant;
-    static getTimeDictFromUnixTime(unixTimeVal: number): GodotVariant;
+    static getDatetimeDictFromUnixTime(unixTimeVal: number): GodotDateTimeDictionary;
+    static getDateDictFromUnixTime(unixTimeVal: number): GodotDateDictionary;
+    static getTimeDictFromUnixTime(unixTimeVal: number): GodotTimeDictionary;
     static getDatetimeStringFromUnixTime(unixTimeVal: number, useSpace?: boolean): string;
     static getDateStringFromUnixTime(unixTimeVal: number): string;
     static getTimeStringFromUnixTime(unixTimeVal: number): string;
-    static getDatetimeDictFromDatetimeString(datetime: string, weekday: boolean): GodotVariant;
-    static getDatetimeStringFromDatetimeDict(datetime: GodotVariant, useSpace: boolean): string;
-    static getUnixTimeFromDatetimeDict(datetime: GodotVariant): number;
+    static getDatetimeDictFromDatetimeString(datetime: string, weekday: boolean): GodotDateTimeDictionary;
+    static getDatetimeStringFromDatetimeDict(datetime: GodotDateTimeDictionary, useSpace: boolean): string;
+    static getUnixTimeFromDatetimeDict(datetime: GodotDateTimeDictionary): number;
     static getUnixTimeFromDatetimeString(datetime: string): number;
     static getOffsetStringFromOffsetMinutes(offsetMinutes: number): string;
-    static getDatetimeDictFromSystem(utc?: boolean): GodotVariant;
-    static getDateDictFromSystem(utc?: boolean): GodotVariant;
-    static getTimeDictFromSystem(utc?: boolean): GodotVariant;
+    static getDatetimeDictFromSystem(utc?: boolean): GodotDateTimeDictionary;
+    static getDateDictFromSystem(utc?: boolean): GodotDateDictionary;
+    static getTimeDictFromSystem(utc?: boolean): GodotTimeDictionary;
     static getDatetimeStringFromSystem(utc?: boolean, useSpace?: boolean): string;
     static getDateStringFromSystem(utc?: boolean): string;
     static getTimeStringFromSystem(utc?: boolean): string;
-    static getTimeZoneFromSystem(): GodotVariant;
+    static getTimeZoneFromSystem(): GodotTimeZoneDictionary;
     static getUnixTimeFromSystem(): number;
     static getTicksMsec(): number;
     static getTicksUsec(): number;
