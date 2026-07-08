@@ -282,6 +282,7 @@ function tsType(value, exposedClassNames = new Set()) {
   if (type === "void") return "void";
   if (type === "bool") return "boolean";
   if (type === "int" || type === "float") return "number";
+  if (isEnumType(type)) return "number";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
   if (type === "Vector2") return "Vector2";
   if (type === "Vector2i") return "Vector2i";
@@ -309,6 +310,7 @@ function typeTag(value, exposedClassNames = new Set()) {
   if (type === "void") return "void";
   if (type === "bool") return "bool";
   if (type === "int") return "int";
+  if (isEnumType(type)) return "int";
   if (type === "float") return "float";
   if (type === "String" || type === "StringName" || type === "NodePath") return "string";
   if (type === "Vector2") return "vector2";
@@ -1136,14 +1138,23 @@ function isEnumType(type) {
 }
 
 function isSupportedNativeDirectArgumentType(type) {
+  if (isEnumType(type)) {
+    return true;
+  }
   return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
 }
 
 function isSupportedNativeDirectReturnType(type) {
+  if (isEnumType(type)) {
+    return true;
+  }
   return type === "void" || (NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type));
 }
 
 function isSupportedNativeDirectPropertyType(type) {
+  if (isEnumType(type)) {
+    return true;
+  }
   return NATIVE_DIRECT_VALUE_TYPES.has(type) && !isUnsafeNativeDirectType(type);
 }
 
@@ -1167,6 +1178,13 @@ function findClassMethod(cls, methodName) {
   return (cls.methods || []).find((method) => method.name === methodName);
 }
 
+function isIntegerAbiCompatibleType(a, b) {
+  const left = normalizeType(a);
+  const right = normalizeType(b);
+  if (left === right) return true;
+  return (left === "int" && isEnumType(right)) || (isEnumType(left) && right === "int");
+}
+
 function hasNativeDirectPropertyAccessorProof(cls, property) {
   const propertyType = normalizeType(property.type);
   if (!isSupportedNativeDirectPropertyType(propertyType)) {
@@ -1177,13 +1195,34 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
   const getterOk =
     isSafeAccessorMethod(getter) &&
     getArguments(getter).length === 0 &&
-    getReturnType(getter) === propertyType;
+    isIntegerAbiCompatibleType(getReturnType(getter), propertyType);
   const setterOk =
     isSafeAccessorMethod(setter) &&
     getArguments(setter).length === 1 &&
-    normalizeType(getArguments(setter)[0].type) === propertyType &&
+    isIntegerAbiCompatibleType(normalizeType(getArguments(setter)[0].type), propertyType) &&
     (getReturnType(setter) === "void" || getReturnType(setter) === "Nil");
   return getterOk && setterOk;
+}
+
+function effectivePropertyTypedType(cls, property) {
+  const propertyType = normalizeType(property.type);
+  const getter = findClassMethod(cls, propertyGetterName(property));
+  const setter = findClassMethod(cls, propertySetterName(property));
+  const getterReturnType = getter ? getReturnType(getter) : propertyType;
+  const setterValueType = setter && getArguments(setter).length === 1
+    ? normalizeType(getArguments(setter)[0].type)
+    : propertyType;
+
+  if (
+    propertyType === "int" &&
+    isEnumType(getterReturnType) &&
+    getterReturnType === setterValueType &&
+    hasNativeDirectPropertyAccessorProof(cls, property)
+  ) {
+    return getterReturnType;
+  }
+
+  return propertyType;
 }
 
 function isNativeDirectMethod(cls, method, exposedClassNames) {
@@ -1425,7 +1464,12 @@ function cppReturnType(type) {
 }
 
 function cppEnumType(type) {
-  return type.replace(/^enum::/, "").replace(/\./g, "::");
+  const enumPath = type.replace(/^enum::/, "");
+  const [className, ...enumParts] = enumPath.split(".");
+  if (enumParts.length === 0) {
+    return enumPath.replace(/\./g, "::");
+  }
+  return [godotCppClassName(className), ...enumParts].join("::");
 }
 
 function cppVariableDeclaration(cppType, name) {
@@ -2223,7 +2267,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     }
 
     for (const property of cls.properties) {
-      const propertyType = normalizeType(property.type);
+      const propertyType = effectivePropertyTypedType(cls, property);
       const path = propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers);
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
@@ -2270,7 +2314,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
         lines.push("");
         continue;
       }
-      const decoded = emitDecodeArgument({ name: "value", type: property.type }, 0, exposedClassNames);
+      const decoded = emitDecodeArgument({ name: "value", type: propertyType }, 0, exposedClassNames);
       lines.push(...decoded.lines);
       lines.push(...directPropertySetLines(cls, property, decoded.name, exposedClassNames));
       lines.push("}");
@@ -2456,7 +2500,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       lines.push("  // No exposed typed members.");
     }
     for (const property of cls.properties) {
-      const propertyType = tsType(property.type, exposedClassNames);
+      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames);
       const propertyKey = `${cls.name}.${property.name}`;
       const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
       lines.push(`  get ${publicName}(): ${propertyType} {`);
@@ -2594,7 +2638,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
       lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
     }
     for (const property of cls.properties) {
-      const propertyType = tsType(property.type, exposedClassNames);
+      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames);
       const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
       lines.push(`  ${publicName}: ${propertyType};`);
       const getterMethodName = `get${pascal(property.name)}`;
@@ -2656,11 +2700,12 @@ function emitManifest(classes, exposure, exposedClassNames) {
       };
     }
     for (const property of cls.properties) {
+      const propertyType = effectivePropertyTypedType(cls, property);
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
-        type: tsType(property.type, exposedClassNames),
-        tag: typeTag(property.type, exposedClassNames),
+        type: tsType(propertyType, exposedClassNames),
+        tag: typeTag(propertyType, exposedClassNames),
       };
     }
     for (const signal of cls.signals) {
@@ -2725,11 +2770,12 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
       };
     }
     for (const property of cls.properties) {
+      const propertyType = effectivePropertyTypedType(cls, property);
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
-        type: tsType(property.type, exposedClassNames),
-        tag: typeTag(property.type, exposedClassNames),
+        type: tsType(propertyType, exposedClassNames),
+        tag: typeTag(propertyType, exposedClassNames),
       };
     }
     for (const signal of cls.signals) {

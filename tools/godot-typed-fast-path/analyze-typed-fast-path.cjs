@@ -253,6 +253,7 @@ const objectSemanticVariantReturnMethods = new Set([
 function isTypedType(type) {
   if (!type) return true;
   if (typedTypes.has(type)) return true;
+  if (isEnumType(type)) return true;
   if (godotClasses.has(type)) return true;
   if (/^typedarray::/i.test(type)) return false;
   if (/^(Array|Dictionary|Variant|Callable|Signal|Packed)/.test(type)) return false;
@@ -295,10 +296,16 @@ function isNativeDirectArgumentType(type) {
 }
 
 function isNativeDirectReturnType(type) {
+  if (isEnumType(type)) {
+    return true;
+  }
   return type === "void" || (nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type));
 }
 
 function isNativeDirectPropertyType(type) {
+  if (isEnumType(type)) {
+    return true;
+  }
   return nativeDirectValueTypes.has(type) && !isUnsafeNativeDirectType(type);
 }
 
@@ -321,6 +328,11 @@ function isSafeAccessorMethod(method) {
   );
 }
 
+function isIntegerAbiCompatibleType(a, b) {
+  if (a === b) return true;
+  return (a === "int" && isEnumType(b)) || (isEnumType(a) && b === "int");
+}
+
 function hasNativeDirectPropertyAccessorProof(cls, property) {
   if (!isNativeDirectPropertyType(property.type)) {
     return false;
@@ -331,11 +343,11 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
   const getterOk =
     isSafeAccessorMethod(getter) &&
     (getter.arguments || []).length === 0 &&
-    getter.returnType === property.type;
+    isIntegerAbiCompatibleType(getter.returnType, property.type);
   const setterOk =
     isSafeAccessorMethod(setter) &&
     (setter.arguments || []).length === 1 &&
-    (setter.arguments || [])[0].type === property.type &&
+    isIntegerAbiCompatibleType((setter.arguments || [])[0].type, property.type) &&
     (setter.returnType === "void" || setter.returnType === "Nil");
   return getterOk && setterOk;
 }

@@ -100,10 +100,22 @@ assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 const directMembers = new Set(report.nativeDirectCallMembers.map((item) => item.member));
 assert.ok(directMembers.has("Node.set_process_mode"), "enum argument methods must be eligible for native direct call coverage");
 assert.ok(directMembers.has("Node.add_child"), "Node.add_child must be eligible once enum arguments are decoded as typed integers");
+assert.ok(
+  directMembers.has("AnimationTree.get_process_callback"),
+  "enum return methods must be eligible for native direct call coverage"
+);
+assert.ok(
+  directMembers.has("VisualShaderNodeTexture.get_texture_type"),
+  "enum return accessors must be eligible for native direct call coverage"
+);
 
 const directProperties = new Set(report.nativeDirectPropertyMembers.map((item) => item.member));
 assert.ok(directProperties.has("RigidBody3D.linear_velocity"), "RigidBody3D.linear_velocity must be eligible for Vector3 property ptrcall coverage");
 assert.ok(directProperties.has("CharacterBody3D.velocity"), "CharacterBody3D.velocity must be eligible for Vector3 property ptrcall coverage");
+assert.ok(
+  directProperties.has("VisualShaderNodeTexture.texture_type"),
+  "int properties with enum getter/setter accessors must be eligible for native direct property coverage"
+);
 
 const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));
 const typedMembers = new Set(report.typedFastPathMembers.map((item) => item.member));
@@ -132,6 +144,18 @@ assert.ok(
 assert.ok(
   !report.methodBindVariantCallCandidates.some((item) => item.member === "WeakRef.get_ref"),
   "WeakRef.get_ref must not be emitted as a MethodBind variant-call candidate.",
+);
+for (const member of [
+  "AnimationTree.get_process_callback",
+  "VisualShaderNodeTexture.get_texture_type",
+  "VisualShaderNodeTexture.texture_type",
+]) {
+  assert.ok(typedMembers.has(member), `${member} must use generated typed binding enum-as-int fast path`);
+  assert.ok(!genericMembers.has(member), `${member} must not remain on generic Variant slow path for enum values`);
+}
+assert.ok(
+  !report.genericVariantMembers.some((item) => /requires-generic-variant-types:enum::/.test(item.reason)),
+  "enum values must be normalized to typed integer ABI instead of generic Variant slow path"
 );
 
 console.log("Godot typed fast path analyzer regression passed.");

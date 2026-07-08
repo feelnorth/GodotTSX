@@ -11,6 +11,7 @@ const report = JSON.parse(
 );
 const generated = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_bindings.cpp"), "utf8");
 const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_binding_ids.h"), "utf8");
+const typedTs = fs.readFileSync(path.join(root, "js-core/generated/godot.typed.generated.ts"), "utf8");
 const manifest = JSON.parse(
   fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json"), "utf8")
 );
@@ -45,6 +46,8 @@ assert.doesNotMatch(generated, /#include <godot_cpp\/classes\/generic6dof_joint3
 assert.doesNotMatch(generated, /#include <godot_cpp\/classes\/class_db\.hpp>/);
 assert.match(generated, /ClassDBSingleton \*target = ClassDBSingleton::get_singleton\(\);/);
 assert.doesNotMatch(generated, /ClassDB \*target = ClassDB::get_singleton\(\);/);
+assert.match(generated, /ClassDBSingleton::APIType ret = target->class_get_api_type\(class_\);/);
+assert.doesNotMatch(generated, /ClassDB::APIType ret = target->class_get_api_type\(class_\);/);
 
 function methodManifest(className, methodName) {
   const method = manifest.classes?.[className]?.methods?.[methodName];
@@ -60,11 +63,31 @@ function assertVariantSlowPathMethod(className, methodName) {
   );
 }
 
+function propertyManifest(className, propertyName) {
+  const property = manifest.classes?.[className]?.properties?.[propertyName];
+  assert.ok(property, `missing manifest property ${className}.${propertyName}`);
+  return property;
+}
+
 assert.equal(methodManifest("Texture2D", "_get_width").returnType, "number");
 assert.equal(methodManifest("Texture2D", "_get_width").returnTag, "int");
 assert.equal(methodManifest("Node", "set_process_mode").path, "typed-fast-path");
 assert.equal(methodManifest("AnimationTree", "set_process_callback").path, "typed-fast-path");
+assert.equal(methodManifest("AnimationTree", "set_process_callback").arguments[0].type, "number");
+assert.equal(methodManifest("AnimationTree", "set_process_callback").arguments[0].tag, "int");
+assert.equal(methodManifest("AnimationTree", "get_process_callback").path, "typed-fast-path");
+assert.equal(methodManifest("AnimationTree", "get_process_callback").returnType, "number");
+assert.equal(methodManifest("AnimationTree", "get_process_callback").returnTag, "int");
 assert.equal(methodManifest("Input", "is_action_pressed").path, "typed-fast-path");
+assert.equal(methodManifest("VisualShaderNodeTexture", "set_texture_type").path, "typed-fast-path");
+assert.equal(methodManifest("VisualShaderNodeTexture", "set_texture_type").arguments[0].type, "number");
+assert.equal(methodManifest("VisualShaderNodeTexture", "set_texture_type").arguments[0].tag, "int");
+assert.equal(methodManifest("VisualShaderNodeTexture", "get_texture_type").path, "typed-fast-path");
+assert.equal(methodManifest("VisualShaderNodeTexture", "get_texture_type").returnType, "number");
+assert.equal(methodManifest("VisualShaderNodeTexture", "get_texture_type").returnTag, "int");
+assert.equal(propertyManifest("VisualShaderNodeTexture", "texture_type").path, "typed-fast-path");
+assert.equal(propertyManifest("VisualShaderNodeTexture", "texture_type").type, "number");
+assert.equal(propertyManifest("VisualShaderNodeTexture", "texture_type").tag, "int");
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnType, "AnimationRootNode");
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnTag, "class:AnimationRootNode");
 assert.equal(methodManifest("Viewport", "get_world_3d").returnType, "World3D");
@@ -77,6 +100,9 @@ assertVariantSlowPathMethod("Node3D", "get_world_3d");
 assertVariantSlowPathMethod("Node", "get_multiplayer");
 assert.match(generated, /target->set_process_mode\(/);
 assert.match(generated, /target->set_process_callback\(/);
+assert.match(generated, /target->get_process_callback\(\)/);
+assert.match(generated, /target->get_texture_type\(\)/);
+assert.match(generated, /static_cast<int64_t>\(ret\)/);
 assert.match(generated, /target->is_action_pressed\(/);
 assert.doesNotMatch(generated, /target->_get_width\(/);
 assert.doesNotMatch(generated, /auto \*ret = target->get_tree_root\(/);
@@ -86,5 +112,11 @@ assert.doesNotMatch(
   /\b(?:String|StringName|NodePath|int64_t|double|bool|Vector2|Vector3|Color)\s+(?:char|bool|class|default|delete|float|int|switch)\b/,
   "generated C++ locals must not use reserved C++ keywords or primitive type names as identifiers"
 );
+assert.match(typedTs, /setProcessCallback\(mode: number\): void/);
+assert.match(typedTs, /getProcessCallback\(\): number/);
+assert.match(typedTs, /setTextureType2\(value: number\): void/);
+assert.match(typedTs, /getTextureType2\(\): number/);
+assert.doesNotMatch(typedTs, /getProcessCallback\(\): GodotVariant/);
+assert.doesNotMatch(typedTs, /getTextureType2\(\): GodotVariant/);
 
 console.log("Godot typed bindings full registry regression passed.");
