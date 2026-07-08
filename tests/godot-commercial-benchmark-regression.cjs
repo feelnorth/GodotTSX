@@ -2,6 +2,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -34,6 +35,7 @@ const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 assert.equal(report.schemaVersion, 1);
 assert.equal(report.sampleSource, "same-device-benchmark");
 assert.equal(report.generatedBy, "tools/godot-commercial-benchmark/write-comparison-report.cjs");
+assert.equal(report.sourceCommit, currentCommit(), "commercial benchmark report must bind to current HEAD");
 assert.equal(report.requiresRealSamples, true);
 assert.equal(
   report.externalPerformanceClaimAllowed,
@@ -165,4 +167,8 @@ function realSample(engine, godotVersion = "4.6.2", runtimeClass = "godot-v8-nat
       maxNs: 1400 + index,
     })),
   }, null, 2)}\n`;
+}
+
+function currentCommit() {
+  return childProcess.execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 }

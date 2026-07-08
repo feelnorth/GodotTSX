@@ -37,6 +37,7 @@ for (const scenario of benchmarkReport.scenarios) {
 assert.match(packageJson.scripts["test:high-performance-commercial-next"] || "", /test:native-typed-call-frame/);
 assert.match(packageJson.scripts["test:high-performance-commercial-next"] || "", /test:minigame-typed-abi-batch/);
 assert.match(packageJson.scripts["test:high-performance-commercial-next"] || "", /test:high-performance-benchmark-external-comparison/);
+assert.match(packageJson.scripts["test:high-performance-commercial-next"] || "", /test:godot-commercial-benchmark/);
 assert.match(acceptanceDoc, /下一阶段高性能验收必须同时满足/);
 assert.match(acceptanceDoc, /callback 参数不使用 `std::vector` 动态分配/);
 assert.match(acceptanceDoc, /没有同机 GodotJS\/Puerts benchmark 时，不允许声明外部性能领先/);
