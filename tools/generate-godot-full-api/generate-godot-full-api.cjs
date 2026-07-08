@@ -74,6 +74,7 @@ const GODOT_TYPED_API_VALUE_TYPES = [
   "Color",
   "Rect2",
   "Rect2i",
+  "AABB",
   "Quaternion",
   "Plane",
   "Basis",
@@ -817,6 +818,62 @@ function dotFastPath(components) {
   ];
 }
 
+function rectCenterFastPath(className, vectorClassName, integer = false) {
+  return (returnType) => {
+    const xExpression = `this.position.x + this.size.x / 2`;
+    const yExpression = `this.position.y + this.size.y / 2`;
+    return [
+      integer
+        ? `    return new ${vectorClassName}(Math.trunc(${xExpression}), Math.trunc(${yExpression})) as ${returnType};`
+        : `    return new ${vectorClassName}(${xExpression}, ${yExpression}) as ${returnType};`,
+    ];
+  };
+}
+
+function rectAreaFastPath(returnType) {
+  return [
+    "    return (this.size.x * this.size.y) as " + returnType + ";",
+  ];
+}
+
+function rectHasAreaFastPath(returnType) {
+  return [
+    "    return (this.size.x > 0 && this.size.y > 0) as " + returnType + ";",
+  ];
+}
+
+function aabbCenterFastPath(returnType) {
+  return [
+    "    return new Vector3(",
+    "      this.position.x + this.size.x / 2,",
+    "      this.position.y + this.size.y / 2,",
+    "      this.position.z + this.size.z / 2,",
+    "    ) as " + returnType + ";",
+  ];
+}
+
+function aabbVolumeFastPath(returnType) {
+  return [
+    "    return (this.size.x * this.size.y * this.size.z) as " + returnType + ";",
+  ];
+}
+
+function aabbHasVolumeFastPath(returnType) {
+  return [
+    "    return (this.size.x > 0 && this.size.y > 0 && this.size.z > 0) as " + returnType + ";",
+  ];
+}
+
+function aabbHasSurfaceFastPath(returnType) {
+  return [
+    "    return (",
+    "      (this.size.x > 0 && this.size.y > 0) ||",
+    "      (this.size.x > 0 && this.size.z > 0) ||",
+    "      (this.size.y > 0 && this.size.z > 0)",
+    "    ) as " + returnType + ";",
+  ];
+}
+
 function localFastPath(publicName, argCount, emit) {
   return { publicName, argCount, emit };
 }
@@ -854,6 +911,16 @@ const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
   ["Quaternion.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
   ["Quaternion.normalized", localFastPath("normalized", 0, quaternionNormalizedFastPath)],
   ["Quaternion.dot", localFastPath("dot", 1, dotFastPath(["x", "y", "z", "w"]))],
+  ["Rect2.get_center", localFastPath("getCenter", 0, rectCenterFastPath("Rect2", "Vector2"))],
+  ["Rect2.get_area", localFastPath("getArea", 0, rectAreaFastPath)],
+  ["Rect2.has_area", localFastPath("hasArea", 0, rectHasAreaFastPath)],
+  ["Rect2i.get_center", localFastPath("getCenter", 0, rectCenterFastPath("Rect2i", "Vector2i", true))],
+  ["Rect2i.get_area", localFastPath("getArea", 0, rectAreaFastPath)],
+  ["Rect2i.has_area", localFastPath("hasArea", 0, rectHasAreaFastPath)],
+  ["AABB.get_center", localFastPath("getCenter", 0, aabbCenterFastPath)],
+  ["AABB.get_volume", localFastPath("getVolume", 0, aabbVolumeFastPath)],
+  ["AABB.has_volume", localFastPath("hasVolume", 0, aabbHasVolumeFastPath)],
+  ["AABB.has_surface", localFastPath("hasSurface", 0, aabbHasSurfaceFastPath)],
   ["Color.lerp", localFastPath("lerp", 2, (returnType) => [
     "    return new Color(",
     "      this.r + (to.r - this.r) * weight,",

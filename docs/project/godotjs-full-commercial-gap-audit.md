@@ -26,7 +26,7 @@
 | Worker 真实平台能力 | 本轮提供协议基线；微信/抖音 Worker 明确 unsupported | 需要 Worker 的小游戏业务必须使用主线程任务或平台能力 |
 | 性能外宣 | 已有 direct benchmark 工具，但本轮不声明整体超过 GodotJS | 对外发布时只能陈述已测场景，不能泛化 |
 
-补充：`PURE_BUILTIN_METHOD_JS_FAST_PATHS` 已把一批数学定义明确的 builtin value pure method 下沉到 JS 本地执行，覆盖 `Vector2/Vector3/Vector4.length/length_squared/distance_to/distance_squared_to/normalized/dot`、`Vector2.cross`、`Vector3.cross`、`Quaternion.length/length_squared/normalized/dot` 和 `Color.lerp`。这类调用不会进入 typed bridge，属于比 generic Variant 和 native builtin bridge 更短的路径；但这不等价于“所有 builtin/class method 已全量 ptrcall 化”，剩余差距仍是更多 API 专属 Dictionary schema、更多 class/builtin method 覆盖、JSC/Node.js 目标和长期商业项目验证。
+补充：`PURE_BUILTIN_METHOD_JS_FAST_PATHS` 已把一批数学定义明确的 builtin value pure method 下沉到 JS 本地执行，覆盖 `Vector2/Vector3/Vector4.length/length_squared/distance_to/distance_squared_to/normalized/dot`、`Vector2.cross`、`Vector3.cross`、`Quaternion.length/length_squared/normalized/dot`、`Rect2/Rect2i.get_center/get_area/has_area`、`AABB.get_center/get_volume/has_volume/has_surface` 和 `Color.lerp`。这类调用不会进入 typed bridge，属于比 generic Variant 和 native builtin bridge 更短的路径；但这不等价于“所有 builtin/class method 已全量 ptrcall 化”，剩余差距仍是更多 API 专属 Dictionary schema、更多 class/builtin method 覆盖、JSC/Node.js 目标和长期商业项目验证。
 
 ## 与 GodotJS 的架构差异
 

@@ -42,6 +42,9 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     const vector4 = new sdk.Vector4(2, 4, 4, 4);
     const quaternion = new sdk.Quaternion(0, 3, 0, 4);
     const color = new sdk.Color(0, 0.25, 0.5, 1);
+    const rect = new sdk.Rect2(new sdk.Vector2(10, 20), new sdk.Vector2(30, 40));
+    const recti = new sdk.Rect2i(new sdk.Vector2i(10, 20), new sdk.Vector2i(30, 40));
+    const aabb = new sdk.AABB(new sdk.Vector3(1, 2, 3), new sdk.Vector3(4, 6, 8));
     if (typeof vector.normalized !== "function") {
       throw new Error("default SDK entry must install Vector3.normalized facade");
     }
@@ -62,6 +65,15 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     }
     if (typeof quaternion.normalized !== "function" || typeof quaternion.dot !== "function" || typeof quaternion.length !== "function") {
       throw new Error("default SDK entry must install Quaternion local builtin method facades");
+    }
+    if (typeof rect.getCenter !== "function" || typeof rect.getArea !== "function" || typeof rect.hasArea !== "function") {
+      throw new Error("default SDK entry must install Rect2 geometry local builtin method facades");
+    }
+    if (typeof recti.getCenter !== "function" || typeof recti.getArea !== "function" || typeof recti.hasArea !== "function") {
+      throw new Error("default SDK entry must install Rect2i geometry local builtin method facades");
+    }
+    if (typeof aabb.getCenter !== "function" || typeof aabb.getVolume !== "function" || typeof aabb.hasVolume !== "function" || typeof aabb.hasSurface !== "function") {
+      throw new Error("default SDK entry must install AABB geometry local builtin method facades");
     }
 
     const normalized = vector.normalized();
@@ -86,6 +98,16 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     const quaternionNormalized = quaternion.normalized();
     const quaternionDot = quaternion.dot(new sdk.Quaternion(0, 1, 0, 2));
     const mixedColor = color.lerp(new sdk.Color(1, 0.75, 0, 0.5), 0.5);
+    const rectCenter = rect.getCenter();
+    const rectArea = rect.getArea();
+    const rectHasArea = rect.hasArea();
+    const rectiCenter = recti.getCenter();
+    const rectiArea = recti.getArea();
+    const rectiHasArea = recti.hasArea();
+    const aabbCenter = aabb.getCenter();
+    const aabbVolume = aabb.getVolume();
+    const aabbHasVolume = aabb.hasVolume();
+    const aabbHasSurface = aabb.hasSurface();
 
     if (Math.abs(normalized.x - 0.6) > 0.000001 || normalized.y !== 0 || Math.abs(normalized.z - 0.8) > 0.000001) {
       throw new Error("default SDK entry must install Vector3.normalized JS fast path");
@@ -107,6 +129,15 @@ function assertDefaultSdkEntryInstallsBuiltinMethodFacades() {
     }
     if (Math.abs(mixedColor.r - 0.5) > 0.000001 || Math.abs(mixedColor.g - 0.5) > 0.000001 || Math.abs(mixedColor.b - 0.25) > 0.000001 || Math.abs(mixedColor.a - 0.75) > 0.000001) {
       throw new Error("default SDK entry must install Color.lerp JS fast path");
+    }
+    if (rectCenter.x !== 25 || rectCenter.y !== 40 || rectArea !== 1200 || rectHasArea !== true) {
+      throw new Error("default SDK entry must install Rect2 geometry JS fast paths");
+    }
+    if (rectiCenter.x !== 25 || rectiCenter.y !== 40 || rectiArea !== 1200 || rectiHasArea !== true) {
+      throw new Error("default SDK entry must install Rect2i geometry JS fast paths");
+    }
+    if (aabbCenter.x !== 3 || aabbCenter.y !== 5 || aabbCenter.z !== 7 || aabbVolume !== 192 || aabbHasVolume !== true || aabbHasSurface !== true) {
+      throw new Error("default SDK entry must install AABB geometry JS fast paths");
     }
     if (bridge.builtinCalls.length !== 0) {
       throw new Error("local builtin method fast paths must not cross the typed bridge");
@@ -134,6 +165,9 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   const vector4 = new typedApi.Vector4(2, 4, 4, 4);
   const quaternion = new typedApi.Quaternion(0, 3, 0, 4);
   const color = new typedApi.Color(0, 0.25, 0.5, 1);
+  const rect = new typedApi.Rect2(new typedApi.Vector2(10, 20), new typedApi.Vector2(30, 40));
+  const recti = new typedApi.Rect2i(new typedApi.Vector2i(10, 20), new typedApi.Vector2i(30, 40));
+  const aabb = new typedApi.AABB(new typedApi.Vector3(1, 2, 3), new typedApi.Vector3(4, 6, 8));
   const normalized = vector.normalized();
   const dot = vector.dot(new typedApi.Vector3(1, 0, 0));
   const vectorDistance = vector.distanceTo(new typedApi.Vector3(6, 4, 4));
@@ -156,6 +190,16 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   const quaternionNormalized = quaternion.normalized();
   const quaternionDot = quaternion.dot(new typedApi.Quaternion(0, 1, 0, 2));
   const mixedColor = color.lerp(new typedApi.Color(1, 0.75, 0, 0.5), 0.5);
+  const rectCenter = rect.getCenter();
+  const rectArea = rect.getArea();
+  const rectHasArea = rect.hasArea();
+  const rectiCenter = recti.getCenter();
+  const rectiArea = recti.getArea();
+  const rectiHasArea = recti.hasArea();
+  const aabbCenter = aabb.getCenter();
+  const aabbVolume = aabb.getVolume();
+  const aabbHasVolume = aabb.hasVolume();
+  const aabbHasSurface = aabb.hasSurface();
 
   assert.equal(Math.abs(normalized.x - 0.6) < 0.000001, true);
   assert.equal(normalized.y, 0);
@@ -193,6 +237,20 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   assert.equal(Math.abs(mixedColor.g - 0.5) < 0.000001, true);
   assert.equal(Math.abs(mixedColor.b - 0.25) < 0.000001, true);
   assert.equal(Math.abs(mixedColor.a - 0.75) < 0.000001, true);
+  assert.equal(rectCenter.x, 25);
+  assert.equal(rectCenter.y, 40);
+  assert.equal(rectArea, 1200);
+  assert.equal(rectHasArea, true);
+  assert.equal(rectiCenter.x, 25);
+  assert.equal(rectiCenter.y, 40);
+  assert.equal(rectiArea, 1200);
+  assert.equal(rectiHasArea, true);
+  assert.equal(aabbCenter.x, 3);
+  assert.equal(aabbCenter.y, 5);
+  assert.equal(aabbCenter.z, 7);
+  assert.equal(aabbVolume, 192);
+  assert.equal(aabbHasVolume, true);
+  assert.equal(aabbHasSurface, true);
   assert.equal(bridge.builtinCalls.length, 0);
   assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.normalized"]) > 0, true);
   assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.dot"]) > 0, true);
@@ -204,6 +262,9 @@ assertDefaultSdkEntryInstallsBuiltinMethodFacades();
   assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.normalized"]) > 0, true);
   assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.normalized"]) > 0, true);
   assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Color.lerp"]) > 0, true);
+  assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_center"]) > 0, true);
+  assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_center"]) > 0, true);
+  assert.equal(Number(fullIds.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_center"]) > 0, true);
 
   console.log("Godot builtin method facade regression passed.");
 })().catch((error) => {

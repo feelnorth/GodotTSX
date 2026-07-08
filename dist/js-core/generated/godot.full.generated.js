@@ -1,4 +1,4 @@
-import { TypedGodotObject, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
+import { TypedGodotObject, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 void GODOT_FULL_CLASS_IDS;
@@ -7461,13 +7461,13 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.maxi"], this, [with_]);
     };
     Rect2.prototype["getCenter"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_center"], this, []);
+        return new Vector2(this.position.x + this.size.x / 2, this.position.y + this.size.y / 2);
     };
     Rect2.prototype["getArea"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_area"], this, []);
+        return (this.size.x * this.size.y);
     };
     Rect2.prototype["hasArea"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.has_area"], this, []);
+        return (this.size.x > 0 && this.size.y > 0);
     };
     Rect2.prototype["hasPoint"] = function (point) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.has_point"], this, [point]);
@@ -7509,13 +7509,13 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.abs"], this, []);
     };
     Rect2i.prototype["getCenter"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_center"], this, []);
+        return new Vector2i(Math.trunc(this.position.x + this.size.x / 2), Math.trunc(this.position.y + this.size.y / 2));
     };
     Rect2i.prototype["getArea"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_area"], this, []);
+        return (this.size.x * this.size.y);
     };
     Rect2i.prototype["hasArea"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.has_area"], this, []);
+        return (this.size.x > 0 && this.size.y > 0);
     };
     Rect2i.prototype["hasPoint"] = function (point) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.has_point"], this, [point]);
@@ -8038,6 +8038,83 @@ function installGodotBuiltinMethodFacades() {
     };
     Quaternion.prototype["getAngle"] = function () {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_angle"], this, []);
+    };
+    AABB.prototype["abs"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.abs"], this, []);
+    };
+    AABB.prototype["getCenter"] = function () {
+        return new Vector3(this.position.x + this.size.x / 2, this.position.y + this.size.y / 2, this.position.z + this.size.z / 2);
+    };
+    AABB.prototype["getVolume"] = function () {
+        return (this.size.x * this.size.y * this.size.z);
+    };
+    AABB.prototype["hasVolume"] = function () {
+        return (this.size.x > 0 && this.size.y > 0 && this.size.z > 0);
+    };
+    AABB.prototype["hasSurface"] = function () {
+        return ((this.size.x > 0 && this.size.y > 0) ||
+            (this.size.x > 0 && this.size.z > 0) ||
+            (this.size.y > 0 && this.size.z > 0));
+    };
+    AABB.prototype["hasPoint"] = function (point) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.has_point"], this, [point]);
+    };
+    AABB.prototype["isEqualApprox"] = function (aabb) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.is_equal_approx"], this, [aabb]);
+    };
+    AABB.prototype["isFinite"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.is_finite"], this, []);
+    };
+    AABB.prototype["intersects"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects"], this, [with_]);
+    };
+    AABB.prototype["encloses"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.encloses"], this, [with_]);
+    };
+    AABB.prototype["intersectsPlane"] = function (plane) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_plane"], this, [plane]);
+    };
+    AABB.prototype["intersection"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersection"], this, [with_]);
+    };
+    AABB.prototype["merge"] = function (with_) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.merge"], this, [with_]);
+    };
+    AABB.prototype["expand"] = function (toPoint) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.expand"], this, [toPoint]);
+    };
+    AABB.prototype["grow"] = function (by) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.grow"], this, [by]);
+    };
+    AABB.prototype["getSupport"] = function (direction) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_support"], this, [direction]);
+    };
+    AABB.prototype["getLongestAxis"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis"], this, []);
+    };
+    AABB.prototype["getLongestAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis_index"], this, []);
+    };
+    AABB.prototype["getLongestAxisSize"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis_size"], this, []);
+    };
+    AABB.prototype["getShortestAxis"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis"], this, []);
+    };
+    AABB.prototype["getShortestAxisIndex"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis_index"], this, []);
+    };
+    AABB.prototype["getShortestAxisSize"] = function () {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis_size"], this, []);
+    };
+    AABB.prototype["getEndpoint"] = function (idx) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_endpoint"], this, [idx]);
+    };
+    AABB.prototype["intersectsSegment"] = function (from, to) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_segment"], this, [from, to]);
+    };
+    AABB.prototype["intersectsRay"] = function (from, dir) {
+        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_ray"], this, [from, dir]);
     };
     Basis.prototype["inverse"] = function () {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], GODOT_FULL_BUILTIN_METHOD_IDS["Basis.inverse"], this, []);

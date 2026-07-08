@@ -1,4 +1,4 @@
-import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection } from "../godot-typed-api.js";
+import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedColorArray, RidVariant } from "../godot-variant-types.js";
 export declare const GodotGlobalSide: {
@@ -28077,8 +28077,8 @@ export declare class NavigationMesh extends TypedGodotObject {
     set filterLedgeSpans(value: boolean);
     get filterWalkableLowHeightSpans(): boolean;
     set filterWalkableLowHeightSpans(value: boolean);
-    get filterBakingAabb(): GodotVariant;
-    set filterBakingAabb(value: GodotVariant);
+    get filterBakingAabb(): AABB;
+    set filterBakingAabb(value: AABB);
     get filterBakingAabbOffset(): Vector3;
     set filterBakingAabbOffset(value: Vector3);
     setSamplePartitionType(samplePartitionType: NavigationMeshSamplePartitionType): void;
@@ -28127,8 +28127,8 @@ export declare class NavigationMesh extends TypedGodotObject {
     getFilterLedgeSpans(): boolean;
     setFilterWalkableLowHeightSpans(filterWalkableLowHeightSpans: boolean): void;
     getFilterWalkableLowHeightSpans(): boolean;
-    setFilterBakingAabb(bakingAabb: GodotVariant): void;
-    getFilterBakingAabb(): GodotVariant;
+    setFilterBakingAabb(bakingAabb: AABB): void;
+    getFilterBakingAabb(): AABB;
     setFilterBakingAabbOffset(bakingAabbOffset: Vector3): void;
     getFilterBakingAabbOffset(): Vector3;
     setVertices(vertices: PackedVector3Array): void;
@@ -28178,7 +28178,7 @@ export declare class NavigationRegion3D extends TypedGodotObject {
     getTravelCost(): number;
     bakeNavigationMesh(onThread: boolean): void;
     isBaking(): boolean;
-    getBounds(): GodotVariant;
+    getBounds(): AABB;
 }
 export declare class NavigationMeshSourceGeometryData3D extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -28205,7 +28205,7 @@ export declare class NavigationMeshSourceGeometryData3D extends TypedGodotObject
     clearProjectedObstructions(): void;
     setProjectedObstructions(projectedObstructions: GodotArray): void;
     getProjectedObstructions(): GodotArray;
-    getBounds(): GodotVariant;
+    getBounds(): AABB;
 }
 export declare class Generic6DOFJoint3D extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -28485,11 +28485,11 @@ export declare class VisibleOnScreenNotifier3D extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get aabb(): GodotVariant;
-    set aabb(value: GodotVariant);
+    get aabb(): AABB;
+    set aabb(value: AABB);
     connectScreenEntered(callback: VisibleOnScreenNotifier3DScreenEnteredHandler | string): void;
     connectScreenExited(callback: VisibleOnScreenNotifier3DScreenExitedHandler | string): void;
-    setAabb(rect: GodotVariant): void;
+    setAabb(rect: AABB): void;
     isOnScreen(): boolean;
 }
 export declare class PathFollow3D extends TypedGodotObject {
@@ -28574,8 +28574,8 @@ export declare class MultiMesh extends TypedGodotObject {
     set useColors(value: boolean);
     get useCustomData(): boolean;
     set useCustomData(value: boolean);
-    get customAabb(): GodotVariant;
-    set customAabb(value: GodotVariant);
+    get customAabb(): AABB;
+    set customAabb(value: AABB);
     get instanceCount(): number;
     set instanceCount(value: number);
     get visibleInstanceCount(): number;
@@ -28618,9 +28618,9 @@ export declare class MultiMesh extends TypedGodotObject {
     getInstanceCustomData(instance: number): Color;
     resetInstancePhysicsInterpolation(instance: number): void;
     resetInstancesPhysicsInterpolation(): void;
-    setCustomAabb(aabb: GodotVariant): void;
-    getCustomAabb(): GodotVariant;
-    getAabb(): GodotVariant;
+    setCustomAabb(aabb: AABB): void;
+    getCustomAabb(): AABB;
+    getAabb(): AABB;
     getBuffer(): PackedFloat32Array;
     setBuffer(buffer: PackedFloat32Array): void;
     setBufferInterpolated(bufferCurr: PackedFloat32Array, bufferPrev: PackedFloat32Array): void;
@@ -30458,8 +30458,8 @@ export declare class CPUParticles3D extends TypedGodotObject {
     set fixedFps(value: number);
     get fractDelta(): boolean;
     set fractDelta(value: boolean);
-    get visibilityAabb(): GodotVariant;
-    set visibilityAabb(value: GodotVariant);
+    get visibilityAabb(): AABB;
+    set visibilityAabb(value: AABB);
     get localCoords(): boolean;
     set localCoords(value: boolean);
     get drawOrder(): number;
@@ -30594,7 +30594,7 @@ export declare class CPUParticles3D extends TypedGodotObject {
     setPreProcessTime(secs: number): void;
     setExplosivenessRatio(ratio: number): void;
     setRandomnessRatio(ratio: number): void;
-    setVisibilityAabb(aabb: GodotVariant): void;
+    setVisibilityAabb(aabb: AABB): void;
     setLifetimeRandomness(random: number): void;
     setUseLocalCoordinates(enable: boolean): void;
     setFixedFps(fps: number): void;
@@ -30607,7 +30607,7 @@ export declare class CPUParticles3D extends TypedGodotObject {
     getPreProcessTime(): number;
     getExplosivenessRatio(): number;
     getRandomnessRatio(): number;
-    getVisibilityAabb(): GodotVariant;
+    getVisibilityAabb(): AABB;
     getLifetimeRandomness(): number;
     getUseLocalCoordinates(): boolean;
     getFixedFps(): number;
@@ -30623,7 +30623,7 @@ export declare class CPUParticles3D extends TypedGodotObject {
     getSeed(): number;
     restart(keepSeed: boolean): void;
     requestParticlesProcess(processTime: number): void;
-    captureAabb(): GodotVariant;
+    captureAabb(): AABB;
     setDirection(direction: Vector3): void;
     getDirection(): Vector3;
     setSpread(degrees: number): void;
@@ -30909,8 +30909,8 @@ export declare class GPUParticles3D extends TypedGodotObject {
     set fractDelta(value: boolean);
     get collisionBaseSize(): number;
     set collisionBaseSize(value: number);
-    get visibilityAabb(): GodotVariant;
-    set visibilityAabb(value: GodotVariant);
+    get visibilityAabb(): AABB;
+    set visibilityAabb(value: AABB);
     get localCoords(): boolean;
     set localCoords(value: boolean);
     get drawOrder(): number;
@@ -30943,7 +30943,7 @@ export declare class GPUParticles3D extends TypedGodotObject {
     setPreProcessTime(secs: number): void;
     setExplosivenessRatio(ratio: number): void;
     setRandomnessRatio(ratio: number): void;
-    setVisibilityAabb(aabb: GodotVariant): void;
+    setVisibilityAabb(aabb: AABB): void;
     setUseLocalCoordinates(enable: boolean): void;
     setFixedFps(fps: number): void;
     setFractionalDelta(enable: boolean): void;
@@ -30959,7 +30959,7 @@ export declare class GPUParticles3D extends TypedGodotObject {
     getPreProcessTime(): number;
     getExplosivenessRatio(): number;
     getRandomnessRatio(): number;
-    getVisibilityAabb(): GodotVariant;
+    getVisibilityAabb(): AABB;
     getUseLocalCoordinates(): boolean;
     getFixedFps(): number;
     getFractionalDelta(): boolean;
@@ -30981,7 +30981,7 @@ export declare class GPUParticles3D extends TypedGodotObject {
     setSkin(skin: Skin): void;
     getSkin(): Skin;
     restart(keepSeed: boolean): void;
-    captureAabb(): GodotVariant;
+    captureAabb(): AABB;
     setSubEmitter(path: string): void;
     getSubEmitter(): string;
     emitParticle(xform: Transform3D, velocity: Vector3, color: Color, custom: Color, flags: number): void;
@@ -31243,8 +31243,8 @@ export declare class VoxelGIData extends TypedGodotObject {
     set useTwoBounces(value: boolean);
     get interior(): boolean;
     set interior(value: boolean);
-    allocate(toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void;
-    getBounds(): GodotVariant;
+    allocate(toCellXform: Transform3D, aabb: AABB, octreeSize: Vector3, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void;
+    getBounds(): AABB;
     getOctreeSize(): Vector3;
     getToCellXform(): Transform3D;
     getOctreeCells(): PackedByteArray;
@@ -32056,10 +32056,10 @@ export declare class Mesh extends TypedGodotObject {
     getBlendShapeCount(): number;
     getBlendShapeName(index: number): string;
     setBlendShapeName(index: number, name: string): void;
-    getAabb(): GodotVariant;
+    getAabb(): AABB;
     setLightmapSizeHint(size: Vector2i): void;
     getLightmapSizeHint(): Vector2i;
-    getAabb2(): GodotVariant;
+    getAabb2(): AABB;
     getFaces(): PackedVector3Array;
     getSurfaceCount2(): number;
     surfaceGetArrays2(surfIdx: number): GodotArray;
@@ -32688,8 +32688,8 @@ export declare class GeometryInstance3D extends TypedGodotObject {
     set castShadow(value: number);
     get extraCullMargin(): number;
     set extraCullMargin(value: number);
-    get customAabb(): GodotVariant;
-    set customAabb(value: GodotVariant);
+    get customAabb(): AABB;
+    set customAabb(value: AABB);
     get lodBias(): number;
     set lodBias(value: number);
     get ignoreOcclusionCulling(): boolean;
@@ -32742,8 +32742,8 @@ export declare class GeometryInstance3D extends TypedGodotObject {
     getGiMode(): GeometryInstance3DGIMode;
     setIgnoreOcclusionCulling(ignoreCulling: boolean): void;
     isIgnoringOcclusionCulling(): boolean;
-    setCustomAabb(aabb: GodotVariant): void;
-    getCustomAabb(): GodotVariant;
+    setCustomAabb(aabb: AABB): void;
+    getCustomAabb(): AABB;
 }
 export declare class VisualInstance3D extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -32755,7 +32755,7 @@ export declare class VisualInstance3D extends TypedGodotObject {
     set sortingOffset(value: number);
     get sortingUseAabbCenter(): boolean;
     set sortingUseAabbCenter(value: boolean);
-    getAabb(): GodotVariant;
+    getAabb(): AABB;
     setBase(base: RidVariant): void;
     getBase(): RidVariant;
     getInstance(): RidVariant;
@@ -32767,7 +32767,7 @@ export declare class VisualInstance3D extends TypedGodotObject {
     getSortingOffset(): number;
     setSortingUseAabbCenter(enabled: boolean): void;
     isSortingUseAabbCenter(): boolean;
-    getAabb2(): GodotVariant;
+    getAabb2(): AABB;
 }
 export declare class ImporterMeshInstance3D extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -37110,8 +37110,8 @@ export declare class PrimitiveMesh extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     get material(): GodotVariant;
     set material(value: GodotVariant);
-    get customAabb(): GodotVariant;
-    set customAabb(value: GodotVariant);
+    get customAabb(): AABB;
+    set customAabb(value: AABB);
     get flipFaces(): boolean;
     set flipFaces(value: boolean);
     get addUv2(): boolean;
@@ -37122,8 +37122,8 @@ export declare class PrimitiveMesh extends TypedGodotObject {
     setMaterial(material: Material): void;
     getMaterial(): Material;
     getMeshArrays(): GodotArray;
-    setCustomAabb(aabb: GodotVariant): void;
-    getCustomAabb(): GodotVariant;
+    setCustomAabb(aabb: AABB): void;
+    getCustomAabb(): AABB;
     setFlipFaces(flipFaces: boolean): void;
     getFlipFaces(): boolean;
     setAddUv2(addUv2: boolean): void;
@@ -37290,9 +37290,9 @@ export declare class PlaceholderMesh extends TypedGodotObject {
     static readonly fullClassId: number;
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
-    get aabb(): GodotVariant;
-    set aabb(value: GodotVariant);
-    setAabb(aabb: GodotVariant): void;
+    get aabb(): AABB;
+    set aabb(value: AABB);
+    setAabb(aabb: AABB): void;
 }
 export declare class MeshConvexDecompositionSettings extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -40956,10 +40956,10 @@ export declare class PhysicsServer3DRenderingServerHandler extends TypedGodotObj
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     setVertex(vertexId: number, vertex: Vector3): void;
     setNormal(vertexId: number, normal: Vector3): void;
-    setAabb(aabb: GodotVariant): void;
+    setAabb(aabb: AABB): void;
     setVertex2(vertexId: number, vertex: Vector3): void;
     setNormal2(vertexId: number, normal: Vector3): void;
-    setAabb2(aabb: GodotVariant): void;
+    setAabb2(aabb: AABB): void;
 }
 export declare class PhysicsServer3DExtension extends TypedGodotObject {
     static readonly fullClassId: number;
@@ -41108,7 +41108,7 @@ export declare class PhysicsServer3DExtension extends TypedGodotObject {
     softBodySetDragCoefficient(body: RidVariant, dragCoefficient: number): void;
     softBodyGetDragCoefficient(body: RidVariant): number;
     softBodySetMesh(body: RidVariant, mesh: RidVariant): void;
-    softBodyGetBounds(body: RidVariant): GodotVariant;
+    softBodyGetBounds(body: RidVariant): AABB;
     softBodyMovePoint(body: RidVariant, pointIndex: number, globalPosition: Vector3): void;
     softBodyGetPointGlobalPosition(body: RidVariant, pointIndex: number): Vector3;
     softBodyRemoveAllPinnedPoints(body: RidVariant): void;
@@ -45993,7 +45993,7 @@ export declare class SurfaceTool extends TypedGodotObject {
     generateNormals(flip: boolean): void;
     generateTangents(): void;
     optimizeIndicesForCache(): void;
-    getAabb(): GodotVariant;
+    getAabb(): AABB;
     generateLod(ndThreshold: number, targetIndexCount: number): PackedInt32Array;
     setMaterial(material: Material): void;
     getPrimitiveType(): MeshPrimitiveType;
@@ -47563,8 +47563,8 @@ export declare class RenderingServer extends TypedGodotObject {
     static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray;
     static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotArray<GodotArray<GodotVariant>>;
     static meshGetSurfaceCount(mesh: RidVariant): number;
-    static meshSetCustomAabb(mesh: RidVariant, aabb: GodotVariant): void;
-    static meshGetCustomAabb(mesh: RidVariant): GodotVariant;
+    static meshSetCustomAabb(mesh: RidVariant, aabb: AABB): void;
+    static meshGetCustomAabb(mesh: RidVariant): AABB;
     static meshSurfaceRemove(mesh: RidVariant, surface: number): void;
     static meshClear(mesh: RidVariant): void;
     static meshSurfaceUpdateVertexRegion(mesh: RidVariant, surface: number, offset: number, data: PackedByteArray): void;
@@ -47581,9 +47581,9 @@ export declare class RenderingServer extends TypedGodotObject {
     static multimeshInstanceSetColor(multimesh: RidVariant, index: number, color: Color): void;
     static multimeshInstanceSetCustomData(multimesh: RidVariant, index: number, customData: Color): void;
     static multimeshGetMesh(multimesh: RidVariant): RidVariant;
-    static multimeshGetAabb(multimesh: RidVariant): GodotVariant;
-    static multimeshSetCustomAabb(multimesh: RidVariant, aabb: GodotVariant): void;
-    static multimeshGetCustomAabb(multimesh: RidVariant): GodotVariant;
+    static multimeshGetAabb(multimesh: RidVariant): AABB;
+    static multimeshSetCustomAabb(multimesh: RidVariant, aabb: AABB): void;
+    static multimeshGetCustomAabb(multimesh: RidVariant): AABB;
     static multimeshInstanceGetTransform(multimesh: RidVariant, index: number): Transform3D;
     static multimeshInstanceGetTransform2d(multimesh: RidVariant, index: number): Transform2D;
     static multimeshInstanceGetColor(multimesh: RidVariant, index: number): Color;
@@ -47660,7 +47660,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static decalsSetFilter(filter: RenderingServerDecalFilter): void;
     static giSetUseHalfResolution(halfResolution: boolean): void;
     static voxelGiCreate(): RidVariant;
-    static voxelGiAllocateData(voxelGi: RidVariant, toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3i, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void;
+    static voxelGiAllocateData(voxelGi: RidVariant, toCellXform: Transform3D, aabb: AABB, octreeSize: Vector3i, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void;
     static voxelGiGetOctreeSize(voxelGi: RidVariant): Vector3i;
     static voxelGiGetOctreeCells(voxelGi: RidVariant): PackedByteArray;
     static voxelGiGetDataCells(voxelGi: RidVariant): PackedByteArray;
@@ -47678,7 +47678,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static voxelGiSetQuality(quality: RenderingServerVoxelGIQuality): void;
     static lightmapCreate(): RidVariant;
     static lightmapSetTextures(lightmap: RidVariant, light: RidVariant, usesSh: boolean): void;
-    static lightmapSetProbeBounds(lightmap: RidVariant, bounds: GodotVariant): void;
+    static lightmapSetProbeBounds(lightmap: RidVariant, bounds: AABB): void;
     static lightmapSetProbeInterior(lightmap: RidVariant, interior: boolean): void;
     static lightmapSetProbeCaptureData(lightmap: RidVariant, points: PackedVector3Array, pointSh: PackedColorArray, tetrahedra: PackedInt32Array, bspTree: PackedInt32Array): void;
     static lightmapGetProbeCapturePoints(lightmap: RidVariant): PackedVector3Array;
@@ -47701,7 +47701,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static particlesSetRandomnessRatio(particles: RidVariant, ratio: number): void;
     static particlesSetInterpToEnd(particles: RidVariant, factor: number): void;
     static particlesSetEmitterVelocity(particles: RidVariant, velocity: Vector3): void;
-    static particlesSetCustomAabb(particles: RidVariant, aabb: GodotVariant): void;
+    static particlesSetCustomAabb(particles: RidVariant, aabb: AABB): void;
     static particlesSetSpeedScale(particles: RidVariant, scale: number): void;
     static particlesSetUseLocalCoordinates(particles: RidVariant, enable: boolean): void;
     static particlesSetProcessMaterial(particles: RidVariant, material: RidVariant): void;
@@ -47720,7 +47720,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static particlesSetDrawOrder(particles: RidVariant, order: RenderingServerParticlesDrawOrder): void;
     static particlesSetDrawPasses(particles: RidVariant, count: number): void;
     static particlesSetDrawPassMesh(particles: RidVariant, pass: number, mesh: RidVariant): void;
-    static particlesGetCurrentAabb(particles: RidVariant): GodotVariant;
+    static particlesGetCurrentAabb(particles: RidVariant): AABB;
     static particlesSetEmissionTransform(particles: RidVariant, transform: Transform3D): void;
     static particlesCollisionCreate(): RidVariant;
     static particlesCollisionSetCollisionType(particlesCollision: RidVariant, type: RenderingServerParticlesCollisionType): void;
@@ -47739,7 +47739,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static fogVolumeSetSize(fogVolume: RidVariant, size: Vector3): void;
     static fogVolumeSetMaterial(fogVolume: RidVariant, material: RidVariant): void;
     static visibilityNotifierCreate(): RidVariant;
-    static visibilityNotifierSetAabb(notifier: RidVariant, aabb: GodotVariant): void;
+    static visibilityNotifierSetAabb(notifier: RidVariant, aabb: AABB): void;
     static visibilityNotifierSetCallbacks(notifier: RidVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void;
     static occluderCreate(): RidVariant;
     static occluderSetMesh(occluder: RidVariant, vertices: PackedVector3Array, indices: PackedInt32Array): void;
@@ -47875,7 +47875,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static instanceSetVisible(instance: RidVariant, visible: boolean): void;
     static instanceGeometrySetTransparency(instance: RidVariant, transparency: number): void;
     static instanceTeleport(instance: RidVariant): void;
-    static instanceSetCustomAabb(instance: RidVariant, aabb: GodotVariant): void;
+    static instanceSetCustomAabb(instance: RidVariant, aabb: AABB): void;
     static instanceAttachSkeleton(instance: RidVariant, skeleton: RidVariant): void;
     static instanceSetExtraVisibilityMargin(instance: RidVariant, margin: number): void;
     static instanceSetVisibilityParent(instance: RidVariant, parent: RidVariant): void;
@@ -47891,7 +47891,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static instanceGeometryGetShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static instanceGeometryGetShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
     static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
-    static instancesCullAabb(aabb: GodotVariant, scenario: RidVariant): PackedInt64Array;
+    static instancesCullAabb(aabb: AABB, scenario: RidVariant): PackedInt64Array;
     static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): PackedInt64Array;
     static instancesCullConvex(convex: GodotArray<Plane>, scenario: RidVariant): PackedInt64Array;
     static bakeRenderUv2(base: RidVariant, materialOverrides: GodotArray<RidVariant>, imageSize: Vector2i): GodotArray<Image>;
@@ -49277,7 +49277,7 @@ export declare class PhysicsServer3D extends TypedGodotObject {
     static softBodySetSpace(body: RidVariant, space: RidVariant): void;
     static softBodyGetSpace(body: RidVariant): RidVariant;
     static softBodySetMesh(body: RidVariant, mesh: RidVariant): void;
-    static softBodyGetBounds(body: RidVariant): GodotVariant;
+    static softBodyGetBounds(body: RidVariant): AABB;
     static softBodySetCollisionLayer(body: RidVariant, layer: number): void;
     static softBodyGetCollisionLayer(body: RidVariant): number;
     static softBodySetCollisionMask(body: RidVariant, mask: number): void;
@@ -50742,7 +50742,7 @@ export declare class NavigationServer3D extends TypedGodotObject {
     static regionGetClosestPoint(region: RidVariant, toPoint: Vector3): Vector3;
     static regionGetClosestPointNormal(region: RidVariant, toPoint: Vector3): Vector3;
     static regionGetRandomPoint(region: RidVariant, navigationLayers: number, uniformly: boolean): Vector3;
-    static regionGetBounds(region: RidVariant): GodotVariant;
+    static regionGetBounds(region: RidVariant): AABB;
     static linkCreate(): RidVariant;
     static linkGetIterationId(link: RidVariant): number;
     static linkSetMap(link: RidVariant, map: RidVariant): void;
@@ -53692,8 +53692,8 @@ export declare class ArrayMesh extends TypedGodotObject {
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     get blendShapeMode(): number;
     set blendShapeMode(value: number);
-    get customAabb(): GodotVariant;
-    set customAabb(value: GodotVariant);
+    get customAabb(): AABB;
+    set customAabb(value: AABB);
     get shadowMesh(): ArrayMesh;
     set shadowMesh(value: ArrayMesh);
     addBlendShape(name: string): void;
@@ -53718,8 +53718,8 @@ export declare class ArrayMesh extends TypedGodotObject {
     surfaceGetName(surfIdx: number): string;
     regenNormalMaps(): void;
     lightmapUnwrap(transform: Transform3D, texelSize: number): GodotGlobalError;
-    setCustomAabb(aabb: GodotVariant): void;
-    getCustomAabb(): GodotVariant;
+    setCustomAabb(aabb: AABB): void;
+    getCustomAabb(): AABB;
     setShadowMesh(mesh: ArrayMesh): void;
     getShadowMesh(): ArrayMesh;
 }

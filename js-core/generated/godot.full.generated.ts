@@ -1,4 +1,4 @@
-import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
+import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
 import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
@@ -9536,28 +9536,13 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector2i;
   };
   ((Rect2.prototype as unknown) as Record<string, unknown>)["getCenter"] = function(this: Rect2, ): Vector2 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_center"],
-      this,
-      [],
-    ) as Vector2;
+    return new Vector2(this.position.x + this.size.x / 2, this.position.y + this.size.y / 2) as Vector2;
   };
   ((Rect2.prototype as unknown) as Record<string, unknown>)["getArea"] = function(this: Rect2, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_area"],
-      this,
-      [],
-    ) as number;
+    return (this.size.x * this.size.y) as number;
   };
   ((Rect2.prototype as unknown) as Record<string, unknown>)["hasArea"] = function(this: Rect2, ): boolean {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.has_area"],
-      this,
-      [],
-    ) as boolean;
+    return (this.size.x > 0 && this.size.y > 0) as boolean;
   };
   ((Rect2.prototype as unknown) as Record<string, unknown>)["hasPoint"] = function(this: Rect2, point: Vector2): boolean {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9664,28 +9649,13 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Rect2;
   };
   ((Rect2i.prototype as unknown) as Record<string, unknown>)["getCenter"] = function(this: Rect2i, ): Vector2i {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_center"],
-      this,
-      [],
-    ) as Vector2i;
+    return new Vector2i(Math.trunc(this.position.x + this.size.x / 2), Math.trunc(this.position.y + this.size.y / 2)) as Vector2i;
   };
   ((Rect2i.prototype as unknown) as Record<string, unknown>)["getArea"] = function(this: Rect2i, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.get_area"],
-      this,
-      [],
-    ) as number;
+    return (this.size.x * this.size.y) as number;
   };
   ((Rect2i.prototype as unknown) as Record<string, unknown>)["hasArea"] = function(this: Rect2i, ): boolean {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.has_area"],
-      this,
-      [],
-    ) as boolean;
+    return (this.size.x > 0 && this.size.y > 0) as boolean;
   };
   ((Rect2i.prototype as unknown) as Record<string, unknown>)["hasPoint"] = function(this: Rect2i, point: Vector2i): boolean {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10982,6 +10952,194 @@ function installGodotBuiltinMethodFacades(): void {
       this,
       [],
     ) as number;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["abs"] = function(this: AABB, ): AABB {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.abs"],
+      this,
+      [],
+    ) as AABB;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getCenter"] = function(this: AABB, ): Vector3 {
+    return new Vector3(
+      this.position.x + this.size.x / 2,
+      this.position.y + this.size.y / 2,
+      this.position.z + this.size.z / 2,
+    ) as Vector3;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getVolume"] = function(this: AABB, ): number {
+    return (this.size.x * this.size.y * this.size.z) as number;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["hasVolume"] = function(this: AABB, ): boolean {
+    return (this.size.x > 0 && this.size.y > 0 && this.size.z > 0) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["hasSurface"] = function(this: AABB, ): boolean {
+    return (
+      (this.size.x > 0 && this.size.y > 0) ||
+      (this.size.x > 0 && this.size.z > 0) ||
+      (this.size.y > 0 && this.size.z > 0)
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["hasPoint"] = function(this: AABB, point: Vector3): boolean {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.has_point"],
+      this,
+      [point],
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["isEqualApprox"] = function(this: AABB, aabb: AABB): boolean {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.is_equal_approx"],
+      this,
+      [aabb],
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["isFinite"] = function(this: AABB, ): boolean {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.is_finite"],
+      this,
+      [],
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["intersects"] = function(this: AABB, with_: AABB): boolean {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects"],
+      this,
+      [with_],
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["encloses"] = function(this: AABB, with_: AABB): boolean {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.encloses"],
+      this,
+      [with_],
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["intersectsPlane"] = function(this: AABB, plane: Plane): boolean {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_plane"],
+      this,
+      [plane],
+    ) as boolean;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["intersection"] = function(this: AABB, with_: AABB): AABB {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersection"],
+      this,
+      [with_],
+    ) as AABB;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["merge"] = function(this: AABB, with_: AABB): AABB {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.merge"],
+      this,
+      [with_],
+    ) as AABB;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["expand"] = function(this: AABB, toPoint: Vector3): AABB {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.expand"],
+      this,
+      [toPoint],
+    ) as AABB;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["grow"] = function(this: AABB, by: number): AABB {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.grow"],
+      this,
+      [by],
+    ) as AABB;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getSupport"] = function(this: AABB, direction: Vector3): Vector3 {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_support"],
+      this,
+      [direction],
+    ) as Vector3;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getLongestAxis"] = function(this: AABB, ): Vector3 {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis"],
+      this,
+      [],
+    ) as Vector3;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getLongestAxisIndex"] = function(this: AABB, ): number {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis_index"],
+      this,
+      [],
+    ) as number;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getLongestAxisSize"] = function(this: AABB, ): number {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis_size"],
+      this,
+      [],
+    ) as number;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getShortestAxis"] = function(this: AABB, ): Vector3 {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis"],
+      this,
+      [],
+    ) as Vector3;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getShortestAxisIndex"] = function(this: AABB, ): number {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis_index"],
+      this,
+      [],
+    ) as number;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getShortestAxisSize"] = function(this: AABB, ): number {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis_size"],
+      this,
+      [],
+    ) as number;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["getEndpoint"] = function(this: AABB, idx: number): Vector3 {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_endpoint"],
+      this,
+      [idx],
+    ) as Vector3;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["intersectsSegment"] = function(this: AABB, from: Vector3, to: Vector3): GodotVariant {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_segment"],
+      this,
+      [from, to],
+    ) as GodotVariant;
+  };
+  ((AABB.prototype as unknown) as Record<string, unknown>)["intersectsRay"] = function(this: AABB, from: Vector3, dir: Vector3): GodotVariant {
+    return getGodotRuntimeBridge().callBuiltinMethod(
+      GODOT_FULL_BUILTIN_CLASS_IDS["AABB"],
+      GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_ray"],
+      this,
+      [from, dir],
+    ) as GodotVariant;
   };
   ((Basis.prototype as unknown) as Record<string, unknown>)["inverse"] = function(this: Basis, ): Basis {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -43805,10 +43963,10 @@ export class NavigationMesh extends TypedGodotObject {
   set filterWalkableLowHeightSpans(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationMesh.filter_walkable_low_height_spans"], value);
   }
-  get filterBakingAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"]) as GodotVariant;
+  get filterBakingAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"]) as AABB;
   }
-  set filterBakingAabb(value: GodotVariant) {
+  set filterBakingAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["NavigationMesh.filter_baking_aabb"], value);
   }
   get filterBakingAabbOffset(): Vector3 {
@@ -43955,11 +44113,11 @@ export class NavigationMesh extends TypedGodotObject {
   getFilterWalkableLowHeightSpans(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMesh.get_filter_walkable_low_height_spans"], []) as boolean;
   }
-  setFilterBakingAabb(bakingAabb: GodotVariant): void {
+  setFilterBakingAabb(bakingAabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMesh.set_filter_baking_aabb"], [bakingAabb]) as void;
   }
-  getFilterBakingAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMesh.get_filter_baking_aabb"], []) as GodotVariant;
+  getFilterBakingAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMesh.get_filter_baking_aabb"], []) as AABB;
   }
   setFilterBakingAabbOffset(bakingAabbOffset: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMesh.set_filter_baking_aabb_offset"], [bakingAabbOffset]) as void;
@@ -44102,8 +44260,8 @@ export class NavigationRegion3D extends TypedGodotObject {
   isBaking(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationRegion3D.is_baking"], []) as boolean;
   }
-  getBounds(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationRegion3D.get_bounds"], []) as GodotVariant;
+  getBounds(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationRegion3D.get_bounds"], []) as AABB;
   }
 }
 
@@ -44177,8 +44335,8 @@ export class NavigationMeshSourceGeometryData3D extends TypedGodotObject {
   getProjectedObstructions(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.get_projected_obstructions"], []) as GodotArray;
   }
-  getBounds(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.get_bounds"], []) as GodotVariant;
+  getBounds(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["NavigationMeshSourceGeometryData3D.get_bounds"], []) as AABB;
   }
 }
 
@@ -44673,10 +44831,10 @@ export class VisibleOnScreenNotifier3D extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "VisibleOnScreenNotifier3D"));
   }
-  get aabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"]) as GodotVariant;
+  get aabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"]) as AABB;
   }
-  set aabb(value: GodotVariant) {
+  set aabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisibleOnScreenNotifier3D.aabb"], value);
   }
   connectScreenEntered(callback: VisibleOnScreenNotifier3DScreenEnteredHandler | string): void {
@@ -44685,7 +44843,7 @@ export class VisibleOnScreenNotifier3D extends TypedGodotObject {
   connectScreenExited(callback: VisibleOnScreenNotifier3DScreenExitedHandler | string): void {
     this.connectTypedSignalById(GODOT_FULL_SIGNAL_IDS["VisibleOnScreenNotifier3D.screen_exited"], callback);
   }
-  setAabb(rect: GodotVariant): void {
+  setAabb(rect: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisibleOnScreenNotifier3D.set_aabb"], [rect]) as void;
   }
   isOnScreen(): boolean {
@@ -44880,10 +45038,10 @@ export class MultiMesh extends TypedGodotObject {
   set useCustomData(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiMesh.use_custom_data"], value);
   }
-  get customAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiMesh.custom_aabb"]) as GodotVariant;
+  get customAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiMesh.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["MultiMesh.custom_aabb"], value);
   }
   get instanceCount(): number {
@@ -45012,14 +45170,14 @@ export class MultiMesh extends TypedGodotObject {
   resetInstancesPhysicsInterpolation(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.reset_instances_physics_interpolation"], []) as void;
   }
-  setCustomAabb(aabb: GodotVariant): void {
+  setCustomAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.set_custom_aabb"], [aabb]) as void;
   }
-  getCustomAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_custom_aabb"], []) as GodotVariant;
+  getCustomAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_custom_aabb"], []) as AABB;
   }
-  getAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_aabb"], []) as GodotVariant;
+  getAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_aabb"], []) as AABB;
   }
   getBuffer(): PackedFloat32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["MultiMesh.get_buffer"], []) as PackedFloat32Array;
@@ -49712,10 +49870,10 @@ export class CPUParticles3D extends TypedGodotObject {
   set fractDelta(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CPUParticles3D.fract_delta"], value);
   }
-  get visibilityAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CPUParticles3D.visibility_aabb"]) as GodotVariant;
+  get visibilityAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["CPUParticles3D.visibility_aabb"]) as AABB;
   }
-  set visibilityAabb(value: GodotVariant) {
+  set visibilityAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["CPUParticles3D.visibility_aabb"], value);
   }
   get localCoords(): boolean {
@@ -50120,7 +50278,7 @@ export class CPUParticles3D extends TypedGodotObject {
   setRandomnessRatio(ratio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.set_randomness_ratio"], [ratio]) as void;
   }
-  setVisibilityAabb(aabb: GodotVariant): void {
+  setVisibilityAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.set_visibility_aabb"], [aabb]) as void;
   }
   setLifetimeRandomness(random: number): void {
@@ -50159,8 +50317,8 @@ export class CPUParticles3D extends TypedGodotObject {
   getRandomnessRatio(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.get_randomness_ratio"], []) as number;
   }
-  getVisibilityAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.get_visibility_aabb"], []) as GodotVariant;
+  getVisibilityAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.get_visibility_aabb"], []) as AABB;
   }
   getLifetimeRandomness(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.get_lifetime_randomness"], []) as number;
@@ -50207,8 +50365,8 @@ export class CPUParticles3D extends TypedGodotObject {
   requestParticlesProcess(processTime: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.request_particles_process"], [processTime]) as void;
   }
-  captureAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.capture_aabb"], []) as GodotVariant;
+  captureAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.capture_aabb"], []) as AABB;
   }
   setDirection(direction: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["CPUParticles3D.set_direction"], [direction]) as void;
@@ -50878,10 +51036,10 @@ export class GPUParticles3D extends TypedGodotObject {
   set collisionBaseSize(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles3D.collision_base_size"], value);
   }
-  get visibilityAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles3D.visibility_aabb"]) as GodotVariant;
+  get visibilityAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles3D.visibility_aabb"]) as AABB;
   }
-  set visibilityAabb(value: GodotVariant) {
+  set visibilityAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GPUParticles3D.visibility_aabb"], value);
   }
   get localCoords(): boolean {
@@ -50980,7 +51138,7 @@ export class GPUParticles3D extends TypedGodotObject {
   setRandomnessRatio(ratio: number): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.set_randomness_ratio"], [ratio]) as void;
   }
-  setVisibilityAabb(aabb: GodotVariant): void {
+  setVisibilityAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.set_visibility_aabb"], [aabb]) as void;
   }
   setUseLocalCoordinates(enable: boolean): void {
@@ -51028,8 +51186,8 @@ export class GPUParticles3D extends TypedGodotObject {
   getRandomnessRatio(): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.get_randomness_ratio"], []) as number;
   }
-  getVisibilityAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.get_visibility_aabb"], []) as GodotVariant;
+  getVisibilityAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.get_visibility_aabb"], []) as AABB;
   }
   getUseLocalCoordinates(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.get_use_local_coordinates"], []) as boolean;
@@ -51094,8 +51252,8 @@ export class GPUParticles3D extends TypedGodotObject {
   restart(keepSeed: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.restart"], [keepSeed]) as void;
   }
-  captureAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.capture_aabb"], []) as GodotVariant;
+  captureAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.capture_aabb"], []) as AABB;
   }
   setSubEmitter(path: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GPUParticles3D.set_sub_emitter"], [path]) as void;
@@ -51668,11 +51826,11 @@ export class VoxelGIData extends TypedGodotObject {
   set interior(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VoxelGIData.interior"], value);
   }
-  allocate(toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
+  allocate(toCellXform: Transform3D, aabb: AABB, octreeSize: Vector3, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.allocate"], [toCellXform, aabb, octreeSize, octreeCells, dataCells, distanceField, levelCounts]) as void;
   }
-  getBounds(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_bounds"], []) as GodotVariant;
+  getBounds(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_bounds"], []) as AABB;
   }
   getOctreeSize(): Vector3 {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VoxelGIData.get_octree_size"], []) as Vector3;
@@ -53534,8 +53692,8 @@ export class Mesh extends TypedGodotObject {
   setBlendShapeName(index: number, name: string): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._set_blend_shape_name"], [index, name]) as void;
   }
-  getAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._get_aabb"], []) as GodotVariant;
+  getAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh._get_aabb"], []) as AABB;
   }
   setLightmapSizeHint(size: Vector2i): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.set_lightmap_size_hint"], [size]) as void;
@@ -53543,8 +53701,8 @@ export class Mesh extends TypedGodotObject {
   getLightmapSizeHint(): Vector2i {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_lightmap_size_hint"], []) as Vector2i;
   }
-  getAabb2(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_aabb"], []) as GodotVariant;
+  getAabb2(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_aabb"], []) as AABB;
   }
   getFaces(): PackedVector3Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Mesh.get_faces"], []) as PackedVector3Array;
@@ -55154,10 +55312,10 @@ export class GeometryInstance3D extends TypedGodotObject {
   set extraCullMargin(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GeometryInstance3D.extra_cull_margin"], value);
   }
-  get customAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GeometryInstance3D.custom_aabb"]) as GodotVariant;
+  get customAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["GeometryInstance3D.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["GeometryInstance3D.custom_aabb"], value);
   }
   get lodBias(): number {
@@ -55316,11 +55474,11 @@ export class GeometryInstance3D extends TypedGodotObject {
   isIgnoringOcclusionCulling(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GeometryInstance3D.is_ignoring_occlusion_culling"], []) as boolean;
   }
-  setCustomAabb(aabb: GodotVariant): void {
+  setCustomAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GeometryInstance3D.set_custom_aabb"], [aabb]) as void;
   }
-  getCustomAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GeometryInstance3D.get_custom_aabb"], []) as GodotVariant;
+  getCustomAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["GeometryInstance3D.get_custom_aabb"], []) as AABB;
   }
 }
 
@@ -55349,8 +55507,8 @@ export class VisualInstance3D extends TypedGodotObject {
   set sortingUseAabbCenter(value: boolean) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["VisualInstance3D.sorting_use_aabb_center"], value);
   }
-  getAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualInstance3D._get_aabb"], []) as GodotVariant;
+  getAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualInstance3D._get_aabb"], []) as AABB;
   }
   setBase(base: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualInstance3D.set_base"], [base]) as void;
@@ -55385,8 +55543,8 @@ export class VisualInstance3D extends TypedGodotObject {
   isSortingUseAabbCenter(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualInstance3D.is_sorting_use_aabb_center"], []) as boolean;
   }
-  getAabb2(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualInstance3D.get_aabb"], []) as GodotVariant;
+  getAabb2(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["VisualInstance3D.get_aabb"], []) as AABB;
   }
 }
 
@@ -66376,10 +66534,10 @@ export class PrimitiveMesh extends TypedGodotObject {
   set material(value: GodotVariant) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PrimitiveMesh.material"], value);
   }
-  get customAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PrimitiveMesh.custom_aabb"]) as GodotVariant;
+  get customAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PrimitiveMesh.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PrimitiveMesh.custom_aabb"], value);
   }
   get flipFaces(): boolean {
@@ -66412,11 +66570,11 @@ export class PrimitiveMesh extends TypedGodotObject {
   getMeshArrays(): GodotArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PrimitiveMesh.get_mesh_arrays"], []) as GodotArray;
   }
-  setCustomAabb(aabb: GodotVariant): void {
+  setCustomAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PrimitiveMesh.set_custom_aabb"], [aabb]) as void;
   }
-  getCustomAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PrimitiveMesh.get_custom_aabb"], []) as GodotVariant;
+  getCustomAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PrimitiveMesh.get_custom_aabb"], []) as AABB;
   }
   setFlipFaces(flipFaces: boolean): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PrimitiveMesh.set_flip_faces"], [flipFaces]) as void;
@@ -66867,13 +67025,13 @@ export class PlaceholderMesh extends TypedGodotObject {
     const bridge = getGodotRuntimeBridge();
     super(bridge, classId, objectHandle ?? bridge.constructObject(classId, "PlaceholderMesh"));
   }
-  get aabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderMesh.aabb"]) as GodotVariant;
+  get aabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderMesh.aabb"]) as AABB;
   }
-  set aabb(value: GodotVariant) {
+  set aabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["PlaceholderMesh.aabb"], value);
   }
-  setAabb(aabb: GodotVariant): void {
+  setAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PlaceholderMesh.set_aabb"], [aabb]) as void;
   }
 }
@@ -74815,7 +74973,7 @@ export class PhysicsServer3DRenderingServerHandler extends TypedGodotObject {
   setNormal(vertexId: number, normal: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DRenderingServerHandler._set_normal"], [vertexId, normal]) as void;
   }
-  setAabb(aabb: GodotVariant): void {
+  setAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DRenderingServerHandler._set_aabb"], [aabb]) as void;
   }
   setVertex2(vertexId: number, vertex: Vector3): void {
@@ -74824,7 +74982,7 @@ export class PhysicsServer3DRenderingServerHandler extends TypedGodotObject {
   setNormal2(vertexId: number, normal: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DRenderingServerHandler.set_normal"], [vertexId, normal]) as void;
   }
-  setAabb2(aabb: GodotVariant): void {
+  setAabb2(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DRenderingServerHandler.set_aabb"], [aabb]) as void;
   }
 }
@@ -75265,8 +75423,8 @@ export class PhysicsServer3DExtension extends TypedGodotObject {
   softBodySetMesh(body: RidVariant, mesh: RidVariant): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._soft_body_set_mesh"], [body, mesh]) as void;
   }
-  softBodyGetBounds(body: RidVariant): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_bounds"], [body]) as GodotVariant;
+  softBodyGetBounds(body: RidVariant): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_bounds"], [body]) as AABB;
   }
   softBodyMovePoint(body: RidVariant, pointIndex: number, globalPosition: Vector3): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["PhysicsServer3DExtension._soft_body_move_point"], [body, pointIndex, globalPosition]) as void;
@@ -87502,8 +87660,8 @@ export class SurfaceTool extends TypedGodotObject {
   optimizeIndicesForCache(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.optimize_indices_for_cache"], []) as void;
   }
-  getAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.get_aabb"], []) as GodotVariant;
+  getAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.get_aabb"], []) as AABB;
   }
   generateLod(ndThreshold: number, targetIndexCount: number): PackedInt32Array {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["SurfaceTool.generate_lod"], [ndThreshold, targetIndexCount]) as PackedInt32Array;
@@ -89953,11 +90111,11 @@ export class RenderingServer extends TypedGodotObject {
   static meshGetSurfaceCount(mesh: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_get_surface_count"], [mesh]) as number;
   }
-  static meshSetCustomAabb(mesh: RidVariant, aabb: GodotVariant): void {
+  static meshSetCustomAabb(mesh: RidVariant, aabb: AABB): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_set_custom_aabb"], [mesh, aabb]) as void;
   }
-  static meshGetCustomAabb(mesh: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_get_custom_aabb"], [mesh]) as GodotVariant;
+  static meshGetCustomAabb(mesh: RidVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_get_custom_aabb"], [mesh]) as AABB;
   }
   static meshSurfaceRemove(mesh: RidVariant, surface: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_remove"], [mesh, surface]) as void;
@@ -90007,14 +90165,14 @@ export class RenderingServer extends TypedGodotObject {
   static multimeshGetMesh(multimesh: RidVariant): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_get_mesh"], [multimesh]) as RidVariant;
   }
-  static multimeshGetAabb(multimesh: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_get_aabb"], [multimesh]) as GodotVariant;
+  static multimeshGetAabb(multimesh: RidVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_get_aabb"], [multimesh]) as AABB;
   }
-  static multimeshSetCustomAabb(multimesh: RidVariant, aabb: GodotVariant): void {
+  static multimeshSetCustomAabb(multimesh: RidVariant, aabb: AABB): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_set_custom_aabb"], [multimesh, aabb]) as void;
   }
-  static multimeshGetCustomAabb(multimesh: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_get_custom_aabb"], [multimesh]) as GodotVariant;
+  static multimeshGetCustomAabb(multimesh: RidVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_get_custom_aabb"], [multimesh]) as AABB;
   }
   static multimeshInstanceGetTransform(multimesh: RidVariant, index: number): Transform3D {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.multimesh_instance_get_transform"], [multimesh, index]) as Transform3D;
@@ -90244,7 +90402,7 @@ export class RenderingServer extends TypedGodotObject {
   static voxelGiCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_create"], []) as RidVariant;
   }
-  static voxelGiAllocateData(voxelGi: RidVariant, toCellXform: Transform3D, aabb: GodotVariant, octreeSize: Vector3i, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
+  static voxelGiAllocateData(voxelGi: RidVariant, toCellXform: Transform3D, aabb: AABB, octreeSize: Vector3i, octreeCells: PackedByteArray, dataCells: PackedByteArray, distanceField: PackedByteArray, levelCounts: PackedInt32Array): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.voxel_gi_allocate_data"], [voxelGi, toCellXform, aabb, octreeSize, octreeCells, dataCells, distanceField, levelCounts]) as void;
   }
   static voxelGiGetOctreeSize(voxelGi: RidVariant): Vector3i {
@@ -90298,7 +90456,7 @@ export class RenderingServer extends TypedGodotObject {
   static lightmapSetTextures(lightmap: RidVariant, light: RidVariant, usesSh: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.lightmap_set_textures"], [lightmap, light, usesSh]) as void;
   }
-  static lightmapSetProbeBounds(lightmap: RidVariant, bounds: GodotVariant): void {
+  static lightmapSetProbeBounds(lightmap: RidVariant, bounds: AABB): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.lightmap_set_probe_bounds"], [lightmap, bounds]) as void;
   }
   static lightmapSetProbeInterior(lightmap: RidVariant, interior: boolean): void {
@@ -90367,7 +90525,7 @@ export class RenderingServer extends TypedGodotObject {
   static particlesSetEmitterVelocity(particles: RidVariant, velocity: Vector3): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_emitter_velocity"], [particles, velocity]) as void;
   }
-  static particlesSetCustomAabb(particles: RidVariant, aabb: GodotVariant): void {
+  static particlesSetCustomAabb(particles: RidVariant, aabb: AABB): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_custom_aabb"], [particles, aabb]) as void;
   }
   static particlesSetSpeedScale(particles: RidVariant, scale: number): void {
@@ -90424,8 +90582,8 @@ export class RenderingServer extends TypedGodotObject {
   static particlesSetDrawPassMesh(particles: RidVariant, pass: number, mesh: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_draw_pass_mesh"], [particles, pass, mesh]) as void;
   }
-  static particlesGetCurrentAabb(particles: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_get_current_aabb"], [particles]) as GodotVariant;
+  static particlesGetCurrentAabb(particles: RidVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_get_current_aabb"], [particles]) as AABB;
   }
   static particlesSetEmissionTransform(particles: RidVariant, transform: Transform3D): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.particles_set_emission_transform"], [particles, transform]) as void;
@@ -90481,7 +90639,7 @@ export class RenderingServer extends TypedGodotObject {
   static visibilityNotifierCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.visibility_notifier_create"], []) as RidVariant;
   }
-  static visibilityNotifierSetAabb(notifier: RidVariant, aabb: GodotVariant): void {
+  static visibilityNotifierSetAabb(notifier: RidVariant, aabb: AABB): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.visibility_notifier_set_aabb"], [notifier, aabb]) as void;
   }
   static visibilityNotifierSetCallbacks(notifier: RidVariant, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
@@ -90889,7 +91047,7 @@ export class RenderingServer extends TypedGodotObject {
   static instanceTeleport(instance: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_teleport"], [instance]) as void;
   }
-  static instanceSetCustomAabb(instance: RidVariant, aabb: GodotVariant): void {
+  static instanceSetCustomAabb(instance: RidVariant, aabb: AABB): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_set_custom_aabb"], [instance, aabb]) as void;
   }
   static instanceAttachSkeleton(instance: RidVariant, skeleton: RidVariant): void {
@@ -90937,7 +91095,7 @@ export class RenderingServer extends TypedGodotObject {
   static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
   }
-  static instancesCullAabb(aabb: GodotVariant, scenario: RidVariant): PackedInt64Array {
+  static instancesCullAabb(aabb: AABB, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instances_cull_aabb"], [aabb, scenario]) as PackedInt64Array;
   }
   static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): PackedInt64Array {
@@ -92663,8 +92821,8 @@ export class PhysicsServer3D extends TypedGodotObject {
   static softBodySetMesh(body: RidVariant, mesh: RidVariant): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.soft_body_set_mesh"], [body, mesh]) as void;
   }
-  static softBodyGetBounds(body: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.soft_body_get_bounds"], [body]) as GodotVariant;
+  static softBodyGetBounds(body: RidVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.soft_body_get_bounds"], [body]) as AABB;
   }
   static softBodySetCollisionLayer(body: RidVariant, layer: number): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.PhysicsServer3D, GODOT_FULL_METHOD_IDS["PhysicsServer3D.soft_body_set_collision_layer"], [body, layer]) as void;
@@ -96042,8 +96200,8 @@ export class NavigationServer3D extends TypedGodotObject {
   static regionGetRandomPoint(region: RidVariant, navigationLayers: number, uniformly: boolean): Vector3 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_get_random_point"], [region, navigationLayers, uniformly]) as Vector3;
   }
-  static regionGetBounds(region: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_get_bounds"], [region]) as GodotVariant;
+  static regionGetBounds(region: RidVariant): AABB {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.region_get_bounds"], [region]) as AABB;
   }
   static linkCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.NavigationServer3D, GODOT_FULL_METHOD_IDS["NavigationServer3D.link_create"], []) as RidVariant;
@@ -102808,10 +102966,10 @@ export class ArrayMesh extends TypedGodotObject {
   set blendShapeMode(value: number) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ArrayMesh.blend_shape_mode"], value);
   }
-  get customAabb(): GodotVariant {
-    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ArrayMesh.custom_aabb"]) as GodotVariant;
+  get customAabb(): AABB {
+    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS["ArrayMesh.custom_aabb"]) as AABB;
   }
-  set customAabb(value: GodotVariant) {
+  set customAabb(value: AABB) {
     this.setTypedProperty(GODOT_FULL_PROPERTY_IDS["ArrayMesh.custom_aabb"], value);
   }
   get shadowMesh(): ArrayMesh {
@@ -102886,11 +103044,11 @@ export class ArrayMesh extends TypedGodotObject {
   lightmapUnwrap(transform: Transform3D, texelSize: number): GodotGlobalError {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.lightmap_unwrap"], [transform, texelSize]) as GodotGlobalError;
   }
-  setCustomAabb(aabb: GodotVariant): void {
+  setCustomAabb(aabb: AABB): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.set_custom_aabb"], [aabb]) as void;
   }
-  getCustomAabb(): GodotVariant {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.get_custom_aabb"], []) as GodotVariant;
+  getCustomAabb(): AABB {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.get_custom_aabb"], []) as AABB;
   }
   setShadowMesh(mesh: ArrayMesh): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ArrayMesh.set_shadow_mesh"], [mesh]) as void;
