@@ -53,11 +53,17 @@ for (const stalePhrase of [
   assert.doesNotMatch(commercialCoreAudit, new RegExp(escapeRegExp(stalePhrase)), `Godot TS Commercial Core 审计不能保留旧口径：${stalePhrase}`);
 }
 
-assert.match(manual, /验收日期：2026-07-07/);
+assert.match(manual, /验收日期：2026-07-09/);
 assert.match(manual, /六个核心桥接 case/);
 assert.match(manual, /### 5\.1 内部 typed 性能门禁/);
 assert.match(manual, /### 5\.2 GodotJS\/C# 真实同机对比/);
 assert.match(manual, /### 5\.3 GodotJS 直连 benchmark/);
+assert.match(manual, /### 3\.1 全量 Godot API 与 ptrcall 五阶段门禁/);
+assert.match(manual, /npm\.cmd run test:full-commercial-framework-v2/);
+assert.match(manual, /Godot full API registry regression passed/);
+assert.match(manual, /Godot MethodBind ptrcall resolver runtime validation passed/);
+assert.match(manual, /Mini-game full API ABI sync regression passed/);
+assert.match(manual, /Full commercial framework final audit regression passed/);
 assert.match(manual, /externalPerformanceClaimAllowed=true/);
 assert.match(manual, /finalGodotJsPerformanceClaimAllowed=true/);
 assert.match(manual, /summary\.totalCoreScenarios=6/);

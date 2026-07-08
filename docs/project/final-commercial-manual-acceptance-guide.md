@@ -1,6 +1,6 @@
 ﻿# JsBradge 最终商业级人工验收指南
 
-验收日期：2026-07-07
+验收日期：2026-07-09
 
 适用分支：`codex/full-commercial-framework`
 
@@ -129,7 +129,32 @@ npm.cmd run validate:commercial-final-closure
 npm.cmd run test:commercial
 ```
 
+### 3.1 全量 Godot API 与 ptrcall 五阶段门禁
+
+执行：
+
+```powershell
+npm.cmd run test:full-commercial-framework-v2
+```
+
+通过标准：
+
+- 输出包含 `Godot full API registry regression passed`，证明 API 来源来自真实 Godot extension API，并生成全量 registry。
+- 输出包含 `Godot full API TypeScript facade regression passed`，证明 TS facade、d.ts、稳定 ID 已覆盖全量 API。
+- 输出包含 `Godot builtin method facade runtime validation passed`，证明 builtin value method 不只停留在类型声明。
+- 输出包含 `Godot MethodBind ptrcall resolver runtime validation passed`，证明 MethodBind resolver 通过真实 Godot headless 验证。
+- 输出包含 `Godot commercial benchmark regression passed`，证明 GodotJS/C# 同机 benchmark 证据结构闭合。
+- 输出包含 `Mini-game full API ABI sync regression passed`，证明微信/抖音 full API typed/generic ABI 与同一 registry 同步。
+- 输出包含 `Commercial fixture full API regression passed`，证明非篮球商业样例使用 generated full API。
+- 输出包含 `Full commercial framework final audit regression passed`，证明最终五阶段审计报告由当前证据重新生成并通过断言。
+
 拒收条件：
+
+- 本节失败但继续只看篮球四端表现。
+- `docs/project/full-commercial-framework-final-audit.md` 仍绑定旧证据或没有 `autoEvidenceClosed=true`。
+- 任何输出把单个 benchmark case 外推成全 API、全项目或 Puerts/Unity 跨引擎整体性能胜负。
+
+自动总门禁拒收条件：
 
 - `validate:commercial-final-closure` 失败。
 - `native-v8-target-evidence` 出现在当前最终阻断项。
