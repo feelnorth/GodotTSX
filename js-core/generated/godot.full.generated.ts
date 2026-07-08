@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 
@@ -81682,14 +81682,14 @@ export class ClassDB extends TypedGodotObject {
   static classHasSignal(class_: string, signal: string): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_has_signal"], [class_, signal]) as boolean;
   }
-  static classGetSignal(class_: string, signal: string): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal"], [class_, signal]) as GodotDictionary;
+  static classGetSignal(class_: string, signal: string): GodotSignalInfoDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal"], [class_, signal]) as GodotSignalInfoDictionary;
   }
-  static classGetSignalList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static classGetSignalList(class_: string, noInheritance: boolean): GodotArray<GodotSignalInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]) as GodotArray<GodotSignalInfoDictionary>;
   }
-  static classGetPropertyList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static classGetPropertyList(class_: string, noInheritance: boolean): GodotArray<GodotPropertyInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]) as GodotArray<GodotPropertyInfoDictionary>;
   }
   static classGetPropertyGetter(class_: string, property: string): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_property_getter"], [class_, property]) as string;
@@ -81712,8 +81712,8 @@ export class ClassDB extends TypedGodotObject {
   static classGetMethodArgumentCount(class_: string, method: string, noInheritance: boolean): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_method_argument_count"], [class_, method, noInheritance]) as number;
   }
-  static classGetMethodList(class_: string, noInheritance: boolean): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static classGetMethodList(class_: string, noInheritance: boolean): GodotArray<GodotMethodInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]) as GodotArray<GodotMethodInfoDictionary>;
   }
   static classCallStatic(class_: string, method: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.ClassDB, GODOT_FULL_METHOD_IDS["ClassDB.class_call_static"], [class_, method]) as GodotVariant;
@@ -108496,8 +108496,8 @@ export class ScriptExtension extends TypedGodotObject {
   getScriptMethodArgumentCount(method: string): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_method_argument_count"], [method]) as GodotVariant;
   }
-  getMethodInfo(method: string): GodotDictionary {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_method_info"], [method]) as GodotDictionary;
+  getMethodInfo(method: string): GodotMethodInfoDictionary {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_method_info"], [method]) as GodotMethodInfoDictionary;
   }
   isTool(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._is_tool"], []) as boolean;
@@ -108514,8 +108514,8 @@ export class ScriptExtension extends TypedGodotObject {
   hasScriptSignal(signal: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._has_script_signal"], [signal]) as boolean;
   }
-  getScriptSignalList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_signal_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getScriptSignalList(): GodotArray<GodotSignalInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_signal_list"], []) as GodotArray<GodotSignalInfoDictionary>;
   }
   hasPropertyDefaultValue(property: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._has_property_default_value"], [property]) as boolean;
@@ -108526,11 +108526,11 @@ export class ScriptExtension extends TypedGodotObject {
   updateExports(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._update_exports"], []) as void;
   }
-  getScriptMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getScriptMethodList(): GodotArray<GodotMethodInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_method_list"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
-  getScriptPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_property_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getScriptPropertyList(): GodotArray<GodotPropertyInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_script_property_list"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
   getMemberLine(member: string): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_member_line"], [member]) as number;
@@ -108657,14 +108657,14 @@ export class Script extends TypedGodotObject {
   hasScriptSignal(signalName: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.has_script_signal"], [signalName]) as boolean;
   }
-  getScriptPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_property_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getScriptPropertyList(): GodotArray<GodotPropertyInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_property_list"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
-  getScriptMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getScriptMethodList(): GodotArray<GodotMethodInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_method_list"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
-  getScriptSignalList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_signal_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getScriptSignalList(): GodotArray<GodotSignalInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_signal_list"], []) as GodotArray<GodotSignalInfoDictionary>;
   }
   getScriptConstantMap(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Script.get_script_constant_map"], []) as GodotDictionary;
@@ -109006,11 +109006,11 @@ export class Object extends TypedGodotObject {
   getIndexed(propertyPath: string): GodotVariant {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_indexed"], [propertyPath]) as GodotVariant;
   }
-  getPropertyList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_property_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getPropertyList(): GodotArray<GodotPropertyInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_property_list"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
-  getMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getMethodList(): GodotArray<GodotMethodInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_method_list"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
   propertyCanRevert(property: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.property_can_revert"], [property]) as boolean;
@@ -109081,14 +109081,14 @@ export class Object extends TypedGodotObject {
   hasSignal(signal: string): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.has_signal"], [signal]) as boolean;
   }
-  getSignalList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getSignalList(): GodotArray<GodotSignalInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_list"], []) as GodotArray<GodotSignalInfoDictionary>;
   }
-  getSignalConnectionList(signal: string): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_connection_list"], [signal]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getSignalConnectionList(signal: string): GodotArray<GodotSignalConnectionInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_signal_connection_list"], [signal]) as GodotArray<GodotSignalConnectionInfoDictionary>;
   }
-  getIncomingConnections(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getIncomingConnections(): GodotArray<GodotSignalConnectionInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotSignalConnectionInfoDictionary>;
   }
   connect(signal: string, callable: CallableVariant | GodotCallableFunction, flags: number): GodotGlobalError {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["Object.connect"], [signal, callable, flags]) as GodotGlobalError;

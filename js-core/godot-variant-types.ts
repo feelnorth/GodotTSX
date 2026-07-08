@@ -95,6 +95,41 @@ export type GodotTimeZoneDictionary = GodotDictionary<string, GodotVariant> &
     bias?: number;
     name?: string;
   }>;
+export type GodotPropertyInfoDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    name: string;
+    type: number;
+    class_name?: string;
+    hint?: number;
+    hint_string?: string;
+    usage?: number;
+  }>;
+export type GodotMethodArgumentInfoDictionary = GodotPropertyInfoDictionary &
+  Readonly<{
+    default_value?: GodotVariant;
+  }>;
+export type GodotMethodInfoDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    name: string;
+    args?: GodotArray<GodotMethodArgumentInfoDictionary>;
+    default_args?: GodotArray<GodotVariant>;
+    flags?: number;
+    id?: number;
+    return?: GodotMethodArgumentInfoDictionary;
+  }>;
+export type GodotSignalInfoDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    name: string;
+    args?: GodotArray<GodotMethodArgumentInfoDictionary>;
+    default_args?: GodotArray<GodotVariant>;
+    flags?: number;
+  }>;
+export type GodotSignalConnectionInfoDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    signal?: SignalVariant | GodotVariant;
+    callable?: CallableVariant | GodotVariant;
+    flags?: number;
+  }>;
 export type PackedByteArray = Uint8Array;
 export type PackedFloat32Array = Float32Array;
 export type PackedFloat64Array = Float64Array;

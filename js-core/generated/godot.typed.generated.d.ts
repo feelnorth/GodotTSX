@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 
 export declare class Object extends TypedGodotObject {
   static readonly typedClassId: number;
@@ -14,8 +14,8 @@ export declare class Object extends TypedGodotObject {
   get(property: string): GodotVariant;
   setIndexed(propertyPath: string, value: GodotVariant): void;
   getIndexed(propertyPath: string): GodotVariant;
-  getPropertyList(): GodotVariant;
-  getMethodList(): GodotVariant;
+  getPropertyList(): GodotArray<GodotPropertyInfoDictionary>;
+  getMethodList(): GodotArray<GodotMethodInfoDictionary>;
   propertyCanRevert(property: string): boolean;
   propertyGetRevert(property: string): GodotVariant;
   notification(what: number, reversed?: boolean): void;
@@ -39,9 +39,9 @@ export declare class Object extends TypedGodotObject {
   hasMethod(method: string): boolean;
   getMethodArgumentCount(method: string): number;
   hasSignal(signal: string): boolean;
-  getSignalList(): GodotVariant;
-  getSignalConnectionList(signal: string): GodotVariant;
-  getIncomingConnections(): GodotVariant;
+  getSignalList(): GodotArray<GodotSignalInfoDictionary>;
+  getSignalConnectionList(signal: string): GodotArray<GodotSignalConnectionInfoDictionary>;
+  getIncomingConnections(): GodotArray<GodotSignalConnectionInfoDictionary>;
   connect(signal: string, callable: GodotVariant, flags?: number): number;
   disconnect(signal: string, callable: GodotVariant): void;
   isConnected(signal: string, callable: GodotVariant): boolean;
@@ -22560,9 +22560,9 @@ export declare class Script extends Resource {
   getInstanceBaseType(): string;
   getGlobalName(): string;
   hasScriptSignal(signalName: string): boolean;
-  getScriptPropertyList(): GodotVariant;
-  getScriptMethodList(): GodotVariant;
-  getScriptSignalList(): GodotVariant;
+  getScriptPropertyList(): GodotArray<GodotPropertyInfoDictionary>;
+  getScriptMethodList(): GodotArray<GodotMethodInfoDictionary>;
+  getScriptSignalList(): GodotArray<GodotSignalInfoDictionary>;
   getScriptConstantMap(): GodotDictionary;
   getPropertyDefaultValue(property: string): GodotVariant;
   isTool(): boolean;
@@ -25991,9 +25991,9 @@ export declare class ClassDB extends Object {
   static instantiate(class_: string): GodotVariant;
   static classGetApiType(class_: string): number;
   static classHasSignal(class_: string, signal: string): boolean;
-  static classGetSignal(class_: string, signal: string): GodotDictionary;
-  static classGetSignalList(class_: string, noInheritance?: boolean): GodotVariant;
-  static classGetPropertyList(class_: string, noInheritance?: boolean): GodotVariant;
+  static classGetSignal(class_: string, signal: string): GodotSignalInfoDictionary;
+  static classGetSignalList(class_: string, noInheritance?: boolean): GodotArray<GodotSignalInfoDictionary>;
+  static classGetPropertyList(class_: string, noInheritance?: boolean): GodotArray<GodotPropertyInfoDictionary>;
   static classGetPropertyGetter(class_: string, property: string): string;
   static classGetPropertySetter(class_: string, property: string): string;
   static classGetProperty(object: Object, property: string): GodotVariant;
@@ -26001,7 +26001,7 @@ export declare class ClassDB extends Object {
   static classGetPropertyDefaultValue(class_: string, property: string): GodotVariant;
   static classHasMethod(class_: string, method: string, noInheritance?: boolean): boolean;
   static classGetMethodArgumentCount(class_: string, method: string, noInheritance?: boolean): number;
-  static classGetMethodList(class_: string, noInheritance?: boolean): GodotVariant;
+  static classGetMethodList(class_: string, noInheritance?: boolean): GodotArray<GodotMethodInfoDictionary>;
   static classCallStatic(class_: string, method: string): GodotVariant;
   static classGetIntegerConstantList(class_: string, noInheritance?: boolean): GodotVariant;
   static classHasIntegerConstant(class_: string, name: string): boolean;
@@ -33750,18 +33750,18 @@ export declare class ScriptExtension extends Script {
   hasMethod2(method: string): boolean;
   hasStaticMethod(method: string): boolean;
   getScriptMethodArgumentCount(method: string): GodotVariant;
-  getMethodInfo(method: string): GodotDictionary;
+  getMethodInfo(method: string): GodotMethodInfoDictionary;
   isTool2(): boolean;
   isValid(): boolean;
   isAbstract2(): boolean;
   getLanguage(): ScriptLanguage;
   hasScriptSignal2(signal: string): boolean;
-  getScriptSignalList2(): GodotVariant;
+  getScriptSignalList2(): GodotArray<GodotSignalInfoDictionary>;
   hasPropertyDefaultValue(property: string): boolean;
   getPropertyDefaultValue2(property: string): GodotVariant;
   updateExports(): void;
-  getScriptMethodList2(): GodotVariant;
-  getScriptPropertyList2(): GodotVariant;
+  getScriptMethodList2(): GodotArray<GodotMethodInfoDictionary>;
+  getScriptPropertyList2(): GodotArray<GodotPropertyInfoDictionary>;
   getMemberLine(member: string): number;
   getConstants(): GodotDictionary;
   getMembers(): GodotVariant;

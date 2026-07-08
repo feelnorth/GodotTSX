@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotDateDictionary, GodotDateTimeDictionary, GodotDictionary, GodotGraphEditConnectionDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from "./godot.typed.ids.js";
 
@@ -80,21 +80,21 @@ export class Object extends TypedGodotObject {
     }
     return this.callDirectTypedMethod("getIndexed", GODOT_TYPED_METHOD_IDS["Object.get_indexed"], [propertyPath]) as GodotVariant;
   }
-  getPropertyList(): GodotVariant {
+  getPropertyList(): GodotArray<GodotPropertyInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPropertyList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotPropertyInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getPropertyList", GODOT_TYPED_METHOD_IDS["Object.get_property_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPropertyList", GODOT_TYPED_METHOD_IDS["Object.get_property_list"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
-  getMethodList(): GodotVariant {
+  getMethodList(): GodotArray<GodotMethodInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMethodList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotMethodInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getMethodList", GODOT_TYPED_METHOD_IDS["Object.get_method_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMethodList", GODOT_TYPED_METHOD_IDS["Object.get_method_list"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
   propertyCanRevert(property: string): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -282,29 +282,29 @@ export class Object extends TypedGodotObject {
     }
     return this.callDirectTypedMethod("hasSignal", GODOT_TYPED_METHOD_IDS["Object.has_signal"], [signal]) as boolean;
   }
-  getSignalList(): GodotVariant {
+  getSignalList(): GodotArray<GodotSignalInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSignalList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotSignalInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getSignalList", GODOT_TYPED_METHOD_IDS["Object.get_signal_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSignalList", GODOT_TYPED_METHOD_IDS["Object.get_signal_list"], []) as GodotArray<GodotSignalInfoDictionary>;
   }
-  getSignalConnectionList(signal: string): GodotVariant {
+  getSignalConnectionList(signal: string): GodotArray<GodotSignalConnectionInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSignalConnectionList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, signal) as GodotVariant;
+      return nativeMethod.call(nativeObject, signal) as GodotArray<GodotSignalConnectionInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getSignalConnectionList", GODOT_TYPED_METHOD_IDS["Object.get_signal_connection_list"], [signal]) as GodotVariant;
+    return this.callDirectTypedMethod("getSignalConnectionList", GODOT_TYPED_METHOD_IDS["Object.get_signal_connection_list"], [signal]) as GodotArray<GodotSignalConnectionInfoDictionary>;
   }
-  getIncomingConnections(): GodotVariant {
+  getIncomingConnections(): GodotArray<GodotSignalConnectionInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIncomingConnections"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotSignalConnectionInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getIncomingConnections", GODOT_TYPED_METHOD_IDS["Object.get_incoming_connections"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getIncomingConnections", GODOT_TYPED_METHOD_IDS["Object.get_incoming_connections"], []) as GodotArray<GodotSignalConnectionInfoDictionary>;
   }
   connect(signal: string, callable: GodotVariant, flags: number = 0): number {
     const nativeObject = this.getDirectNativeObject();
@@ -179780,29 +179780,29 @@ export class Script extends Resource {
     }
     return this.callDirectTypedMethod("hasScriptSignal", GODOT_TYPED_METHOD_IDS["Script.has_script_signal"], [signalName]) as boolean;
   }
-  getScriptPropertyList(): GodotVariant {
+  getScriptPropertyList(): GodotArray<GodotPropertyInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScriptPropertyList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotPropertyInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getScriptPropertyList", GODOT_TYPED_METHOD_IDS["Script.get_script_property_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScriptPropertyList", GODOT_TYPED_METHOD_IDS["Script.get_script_property_list"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
-  getScriptMethodList(): GodotVariant {
+  getScriptMethodList(): GodotArray<GodotMethodInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScriptMethodList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotMethodInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getScriptMethodList", GODOT_TYPED_METHOD_IDS["Script.get_script_method_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScriptMethodList", GODOT_TYPED_METHOD_IDS["Script.get_script_method_list"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
-  getScriptSignalList(): GodotVariant {
+  getScriptSignalList(): GodotArray<GodotSignalInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScriptSignalList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotSignalInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getScriptSignalList", GODOT_TYPED_METHOD_IDS["Script.get_script_signal_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScriptSignalList", GODOT_TYPED_METHOD_IDS["Script.get_script_signal_list"], []) as GodotArray<GodotSignalInfoDictionary>;
   }
   getScriptConstantMap(): GodotDictionary {
     const nativeObject = this.getDirectNativeObject();
@@ -204305,14 +204305,14 @@ export class ClassDB extends Object {
   static classHasSignal(class_: string, signal: string): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_has_signal"], [class_, signal]) as boolean;
   }
-  static classGetSignal(class_: string, signal: string): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_signal"], [class_, signal]) as GodotDictionary;
+  static classGetSignal(class_: string, signal: string): GodotSignalInfoDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_signal"], [class_, signal]) as GodotSignalInfoDictionary;
   }
-  static classGetSignalList(class_: string, noInheritance: boolean = false): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]) as GodotVariant;
+  static classGetSignalList(class_: string, noInheritance: boolean = false): GodotArray<GodotSignalInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_signal_list"], [class_, noInheritance]) as GodotArray<GodotSignalInfoDictionary>;
   }
-  static classGetPropertyList(class_: string, noInheritance: boolean = false): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]) as GodotVariant;
+  static classGetPropertyList(class_: string, noInheritance: boolean = false): GodotArray<GodotPropertyInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_property_list"], [class_, noInheritance]) as GodotArray<GodotPropertyInfoDictionary>;
   }
   static classGetPropertyGetter(class_: string, property: string): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_property_getter"], [class_, property]) as string;
@@ -204335,8 +204335,8 @@ export class ClassDB extends Object {
   static classGetMethodArgumentCount(class_: string, method: string, noInheritance: boolean = false): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_method_argument_count"], [class_, method, noInheritance]) as number;
   }
-  static classGetMethodList(class_: string, noInheritance: boolean = false): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]) as GodotVariant;
+  static classGetMethodList(class_: string, noInheritance: boolean = false): GodotArray<GodotMethodInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_get_method_list"], [class_, noInheritance]) as GodotArray<GodotMethodInfoDictionary>;
   }
   static classCallStatic(class_: string, method: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ClassDB, GODOT_TYPED_METHOD_IDS["ClassDB.class_call_static"], [class_, method]) as GodotVariant;
@@ -256951,13 +256951,13 @@ export class ScriptExtension extends Script {
     }
     return this.callDirectTypedMethod("getScriptMethodArgumentCount", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_method_argument_count"], [method]) as GodotVariant;
   }
-  getMethodInfo(method: string): GodotDictionary {
+  getMethodInfo(method: string): GodotMethodInfoDictionary {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMethodInfo"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, method) as GodotDictionary;
+      return nativeMethod.call(nativeObject, method) as GodotMethodInfoDictionary;
     }
-    return this.callDirectTypedMethod("getMethodInfo", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_method_info"], [method]) as GodotDictionary;
+    return this.callDirectTypedMethod("getMethodInfo", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_method_info"], [method]) as GodotMethodInfoDictionary;
   }
   isTool2(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -256999,13 +256999,13 @@ export class ScriptExtension extends Script {
     }
     return this.callDirectTypedMethod("hasScriptSignal2", GODOT_TYPED_METHOD_IDS["ScriptExtension._has_script_signal"], [signal]) as boolean;
   }
-  getScriptSignalList2(): GodotVariant {
+  getScriptSignalList2(): GodotArray<GodotSignalInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScriptSignalList2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotSignalInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getScriptSignalList2", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_signal_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScriptSignalList2", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_signal_list"], []) as GodotArray<GodotSignalInfoDictionary>;
   }
   hasPropertyDefaultValue(property: string): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -257032,21 +257032,21 @@ export class ScriptExtension extends Script {
     }
     this.callDirectTypedMethod("updateExports", GODOT_TYPED_METHOD_IDS["ScriptExtension._update_exports"], []);
   }
-  getScriptMethodList2(): GodotVariant {
+  getScriptMethodList2(): GodotArray<GodotMethodInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScriptMethodList2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotMethodInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getScriptMethodList2", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_method_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScriptMethodList2", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_method_list"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
-  getScriptPropertyList2(): GodotVariant {
+  getScriptPropertyList2(): GodotArray<GodotPropertyInfoDictionary> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScriptPropertyList2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotPropertyInfoDictionary>;
     }
-    return this.callDirectTypedMethod("getScriptPropertyList2", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_property_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getScriptPropertyList2", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_script_property_list"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
   getMemberLine(member: string): number {
     const nativeObject = this.getDirectNativeObject();

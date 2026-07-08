@@ -20210,14 +20210,14 @@
         "get_property_list": {
           "methodId": 215602,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
         "get_method_list": {
           "methodId": 215603,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -20529,14 +20529,14 @@
         "get_signal_list": {
           "methodId": 215624,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
         "get_signal_connection_list": {
           "methodId": 215625,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalConnectionInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -20549,7 +20549,7 @@
         "get_incoming_connections": {
           "methodId": 215626,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalConnectionInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -150927,21 +150927,21 @@
         "get_script_property_list": {
           "methodId": 215523,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
         "get_script_method_list": {
           "methodId": 215524,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
         "get_script_signal_list": {
           "methodId": 215525,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -177389,7 +177389,7 @@
         "class_get_signal": {
           "methodId": 208951,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotSignalInfoDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -177407,7 +177407,7 @@
         "class_get_signal_list": {
           "methodId": 208952,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -177425,7 +177425,7 @@
         "class_get_property_list": {
           "methodId": 208953,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -177584,7 +177584,7 @@
         "class_get_method_list": {
           "methodId": 208961,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254495,7 +254495,7 @@
         "_get_method_info": {
           "methodId": 215480,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotMethodInfoDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254549,7 +254549,7 @@
         "_get_script_signal_list": {
           "methodId": 215486,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -254589,14 +254589,14 @@
         "_get_script_method_list": {
           "methodId": 215490,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
         "_get_script_property_list": {
           "methodId": 215491,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -259396,7 +259396,7 @@
         "class_get_signal": {
           "methodId": 208951,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotSignalInfoDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -259414,7 +259414,7 @@
         "class_get_signal_list": {
           "methodId": 208952,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotSignalInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -259432,7 +259432,7 @@
         "class_get_property_list": {
           "methodId": 208953,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -259591,7 +259591,7 @@
         "class_get_method_list": {
           "methodId": 208961,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {

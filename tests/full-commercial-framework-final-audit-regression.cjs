@@ -205,6 +205,8 @@ assert.match(audit, /Vector2\/Vector3\/Vector4/);
 assert.match(audit, /Quaternion\.length\/length_squared\/normalized\/dot/);
 assert.match(audit, /structuredDictionaryFacadeEvidence=true/);
 assert.match(audit, /GodotGraphEditConnectionDictionary/);
+assert.match(audit, /GodotPropertyInfoDictionary/);
+assert.match(audit, /Object\/ClassDB\/Script\/ScriptExtension 反射元数据字典/);
 
 console.log("Full commercial framework final audit regression passed.");
 

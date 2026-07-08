@@ -23,6 +23,14 @@ for (const source of [variantTypes]) {
   assert.match(source, /export type GodotNavigationLinkDetails2D\b/);
   assert.match(source, /export type GodotJsonRpcRequestDictionary\b/);
   assert.match(source, /export type GodotDateTimeDictionary\b/);
+  assert.match(source, /export type GodotPropertyInfoDictionary\b/);
+  assert.match(source, /name: string/);
+  assert.match(source, /usage\?: number/);
+  assert.match(source, /export type GodotMethodInfoDictionary\b/);
+  assert.match(source, /args\?: GodotArray<GodotMethodArgumentInfoDictionary>/);
+  assert.match(source, /export type GodotSignalInfoDictionary\b/);
+  assert.match(source, /export type GodotSignalConnectionInfoDictionary\b/);
+  assert.match(source, /callable\?: CallableVariant \| GodotVariant/);
 }
 
 for (const source of [fullTs, fullDts]) {
@@ -36,6 +44,19 @@ for (const source of [fullTs, fullDts]) {
   assert.match(source, propertyTypePattern("names", "GodotDictionary<string, number>"));
   assert.match(source, /static getDatetimeDictFromUnixTime\(unixTimeVal: number\): GodotDateTimeDictionary/);
   assert.match(source, /makeRequest\(method: string, params: GodotVariant, id: GodotVariant\): GodotJsonRpcRequestDictionary/);
+  assert.match(source, /getPropertyList\(\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getMethodList\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
+  assert.match(source, /getSignalConnectionList\(signal: string\): GodotArray<GodotSignalConnectionInfoDictionary>/);
+  assert.match(source, /getIncomingConnections\(\): GodotArray<GodotSignalConnectionInfoDictionary>/);
+  assert.match(source, /getScriptPropertyList\(\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getScriptMethodList\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getScriptSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
+  assert.match(source, /getMethodInfo\(method: string\): GodotMethodInfoDictionary/);
+  assert.match(source, /static classGetSignal\(class_: string, signal: string\): GodotSignalInfoDictionary/);
+  assert.match(source, /static classGetSignalList\(class_: string, noInheritance: boolean\): GodotArray<GodotSignalInfoDictionary>/);
+  assert.match(source, /static classGetPropertyList\(class_: string, noInheritance: boolean\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static classGetMethodList\(class_: string, noInheritance: boolean\): GodotArray<GodotMethodInfoDictionary>/);
 }
 
 assert.match(
@@ -56,9 +77,27 @@ for (const source of [typedTs, typedDts]) {
   assert.match(source, propertyTypePattern("names", "GodotDictionary<string, number>"));
   assert.match(source, /static getDatetimeDictFromUnixTime\(unixTimeVal: number\): GodotDateTimeDictionary/);
   assert.match(source, /makeRequest\(method: string, params: GodotVariant, id: GodotVariant\): GodotJsonRpcRequestDictionary/);
+  assert.match(source, /getPropertyList\(\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getMethodList\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
+  assert.match(source, /getSignalConnectionList\(signal: string\): GodotArray<GodotSignalConnectionInfoDictionary>/);
+  assert.match(source, /getIncomingConnections\(\): GodotArray<GodotSignalConnectionInfoDictionary>/);
+  assert.match(source, /getScriptPropertyList\(\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getScriptMethodList\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getScriptSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
+  assert.match(source, /getMethodInfo\(method: string\): GodotMethodInfoDictionary/);
+  assert.match(source, /static classGetSignal\(class_: string, signal: string\): GodotSignalInfoDictionary/);
 }
+assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotSignalInfoDictionary>/);
+assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotPropertyInfoDictionary>/);
+assert.match(typedTs, /static classGetMethodList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotMethodInfoDictionary>/);
+assert.match(typedDts, /static classGetSignalList\(class_: string, noInheritance\?: boolean\): GodotArray<GodotSignalInfoDictionary>/);
+assert.match(typedDts, /static classGetPropertyList\(class_: string, noInheritance\?: boolean\): GodotArray<GodotPropertyInfoDictionary>/);
+assert.match(typedDts, /static classGetMethodList\(class_: string, noInheritance\?: boolean\): GodotArray<GodotMethodInfoDictionary>/);
 
 assert.doesNotMatch(fullTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number\): GodotDictionary \{/);
 assert.doesNotMatch(typedTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number = 4.0\): GodotVariant \{/);
+assert.doesNotMatch(fullTs, /getPropertyList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(typedTs, /getPropertyList\(\): GodotVariant/);
 
 console.log("Godot structured dictionary type regression passed.");
