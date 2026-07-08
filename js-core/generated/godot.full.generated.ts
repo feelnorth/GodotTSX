@@ -9087,20 +9087,10 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["distanceTo"] = function(this: Vector2, to: Vector2): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.distance_to"],
-      this,
-      [to],
-    ) as number;
+    return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y)) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["distanceSquaredTo"] = function(this: Vector2, to: Vector2): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.distance_squared_to"],
-      this,
-      [to],
-    ) as number;
+    return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y)) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["length"] = function(this: Vector2, ): number {
     return Math.sqrt(this.x * this.x + this.y * this.y) as number;
@@ -9327,12 +9317,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector2;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["cross"] = function(this: Vector2, with_: Vector2): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.cross"],
-      this,
-      [with_],
-    ) as number;
+    return (this.x * with_.y - this.y * with_.x) as number;
   };
   ((Vector2.prototype as unknown) as Record<string, unknown>)["abs"] = function(this: Vector2, ): Vector2 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -9823,20 +9808,10 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["distanceTo"] = function(this: Vector3, to: Vector3): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.distance_to"],
-      this,
-      [to],
-    ) as number;
+    return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z)) as number;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["distanceSquaredTo"] = function(this: Vector3, to: Vector3): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.distance_squared_to"],
-      this,
-      [to],
-    ) as number;
+    return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z)) as number;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["length"] = function(this: Vector3, ): number {
     return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z) as number;
@@ -9999,11 +9974,10 @@ function installGodotBuiltinMethodFacades(): void {
     return (this.x * with_.x + this.y * with_.y + this.z * with_.z) as number;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["cross"] = function(this: Vector3, with_: Vector3): Vector3 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.cross"],
-      this,
-      [with_],
+    return new Vector3(
+      this.y * with_.z - this.z * with_.y,
+      this.z * with_.x - this.x * with_.z,
+      this.x * with_.y - this.y * with_.x,
     ) as Vector3;
   };
   ((Vector3.prototype as unknown) as Record<string, unknown>)["outer"] = function(this: Vector3, with_: Vector3): Basis {
@@ -10455,20 +10429,10 @@ function installGodotBuiltinMethodFacades(): void {
     ) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["length"] = function(this: Vector4, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.length"],
-      this,
-      [],
-    ) as number;
+    return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["lengthSquared"] = function(this: Vector4, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.length_squared"],
-      this,
-      [],
-    ) as number;
+    return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["abs"] = function(this: Vector4, ): Vector4 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10583,12 +10547,11 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["normalized"] = function(this: Vector4, ): Vector4 {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.normalized"],
-      this,
-      [],
-    ) as Vector4;
+    const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
+    if (length === 0) {
+      return new Vector4(0, 0, 0, 0) as Vector4;
+    }
+    return new Vector4(this.x / length, this.y / length, this.z / length, this.w / length) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["isNormalized"] = function(this: Vector4, ): boolean {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10607,28 +10570,13 @@ function installGodotBuiltinMethodFacades(): void {
     ) as Vector4;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["distanceTo"] = function(this: Vector4, to: Vector4): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.distance_to"],
-      this,
-      [to],
-    ) as number;
+    return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w)) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["distanceSquaredTo"] = function(this: Vector4, to: Vector4): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.distance_squared_to"],
-      this,
-      [to],
-    ) as number;
+    return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w)) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["dot"] = function(this: Vector4, with_: Vector4): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.dot"],
-      this,
-      [with_],
-    ) as number;
+    return (this.x * with_.x + this.y * with_.y + this.z * with_.z + this.w * with_.w) as number;
   };
   ((Vector4.prototype as unknown) as Record<string, unknown>)["inverse"] = function(this: Vector4, ): Vector4 {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10911,28 +10859,14 @@ function installGodotBuiltinMethodFacades(): void {
     ) as GodotVariant;
   };
   ((Quaternion.prototype as unknown) as Record<string, unknown>)["length"] = function(this: Quaternion, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.length"],
-      this,
-      [],
-    ) as number;
+    return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w) as number;
   };
   ((Quaternion.prototype as unknown) as Record<string, unknown>)["lengthSquared"] = function(this: Quaternion, ): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.length_squared"],
-      this,
-      [],
-    ) as number;
+    return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w) as number;
   };
   ((Quaternion.prototype as unknown) as Record<string, unknown>)["normalized"] = function(this: Quaternion, ): Quaternion {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.normalized"],
-      this,
-      [],
-    ) as Quaternion;
+    const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
+    return new Quaternion(this.x / length, this.y / length, this.z / length, this.w / length) as Quaternion;
   };
   ((Quaternion.prototype as unknown) as Record<string, unknown>)["isNormalized"] = function(this: Quaternion, ): boolean {
     return getGodotRuntimeBridge().callBuiltinMethod(
@@ -10991,12 +10925,7 @@ function installGodotBuiltinMethodFacades(): void {
     ) as number;
   };
   ((Quaternion.prototype as unknown) as Record<string, unknown>)["dot"] = function(this: Quaternion, with_: Quaternion): number {
-    return getGodotRuntimeBridge().callBuiltinMethod(
-      GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"],
-      GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.dot"],
-      this,
-      [with_],
-    ) as number;
+    return (this.x * with_.x + this.y * with_.y + this.z * with_.z + this.w * with_.w) as number;
   };
   ((Quaternion.prototype as unknown) as Record<string, unknown>)["slerp"] = function(this: Quaternion, to: Quaternion, weight: number): Quaternion {
     return getGodotRuntimeBridge().callBuiltinMethod(

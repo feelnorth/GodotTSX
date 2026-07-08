@@ -200,6 +200,10 @@ assert.doesNotMatch(audit, /Direct native wrapper 的复杂参数路径仍需要
 assert.match(audit, /TypedArray、Dictionary、Callable、Signal、PackedArray/);
 assert.match(audit, /最终人工验收结论必须由人工验收文档和用户确认给出/);
 
+assert.match(audit, /PURE_BUILTIN_METHOD_JS_FAST_PATHS/);
+assert.match(audit, /Vector2\/Vector3\/Vector4/);
+assert.match(audit, /Quaternion\.length\/length_squared\/normalized\/dot/);
+
 console.log("Full commercial framework final audit regression passed.");
 
 function escapeRegExp(value) {

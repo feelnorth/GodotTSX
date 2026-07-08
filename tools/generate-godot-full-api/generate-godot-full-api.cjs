@@ -651,71 +651,108 @@ function emitBuiltinMethodFacades(registry) {
   return lines.join("\n");
 }
 
+function squareExpression(components, target = "this") {
+  return components.map((component) => `${target}.${component} * ${target}.${component}`).join(" + ");
+}
+
+function squaredDistanceExpression(components, target = "to") {
+  return components.map((component) => {
+    return `(this.${component} - ${target}.${component}) * (this.${component} - ${target}.${component})`;
+  }).join(" + ");
+}
+
+function vectorLengthFastPath(components) {
+  return (returnType) => [`    return Math.sqrt(${squareExpression(components)}) as ${returnType};`];
+}
+
+function vectorLengthSquaredFastPath(components) {
+  return (returnType) => [`    return (${squareExpression(components)}) as ${returnType};`];
+}
+
+function vectorDistanceFastPath(components) {
+  return (returnType) => [`    return Math.sqrt(${squaredDistanceExpression(components)}) as ${returnType};`];
+}
+
+function vectorDistanceSquaredFastPath(components) {
+  return (returnType) => [`    return (${squaredDistanceExpression(components)}) as ${returnType};`];
+}
+
+function vectorNormalizedFastPath(className, components, zeroComponents) {
+  return (returnType) => [
+    `    const length = Math.sqrt(${squareExpression(components)});`,
+    "    if (length === 0) {",
+    `      return new ${className}(${zeroComponents.join(", ")}) as ${returnType};`,
+    "    }",
+    `    return new ${className}(${components.map((component) => `this.${component} / length`).join(", ")}) as ${returnType};`,
+  ];
+}
+
+function quaternionNormalizedFastPath(returnType) {
+  return [
+    "    const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);",
+    "    return new Quaternion(this.x / length, this.y / length, this.z / length, this.w / length) as " + returnType + ";",
+  ];
+}
+
+function dotFastPath(components) {
+  return (returnType) => [
+    `    return (${components.map((component) => `this.${component} * with_.${component}`).join(" + ")}) as ${returnType};`,
+  ];
+}
+
+function localFastPath(publicName, argCount, emit) {
+  return { publicName, argCount, emit };
+}
+
+const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
+  ["Vector2.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y"]))],
+  ["Vector2.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y"]))],
+  ["Vector2.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y"]))],
+  ["Vector2.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y"]))],
+  ["Vector2.normalized", localFastPath("normalized", 0, vectorNormalizedFastPath("Vector2", ["x", "y"], [0, 0]))],
+  ["Vector2.dot", localFastPath("dot", 1, dotFastPath(["x", "y"]))],
+  ["Vector2.cross", localFastPath("cross", 1, (returnType) => [
+    "    return (this.x * with_.y - this.y * with_.x) as " + returnType + ";",
+  ])],
+  ["Vector3.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z"]))],
+  ["Vector3.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z"]))],
+  ["Vector3.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z"]))],
+  ["Vector3.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y", "z"]))],
+  ["Vector3.normalized", localFastPath("normalized", 0, vectorNormalizedFastPath("Vector3", ["x", "y", "z"], [0, 0, 0]))],
+  ["Vector3.dot", localFastPath("dot", 1, dotFastPath(["x", "y", "z"]))],
+  ["Vector3.cross", localFastPath("cross", 1, (returnType) => [
+    "    return new Vector3(",
+    "      this.y * with_.z - this.z * with_.y,",
+    "      this.z * with_.x - this.x * with_.z,",
+    "      this.x * with_.y - this.y * with_.x,",
+    "    ) as " + returnType + ";",
+  ])],
+  ["Vector4.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z", "w"]))],
+  ["Vector4.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
+  ["Vector4.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z", "w"]))],
+  ["Vector4.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y", "z", "w"]))],
+  ["Vector4.normalized", localFastPath("normalized", 0, vectorNormalizedFastPath("Vector4", ["x", "y", "z", "w"], [0, 0, 0, 0]))],
+  ["Vector4.dot", localFastPath("dot", 1, dotFastPath(["x", "y", "z", "w"]))],
+  ["Quaternion.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z", "w"]))],
+  ["Quaternion.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
+  ["Quaternion.normalized", localFastPath("normalized", 0, quaternionNormalizedFastPath)],
+  ["Quaternion.dot", localFastPath("dot", 1, dotFastPath(["x", "y", "z", "w"]))],
+  ["Color.lerp", localFastPath("lerp", 2, (returnType) => [
+    "    return new Color(",
+    "      this.r + (to.r - this.r) * weight,",
+    "      this.g + (to.g - this.g) * weight,",
+    "      this.b + (to.b - this.b) * weight,",
+    "      this.a + (to.a - this.a) * weight,",
+    "    ) as " + returnType + ";",
+  ])],
+]);
+
 function emitBuiltinMethodJsFastPath(cls, method, publicName, returnType) {
-  if (cls.name === "Vector2") {
-    if (method.name === "length" && publicName === "length" && (method.arguments || []).length === 0) {
-      return [
-        "    return Math.sqrt(this.x * this.x + this.y * this.y) as " + returnType + ";",
-      ];
-    }
-    if (method.name === "length_squared" && publicName === "lengthSquared" && (method.arguments || []).length === 0) {
-      return [
-        "    return (this.x * this.x + this.y * this.y) as " + returnType + ";",
-      ];
-    }
-    if (method.name === "normalized" && publicName === "normalized" && (method.arguments || []).length === 0) {
-      return [
-        "    const length = Math.sqrt(this.x * this.x + this.y * this.y);",
-        "    if (length === 0) {",
-        "      return new Vector2(0, 0) as " + returnType + ";",
-        "    }",
-        "    return new Vector2(this.x / length, this.y / length) as " + returnType + ";",
-      ];
-    }
-    if (method.name === "dot" && publicName === "dot" && (method.arguments || []).length === 1) {
-      return [
-        "    return (this.x * with_.x + this.y * with_.y) as " + returnType + ";",
-      ];
-    }
-  }
-  if (cls.name !== "Vector3") {
-    if (cls.name === "Color" && method.name === "lerp" && publicName === "lerp" && (method.arguments || []).length === 2) {
-      return [
-        "    return new Color(",
-        "      this.r + (to.r - this.r) * weight,",
-        "      this.g + (to.g - this.g) * weight,",
-        "      this.b + (to.b - this.b) * weight,",
-        "      this.a + (to.a - this.a) * weight,",
-        "    ) as " + returnType + ";",
-      ];
-    }
+  const rule = PURE_BUILTIN_METHOD_JS_FAST_PATHS.get(`${cls.name}.${method.name}`);
+  if (!rule || rule.publicName !== publicName || rule.argCount !== (method.arguments || []).length) {
     return [];
   }
-  if (method.name === "length" && publicName === "length" && (method.arguments || []).length === 0) {
-    return [
-      "    return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z) as " + returnType + ";",
-    ];
-  }
-  if (method.name === "length_squared" && publicName === "lengthSquared" && (method.arguments || []).length === 0) {
-    return [
-      "    return (this.x * this.x + this.y * this.y + this.z * this.z) as " + returnType + ";",
-    ];
-  }
-  if (method.name === "normalized" && publicName === "normalized" && (method.arguments || []).length === 0) {
-    return [
-      "    const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);",
-      "    if (length === 0) {",
-      "      return new Vector3(0, 0, 0) as " + returnType + ";",
-      "    }",
-      "    return new Vector3(this.x / length, this.y / length, this.z / length) as " + returnType + ";",
-    ];
-  }
-  if (method.name === "dot" && publicName === "dot" && (method.arguments || []).length === 1) {
-    return [
-      "    return (this.x * with_.x + this.y * with_.y + this.z * with_.z) as " + returnType + ";",
-    ];
-  }
-  return [];
+  return rule.emit(returnType);
 }
 
 function emitDeclarationBuiltinMethodFacades(registry) {
