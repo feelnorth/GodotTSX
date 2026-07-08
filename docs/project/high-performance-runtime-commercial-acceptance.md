@@ -4,7 +4,7 @@
 
 原生高性能热路径定义为：TS 业务代码 -> 内嵌 JS runtime native callback / `JsBradgeRuntime::dispatch_typed_object_call` -> 固定容量 typed call frame -> `JsBradgeTypedBindingRegistry` -> Godot `MethodBind::ptrcall`。该路径不得把参数重新装箱为 `const Variant **args`、`std::vector<Variant> typed_values`、`std::vector<JsBradgeTypedValue>`，或通过 `JsBradgeTypedValueCodec::from_variant` 二次解码。
 
-当前常用返回值已经迁移到 typed return ABI；对象返回值使用 typed object handle，Vector3、int、float、bool 等常用类型不再默认经由 `Variant` 慢路径。复杂返回值仍可显式标记为慢路径，但不得成为商业热路径默认行为。
+当前常用返回值已经迁移到 typed return ABI；对象返回值使用 typed object handle，Vector3、RID、int、float、bool 等常用类型不再默认经由 `Variant` 慢路径。RID 返回必须走 typed return ABI 或明确登记为不可闭合边界，不允许在已支持签名中退回 generic Variant slow path。复杂返回值仍可显式标记为慢路径，但不得成为商业热路径默认行为。
 
 下一阶段高性能验收必须同时满足：
 
@@ -46,7 +46,7 @@ npm.cmd run test:gdscript-runtime-convergence
 - 商业入口和默认构建路径不包含 PAPI 热路径。
 - 原生 typed binding 参数 ABI 必须保持 `JsBradgeTypedValue` 连续数组，生成器、生成产物和 QuickJS/V8/JSC adapter 不得退回 `Variant**` 参数数组。
 - 原生 callback 参数和 `typed.object.call` runtime dispatcher 参数必须使用固定容量 typed call frame，不允许回到 `std::vector<JsBradgeTypedValue>` 热路径分配。
-- 常用返回值必须走 typed return ABI，property get/set 和 signal connect 必须进入 generated typed binding。
+- 常用返回值必须走 typed return ABI，RID 入参/返回不得重新成为 `requires-generic-variant-types:RID` blocker，property get/set 和 signal connect 必须进入 generated typed binding。
 - 微信/抖音小游戏 typed ABI 必须支持 WASM memory 视图和 batch payload；PAPI 只能作为 baselinePapi 对照。
 - benchmark 报告必须绑定当前 Git 提交；没有 GodotJS/Puerts 同机输入时，报告必须保持 `externalPerformanceClaimAllowed=false`。
 

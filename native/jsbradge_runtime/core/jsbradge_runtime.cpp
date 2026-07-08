@@ -972,6 +972,12 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
       projection["w"] = w;
       return projection;
     }
+    case JsBradgeTypedReturnKind::RID: {
+      Dictionary rid;
+      rid["__godotType"] = "RID";
+      rid["valid"] = value.typed.rid_value.is_valid();
+      return rid;
+    }
     case JsBradgeTypedReturnKind::OBJECT_HANDLE: {
       Dictionary object_ref;
       object_ref["__godotType"] = "TypedObjectRef";

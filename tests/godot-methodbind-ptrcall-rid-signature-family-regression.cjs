@@ -17,6 +17,7 @@ function read(relativePath) {
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
 const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
 const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
 assert.ok(
@@ -52,6 +53,9 @@ assert.match(registryCpp, /is_ptrcall_rid_type/);
 assert.match(registryCpp, /decode_ptrcall_rid_arg/);
 assert.match(registryCpp, /encode_ptrcall_rid_return/);
 assert.match(registryCpp, /Variant::RID/);
+assert.match(runtimeCpp, /case JsBradgeTypedReturnKind::RID:/);
+assert.match(runtimeCpp, /rid\["__godotType"\] = "RID"/);
+assert.match(runtimeCpp, /rid\["valid"\] = value\.typed\.rid_value\.is_valid\(\)/);
 
 assert.ok(
   packageJson.scripts?.["test:godot-methodbind-ptrcall-rid-signature-family"],

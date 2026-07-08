@@ -21,6 +21,7 @@
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
@@ -42,6 +43,7 @@ namespace godot {
 namespace {
 
 JSClassID g_quickjs_typed_godot_object_class_id = 0;
+JSClassID g_quickjs_typed_rid_class_id = 0;
 std::mutex g_quickjs_bootstrap_mutex;
 std::vector<JsBradgeTypedBindingRegistry *> g_quickjs_bootstrapped_registries;
 std::vector<JSRuntime *> g_quickjs_registered_runtimes;
@@ -49,12 +51,16 @@ struct QuickJsContextRegistry {
   JSContext *context = nullptr;
   JsBradgeTypedBindingRegistry *registry = nullptr;
 };
+struct QuickJsTypedRidOpaque {
+  RID rid;
+};
 std::vector<QuickJsContextRegistry> g_quickjs_context_registries;
 
 void ensure_quickjs_typed_class(JSContext *ctx);
 JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst value);
 JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *registry, const Variant &value);
 bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value);
+JSValue make_quickjs_typed_rid_object(JSContext *ctx, const RID &rid);
 
 void ensure_generated_bindings_registered(JsBradgeTypedBindingRegistry *registry) {
   if (registry == nullptr) {
@@ -914,6 +920,11 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     if (typed_object != nullptr && typed_object->object_handle != 0) {
       return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
     }
+    QuickJsTypedRidOpaque *typed_rid =
+        static_cast<QuickJsTypedRidOpaque *>(JS_GetOpaque(value, g_quickjs_typed_rid_class_id));
+    if (typed_rid != nullptr) {
+      return JsBradgeTypedValueCodec::encode_rid(typed_rid->rid);
+    }
 
     String godot_type;
     if (read_quickjs_string_property(ctx, value, "__godotType", godot_type)) {
@@ -1010,6 +1021,21 @@ JSValue make_quickjs_typed_godot_object(
   object_opaque->object_handle = object_handle;
   object_opaque->owns_handle = owns_handle;
   JS_SetOpaque(object, object_opaque);
+  return object;
+}
+
+JSValue make_quickjs_typed_rid_object(JSContext *ctx, const RID &rid) {
+  ensure_quickjs_typed_class(ctx);
+  JSValue object = JS_NewObjectClass(ctx, g_quickjs_typed_rid_class_id);
+  if (JS_IsException(object)) {
+    return object;
+  }
+  QuickJsTypedRidOpaque *rid_opaque = new QuickJsTypedRidOpaque;
+  rid_opaque->rid = rid;
+  JS_SetOpaque(object, rid_opaque);
+  JS_SetPropertyStr(ctx, object, "__godotType", JS_NewString(ctx, "RID"));
+  JS_SetPropertyStr(ctx, object, "id", JS_NewInt64(ctx, rid.get_id()));
+  JS_SetPropertyStr(ctx, object, "valid", JS_NewBool(ctx, rid.is_valid()));
   return object;
 }
 
@@ -1233,6 +1259,9 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
       const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_projection(Projection(value));
       return make_quickjs_projection_object(ctx, typed.projection);
     }
+    case Variant::RID: {
+      return make_quickjs_typed_rid_object(ctx, RID(value));
+    }
     case Variant::OBJECT: {
       Object *object = value;
       if (object == nullptr || registry == nullptr) {
@@ -1313,6 +1342,8 @@ JSValue typed_return_to_quickjs_value(
     case JsBradgeTypedReturnKind::PROJECTION: {
       return make_quickjs_projection_object(ctx, typed.projection);
     }
+    case JsBradgeTypedReturnKind::RID:
+      return make_quickjs_typed_rid_object(ctx, typed.rid_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
@@ -1460,6 +1491,13 @@ void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value
     opaque->object_handle = 0;
     opaque->owns_handle = false;
   }
+  delete opaque;
+}
+
+void quickjs_typed_rid_finalizer(JSRuntime *runtime, JSValueConst value) {
+  (void)runtime;
+  QuickJsTypedRidOpaque *opaque =
+      static_cast<QuickJsTypedRidOpaque *>(JS_GetOpaque(value, g_quickjs_typed_rid_class_id));
   delete opaque;
 }
 
@@ -1646,6 +1684,9 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   if (g_quickjs_typed_godot_object_class_id == 0) {
     JS_NewClassID(runtime, &g_quickjs_typed_godot_object_class_id);
   }
+  if (g_quickjs_typed_rid_class_id == 0) {
+    JS_NewClassID(runtime, &g_quickjs_typed_rid_class_id);
+  }
   if (quickjs_runtime_has_typed_class(runtime)) {
     return;
   }
@@ -1677,6 +1718,13 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
       "connectSignal",
       JS_NewCFunction(ctx, quickjs_typed_signal_connect, "connectSignal", 2));
   JS_SetClassProto(ctx, g_quickjs_typed_godot_object_class_id, prototype);
+
+  JSClassDef rid_class_definition = {};
+  rid_class_definition.class_name = "JsBradgeTypedRid";
+  rid_class_definition.finalizer = quickjs_typed_rid_finalizer;
+  JS_NewClass(runtime, g_quickjs_typed_rid_class_id, &rid_class_definition);
+  JSValue rid_prototype = JS_NewObject(ctx);
+  JS_SetClassProto(ctx, g_quickjs_typed_rid_class_id, rid_prototype);
   mark_quickjs_runtime_has_typed_class(runtime);
 }
 

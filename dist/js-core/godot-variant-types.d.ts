@@ -31,5 +31,14 @@ export declare class SignalVariant {
 }
 export declare class RidVariant {
     readonly id: bigint;
-    constructor(id: bigint);
+    readonly valid: boolean;
+    readonly handle?: string | undefined;
+    readonly __godotType = "RID";
+    constructor(id: bigint, valid?: boolean, handle?: string | undefined);
+    toGodotVariant(): {
+        readonly __godotType: "RID";
+        readonly id: bigint;
+        readonly valid: boolean;
+        readonly handle?: string;
+    };
 }

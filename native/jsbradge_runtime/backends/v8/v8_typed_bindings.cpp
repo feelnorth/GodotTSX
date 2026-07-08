@@ -27,6 +27,7 @@
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
@@ -84,6 +85,12 @@ struct V8OwnedTypedGodotObject {
   bool active = false;
 };
 
+struct V8OwnedTypedRid {
+  RID rid;
+  v8::Global<v8::Object> js_object;
+  bool active = false;
+};
+
 struct V8TypedConstructorData {
   JsBradgeTypedBindingRegistry *registry = nullptr;
   uint32_t class_id = 0;
@@ -129,6 +136,7 @@ struct V8TypedObjectTemplateCache {
 };
 
 std::vector<std::unique_ptr<V8OwnedTypedGodotObject>> g_v8_owned_opaques;
+std::vector<std::unique_ptr<V8OwnedTypedRid>> g_v8_owned_rids;
 std::vector<size_t> g_v8_reusable_owned_opaque_slots;
 std::vector<std::unique_ptr<V8TypedConstructorData>> g_v8_constructor_data;
 std::vector<std::unique_ptr<V8DirectTypedMethodData>> g_v8_direct_method_data;
@@ -139,6 +147,7 @@ std::vector<std::unique_ptr<V8DirectTypedSignalData>> g_v8_direct_signal_data;
 std::vector<std::unique_ptr<V8DirectSignalConnectionCacheEntry>> v8_direct_signal_connection_cache;
 std::vector<std::unique_ptr<V8TypedObjectTemplateCache>> g_v8_typed_object_template_cache;
 std::mutex g_v8_owned_opaques_mutex;
+v8::Global<v8::ObjectTemplate> g_v8_typed_rid_template;
 v8::Isolate *g_v8_cached_name_isolate = nullptr;
 v8::Global<v8::String> g_v8_cached_name_x;
 v8::Global<v8::String> g_v8_cached_name_y;
@@ -172,11 +181,16 @@ void v8_free_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args)
 void v8_call_singleton_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_call_builtin_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObjectOpaque> &data);
+void v8_typed_rid_weak_callback(const v8::WeakCallbackInfo<V8OwnedTypedRid> &data);
 void watch_v8_typed_object(
     v8::Isolate *isolate,
     V8TypedGodotObjectOpaque *opaque,
     v8::Local<v8::Object> object);
 void dispose_v8_owned_typed_object_record(V8TypedGodotObjectOpaque *opaque, bool release_handle);
+v8::Local<v8::Object> make_v8_typed_rid_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    const RID &rid);
 V8TypedGodotObjectOpaque *own_v8_typed_opaque(
     JsBradgeTypedBindingRegistry *registry,
     uint32_t class_id,
@@ -1293,6 +1307,13 @@ JsBradgeTypedValue v8_value_to_typed_value(
         return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
       }
     }
+    if (object->InternalFieldCount() == 1) {
+      V8OwnedTypedRid *typed_rid =
+          static_cast<V8OwnedTypedRid *>(object->GetAlignedPointerFromInternalField(0));
+      if (typed_rid != nullptr && typed_rid->active) {
+        return JsBradgeTypedValueCodec::encode_rid(typed_rid->rid);
+      }
+    }
 
     String godot_type;
     if (read_v8_string_property(isolate, context, object, "__godotType", godot_type)) {
@@ -1699,6 +1720,43 @@ v8::Local<v8::Value> make_v8_typed_godot_object(
   return typed_object;
 }
 
+v8::Local<v8::ObjectTemplate> make_v8_typed_rid_template(v8::Isolate *isolate) {
+  if (!g_v8_typed_rid_template.IsEmpty()) {
+    return g_v8_typed_rid_template.Get(isolate);
+  }
+  v8::Local<v8::ObjectTemplate> object_template = v8::ObjectTemplate::New(isolate);
+  object_template->SetInternalFieldCount(1);
+  g_v8_typed_rid_template.Reset(isolate, object_template);
+  return object_template;
+}
+
+v8::Local<v8::Object> make_v8_typed_rid_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    const RID &rid) {
+  v8::Local<v8::Object> object;
+  if (!make_v8_typed_rid_template(isolate)->NewInstance(context).ToLocal(&object)) {
+    return v8::Object::New(isolate);
+  }
+
+  std::unique_ptr<V8OwnedTypedRid> record(new V8OwnedTypedRid);
+  record->rid = rid;
+  record->active = true;
+  V8OwnedTypedRid *raw_record = record.get();
+  {
+    std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+    g_v8_owned_rids.push_back(std::move(record));
+  }
+
+  object->SetAlignedPointerInInternalField(0, raw_record);
+  object->Set(context, make_v8_ascii_string(isolate, "__godotType"), make_v8_ascii_string(isolate, "RID")).Check();
+  object->Set(context, make_v8_ascii_string(isolate, "id"), v8::Number::New(isolate, double(rid.get_id()))).Check();
+  object->Set(context, make_v8_ascii_string(isolate, "valid"), v8::Boolean::New(isolate, rid.is_valid())).Check();
+  raw_record->js_object.Reset(isolate, object);
+  raw_record->js_object.SetWeak(raw_record, v8_typed_rid_weak_callback, v8::WeakCallbackType::kParameter);
+  return object;
+}
+
 void set_v8_godot_type(v8::Isolate *isolate, v8::Local<v8::Context> context, v8::Local<v8::Object> object, const char *type) {
   object->Set(context, make_v8_ascii_string(isolate, "__godotType"), make_v8_ascii_string(isolate, type)).Check();
 }
@@ -1921,6 +1979,9 @@ v8::Local<v8::Value> variant_to_v8_value(
       const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_projection(Projection(value));
       return make_v8_projection_object(isolate, context, typed.projection);
     }
+    case Variant::RID: {
+      return make_v8_typed_rid_object(isolate, context, RID(value));
+    }
     case Variant::OBJECT: {
       Object *object = value;
       if (object == nullptr || registry == nullptr) {
@@ -2000,6 +2061,8 @@ v8::Local<v8::Value> typed_return_to_v8_value(
     case JsBradgeTypedReturnKind::PROJECTION: {
       return make_v8_projection_object(isolate, context, typed.projection);
     }
+    case JsBradgeTypedReturnKind::RID:
+      return make_v8_typed_rid_object(isolate, context, typed.rid_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_v8_typed_godot_object(isolate, context, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
@@ -2302,6 +2365,22 @@ void dispose_v8_owned_typed_object_record(V8TypedGodotObjectOpaque *opaque, bool
 void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObjectOpaque> &data) {
   V8TypedGodotObjectOpaque *opaque = data.GetParameter();
   dispose_v8_owned_typed_object_record(opaque, opaque != nullptr && opaque->owns_handle);
+}
+
+void v8_typed_rid_weak_callback(const v8::WeakCallbackInfo<V8OwnedTypedRid> &data) {
+  V8OwnedTypedRid *record = data.GetParameter();
+  if (record == nullptr) {
+    return;
+  }
+  std::lock_guard<std::mutex> lock(g_v8_owned_opaques_mutex);
+  record->js_object.Reset();
+  record->active = false;
+  g_v8_owned_rids.erase(
+      std::remove_if(
+          g_v8_owned_rids.begin(),
+          g_v8_owned_rids.end(),
+          [record](const std::unique_ptr<V8OwnedTypedRid> &item) { return item.get() == record; }),
+      g_v8_owned_rids.end());
 }
 
 void v8_free_direct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -3437,6 +3516,14 @@ void dispose_v8_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
       }
     }
     g_v8_typed_object_template_cache.clear();
+    for (const std::unique_ptr<V8OwnedTypedRid> &record : g_v8_owned_rids) {
+      if (record != nullptr) {
+        record->js_object.Reset();
+        record->active = false;
+      }
+    }
+    g_v8_owned_rids.clear();
+    g_v8_typed_rid_template.Reset();
     reset_v8_cached_names();
   }
 #endif

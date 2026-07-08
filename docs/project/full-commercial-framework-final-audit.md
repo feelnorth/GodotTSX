@@ -30,7 +30,7 @@ autoEvidenceClosed=true
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
 - totalMembers=20108
-- typedFastPathMembers=12682
+- typedFastPathMembers=14069
 - unsupportedMembers=0
 - 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
 
@@ -49,7 +49,7 @@ autoEvidenceClosed=true
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
-- nativeDirectCallMembers=9743，nativeDirectPropertyMembers=2556，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
+- nativeDirectCallMembers=11101，nativeDirectPropertyMembers=2567，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
 - methodBindPtrcallHotspots=13226，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true

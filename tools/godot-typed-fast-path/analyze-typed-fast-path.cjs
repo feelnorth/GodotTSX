@@ -38,6 +38,7 @@ const typedTypes = new Set([
   "Rect2i",
   "AABB",
   "Projection",
+  "RID",
   "Object",
   "Node",
   "Resource",
@@ -88,6 +89,7 @@ const nativeDirectValueTypes = new Set([
   "AABB",
   "Color",
   "Projection",
+  "RID",
 ]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
 const methodBindPtrcallMaxArgs = 14;
@@ -253,7 +255,7 @@ function isTypedType(type) {
   if (typedTypes.has(type)) return true;
   if (godotClasses.has(type)) return true;
   if (/^typedarray::/i.test(type)) return false;
-  if (/^(Array|Dictionary|Variant|Callable|Signal|RID|Packed)/.test(type)) return false;
+  if (/^(Array|Dictionary|Variant|Callable|Signal|Packed)/.test(type)) return false;
   return false;
 }
 
@@ -277,7 +279,7 @@ function isUnsafeNativeDirectType(type) {
     /^enum::/.test(type) ||
     /^bitfield::/.test(type) ||
     /^typedarray::/i.test(type) ||
-    /^(Array|Dictionary|Variant|Callable|Signal|RID|Packed)/.test(type)
+    /^(Array|Dictionary|Variant|Callable|Signal|Packed)/.test(type)
   );
 }
 

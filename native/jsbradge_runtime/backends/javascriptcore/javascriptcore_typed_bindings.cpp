@@ -16,6 +16,7 @@
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
@@ -57,8 +58,14 @@ void ensure_generated_bindings_registered(JsBradgeTypedBindingRegistry *registry
 #if defined(__APPLE__)
 
 JSClassRef g_jsc_typed_godot_object_class = nullptr;
+JSClassRef g_jsc_typed_rid_class = nullptr;
+
+struct JavaScriptCoreTypedRidPrivate {
+  RID rid;
+};
 
 JSClassRef get_jsc_typed_godot_class();
+JSClassRef get_jsc_typed_rid_class();
 JSValueRef jsc_typed_method_call(
     JSContextRef context,
     JSObjectRef function,
@@ -127,6 +134,7 @@ JSValueRef make_jsc_typed_godot_object(
     uint32_t class_id,
     uint64_t object_handle,
     bool owns_handle = false);
+JSObjectRef make_jsc_typed_rid_object(JSContextRef context, const RID &rid);
 
 JSStringRef make_js_string(const String &value) {
   CharString utf8 = value.utf8();
@@ -537,10 +545,19 @@ JsBradgeTypedValue jsc_value_to_typed_value(JSContextRef context, JSValueRef val
   }
   if (JSValueIsObject(context, value)) {
     JSObjectRef object = JSValueToObject(context, value, nullptr);
-    JavaScriptCoreTypedGodotObjectPrivate *typed_object =
-        object == nullptr ? nullptr : static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(object));
-    if (typed_object != nullptr && typed_object->object_handle != 0) {
-      return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+    if (object != nullptr && JSValueIsObjectOfClass(context, value, get_jsc_typed_godot_class())) {
+      JavaScriptCoreTypedGodotObjectPrivate *typed_object =
+          static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(object));
+      if (typed_object != nullptr && typed_object->object_handle != 0) {
+        return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+      }
+    }
+    if (object != nullptr && JSValueIsObjectOfClass(context, value, get_jsc_typed_rid_class())) {
+      JavaScriptCoreTypedRidPrivate *typed_rid =
+          static_cast<JavaScriptCoreTypedRidPrivate *>(JSObjectGetPrivate(object));
+      if (typed_rid != nullptr) {
+        return JsBradgeTypedValueCodec::encode_rid(typed_rid->rid);
+      }
     }
 
     String godot_type;
@@ -722,6 +739,16 @@ JSObjectRef make_jsc_projection_object(JSContextRef context, const JsBradgeTyped
   return object;
 }
 
+JSObjectRef make_jsc_typed_rid_object(JSContextRef context, const RID &rid) {
+  JavaScriptCoreTypedRidPrivate *private_data = new JavaScriptCoreTypedRidPrivate;
+  private_data->rid = rid;
+  JSObjectRef object = JSObjectMake(context, get_jsc_typed_rid_class(), private_data);
+  set_jsc_godot_type(context, object, "RID");
+  set_jsc_property_number(context, object, "id", static_cast<double>(rid.get_id()));
+  set_jsc_property_value(context, object, "valid", JSValueMakeBoolean(context, rid.is_valid()));
+  return object;
+}
+
 JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegistry *registry, const Variant &value) {
   switch (value.get_type()) {
     case Variant::NIL:
@@ -801,6 +828,9 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
     case Variant::PROJECTION: {
       const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_projection(Projection(value));
       return make_jsc_projection_object(context, typed.projection);
+    }
+    case Variant::RID: {
+      return make_jsc_typed_rid_object(context, RID(value));
     }
     case Variant::OBJECT: {
       Object *object = value;
@@ -884,6 +914,8 @@ JSValueRef typed_return_to_jsc_value(
     case JsBradgeTypedReturnKind::PROJECTION: {
       return make_jsc_projection_object(context, typed.projection);
     }
+    case JsBradgeTypedReturnKind::RID:
+      return make_jsc_typed_rid_object(context, typed.rid_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
@@ -916,6 +948,12 @@ void jsc_typed_godot_object_finalize(JSObjectRef object) {
   delete private_data;
 }
 
+void jsc_typed_rid_finalize(JSObjectRef object) {
+  JavaScriptCoreTypedRidPrivate *private_data =
+      static_cast<JavaScriptCoreTypedRidPrivate *>(JSObjectGetPrivate(object));
+  delete private_data;
+}
+
 JSClassRef get_jsc_typed_godot_class() {
   if (g_jsc_typed_godot_object_class != nullptr) {
     return g_jsc_typed_godot_object_class;
@@ -926,6 +964,18 @@ JSClassRef get_jsc_typed_godot_class() {
   class_definition.finalize = jsc_typed_godot_object_finalize;
   g_jsc_typed_godot_object_class = JSClassCreate(&class_definition);
   return g_jsc_typed_godot_object_class;
+}
+
+JSClassRef get_jsc_typed_rid_class() {
+  if (g_jsc_typed_rid_class != nullptr) {
+    return g_jsc_typed_rid_class;
+  }
+
+  JSClassDefinition class_definition = kJSClassDefinitionEmpty;
+  class_definition.className = "JsBradgeTypedRid";
+  class_definition.finalize = jsc_typed_rid_finalize;
+  g_jsc_typed_rid_class = JSClassCreate(&class_definition);
+  return g_jsc_typed_rid_class;
 }
 
 JSValueRef jsc_typed_method_call(

@@ -299,6 +299,7 @@ function tsType(value, exposedClassNames = new Set()) {
   if (type === "AABB") return "AABB";
   if (type === "Color") return "Color";
   if (type === "Projection") return "Projection";
+  if (type === "RID") return "RidVariant";
   if (exposedClassNames.has(type)) return type;
   return "GodotVariant";
 }
@@ -326,6 +327,7 @@ function typeTag(value, exposedClassNames = new Set()) {
   if (type === "AABB") return "aabb";
   if (type === "Color") return "color";
   if (type === "Projection") return "projection";
+  if (type === "RID") return "rid";
   if (exposedClassNames.has(type)) return `class:${type}`;
   return "variant";
 }
@@ -1076,6 +1078,7 @@ const NATIVE_DIRECT_VALUE_TYPES = new Set([
   "AABB",
   "Color",
   "Projection",
+  "RID",
 ]);
 
 function isUnsafeNativeDirectType(type) {
@@ -1083,7 +1086,7 @@ function isUnsafeNativeDirectType(type) {
     /^enum::/.test(type) ||
     /^bitfield::/.test(type) ||
     /^typedarray::/i.test(type) ||
-    /^(Array|Dictionary|Variant|Callable|Signal|RID|Packed)/.test(type)
+    /^(Array|Dictionary|Variant|Callable|Signal|Packed)/.test(type)
   );
 }
 
@@ -1301,6 +1304,8 @@ function cppArgType(type) {
       return "Color";
     case "Projection":
       return "Projection";
+    case "RID":
+      return "RID";
     default:
       return `${godotCppClassName(type)} *`;
   }
@@ -1357,6 +1362,8 @@ function cppReturnType(type) {
       return "Color";
     case "Projection":
       return "Projection";
+    case "RID":
+      return "RID";
     default:
       return `${godotCppClassName(type)} *`;
   }
@@ -1486,6 +1493,9 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
     case "Projection":
       lines.push(`  if (!decode_projection(args[${index}], ${name})) {`);
       break;
+    case "RID":
+      lines.push(`  if (!decode_rid(args[${index}], ${name})) {`);
+      break;
     default:
       if (!exposedClassNames.has(type)) {
         throw new Error(`Unsupported argument type '${type}'.`);
@@ -1605,6 +1615,10 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
     case "Projection":
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::PROJECTION;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_projection(${expression});`);
+      break;
+    case "RID":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RID;");
+      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(${expression});`);
       break;
     default:
       if (exposedClassNames.has(returnType)) {
@@ -1812,6 +1826,7 @@ function collectCppIncludes(classes, exposedClassNames) {
     "#include <godot_cpp/variant/quaternion.hpp>",
     "#include <godot_cpp/variant/rect2.hpp>",
     "#include <godot_cpp/variant/rect2i.hpp>",
+    "#include <godot_cpp/variant/rid.hpp>",
     "#include <godot_cpp/variant/string.hpp>",
     "#include <godot_cpp/variant/string_name.hpp>",
     "#include <godot_cpp/variant/transform2d.hpp>",
@@ -1975,6 +1990,10 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "  return JsBradgeTypedValueCodec::decode_projection(value, out_value);",
     "}",
     "",
+    "static bool decode_rid(const JsBradgeTypedValue &value, RID &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_rid(value, out_value);",
+    "}",
+    "",
     "static JsBradgeTypedReturnKind typed_return_kind_from_value(const JsBradgeTypedValue &value) {",
     "  switch (value.kind) {",
     "    case JsBradgeTypedValueKind::BOOL:",
@@ -2017,6 +2036,8 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "      return JsBradgeTypedReturnKind::COLOR;",
     "    case JsBradgeTypedValueKind::PROJECTION:",
     "      return JsBradgeTypedReturnKind::PROJECTION;",
+    "    case JsBradgeTypedValueKind::RID:",
+    "      return JsBradgeTypedReturnKind::RID;",
     "    case JsBradgeTypedValueKind::OBJECT:",
     "      return JsBradgeTypedReturnKind::OBJECT_HANDLE;",
     "    case JsBradgeTypedValueKind::NIL:",
@@ -2325,6 +2346,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
+    "import type { RidVariant } from \"../godot-variant-types.js\";",
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
     "",
@@ -2486,6 +2508,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const lines = [
     "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
+    "import type { RidVariant } from \"../godot-variant-types.js\";",
     "",
   ];
 

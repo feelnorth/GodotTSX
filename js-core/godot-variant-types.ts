@@ -93,5 +93,25 @@ export class SignalVariant {
 }
 
 export class RidVariant {
-  constructor(readonly id: bigint) {}
+  readonly __godotType = "RID";
+
+  constructor(
+    readonly id: bigint,
+    readonly valid = true,
+    readonly handle?: string,
+  ) {}
+
+  toGodotVariant(): {
+    readonly __godotType: "RID";
+    readonly id: bigint;
+    readonly valid: boolean;
+    readonly handle?: string;
+  } {
+    return {
+      __godotType: "RID",
+      id: this.id,
+      valid: this.valid,
+      ...(this.handle ? { handle: this.handle } : {}),
+    };
+  }
 }

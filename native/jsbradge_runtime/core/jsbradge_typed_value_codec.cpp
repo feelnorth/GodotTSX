@@ -178,6 +178,13 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_projection(const Projection &
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_rid(const RID &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::RID;
+  encoded.rid_value = value;
+  return encoded;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_object(uint32_t class_id, uint64_t object_handle) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::OBJECT;
@@ -397,6 +404,18 @@ bool JsBradgeTypedValueCodec::decode_projection(const JsBradgeTypedValue &value,
   return true;
 }
 
+bool JsBradgeTypedValueCodec::decode_rid(const JsBradgeTypedValue &value, RID &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::RID) {
+    out_value = value.rid_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::RID) {
+    out_value = RID(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
 Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
   switch (value.kind) {
     case JsBradgeTypedValueKind::BOOL:
@@ -460,6 +479,8 @@ Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
           Vector4(value.projection.y.x, value.projection.y.y, value.projection.y.z, value.projection.y.w),
           Vector4(value.projection.z.x, value.projection.z.y, value.projection.z.z, value.projection.z.w),
           Vector4(value.projection.w.x, value.projection.w.y, value.projection.w.z, value.projection.w.w));
+    case JsBradgeTypedValueKind::RID:
+      return Variant(value.rid_value);
     case JsBradgeTypedValueKind::VARIANT:
       return value.variant_value;
     case JsBradgeTypedValueKind::OBJECT:
@@ -532,6 +553,9 @@ bool JsBradgeTypedValueCodec::from_variant(const Variant &value, JsBradgeTypedVa
       return true;
     case Variant::PROJECTION:
       out_value = encode_projection(Projection(value));
+      return true;
+    case Variant::RID:
+      out_value = encode_rid(RID(value));
       return true;
     case Variant::NIL:
       out_value = JsBradgeTypedValue();

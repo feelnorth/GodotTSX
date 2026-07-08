@@ -29,6 +29,7 @@ enum class JsBradgeTypedReturnKind : uint32_t {
   PLANE = 33,
   TRANSFORM2D = 34,
   PROJECTION = 35,
+  RID = 36,
   VARIANT_SLOW_PATH = 99,
 };
 

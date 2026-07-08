@@ -622,6 +622,8 @@ JsBradgeTypedReturnKind typed_return_kind_for_typed_value(const JsBradgeTypedVal
       return JsBradgeTypedReturnKind::COLOR;
     case JsBradgeTypedValueKind::PROJECTION:
       return JsBradgeTypedReturnKind::PROJECTION;
+    case JsBradgeTypedValueKind::RID:
+      return JsBradgeTypedReturnKind::RID;
     case JsBradgeTypedValueKind::NIL:
       return JsBradgeTypedReturnKind::NIL;
     case JsBradgeTypedValueKind::OBJECT:
@@ -949,12 +951,9 @@ bool decode_ptrcall_object_arg(
 }
 
 bool decode_ptrcall_rid_arg(const JsBradgeTypedValue &value, PtrcallArgSlot &slot) {
-  if (value.kind != JsBradgeTypedValueKind::VARIANT || value.variant_value.get_type() != Variant::RID) {
+  if (!JsBradgeTypedValueCodec::decode_rid(value, slot.rid_value)) {
     return false;
   }
-
-  const RID decoded = value.variant_value;
-  slot.rid_value = decoded;
   slot.ptr = &slot.rid_value;
   return true;
 }
@@ -1494,8 +1493,8 @@ bool encode_ptrcall_object_return(
 }
 
 bool encode_ptrcall_rid_return(const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
-  out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
-  out_return.variant_slow_path = Variant(slot.rid_value);
+  out_return.kind = JsBradgeTypedReturnKind::RID;
+  out_return.typed = JsBradgeTypedValueCodec::encode_rid(slot.rid_value);
   return true;
 }
 

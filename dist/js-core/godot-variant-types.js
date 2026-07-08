@@ -21,7 +21,18 @@ export class SignalVariant {
     }
 }
 export class RidVariant {
-    constructor(id) {
+    constructor(id, valid = true, handle) {
         this.id = id;
+        this.valid = valid;
+        this.handle = handle;
+        this.__godotType = "RID";
+    }
+    toGodotVariant() {
+        return {
+            __godotType: "RID",
+            id: this.id,
+            valid: this.valid,
+            ...(this.handle ? { handle: this.handle } : {}),
+        };
     }
 }

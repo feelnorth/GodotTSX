@@ -10,6 +10,7 @@
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -45,6 +46,7 @@ enum class JsBradgeTypedValueKind {
   AABB,
   COLOR,
   PROJECTION,
+  RID,
   OBJECT,
   VARIANT,
 };
@@ -165,6 +167,7 @@ struct JsBradgeTypedValue {
   JsBradgeTypedAABB aabb;
   JsBradgeTypedColor color;
   JsBradgeTypedProjection projection;
+  RID rid_value;
   uint32_t object_class_id = 0;
   uint64_t object_handle = 0;
   Variant variant_value;
@@ -192,6 +195,7 @@ public:
   static JsBradgeTypedValue encode_aabb(const AABB &value);
   static JsBradgeTypedValue encode_color(const Color &value);
   static JsBradgeTypedValue encode_projection(const Projection &value);
+  static JsBradgeTypedValue encode_rid(const RID &value);
   static JsBradgeTypedValue encode_object(uint32_t class_id, uint64_t object_handle);
   static JsBradgeTypedValue encode_variant(const Variant &value);
   static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value);
@@ -214,6 +218,7 @@ public:
   static bool decode_aabb(const JsBradgeTypedValue &value, AABB &out_value);
   static bool decode_color(const JsBradgeTypedValue &value, Color &out_value);
   static bool decode_projection(const JsBradgeTypedValue &value, Projection &out_value);
+  static bool decode_rid(const JsBradgeTypedValue &value, RID &out_value);
   static Variant to_variant(const JsBradgeTypedValue &value);
   static bool from_variant(const Variant &value, JsBradgeTypedValue &out_value);
 };
