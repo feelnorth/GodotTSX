@@ -818,6 +818,18 @@ function dotFastPath(components) {
   ];
 }
 
+function vectorAbsFastPath(className, components) {
+  return (returnType) => [
+    `    return new ${className}(${components.map((component) => `Math.abs(this.${component})`).join(", ")}) as ${returnType};`,
+  ];
+}
+
+function vectorSignFastPath(className, components) {
+  return (returnType) => [
+    `    return new ${className}(${components.map((component) => `Math.sign(this.${component})`).join(", ")}) as ${returnType};`,
+  ];
+}
+
 function rectCenterFastPath(className, vectorClassName, integer = false) {
   return (returnType) => {
     const xExpression = `this.position.x + this.size.x / 2`;
@@ -888,6 +900,12 @@ const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
   ["Vector2.cross", localFastPath("cross", 1, (returnType) => [
     "    return (this.x * with_.y - this.y * with_.x) as " + returnType + ";",
   ])],
+  ["Vector2i.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y"]))],
+  ["Vector2i.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y"]))],
+  ["Vector2i.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y"]))],
+  ["Vector2i.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y"]))],
+  ["Vector2i.abs", localFastPath("abs", 0, vectorAbsFastPath("Vector2i", ["x", "y"]))],
+  ["Vector2i.sign", localFastPath("sign", 0, vectorSignFastPath("Vector2i", ["x", "y"]))],
   ["Vector3.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z"]))],
   ["Vector3.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z"]))],
   ["Vector3.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z"]))],
@@ -901,12 +919,24 @@ const PURE_BUILTIN_METHOD_JS_FAST_PATHS = new Map([
     "      this.x * with_.y - this.y * with_.x,",
     "    ) as " + returnType + ";",
   ])],
+  ["Vector3i.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z"]))],
+  ["Vector3i.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z"]))],
+  ["Vector3i.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z"]))],
+  ["Vector3i.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y", "z"]))],
+  ["Vector3i.abs", localFastPath("abs", 0, vectorAbsFastPath("Vector3i", ["x", "y", "z"]))],
+  ["Vector3i.sign", localFastPath("sign", 0, vectorSignFastPath("Vector3i", ["x", "y", "z"]))],
   ["Vector4.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z", "w"]))],
   ["Vector4.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
   ["Vector4.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z", "w"]))],
   ["Vector4.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y", "z", "w"]))],
   ["Vector4.normalized", localFastPath("normalized", 0, vectorNormalizedFastPath("Vector4", ["x", "y", "z", "w"], [0, 0, 0, 0]))],
   ["Vector4.dot", localFastPath("dot", 1, dotFastPath(["x", "y", "z", "w"]))],
+  ["Vector4i.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z", "w"]))],
+  ["Vector4i.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
+  ["Vector4i.distance_to", localFastPath("distanceTo", 1, vectorDistanceFastPath(["x", "y", "z", "w"]))],
+  ["Vector4i.distance_squared_to", localFastPath("distanceSquaredTo", 1, vectorDistanceSquaredFastPath(["x", "y", "z", "w"]))],
+  ["Vector4i.abs", localFastPath("abs", 0, vectorAbsFastPath("Vector4i", ["x", "y", "z", "w"]))],
+  ["Vector4i.sign", localFastPath("sign", 0, vectorSignFastPath("Vector4i", ["x", "y", "z", "w"]))],
   ["Quaternion.length", localFastPath("length", 0, vectorLengthFastPath(["x", "y", "z", "w"]))],
   ["Quaternion.length_squared", localFastPath("lengthSquared", 0, vectorLengthSquaredFastPath(["x", "y", "z", "w"]))],
   ["Quaternion.normalized", localFastPath("normalized", 0, quaternionNormalizedFastPath)],

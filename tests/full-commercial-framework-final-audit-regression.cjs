@@ -202,6 +202,7 @@ assert.match(audit, /最终人工验收结论必须由人工验收文档和用�
 
 assert.match(audit, /PURE_BUILTIN_METHOD_JS_FAST_PATHS/);
 assert.match(audit, /Vector2\/Vector3\/Vector4/);
+assert.match(audit, /Vector2i\/Vector3i\/Vector4i/);
 assert.match(audit, /Quaternion\.length\/length_squared\/normalized\/dot/);
 assert.match(audit, /Rect2\/Rect2i\.get_center\/get_area\/has_area/);
 assert.match(audit, /AABB\.get_center\/get_volume\/has_volume\/has_surface/);

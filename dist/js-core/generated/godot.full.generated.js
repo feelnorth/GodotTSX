@@ -7419,22 +7419,22 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.min_axis_index"], this, []);
     };
     Vector2i.prototype["distanceTo"] = function (to) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.distance_to"], this, [to]);
+        return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y));
     };
     Vector2i.prototype["distanceSquaredTo"] = function (to) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.distance_squared_to"], this, [to]);
+        return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y));
     };
     Vector2i.prototype["length"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.length"], this, []);
+        return Math.sqrt(this.x * this.x + this.y * this.y);
     };
     Vector2i.prototype["lengthSquared"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.length_squared"], this, []);
+        return (this.x * this.x + this.y * this.y);
     };
     Vector2i.prototype["sign"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.sign"], this, []);
+        return new Vector2i(Math.sign(this.x), Math.sign(this.y));
     };
     Vector2i.prototype["abs"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.abs"], this, []);
+        return new Vector2i(Math.abs(this.x), Math.abs(this.y));
     };
     Vector2i.prototype["clamp"] = function (min, max) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.clamp"], this, [min, max]);
@@ -7699,22 +7699,22 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.max_axis_index"], this, []);
     };
     Vector3i.prototype["distanceTo"] = function (to) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.distance_to"], this, [to]);
+        return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z));
     };
     Vector3i.prototype["distanceSquaredTo"] = function (to) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.distance_squared_to"], this, [to]);
+        return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z));
     };
     Vector3i.prototype["length"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.length"], this, []);
+        return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
     };
     Vector3i.prototype["lengthSquared"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.length_squared"], this, []);
+        return (this.x * this.x + this.y * this.y + this.z * this.z);
     };
     Vector3i.prototype["sign"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.sign"], this, []);
+        return new Vector3i(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z));
     };
     Vector3i.prototype["abs"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.abs"], this, []);
+        return new Vector3i(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z));
     };
     Vector3i.prototype["clamp"] = function (min, max) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.clamp"], this, [min, max]);
@@ -7910,16 +7910,16 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.max_axis_index"], this, []);
     };
     Vector4i.prototype["length"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.length"], this, []);
+        return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     };
     Vector4i.prototype["lengthSquared"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.length_squared"], this, []);
+        return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     };
     Vector4i.prototype["sign"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.sign"], this, []);
+        return new Vector4i(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z), Math.sign(this.w));
     };
     Vector4i.prototype["abs"] = function () {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.abs"], this, []);
+        return new Vector4i(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z), Math.abs(this.w));
     };
     Vector4i.prototype["clamp"] = function (min, max) {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.clamp"], this, [min, max]);
@@ -7946,10 +7946,10 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.maxi"], this, [with_]);
     };
     Vector4i.prototype["distanceTo"] = function (to) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.distance_to"], this, [to]);
+        return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w));
     };
     Vector4i.prototype["distanceSquaredTo"] = function (to) {
-        return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.distance_squared_to"], this, [to]);
+        return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w));
     };
     Plane.prototype["normalized"] = function () {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], GODOT_FULL_BUILTIN_METHOD_IDS["Plane.normalized"], this, []);
