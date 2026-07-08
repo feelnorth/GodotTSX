@@ -11,6 +11,9 @@ const sharedSdk = fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/god
 const nativeIds = fs.readFileSync(path.join(root, "js-core/generated/godot.full.ids.ts"), "utf8");
 const wechat = fs.readFileSync(path.join(root, "wechat-host/godot-typed-abi-adapter.js"), "utf8");
 const douyin = fs.readFileSync(path.join(root, "douyin-host/godot-typed-abi-adapter.js"), "utf8");
+const fastPath = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"), "utf8"));
+const analyzerTypedMembers = new Set((fastPath.typedFastPathMembers || []).map((item) => item.member));
+const analyzerGenericMembers = new Set((fastPath.genericVariantMembers || []).map((item) => item.member));
 
 assert.equal(full.schemaVersion, 1);
 assert.equal(full.generatedFromFullApiRegistry, true);
@@ -20,6 +23,8 @@ assert.ok(full.classes.Button);
 assert.ok(full.classes.ResourceLoader);
 assert.ok(full.genericVariantAbi);
 assert.ok(full.typedAbi);
+assert.equal(full.typedAbi.memberCount, analyzerTypedMembers.size);
+assert.equal(full.genericVariantAbi.memberCount, analyzerGenericMembers.size);
 assert.match(sharedSdk, /godot-full-api-abi\.manifest\.json/);
 assert.match(nativeIds, /GODOT_FULL_METHOD_IDS/);
 assert.doesNotMatch(wechat + douyin + sharedSdk, /Basketball|shootBall|spawnBall|applyBasketball/);

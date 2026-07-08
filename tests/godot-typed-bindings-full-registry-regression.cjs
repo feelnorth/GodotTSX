@@ -62,18 +62,22 @@ function assertVariantSlowPathMethod(className, methodName) {
 
 assert.equal(methodManifest("Texture2D", "_get_width").returnType, "number");
 assert.equal(methodManifest("Texture2D", "_get_width").returnTag, "int");
+assert.equal(methodManifest("Node", "set_process_mode").path, "typed-fast-path");
+assert.equal(methodManifest("AnimationTree", "set_process_callback").path, "typed-fast-path");
+assert.equal(methodManifest("Input", "is_action_pressed").path, "typed-fast-path");
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnType, "AnimationRootNode");
 assert.equal(methodManifest("AnimationTree", "get_tree_root").returnTag, "class:AnimationRootNode");
 assert.equal(methodManifest("Viewport", "get_world_3d").returnType, "World3D");
 assert.equal(methodManifest("Viewport", "get_world_3d").returnTag, "class:World3D");
-assertVariantSlowPathMethod("Node", "set_process_mode");
 assertVariantSlowPathMethod("SceneTree", "set_multiplayer");
 assertVariantSlowPathMethod("Texture2D", "_get_width");
 assertVariantSlowPathMethod("AnimationTree", "get_tree_root");
 assertVariantSlowPathMethod("Viewport", "get_world_3d");
 assertVariantSlowPathMethod("Node3D", "get_world_3d");
 assertVariantSlowPathMethod("Node", "get_multiplayer");
-assert.doesNotMatch(generated, /target->set_process_mode\(/);
+assert.match(generated, /target->set_process_mode\(/);
+assert.match(generated, /target->set_process_callback\(/);
+assert.match(generated, /target->is_action_pressed\(/);
 assert.doesNotMatch(generated, /target->_get_width\(/);
 assert.doesNotMatch(generated, /auto \*ret = target->get_tree_root\(/);
 assert.doesNotMatch(generated, /auto \*ret = target->get_world_3d\(/);

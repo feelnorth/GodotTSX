@@ -407,6 +407,15 @@ function variantSlowPathMemberSet(exposure) {
   return new Set(Array.isArray(exposure.variantSlowPathMembers) ? exposure.variantSlowPathMembers : []);
 }
 
+function typedFastPathMemberSet(exposure) {
+  return new Set(Array.isArray(exposure.typedFastPathMembers) ? exposure.typedFastPathMembers : []);
+}
+
+function authoritativeTypedFastPathMemberSet(exposure) {
+  const members = typedFastPathMemberSet(exposure);
+  return exposure.generatedFromFullApiRegistry === true && members.size > 0 ? members : null;
+}
+
 function nonConstructibleClassNameSet(exposure) {
   return new Set(Array.isArray(exposure.nonConstructibleClasses) ? exposure.nonConstructibleClasses : []);
 }
@@ -604,14 +613,11 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
     addLegacyMember(key, "signals");
   }
 
-  const profileSlowMembers =
-    (profile.fastPathProfile && Array.isArray(profile.fastPathProfile.variantSlowPathMembers))
-      ? profile.fastPathProfile.variantSlowPathMembers
-      : [];
+  const analyzerTypedMembers = Array.isArray(fastPathReport.typedFastPathMembers)
+    ? fastPathReport.typedFastPathMembers.map((item) => item.member).filter(Boolean)
+    : [];
   const analyzerSlowMembers = Array.isArray(fastPathReport.genericVariantMembers)
-    ? fastPathReport.genericVariantMembers
-      .map((item) => item.member)
-      .filter((member) => !NATIVE_DIRECT_METHOD_ALLOWLIST.has(member) && !NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(member))
+    ? fastPathReport.genericVariantMembers.map((item) => item.member).filter(Boolean)
     : [];
 
   return {
@@ -625,7 +631,8 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
     classes,
     singletons: normalizeSingletonNames(registry.singletons),
     nonConstructibleClasses: Array.from(nonConstructibleClasses).sort(),
-    variantSlowPathMembers: Array.from(new Set([...profileSlowMembers, ...analyzerSlowMembers])).sort(),
+    typedFastPathMembers: Array.from(new Set(analyzerTypedMembers)).sort(),
+    variantSlowPathMembers: Array.from(new Set(analyzerSlowMembers)).sort(),
     unsupportedMembers: Array.isArray(fastPathReport.unsupportedMembers) ? fastPathReport.unsupportedMembers : [],
   };
 }
@@ -1175,20 +1182,32 @@ function memberKey(cls, member) {
   return `${cls.name}.${member.name}`;
 }
 
-function signalPath(cls, signal, slowPathMembers) {
-  return slowPathMembers.has(memberKey(cls, signal)) ? "variant-slow-path" : "typed-fast-path";
+function signalPath(cls, signal, slowPathMembers, typedPathMembers = null) {
+  const key = memberKey(cls, signal);
+  if (typedPathMembers) {
+    return typedPathMembers.has(key) ? "typed-fast-path" : "variant-slow-path";
+  }
+  return slowPathMembers.has(key) ? "variant-slow-path" : "typed-fast-path";
 }
 
-function methodPath(cls, method, exposedClassNames, slowPathMembers) {
-  if (slowPathMembers.has(memberKey(cls, method))) {
+function methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers = null) {
+  const key = memberKey(cls, method);
+  if (typedPathMembers) {
+    return typedPathMembers.has(key) ? "typed-fast-path" : "variant-slow-path";
+  }
+  if (slowPathMembers.has(key)) {
     return "variant-slow-path";
   }
   return isNativeDirectMethod(cls, method, exposedClassNames) ? "typed-fast-path" : "variant-slow-path";
 }
 
-function propertyPath(cls, property, exposedClassNames, slowPathMembers) {
+function propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers = null) {
   void exposedClassNames;
-  if (slowPathMembers.has(memberKey(cls, property))) {
+  const key = memberKey(cls, property);
+  if (typedPathMembers) {
+    return typedPathMembers.has(key) ? "typed-fast-path" : "variant-slow-path";
+  }
+  if (slowPathMembers.has(key)) {
     return "variant-slow-path";
   }
   return isNativeDirectProperty(cls, property) ? "typed-fast-path" : "variant-slow-path";
@@ -1196,26 +1215,27 @@ function propertyPath(cls, property, exposedClassNames, slowPathMembers) {
 
 function countMemberPaths(classes, exposure, exposedClassNames) {
   const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const typedPathMembers = authoritativeTypedFastPathMemberSet(exposure);
   let typedFastPathMembers = 0;
   let variantSlowPathMembers = 0;
   const unsupportedMembers = Array.isArray(exposure.unsupportedMembers) ? exposure.unsupportedMembers : [];
   for (const cls of classes) {
     for (const method of cls.methods) {
-      if (methodPath(cls, method, exposedClassNames, slowPathMembers) === "variant-slow-path") {
+      if (methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers) === "variant-slow-path") {
         variantSlowPathMembers += 1;
       } else {
         typedFastPathMembers += 1;
       }
     }
     for (const property of cls.properties) {
-      if (propertyPath(cls, property, exposedClassNames, slowPathMembers) === "variant-slow-path") {
+      if (propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers) === "variant-slow-path") {
         variantSlowPathMembers += 1;
       } else {
         typedFastPathMembers += 1;
       }
     }
     for (const signal of cls.signals) {
-      if (signalPath(cls, signal, slowPathMembers) === "variant-slow-path") {
+      if (signalPath(cls, signal, slowPathMembers, typedPathMembers) === "variant-slow-path") {
         variantSlowPathMembers += 1;
       } else {
         typedFastPathMembers += 1;
@@ -1227,6 +1247,7 @@ function countMemberPaths(classes, exposure, exposedClassNames) {
 
 function collectMemberPathLists(classes, exposure, exposedClassNames) {
   const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const typedPathMembers = authoritativeTypedFastPathMemberSet(exposure);
   const typedFastPathMembers = [];
   const variantSlowPathMembers = [];
   const push = (path, member) => {
@@ -1239,13 +1260,13 @@ function collectMemberPathLists(classes, exposure, exposedClassNames) {
 
   for (const cls of classes) {
     for (const method of cls.methods) {
-      push(methodPath(cls, method, exposedClassNames, slowPathMembers), memberKey(cls, method));
+      push(methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers), memberKey(cls, method));
     }
     for (const property of cls.properties) {
-      push(propertyPath(cls, property, exposedClassNames, slowPathMembers), memberKey(cls, property));
+      push(propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers), memberKey(cls, property));
     }
     for (const signal of cls.signals) {
-      push(signalPath(cls, signal, slowPathMembers), memberKey(cls, signal));
+      push(signalPath(cls, signal, slowPathMembers, typedPathMembers), memberKey(cls, signal));
     }
   }
 
@@ -1529,6 +1550,15 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
   const lines = [
     "  JsBradgeTypedReturnValue typed_return;",
   ];
+
+  if (isEnumType(returnType)) {
+    lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
+    lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(${expression}));`);
+    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push("  result.value = typed_return;");
+    lines.push("  return result;");
+    return lines;
+  }
 
   switch (returnType) {
     case "bool":
@@ -1873,7 +1903,7 @@ function collectCppIncludes(classes, exposedClassNames) {
   return Array.from(includes).sort();
 }
 
-function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames, slowPathMembers, nonConstructibleNames) {
+function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames, slowPathMembers, nonConstructibleNames, typedPathMembers = null) {
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
@@ -2100,7 +2130,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       const singleton = isSingletonClass(cls, singletonNames);
       const args = getArguments(method);
       const returnType = getReturnType(method);
-      const path = methodPath(cls, method, exposedClassNames, slowPathMembers);
+      const path = methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers);
 
       lines.push(`${emitThunkSignature(cls, method)} {`);
       lines.push(`  // Typed ABI method id: ${method.methodId}`);
@@ -2160,7 +2190,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 
     for (const property of cls.properties) {
       const propertyType = normalizeType(property.type);
-      const path = propertyPath(cls, property, exposedClassNames, slowPathMembers);
+      const path = propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers);
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
@@ -2568,6 +2598,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
 function emitManifest(classes, exposure, exposedClassNames) {
   const manifestClasses = {};
   const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const typedPathMembers = authoritativeTypedFastPathMemberSet(exposure);
   const memberPathLists = collectMemberPathLists(classes, exposure, exposedClassNames);
   for (const cls of classes) {
     manifestClasses[cls.name] = {
@@ -2580,7 +2611,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     for (const method of cls.methods) {
       manifestClasses[cls.name].methods[method.name] = {
         methodId: method.methodId,
-        path: methodPath(cls, method, exposedClassNames, slowPathMembers),
+        path: methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers),
         returnType: tsType(getReturnType(method), exposedClassNames),
         returnTag: typeTag(getReturnType(method), exposedClassNames),
         arguments: getArguments(method).map((arg) => ({
@@ -2593,7 +2624,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     for (const property of cls.properties) {
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
-        path: propertyPath(cls, property, exposedClassNames, slowPathMembers),
+        path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
         type: tsType(property.type, exposedClassNames),
         tag: typeTag(property.type, exposedClassNames),
       };
@@ -2601,7 +2632,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     for (const signal of cls.signals) {
       manifestClasses[cls.name].signals[signal.name] = {
         signalId: signal.signalId,
-        path: signalPath(cls, signal, slowPathMembers),
+        path: signalPath(cls, signal, slowPathMembers, typedPathMembers),
         arguments: getArguments(signal).map((arg) => ({
           name: arg.name,
           type: tsType(arg.type, exposedClassNames),
@@ -2629,6 +2660,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
 function emitObjectModelManifest(classes, exposure, exposedClassNames) {
   const singletonNames = singletonNameSet(exposure);
   const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const typedPathMembers = authoritativeTypedFastPathMemberSet(exposure);
   const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
   const memberPathLists = collectMemberPathLists(classes, exposure, exposedClassNames);
   const manifestClasses = {};
@@ -2648,7 +2680,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     for (const method of cls.methods) {
       manifestClasses[cls.name].methods[method.name] = {
         methodId: method.methodId,
-        path: methodPath(cls, method, exposedClassNames, slowPathMembers),
+        path: methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers),
         returnType: tsType(getReturnType(method), exposedClassNames),
         returnTag: typeTag(getReturnType(method), exposedClassNames),
         arguments: getArguments(method).map((arg) => ({
@@ -2661,7 +2693,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     for (const property of cls.properties) {
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
-        path: propertyPath(cls, property, exposedClassNames, slowPathMembers),
+        path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
         type: tsType(property.type, exposedClassNames),
         tag: typeTag(property.type, exposedClassNames),
       };
@@ -2669,7 +2701,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     for (const signal of cls.signals) {
       manifestClasses[cls.name].signals[signal.name] = {
         signalId: signal.signalId,
-        path: signalPath(cls, signal, slowPathMembers),
+        path: signalPath(cls, signal, slowPathMembers, typedPathMembers),
         arguments: getArguments(signal).map((arg) => ({
           name: arg.name,
           type: tsType(arg.type, exposedClassNames),
@@ -2778,6 +2810,7 @@ function main() {
   const exposedClassNames = new Set(classes.map((cls) => cls.name));
   const singletonNames = singletonNameSet(exposure);
   const slowPathMembers = variantSlowPathMemberSet(exposure);
+  const typedPathMembers = authoritativeTypedFastPathMemberSet(exposure);
   const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
 
   const outputRoot = path.resolve(outDir);
@@ -2810,7 +2843,8 @@ function main() {
       inheritsByClassName,
       singletonNames,
       slowPathMembers,
-      nonConstructibleNames
+      nonConstructibleNames,
+      typedPathMembers
     ),
     [path.join(minigameOutDir, "godot-typed-abi.manifest.json")]: emitManifest(
       classes,
