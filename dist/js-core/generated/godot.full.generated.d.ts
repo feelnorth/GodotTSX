@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedColorArray, RidVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedColorArray, RidVariant } from "../godot-variant-types.js";
 export declare const GodotGlobalSide: {
     readonly SIDE_LEFT: 0;
     readonly SIDE_TOP: 1;
@@ -47533,7 +47533,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static shaderSetCode(shader: RidVariant, code: string): void;
     static shaderSetPathHint(shader: RidVariant, path: string): void;
     static shaderGetCode(shader: RidVariant): string;
-    static getShaderParameterList(shader: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
+    static getShaderParameterList(shader: RidVariant): GodotArray<GodotPropertyInfoDictionary>;
     static shaderGetParameterDefault(shader: RidVariant, name: string): GodotVariant;
     static shaderSetDefaultTextureParameter(shader: RidVariant, name: string, texture: RidVariant, index: number): void;
     static shaderGetDefaultTextureParameter(shader: RidVariant, name: string, index: number): RidVariant;
@@ -47890,7 +47890,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static instanceGeometrySetShaderParameter(instance: RidVariant, parameter: string, value: GodotVariant): void;
     static instanceGeometryGetShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static instanceGeometryGetShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
-    static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
+    static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotPropertyInfoDictionary>;
     static instancesCullAabb(aabb: AABB, scenario: RidVariant): PackedInt64Array;
     static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): PackedInt64Array;
     static instancesCullConvex(convex: GodotArray<Plane>, scenario: RidVariant): PackedInt64Array;
@@ -47954,7 +47954,7 @@ export declare class RenderingServer extends TypedGodotObject {
     static canvasItemSetInstanceShaderParameter(instance: RidVariant, parameter: string, value: GodotVariant): void;
     static canvasItemGetInstanceShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static canvasItemGetInstanceShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
-    static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>>;
+    static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotPropertyInfoDictionary>;
     static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: Rect2, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void;
     static canvasItemSetCanvasGroupMode(item: RidVariant, mode: RenderingServerCanvasGroupMode, clearMargin: number, fitEmpty: boolean, fitMargin: number, blurMipmaps: boolean): void;
     static debugCanvasItemGetRect(item: RidVariant): Rect2;
@@ -51537,7 +51537,7 @@ export declare class IP extends TypedGodotObject {
     static getResolveItemAddresses(id: number): GodotArray;
     static eraseResolveItem(id: number): void;
     static getLocalAddresses(): PackedStringArray;
-    static getLocalInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    static getLocalInterfaces(): GodotArray<GodotNetworkInterfaceDictionary>;
     static clearCache(hostname: string): void;
 }
 export declare class HTTPRequest extends TypedGodotObject {
@@ -52445,7 +52445,7 @@ export declare class DisplayServer extends TypedGodotObject {
     static globalMenuGetSystemMenuRoots(): GodotDictionary;
     static ttsIsSpeaking(): boolean;
     static ttsIsPaused(): boolean;
-    static ttsGetVoices(): GodotArray<GodotDictionary<string, GodotVariant>>;
+    static ttsGetVoices(): GodotArray<GodotTextToSpeechVoiceDictionary>;
     static ttsGetVoicesForLanguage(language: string): PackedStringArray;
     static ttsSpeak(text: string, voice: string, volume: number, pitch: number, rate: number, utteranceId: number, interrupt: boolean): void;
     static ttsPause(): void;

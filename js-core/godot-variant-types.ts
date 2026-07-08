@@ -175,6 +175,19 @@ export type GodotPhysicsRestInfo3D = GodotDictionary<string, GodotVariant> &
     rid?: RidVariant;
     shape?: number;
   }>;
+export type GodotNetworkInterfaceDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    addresses?: PackedStringArray;
+    friendly?: string;
+    index?: number;
+    name?: string;
+  }>;
+export type GodotTextToSpeechVoiceDictionary = GodotDictionary<string, GodotVariant> &
+  Readonly<{
+    id?: string;
+    language?: string;
+    name?: string;
+  }>;
 export type PackedByteArray = Uint8Array;
 export type PackedFloat32Array = Float32Array;
 export type PackedFloat64Array = Float64Array;

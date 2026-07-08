@@ -39,6 +39,10 @@ for (const source of [variantTypes]) {
   assert.match(source, /face_index\?: number/);
   assert.match(source, /export type GodotPhysicsRestInfo2D\b/);
   assert.match(source, /linear_velocity\?: Vector2/);
+  assert.match(source, /export type GodotNetworkInterfaceDictionary\b/);
+  assert.match(source, /addresses\?: PackedStringArray/);
+  assert.match(source, /export type GodotTextToSpeechVoiceDictionary\b/);
+  assert.match(source, /language\?: string/);
 }
 
 for (const source of [fullTs, fullDts]) {
@@ -77,6 +81,11 @@ for (const source of [fullTs, fullDts]) {
   assert.match(source, /intersectRay\(parameters: PhysicsRayQueryParameters2D\): GodotPhysicsRayResult2D/);
   assert.match(source, /intersectShape\(parameters: PhysicsShapeQueryParameters2D, maxResults: number\): GodotArray<GodotPhysicsIntersection2D>/);
   assert.match(source, /getRestInfo\(parameters: PhysicsShapeQueryParameters2D\): GodotPhysicsRestInfo2D/);
+  assert.match(source, /static getShaderParameterList\(shader: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static instanceGeometryGetShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static canvasItemGetInstanceShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static getLocalInterfaces\(\): GodotArray<GodotNetworkInterfaceDictionary>/);
+  assert.match(source, /static ttsGetVoices\(\): GodotArray<GodotTextToSpeechVoiceDictionary>/);
 }
 
 assert.match(
@@ -119,6 +128,11 @@ for (const source of [typedTs, typedDts]) {
   assert.match(source, /intersectRay\(parameters: PhysicsRayQueryParameters2D\): GodotPhysicsRayResult2D/);
   assert.match(source, /intersectShape\(parameters: PhysicsShapeQueryParameters2D, maxResults\??: number(?: = 32)?\): GodotArray<GodotPhysicsIntersection2D>/);
   assert.match(source, /getRestInfo\(parameters: PhysicsShapeQueryParameters2D\): GodotPhysicsRestInfo2D/);
+  assert.match(source, /static getShaderParameterList\(shader: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static instanceGeometryGetShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static canvasItemGetInstanceShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static getLocalInterfaces\(\): GodotArray<GodotNetworkInterfaceDictionary>/);
+  assert.match(source, /static ttsGetVoices\(\): GodotArray<GodotTextToSpeechVoiceDictionary>/);
 }
 assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotSignalInfoDictionary>/);
 assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotPropertyInfoDictionary>/);
@@ -137,5 +151,7 @@ assert.doesNotMatch(fullTs, /tags\(\): GodotDictionary \{/);
 assert.doesNotMatch(typedTs, /tags\(\): GodotDictionary \{/);
 assert.doesNotMatch(fullTs, /intersectRay\(parameters: PhysicsRayQueryParameters3D\): GodotDictionary \{/);
 assert.doesNotMatch(typedTs, /intersectPoint\(parameters: PhysicsPointQueryParameters3D, maxResults: number = 32\): GodotVariant \{/);
+assert.doesNotMatch(fullTs, /getLocalInterfaces\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(typedTs, /getLocalInterfaces\(\): GodotVariant/);
 
 console.log("Godot structured dictionary type regression passed.");

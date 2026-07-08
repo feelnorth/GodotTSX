@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, RidVariant } from "../godot-variant-types.js";
 export declare class Object extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
@@ -30336,7 +30336,7 @@ export declare class RenderingServer extends Object {
     static shaderSetCode(shader: RidVariant, code: string): void;
     static shaderSetPathHint(shader: RidVariant, path: string): void;
     static shaderGetCode(shader: RidVariant): string;
-    static getShaderParameterList(shader: RidVariant): GodotVariant;
+    static getShaderParameterList(shader: RidVariant): GodotArray<GodotPropertyInfoDictionary>;
     static shaderGetParameterDefault(shader: RidVariant, name: string): GodotVariant;
     static shaderSetDefaultTextureParameter(shader: RidVariant, name: string, texture: RidVariant, index?: number): void;
     static shaderGetDefaultTextureParameter(shader: RidVariant, name: string, index?: number): RidVariant;
@@ -30693,7 +30693,7 @@ export declare class RenderingServer extends Object {
     static instanceGeometrySetShaderParameter(instance: RidVariant, parameter: string, value: GodotVariant): void;
     static instanceGeometryGetShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static instanceGeometryGetShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
-    static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotVariant;
+    static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotPropertyInfoDictionary>;
     static instancesCullAabb(aabb: AABB, scenario: RidVariant): GodotVariant;
     static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): GodotVariant;
     static instancesCullConvex(convex: GodotVariant, scenario: RidVariant): GodotVariant;
@@ -30757,7 +30757,7 @@ export declare class RenderingServer extends Object {
     static canvasItemSetInstanceShaderParameter(instance: RidVariant, parameter: string, value: GodotVariant): void;
     static canvasItemGetInstanceShaderParameter(instance: RidVariant, parameter: string): GodotVariant;
     static canvasItemGetInstanceShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant;
-    static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotVariant;
+    static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotPropertyInfoDictionary>;
     static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: Rect2, enterCallable: GodotVariant, exitCallable: GodotVariant): void;
     static canvasItemSetCanvasGroupMode(item: RidVariant, mode: number, clearMargin?: number, fitEmpty?: boolean, fitMargin?: number, blurMipmaps?: boolean): void;
     static debugCanvasItemGetRect(item: RidVariant): Rect2;
@@ -32417,7 +32417,7 @@ export declare class IP extends Object {
     static getResolveItemAddresses(id: number): GodotArray;
     static eraseResolveItem(id: number): void;
     static getLocalAddresses(): GodotVariant;
-    static getLocalInterfaces(): GodotVariant;
+    static getLocalInterfaces(): GodotArray<GodotNetworkInterfaceDictionary>;
     static clearCache(hostname?: string): void;
 }
 export declare class HTTPRequest extends Node {
@@ -32964,7 +32964,7 @@ export declare class DisplayServer extends Object {
     static globalMenuGetSystemMenuRoots(): GodotDictionary;
     static ttsIsSpeaking(): boolean;
     static ttsIsPaused(): boolean;
-    static ttsGetVoices(): GodotVariant;
+    static ttsGetVoices(): GodotArray<GodotTextToSpeechVoiceDictionary>;
     static ttsGetVoicesForLanguage(language: string): GodotVariant;
     static ttsSpeak(text: string, voice: string, volume?: number, pitch?: number, rate?: number, utteranceId?: number, interrupt?: boolean): void;
     static ttsPause(): void;

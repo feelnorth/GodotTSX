@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 
@@ -89856,8 +89856,8 @@ export class RenderingServer extends TypedGodotObject {
   static shaderGetCode(shader: RidVariant): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.shader_get_code"], [shader]) as string;
   }
-  static getShaderParameterList(shader: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.get_shader_parameter_list"], [shader]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static getShaderParameterList(shader: RidVariant): GodotArray<GodotPropertyInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.get_shader_parameter_list"], [shader]) as GodotArray<GodotPropertyInfoDictionary>;
   }
   static shaderGetParameterDefault(shader: RidVariant, name: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.shader_get_parameter_default"], [shader, name]) as GodotVariant;
@@ -90927,8 +90927,8 @@ export class RenderingServer extends TypedGodotObject {
   static instanceGeometryGetShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_default_value"], [instance, parameter]) as GodotVariant;
   }
-  static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static instanceGeometryGetShaderParameterList(instance: RidVariant): GodotArray<GodotPropertyInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instance_geometry_get_shader_parameter_list"], [instance]) as GodotArray<GodotPropertyInfoDictionary>;
   }
   static instancesCullAabb(aabb: AABB, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.instances_cull_aabb"], [aabb, scenario]) as PackedInt64Array;
@@ -91119,8 +91119,8 @@ export class RenderingServer extends TypedGodotObject {
   static canvasItemGetInstanceShaderParameterDefaultValue(instance: RidVariant, parameter: string): GodotVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_default_value"], [instance, parameter]) as GodotVariant;
   }
-  static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_list"], [instance]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static canvasItemGetInstanceShaderParameterList(instance: RidVariant): GodotArray<GodotPropertyInfoDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_get_instance_shader_parameter_list"], [instance]) as GodotArray<GodotPropertyInfoDictionary>;
   }
   static canvasItemSetVisibilityNotifier(item: RidVariant, enable: boolean, area: Rect2, enterCallable: CallableVariant | GodotCallableFunction, exitCallable: CallableVariant | GodotCallableFunction): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.canvas_item_set_visibility_notifier"], [item, enable, area, enterCallable, exitCallable]) as void;
@@ -98047,8 +98047,8 @@ export class IP extends TypedGodotObject {
   static getLocalAddresses(): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.get_local_addresses"], []) as PackedStringArray;
   }
-  static getLocalInterfaces(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.get_local_interfaces"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static getLocalInterfaces(): GodotArray<GodotNetworkInterfaceDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.get_local_interfaces"], []) as GodotArray<GodotNetworkInterfaceDictionary>;
   }
   static clearCache(hostname: string): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.IP, GODOT_FULL_METHOD_IDS["IP.clear_cache"], [hostname]) as void;
@@ -99641,8 +99641,8 @@ export class DisplayServer extends TypedGodotObject {
   static ttsIsPaused(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_is_paused"], []) as boolean;
   }
-  static ttsGetVoices(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_get_voices"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  static ttsGetVoices(): GodotArray<GodotTextToSpeechVoiceDictionary> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_get_voices"], []) as GodotArray<GodotTextToSpeechVoiceDictionary>;
   }
   static ttsGetVoicesForLanguage(language: string): PackedStringArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.DisplayServer, GODOT_FULL_METHOD_IDS["DisplayServer.tts_get_voices_for_language"], [language]) as PackedStringArray;

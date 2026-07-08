@@ -211,6 +211,8 @@ assert.match(audit, /structuredDictionaryFacadeEvidence=true/);
 assert.match(audit, /GodotGraphEditConnectionDictionary/);
 assert.match(audit, /PhysicsDirectSpaceState2D\/3D 查询结果字典/);
 assert.match(audit, /GodotPhysicsRayResult2D\/3D/);
+assert.match(audit, /IP 本地网卡列表/);
+assert.match(audit, /GodotTextToSpeechVoiceDictionary/);
 assert.match(audit, /GodotPropertyInfoDictionary/);
 assert.match(audit, /GodotHttpHeadersDictionary/);
 assert.match(audit, /GodotAudioTagsDictionary/);

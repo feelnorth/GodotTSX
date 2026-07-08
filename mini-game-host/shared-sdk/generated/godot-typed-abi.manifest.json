@@ -196355,7 +196355,7 @@
         "get_shader_parameter_list": {
           "methodId": 210866,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -203091,7 +203091,7 @@
         "instance_geometry_get_shader_parameter_list": {
           "methodId": 211223,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -204565,7 +204565,7 @@
         "canvas_item_get_instance_shader_parameter_list": {
           "methodId": 211287,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -222875,7 +222875,7 @@
         "get_local_interfaces": {
           "methodId": 213106,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotNetworkInterfaceDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -228216,7 +228216,7 @@
         "tts_get_voices": {
           "methodId": 213473,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotTextToSpeechVoiceDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
