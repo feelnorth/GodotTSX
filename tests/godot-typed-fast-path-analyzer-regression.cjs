@@ -106,6 +106,7 @@ assert.ok(directProperties.has("RigidBody3D.linear_velocity"), "RigidBody3D.line
 assert.ok(directProperties.has("CharacterBody3D.velocity"), "CharacterBody3D.velocity must be eligible for Vector3 property ptrcall coverage");
 
 const genericMembers = new Set(report.genericVariantMembers.map((item) => item.member));
+const typedMembers = new Set(report.typedFastPathMembers.map((item) => item.member));
 for (const member of [
   "SceneTree.set_multiplayer",
   "Texture2D._get_width",
@@ -117,8 +118,12 @@ for (const member of [
   assert.ok(genericMembers.has(member), `${member} must stay on generic variant path until native direct-call safety is proven`);
 }
 assert.ok(
-  genericMembers.has("WeakRef.get_ref"),
-  "WeakRef.get_ref must stay out of MethodBind ptrcall analysis because its Variant return carries object identity.",
+  typedMembers.has("WeakRef.get_ref"),
+  "WeakRef.get_ref must use generated typed binding because its Variant return carries object identity.",
+);
+assert.ok(
+  !genericMembers.has("WeakRef.get_ref"),
+  "WeakRef.get_ref must not use generic Variant slow path because object identity would be lost.",
 );
 assert.ok(
   !report.methodBindSignatureFamilyCandidates.some((item) => item.member === "WeakRef.get_ref"),

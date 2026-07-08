@@ -501,8 +501,12 @@ for (const cls of registry.classes) {
   for (const method of cls.methods) {
     const member = `${cls.name}.${method.name}`;
     const types = memberSignatureTypes(method);
+    const objectSemanticVariantReturn = objectSemanticVariantReturnMethods.has(member);
     const directSafe = isNativeDirectMethod(method, member);
-    if (directSafe) {
+    if (objectSemanticVariantReturn) {
+      typedFastPathMembers.push({ member, kind: "method", reason: "object-semantic-variant-return" });
+      nativeDirectCallMembers.push({ member, kind: "method", reason: "object-semantic-variant-return" });
+    } else if (directSafe) {
       typedFastPathMembers.push({ member, kind: "method", reason: "all-argument-and-return-types-are-static" });
       nativeDirectCallMembers.push({ member, kind: "method", reason: "native-direct-method-call" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });

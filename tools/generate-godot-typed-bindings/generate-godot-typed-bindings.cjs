@@ -567,7 +567,7 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
     classes[cls.name] = { methods, properties, signals };
   }
 
-  function hasRegistryMemberInClassChain(className, bucketName, memberName) {
+  function findRegistryMemberClassInClassChain(className, bucketName, memberName) {
     const registryBucketName = bucketName === "methods" ? "methods" : bucketName === "properties" ? "properties" : "signals";
     const visited = new Set();
     let current = className;
@@ -575,11 +575,15 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
       visited.add(current);
       const cls = registryClassesByName.get(current);
       if (cls && (cls[registryBucketName] || []).some((member) => member.name === memberName)) {
-        return true;
+        return current;
       }
       current = registryInheritsByName.get(current) || null;
     }
-    return false;
+    return null;
+  }
+
+  function hasRegistryMemberInClassChain(className, bucketName, memberName) {
+    return findRegistryMemberClassInClassChain(className, bucketName, memberName) !== null;
   }
 
   function addLegacyMember(key, bucketName) {
@@ -619,6 +623,36 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
   const analyzerSlowMembers = Array.isArray(fastPathReport.genericVariantMembers)
     ? fastPathReport.genericVariantMembers.map((item) => item.member).filter(Boolean)
     : [];
+  const analyzerTypedSet = new Set(analyzerTypedMembers);
+  const analyzerSlowSet = new Set(analyzerSlowMembers);
+  const expandedTypedMembers = new Set();
+  const expandedSlowMembers = new Set();
+  const expandAnalyzerMemberPath = (className, bucketName, memberName) => {
+    const key = `${className}.${memberName}`;
+    const declaringClassName = findRegistryMemberClassInClassChain(className, bucketName, memberName);
+    const declaringKey = declaringClassName ? `${declaringClassName}.${memberName}` : key;
+    if (analyzerTypedSet.has(key) || analyzerTypedSet.has(declaringKey)) {
+      expandedTypedMembers.add(key);
+      return;
+    }
+    if (analyzerSlowSet.has(key) || analyzerSlowSet.has(declaringKey)) {
+      expandedSlowMembers.add(key);
+      return;
+    }
+    expandedSlowMembers.add(key);
+  };
+
+  for (const [className, classExposure] of Object.entries(classes)) {
+    for (const methodName of classExposure.methods || []) {
+      expandAnalyzerMemberPath(className, "methods", methodName);
+    }
+    for (const propertyName of classExposure.properties || []) {
+      expandAnalyzerMemberPath(className, "properties", propertyName);
+    }
+    for (const signalName of classExposure.signals || []) {
+      expandAnalyzerMemberPath(className, "signals", signalName);
+    }
+  }
 
   return {
     schemaVersion: 1,
@@ -631,8 +665,8 @@ function buildFullRegistryExposure(registry, profile, fastPathReport) {
     classes,
     singletons: normalizeSingletonNames(registry.singletons),
     nonConstructibleClasses: Array.from(nonConstructibleClasses).sort(),
-    typedFastPathMembers: Array.from(new Set(analyzerTypedMembers)).sort(),
-    variantSlowPathMembers: Array.from(new Set(analyzerSlowMembers)).sort(),
+    typedFastPathMembers: Array.from(expandedTypedMembers).sort(),
+    variantSlowPathMembers: Array.from(expandedSlowMembers).sort(),
     unsupportedMembers: Array.isArray(fastPathReport.unsupportedMembers) ? fastPathReport.unsupportedMembers : [],
   };
 }

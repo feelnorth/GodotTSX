@@ -515,6 +515,7 @@
     "AnimationNodeTransition.set_xfade_time",
     "AnimationNodeTransition.xfade_time",
     "AnimationPlayer.animation_changed",
+    "AnimationPlayer.animation_finished",
     "AnimationPlayer.animation_get_next",
     "AnimationPlayer.animation_set_next",
     "AnimationPlayer.assigned_animation",
@@ -1597,6 +1598,7 @@
     "BoxShape3D.set_size",
     "BoxShape3D.size",
     "Button.clip_text",
+    "Button.disabled",
     "Button.expand_icon",
     "Button.flat",
     "Button.get_clip_text",
@@ -1605,6 +1607,7 @@
     "Button.is_expand_icon",
     "Button.is_flat",
     "Button.language",
+    "Button.pressed",
     "Button.set_autowrap_mode",
     "Button.set_clip_text",
     "Button.set_expand_icon",
@@ -11363,6 +11366,7 @@
     "SpriteFrames.rename_animation",
     "SpriteFrames.set_animation_loop",
     "SpriteFrames.set_animation_speed",
+    "StandardMaterial3D.albedo_color",
     "StaticBody2D.constant_angular_velocity",
     "StaticBody2D.constant_linear_velocity",
     "StaticBody2D.get_constant_angular_velocity",
@@ -13661,6 +13665,7 @@
     "VoxelGIData.set_propagation",
     "VoxelGIData.set_use_two_bounces",
     "VoxelGIData.use_two_bounces",
+    "WeakRef.get_ref",
     "WebRTCDataChannel.close",
     "WebRTCDataChannel.get_buffered_amount",
     "WebRTCDataChannel.get_id",
@@ -14218,7 +14223,6 @@
     "AnimationNodeTransition.input_count",
     "AnimationNodeTransition.set_xfade_curve",
     "AnimationNodeTransition.xfade_curve",
-    "AnimationPlayer.animation_finished",
     "AnimationPlayer.current_animation_length",
     "AnimationPlayer.current_animation_position",
     "AnimationPlayer.get_auto_capture_ease_type",
@@ -14606,7 +14610,6 @@
     "Button.alignment",
     "Button.autowrap_mode",
     "Button.autowrap_trim_flags",
-    "Button.disabled",
     "Button.get_autowrap_mode",
     "Button.get_autowrap_trim_flags",
     "Button.get_button_icon",
@@ -14617,7 +14620,6 @@
     "Button.get_vertical_icon_alignment",
     "Button.icon",
     "Button.icon_alignment",
-    "Button.pressed",
     "Button.set_autowrap_trim_flags",
     "Button.set_button_icon",
     "Button.text_direction",
@@ -18691,7 +18693,6 @@
     "SpriteFrames.get_animation_names",
     "SpriteFrames.get_frame_texture",
     "SpriteFrames.set_frame",
-    "StandardMaterial3D.albedo_color",
     "StaticBody2D.get_physics_material_override",
     "StaticBody2D.physics_material_override",
     "StaticBody2D.set_physics_material_override",
@@ -19851,7 +19852,6 @@
     "VoxelGIData.get_data_cells",
     "VoxelGIData.get_level_counts",
     "VoxelGIData.get_octree_cells",
-    "WeakRef.get_ref",
     "WebRTCDataChannel.get_ready_state",
     "WebRTCDataChannel.get_write_mode",
     "WebRTCDataChannel.poll",
@@ -32415,7 +32415,7 @@
         },
         "disabled": {
           "propertyId": 4019,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         }
@@ -32423,7 +32423,7 @@
       "signals": {
         "pressed": {
           "signalId": 5005,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "arguments": []
         }
       }
@@ -123900,7 +123900,7 @@
       "properties": {
         "albedo_color": {
           "propertyId": 4025,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Color",
           "tag": "color"
         }
@@ -238599,7 +238599,7 @@
         },
         "animation_finished": {
           "signalId": 5006,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "arguments": [
             {
               "name": "anim_name",
@@ -255423,7 +255423,7 @@
       "methods": {
         "get_ref": {
           "methodId": 215592,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "GodotVariant",
           "returnTag": "variant",
           "arguments": []

@@ -31419,8 +31419,13 @@ JsBradgeTypedCallResult jsb_typed_get_Button_disabled(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("disabled"));
-  return make_variant_slow_path_result(ret);
+  bool ret = target->is_disabled();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Button_disabled(
@@ -31440,7 +31445,11 @@ JsBradgeTypedCallResult jsb_typed_set_Button_disabled(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("disabled"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  bool arg0_value;
+  if (!decode_bool(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_disabled(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -312900,8 +312909,13 @@ JsBradgeTypedCallResult jsb_typed_get_StandardMaterial3D_albedo_color(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("albedo_color"));
-  return make_variant_slow_path_result(ret);
+  Color ret = target->get_albedo();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::COLOR;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_color(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_StandardMaterial3D_albedo_color(
@@ -312921,7 +312935,11 @@ JsBradgeTypedCallResult jsb_typed_set_StandardMaterial3D_albedo_color(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("albedo_color"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  Color arg0_value;
+  if (!decode_color(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_albedo(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -598363,9 +598381,14 @@ JsBradgeTypedCallResult jsb_typed_call_WeakRef_get_ref(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Array variant_args;
-  Variant ret = target->callv(StringName("get_ref"), variant_args);
-  return make_variant_slow_path_result(ret);
+  Variant ret = target->get_ref();
+  Object *typed_ret = ret;
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(typed_ret), typed_ret == nullptr ? 0 : store.bind_object(typed_ret, jsbradge_typed_class_id_for_object(typed_ret), false));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_signal_connect(

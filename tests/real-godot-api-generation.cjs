@@ -84,6 +84,10 @@ function prepareTempTree() {
     path.join(tempJsCore, "godot-runtime-context.ts"),
     'export * from "../../../js-core/godot-runtime-context.js";\n',
   );
+  fs.writeFileSync(
+    path.join(tempJsCore, "godot-variant-types.ts"),
+    'export * from "../../../js-core/godot-variant-types.js";\n',
+  );
 }
 
 function addJsBradgeExtensionMembers(api) {

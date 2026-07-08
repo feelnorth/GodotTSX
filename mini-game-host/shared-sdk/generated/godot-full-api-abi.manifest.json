@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 14069
+    "memberCount": 14070
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 6039
+    "memberCount": 6038
   },
   "classes": {
     "AnimationRootNode": {
@@ -224617,7 +224617,7 @@
       "methods": {
         "get_ref": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Variant",
           "arguments": []
         }
