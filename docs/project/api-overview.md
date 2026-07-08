@@ -26,6 +26,7 @@ tags: ["project", "api", "overview"]
 - `js-core/generated/godot.typed.ids.ts`：生成 Godot class/method/signal id，避免运行时字符串 op 分发。
 - `native/jsbradge_runtime/generated/godot_typed_bindings.cpp`：生成原生 typed binding 注册表，连接 Godot `MethodBind` 与 JS typed 参数。
 - `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`：生成 MethodBind::ptrcall hotspot metadata；当前固定容量签名族支持 0-14 参数槽，`TextEdit.search(String,int,int,int): Vector2i` 与 `GraphNode.set_slot` 10 参数调用已作为真实 Godot headless 验证样本。
+- `tools/godot-structured-dictionary-schema/structured-dictionary-schema.json`：结构化 Dictionary schema 的单一来源。项目组新增 API 专属 Dictionary 时，先在 `js-core/godot-variant-types.ts` 增加可证明的类型别名，再在该 schema 中登记 property、method return、method argument 或 signal argument 映射；两个生成器会同步消费同一份 schema，避免 Full API 与 typed API 漏改一边。
 - 生成类会展开 Godot 继承链，例如 UI、节点、输入、资源等 API 可以通过 typed facade 逐步暴露。
 - 属性统一生成 `setXProperty(value)`；当不与手写便捷 API 冲突时，也生成 `setX(value)` 这种更适合业务代码的 setter。
 - 方法返回 Godot 对象时会按 typed object handle 包装成生成 API 类。
