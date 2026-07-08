@@ -1,5 +1,5 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from "../godot-typed-api.js";
-import type { GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotAStarGridPointDataDictionary, GodotCodeCompletionOptionDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotDisplayServerFileDialogOptionDictionary, GodotEngineCopyrightInfoDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNamedInterfaceDictionary, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotProjectGlobalClassDictionary, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextServerFontSizeCacheInfoDictionary, GodotTextServerGlyphDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, GodotVisualShaderNodeConnectionDictionary, RidVariant } from "../godot-variant-types.js";
+import type { GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotAStarGridPointDataDictionary, GodotCodeCompletionOptionDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotDisplayServerFileDialogOptionDictionary, GodotAudioStreamParameterInfoDictionary, GodotEngineCopyrightInfoDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJavaMethodInfoDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNamedInterfaceDictionary, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotProjectGlobalClassDictionary, GodotPropertyInfoDictionary, GodotRenderingServerSurfaceDataDictionary, GodotScriptDocumentationClassDictionary, GodotScriptStackInfoDictionary, GodotScriptTemplateDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextServerFontSizeCacheInfoDictionary, GodotTextServerGlyphDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, GodotVisualShaderNodeConnectionDictionary, RidVariant } from "../godot-variant-types.js";
 export declare class Object extends TypedGodotObject {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
@@ -16264,7 +16264,7 @@ export declare class AudioStream extends Resource {
     getBpm(): number;
     getBeatCount(): number;
     getTags(): GodotDictionary;
-    getParameterList(): GodotVariant;
+    getParameterList(): GodotArray<GodotAudioStreamParameterInfoDictionary>;
     hasLoop(): boolean;
     getBarBeats(): number;
     getLength2(): number;
@@ -21706,7 +21706,7 @@ export declare class JavaClass extends RefCounted {
     static readonly typedClassId: number;
     constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
     getJavaClassName(): string;
-    getJavaMethodList(): GodotVariant;
+    getJavaMethodList(): GodotArray<GodotJavaMethodInfoDictionary>;
     getJavaParentClass(): JavaClass;
     hasJavaMethod(method: string): boolean;
 }
@@ -22018,7 +22018,7 @@ export declare class OpenXRExtensionWrapper extends Object {
     onStateExiting(): void;
     onEventPolled(event: GodotVariant): boolean;
     setViewportCompositionLayerAndGetNextPointer(layer: GodotVariant, propertyValues: GodotDictionary, nextPointer: GodotVariant): number;
-    getViewportCompositionLayerExtensionProperties(): GodotVariant;
+    getViewportCompositionLayerExtensionProperties(): GodotArray<GodotPropertyInfoDictionary>;
     getViewportCompositionLayerExtensionPropertyDefaults(): GodotDictionary;
     onViewportCompositionLayerDestroyed(layer: GodotVariant): void;
     setAndroidSurfaceSwapchainCreateInfoAndGetNextPointer(propertyValues: GodotDictionary, nextPointer: GodotVariant): number;
@@ -30347,7 +30347,7 @@ export declare class RenderingServer extends Object {
     static materialSetRenderPriority(material: RidVariant, priority: number): void;
     static materialSetNextPass(material: RidVariant, nextMaterial: RidVariant): void;
     static materialSetUseDebanding(enable: boolean): void;
-    static meshCreateFromSurfaces(surfaces: GodotVariant, blendShapeCount?: number): RidVariant;
+    static meshCreateFromSurfaces(surfaces: GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount?: number): RidVariant;
     static meshCreate(): RidVariant;
     static meshSurfaceGetFormatOffset(format: number, vertexCount: number, arrayIndex: number): number;
     static meshSurfaceGetFormatVertexStride(format: number, vertexCount: number): number;
@@ -30355,14 +30355,14 @@ export declare class RenderingServer extends Object {
     static meshSurfaceGetFormatAttributeStride(format: number, vertexCount: number): number;
     static meshSurfaceGetFormatSkinStride(format: number, vertexCount: number): number;
     static meshSurfaceGetFormatIndexStride(format: number, vertexCount: number): number;
-    static meshAddSurface(mesh: RidVariant, surface: GodotDictionary): void;
+    static meshAddSurface(mesh: RidVariant, surface: GodotRenderingServerSurfaceDataDictionary): void;
     static meshAddSurfaceFromArrays(mesh: RidVariant, primitive: number, arrays: GodotArray, blendShapes: GodotArray, lods: GodotDictionary, compressFormat?: number): void;
     static meshGetBlendShapeCount(mesh: RidVariant): number;
     static meshSetBlendShapeMode(mesh: RidVariant, mode: number): void;
     static meshGetBlendShapeMode(mesh: RidVariant): number;
     static meshSurfaceSetMaterial(mesh: RidVariant, surface: number, material: RidVariant): void;
     static meshSurfaceGetMaterial(mesh: RidVariant, surface: number): RidVariant;
-    static meshGetSurface(mesh: RidVariant, surface: number): GodotDictionary;
+    static meshGetSurface(mesh: RidVariant, surface: number): GodotRenderingServerSurfaceDataDictionary;
     static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray;
     static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotVariant;
     static meshGetSurfaceCount(mesh: RidVariant): number;
@@ -35854,7 +35854,7 @@ export declare class ScriptLanguageExtension extends ScriptLanguage {
     getDocCommentDelimiters(): GodotVariant;
     getStringDelimiters(): GodotVariant;
     makeTemplate(template: string, className: string, baseClassName: string): Script;
-    getBuiltInTemplates(object: string): GodotVariant;
+    getBuiltInTemplates(object: string): GodotArray<GodotScriptTemplateDictionary>;
     isUsingTemplates(): boolean;
     validate(script: string, path: string, validateFunctions: boolean, validateErrors: boolean, validateWarnings: boolean, validateSafeLines: boolean): GodotDictionary;
     validatePath(path: string): string;
@@ -35887,14 +35887,14 @@ export declare class ScriptLanguageExtension extends ScriptLanguage {
     debugGetStackLevelInstance(level: number): GodotVariant;
     debugGetGlobals(maxSubitems: number, maxDepth: number): GodotDictionary;
     debugParseStackLevelExpression(level: number, expression: string, maxSubitems: number, maxDepth: number): string;
-    debugGetCurrentStackInfo(): GodotVariant;
+    debugGetCurrentStackInfo(): GodotArray<GodotScriptStackInfoDictionary>;
     reloadAllScripts(): void;
     reloadScripts(scripts: GodotArray, softReload: boolean): void;
     reloadToolScript(script: Script, softReload: boolean): void;
     getRecognizedExtensions(): GodotVariant;
-    getPublicFunctions(): GodotVariant;
+    getPublicFunctions(): GodotArray<GodotMethodInfoDictionary>;
     getPublicConstants(): GodotDictionary;
-    getPublicAnnotations(): GodotVariant;
+    getPublicAnnotations(): GodotArray<GodotMethodInfoDictionary>;
     profilingStart(): void;
     profilingStop(): void;
     profilingSetSaveNativeCalls(enable: boolean): void;
@@ -35922,7 +35922,7 @@ export declare class ScriptExtension extends Script {
     setSourceCode2(code: string): void;
     reload2(keepState: boolean): number;
     getDocClassName(): string;
-    getDocumentation(): GodotVariant;
+    getDocumentation(): GodotArray<GodotScriptDocumentationClassDictionary>;
     getClassIconPath(): string;
     hasMethod2(method: string): boolean;
     hasStaticMethod(method: string): boolean;

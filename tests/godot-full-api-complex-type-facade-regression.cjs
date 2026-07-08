@@ -44,7 +44,7 @@ for (const source of [ts, dts]) {
   assert.match(source, propertyTypePattern("events", "GodotArray<InputEvent>"));
   assert.match(source, /surfaceGetBlendShapeArrays2\(surfIdx: number\): GodotArray<GodotArray<GodotVariant>>/);
   assert.match(source, /setPacketData\(packetData: GodotArray<GodotArray<GodotVariant>>\): void/);
-  assert.match(source, /meshCreateFromSurfaces\(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>, blendShapeCount: number\): RidVariant/);
+  assert.match(source, /meshCreateFromSurfaces\(surfaces: GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount: number\): RidVariant/);
   assert.match(source, /tweenCallback\(callback: CallableVariant \| GodotCallableFunction\): CallbackTweener/);
   assert.match(source, /getCurrentNavigationPath\(\): PackedVector3Array/);
   assert.match(source, /getQuaternion\(\): Quaternion/);

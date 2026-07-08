@@ -61,6 +61,19 @@ for (const source of [variantTypes]) {
   assert.match(source, /values\?: PackedStringArray/);
   assert.match(source, /export type GodotCodeCompletionOptionDictionary\b/);
   assert.match(source, /display_text\?: string/);
+  assert.match(source, /export type GodotJavaMethodInfoDictionary\b/);
+  assert.match(source, /return_type\?: GodotJavaMethodArgumentInfoDictionary/);
+  assert.match(source, /export type GodotAudioStreamParameterInfoDictionary\b/);
+  assert.match(source, /default_value\?: GodotVariant/);
+  assert.match(source, /export type GodotScriptTemplateDictionary\b/);
+  assert.match(source, /origin: number/);
+  assert.match(source, /export type GodotScriptStackInfoDictionary\b/);
+  assert.match(source, /func: string/);
+  assert.match(source, /export type GodotScriptDocumentationClassDictionary\b/);
+  assert.match(source, /methods\?: GodotArray<GodotScriptDocumentationMethodDictionary>/);
+  assert.match(source, /export type GodotRenderingServerSurfaceDataDictionary\b/);
+  assert.match(source, /vertex_data: PackedByteArray/);
+  assert.match(source, /lods\?: GodotArray<GodotRenderingServerSurfaceLodDictionary>/);
 }
 
 for (const source of [fullTs, fullDts]) {
@@ -116,6 +129,15 @@ for (const source of [fullTs, fullDts]) {
   assert.match(source, /options: GodotArray<GodotDisplayServerFileDialogOptionDictionary>/);
   assert.match(source, /getCodeCompletionOptions\(\): GodotArray<GodotCodeCompletionOptionDictionary>/);
   assert.match(source, /filterCodeCompletionCandidates\(candidates: GodotArray<GodotCodeCompletionOptionDictionary>\): GodotArray<GodotCodeCompletionOptionDictionary>/);
+  assert.match(source, /getJavaMethodList\(\): GodotArray<GodotJavaMethodInfoDictionary>/);
+  assert.match(source, /getParameterList\(\): GodotArray<GodotAudioStreamParameterInfoDictionary>/);
+  assert.match(source, /getViewportCompositionLayerExtensionProperties\(\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getBuiltInTemplates\(object: string\): GodotArray<GodotScriptTemplateDictionary>/);
+  assert.match(source, /debugGetCurrentStackInfo\(\): GodotArray<GodotScriptStackInfoDictionary>/);
+  assert.match(source, /getPublicFunctions\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getPublicAnnotations\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getDocumentation\(\): GodotArray<GodotScriptDocumentationClassDictionary>/);
+  assert.match(source, /static meshCreateFromSurfaces\(surfaces: GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount: number\): RidVariant/);
 }
 
 assert.match(
@@ -175,6 +197,15 @@ for (const source of [typedTs, typedDts]) {
   assert.match(source, /options: GodotArray<GodotDisplayServerFileDialogOptionDictionary>/);
   assert.match(source, /getCodeCompletionOptions\(\): GodotArray<GodotCodeCompletionOptionDictionary>/);
   assert.match(source, /filterCodeCompletionCandidates\(candidates: GodotArray<GodotCodeCompletionOptionDictionary>\): GodotArray<GodotCodeCompletionOptionDictionary>/);
+  assert.match(source, /getJavaMethodList\(\): GodotArray<GodotJavaMethodInfoDictionary>/);
+  assert.match(source, /getParameterList\(\): GodotArray<GodotAudioStreamParameterInfoDictionary>/);
+  assert.match(source, /getViewportCompositionLayerExtensionProperties\(\): GodotArray<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getBuiltInTemplates\(object: string\): GodotArray<GodotScriptTemplateDictionary>/);
+  assert.match(source, /debugGetCurrentStackInfo\(\): GodotArray<GodotScriptStackInfoDictionary>/);
+  assert.match(source, /getPublicFunctions\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getPublicAnnotations\(\): GodotArray<GodotMethodInfoDictionary>/);
+  assert.match(source, /getDocumentation\(\): GodotArray<GodotScriptDocumentationClassDictionary>/);
+  assert.match(source, /static meshCreateFromSurfaces\(surfaces: GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount\??: number(?: = 0)?\): RidVariant/);
 }
 assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotSignalInfoDictionary>/);
 assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotPropertyInfoDictionary>/);
@@ -201,5 +232,17 @@ assert.doesNotMatch(typedTs, /getPointDataInRegion\(region: Rect2i\): GodotVaria
 assert.doesNotMatch(fullTs, /getGlobalClassList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
 assert.doesNotMatch(fullTs, /options: GodotArray<GodotDictionary<string, GodotVariant>>/);
 assert.doesNotMatch(fullTs, /getCodeCompletionOptions\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getJavaMethodList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getParameterList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getViewportCompositionLayerExtensionProperties\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getBuiltInTemplates\(object: string\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /debugGetCurrentStackInfo\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getPublicFunctions\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getPublicAnnotations\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(fullTs, /getDocumentation\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(typedTs, /getJavaMethodList\(\): GodotVariant/);
+assert.doesNotMatch(typedTs, /getBuiltInTemplates\(object: string\): GodotVariant/);
+assert.doesNotMatch(fullTs, /meshCreateFromSurfaces\(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>/);
+assert.doesNotMatch(typedTs, /meshCreateFromSurfaces\(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>/);
 
 console.log("Godot structured dictionary type regression passed.");

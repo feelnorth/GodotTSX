@@ -1,6 +1,6 @@
 import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Color, Rect2, Rect2i, AABB, Quaternion, Plane, Basis, Transform2D, Transform3D, Projection, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";
 import type { GodotCallableFunction } from "../godot-typed-api.js";
-import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotAStarGridPointDataDictionary, GodotCodeCompletionOptionDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotDisplayServerFileDialogOptionDictionary, GodotEngineCopyrightInfoDictionary, GodotEngineCopyrightPartDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNamedInterfaceDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotProjectGlobalClassDictionary, GodotPropertyInfoDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextServerFontSizeCacheInfoDictionary, GodotTextServerGlyphDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, GodotVisualShaderNodeConnectionDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
+import type { CallableVariant, GodotArray, GodotDictionary, GodotAudioTagsDictionary, GodotAStarGridPointDataDictionary, GodotCodeCompletionOptionDictionary, GodotDateDictionary, GodotDateTimeDictionary, GodotDisplayServerFileDialogOptionDictionary, GodotAudioStreamParameterInfoDictionary, GodotEngineCopyrightInfoDictionary, GodotEngineCopyrightPartDictionary, GodotGraphEditConnectionDictionary, GodotHttpHeadersDictionary, GodotJavaMethodInfoDictionary, GodotJsonRpcNotificationDictionary, GodotJsonRpcRequestDictionary, GodotJsonRpcResponseDictionary, GodotMethodInfoDictionary, GodotNamedInterfaceDictionary, GodotNavigationLinkDetails2D, GodotNavigationLinkDetails3D, GodotNavigationWaypointDetails2D, GodotNavigationWaypointDetails3D, GodotNetworkInterfaceDictionary, GodotPhysicsIntersection2D, GodotPhysicsIntersection3D, GodotPhysicsRayResult2D, GodotPhysicsRayResult3D, GodotPhysicsRestInfo2D, GodotPhysicsRestInfo3D, GodotProjectGlobalClassDictionary, GodotPropertyInfoDictionary, GodotRenderingServerSurfaceDataDictionary, GodotScriptDocumentationClassDictionary, GodotScriptStackInfoDictionary, GodotScriptTemplateDictionary, GodotSignalConnectionInfoDictionary, GodotSignalInfoDictionary, GodotTextServerFontSizeCacheInfoDictionary, GodotTextServerGlyphDictionary, GodotTextToSpeechVoiceDictionary, GodotTimeDictionary, GodotTimeZoneDictionary, GodotVisualShaderNodeConnectionDictionary, PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, PackedColorArray, RidVariant, SignalVariant } from "../godot-variant-types.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";
 
@@ -68455,8 +68455,8 @@ export class JavaClass extends TypedGodotObject {
   getJavaClassName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_class_name"], []) as string;
   }
-  getJavaMethodList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_method_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getJavaMethodList(): GodotArray<GodotJavaMethodInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_method_list"], []) as GodotArray<GodotJavaMethodInfoDictionary>;
   }
   getJavaParentClass(): JavaClass {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["JavaClass.get_java_parent_class"], []) as JavaClass;
@@ -80297,8 +80297,8 @@ export class AudioStream extends TypedGodotObject {
   getTags(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._get_tags"], []) as GodotDictionary;
   }
-  getParameterList(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._get_parameter_list"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getParameterList(): GodotArray<GodotAudioStreamParameterInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._get_parameter_list"], []) as GodotArray<GodotAudioStreamParameterInfoDictionary>;
   }
   hasLoop(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["AudioStream._has_loop"], []) as boolean;
@@ -81595,8 +81595,8 @@ export class OpenXRExtensionWrapper extends TypedGodotObject {
   setViewportCompositionLayerAndGetNextPointer(layer: GodotVariant, propertyValues: GodotDictionary, nextPointer: GodotVariant): number {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._set_viewport_composition_layer_and_get_next_pointer"], [layer, propertyValues, nextPointer]) as number;
   }
-  getViewportCompositionLayerExtensionProperties(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._get_viewport_composition_layer_extension_properties"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getViewportCompositionLayerExtensionProperties(): GodotArray<GodotPropertyInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._get_viewport_composition_layer_extension_properties"], []) as GodotArray<GodotPropertyInfoDictionary>;
   }
   getViewportCompositionLayerExtensionPropertyDefaults(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["OpenXRExtensionWrapper._get_viewport_composition_layer_extension_property_defaults"], []) as GodotDictionary;
@@ -89889,7 +89889,7 @@ export class RenderingServer extends TypedGodotObject {
   static materialSetUseDebanding(enable: boolean): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.material_set_use_debanding"], [enable]) as void;
   }
-  static meshCreateFromSurfaces(surfaces: GodotArray<GodotDictionary<string, GodotVariant>>, blendShapeCount: number): RidVariant {
+  static meshCreateFromSurfaces(surfaces: GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_create_from_surfaces"], [surfaces, blendShapeCount]) as RidVariant;
   }
   static meshCreate(): RidVariant {
@@ -89913,7 +89913,7 @@ export class RenderingServer extends TypedGodotObject {
   static meshSurfaceGetFormatIndexStride(format: RenderingServerArrayFormat, vertexCount: number): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_get_format_index_stride"], [format, vertexCount]) as number;
   }
-  static meshAddSurface(mesh: RidVariant, surface: GodotDictionary): void {
+  static meshAddSurface(mesh: RidVariant, surface: GodotRenderingServerSurfaceDataDictionary): void {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_add_surface"], [mesh, surface]) as void;
   }
   static meshAddSurfaceFromArrays(mesh: RidVariant, primitive: RenderingServerPrimitiveType, arrays: GodotArray, blendShapes: GodotArray, lods: GodotDictionary, compressFormat: RenderingServerArrayFormat): void {
@@ -89934,8 +89934,8 @@ export class RenderingServer extends TypedGodotObject {
   static meshSurfaceGetMaterial(mesh: RidVariant, surface: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_get_material"], [mesh, surface]) as RidVariant;
   }
-  static meshGetSurface(mesh: RidVariant, surface: number): GodotDictionary {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_get_surface"], [mesh, surface]) as GodotDictionary;
+  static meshGetSurface(mesh: RidVariant, surface: number): GodotRenderingServerSurfaceDataDictionary {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_get_surface"], [mesh, surface]) as GodotRenderingServerSurfaceDataDictionary;
   }
   static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.RenderingServer, GODOT_FULL_METHOD_IDS["RenderingServer.mesh_surface_get_arrays"], [mesh, surface]) as GodotArray;
@@ -108273,8 +108273,8 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   makeTemplate(template: string, className: string, baseClassName: string): Script {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._make_template"], [template, className, baseClassName]) as Script;
   }
-  getBuiltInTemplates(object: string): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_built_in_templates"], [object]) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getBuiltInTemplates(object: string): GodotArray<GodotScriptTemplateDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_built_in_templates"], [object]) as GodotArray<GodotScriptTemplateDictionary>;
   }
   isUsingTemplates(): boolean {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._is_using_templates"], []) as boolean;
@@ -108372,8 +108372,8 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   debugParseStackLevelExpression(level: number, expression: string, maxSubitems: number, maxDepth: number): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._debug_parse_stack_level_expression"], [level, expression, maxSubitems, maxDepth]) as string;
   }
-  debugGetCurrentStackInfo(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._debug_get_current_stack_info"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  debugGetCurrentStackInfo(): GodotArray<GodotScriptStackInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._debug_get_current_stack_info"], []) as GodotArray<GodotScriptStackInfoDictionary>;
   }
   reloadAllScripts(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._reload_all_scripts"], []) as void;
@@ -108387,14 +108387,14 @@ export class ScriptLanguageExtension extends TypedGodotObject {
   getRecognizedExtensions(): PackedStringArray {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_recognized_extensions"], []) as PackedStringArray;
   }
-  getPublicFunctions(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_functions"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getPublicFunctions(): GodotArray<GodotMethodInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_functions"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
   getPublicConstants(): GodotDictionary {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_constants"], []) as GodotDictionary;
   }
-  getPublicAnnotations(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_annotations"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getPublicAnnotations(): GodotArray<GodotMethodInfoDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._get_public_annotations"], []) as GodotArray<GodotMethodInfoDictionary>;
   }
   profilingStart(): void {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptLanguageExtension._profiling_start"], []) as void;
@@ -108474,8 +108474,8 @@ export class ScriptExtension extends TypedGodotObject {
   getDocClassName(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_doc_class_name"], []) as string;
   }
-  getDocumentation(): GodotArray<GodotDictionary<string, GodotVariant>> {
-    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_documentation"], []) as GodotArray<GodotDictionary<string, GodotVariant>>;
+  getDocumentation(): GodotArray<GodotScriptDocumentationClassDictionary> {
+    return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_documentation"], []) as GodotArray<GodotScriptDocumentationClassDictionary>;
   }
   getClassIconPath(): string {
     return this.callTypedMethod(GODOT_FULL_METHOD_IDS["ScriptExtension._get_class_icon_path"], []) as string;

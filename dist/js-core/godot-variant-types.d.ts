@@ -86,6 +86,22 @@ export type GodotMethodInfoDictionary = GodotDictionary<string, GodotVariant> & 
     id?: number;
     return?: GodotMethodArgumentInfoDictionary;
 }>;
+export type GodotJavaMethodArgumentInfoDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    type: number;
+    hint?: number;
+    hint_string?: string;
+}>;
+export type GodotJavaMethodInfoDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name: string;
+    id?: number;
+    default_args?: GodotArray<GodotVariant>;
+    flags?: number;
+    args?: GodotArray<GodotJavaMethodArgumentInfoDictionary>;
+    return_type?: GodotJavaMethodArgumentInfoDictionary;
+}>;
+export type GodotAudioStreamParameterInfoDictionary = GodotPropertyInfoDictionary & Readonly<{
+    default_value?: GodotVariant;
+}>;
 export type GodotSignalInfoDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
     name: string;
     args?: GodotArray<GodotMethodArgumentInfoDictionary>;
@@ -209,6 +225,126 @@ export type GodotCodeCompletionOptionDictionary = GodotDictionary<string, GodotV
     icon?: GodotVariant;
     location?: number;
     default_value?: GodotVariant;
+}>;
+export type GodotScriptTemplateDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    inherit: string;
+    name: string;
+    description: string;
+    content: string;
+    id: string;
+    origin: number;
+}>;
+export type GodotScriptStackInfoDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    file: string;
+    func: string;
+    line: number;
+}>;
+export type GodotScriptDocumentationArgumentDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    type?: string;
+    enumeration?: string;
+    is_bitfield?: boolean;
+    default_value?: string;
+}>;
+export type GodotScriptDocumentationMethodDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    return_type?: string;
+    return_enum?: string;
+    return_is_bitfield?: boolean;
+    qualifiers?: string;
+    description?: string;
+    deprecated?: string;
+    experimental?: string;
+    keywords?: string;
+    arguments?: GodotArray<GodotScriptDocumentationArgumentDictionary>;
+    errors_returned?: GodotArray<number>;
+}>;
+export type GodotScriptDocumentationConstantDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    value?: string;
+    is_value_valid?: boolean;
+    type?: string;
+    enumeration?: string;
+    is_bitfield?: boolean;
+    description?: string;
+    deprecated?: string;
+    experimental?: string;
+    keywords?: string;
+}>;
+export type GodotScriptDocumentationPropertyDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    type?: string;
+    enumeration?: string;
+    is_bitfield?: boolean;
+    description?: string;
+    setter?: string;
+    getter?: string;
+    default_value?: string;
+    overridden?: boolean;
+    overrides?: string;
+    deprecated?: string;
+    experimental?: string;
+    keywords?: string;
+}>;
+export type GodotScriptDocumentationTutorialDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    link?: string;
+    title?: string;
+}>;
+export type GodotScriptDocumentationEnumDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    description?: string;
+    deprecated?: string;
+    experimental?: string;
+}>;
+export type GodotScriptDocumentationThemeItemDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    type?: string;
+    data_type?: string;
+    description?: string;
+    deprecated?: string;
+    experimental?: string;
+    default_value?: string;
+    keywords?: string;
+}>;
+export type GodotScriptDocumentationClassDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    name?: string;
+    inherits?: string;
+    brief_description?: string;
+    description?: string;
+    tutorials?: GodotArray<GodotScriptDocumentationTutorialDictionary>;
+    constructors?: GodotArray<GodotScriptDocumentationMethodDictionary>;
+    methods?: GodotArray<GodotScriptDocumentationMethodDictionary>;
+    operators?: GodotArray<GodotScriptDocumentationMethodDictionary>;
+    signals?: GodotArray<GodotScriptDocumentationMethodDictionary>;
+    constants?: GodotArray<GodotScriptDocumentationConstantDictionary>;
+    enums?: GodotDictionary<string, GodotScriptDocumentationEnumDictionary>;
+    properties?: GodotArray<GodotScriptDocumentationPropertyDictionary>;
+    annotations?: GodotArray<GodotScriptDocumentationMethodDictionary>;
+    theme_properties?: GodotArray<GodotScriptDocumentationThemeItemDictionary>;
+    deprecated?: string;
+    experimental?: string;
+    is_script_doc?: boolean;
+    script_path?: string;
+    keywords?: string;
+}>;
+export type GodotRenderingServerSurfaceLodDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    edge_length: number;
+    index_data: PackedByteArray;
+}>;
+export type GodotRenderingServerSurfaceDataDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
+    primitive: number;
+    format: number | bigint;
+    vertex_data: PackedByteArray;
+    vertex_count: number;
+    aabb: AABB;
+    attribute_data?: PackedByteArray;
+    skin_data?: PackedByteArray;
+    index_data?: PackedByteArray;
+    index_count?: number;
+    uv_scale?: Vector4;
+    lods?: GodotArray<GodotRenderingServerSurfaceLodDictionary>;
+    bone_aabbs?: GodotArray<AABB>;
+    blend_shape_data?: PackedByteArray;
+    material?: RidVariant | GodotVariant;
 }>;
 export type PackedByteArray = Uint8Array;
 export type PackedFloat32Array = Float32Array;

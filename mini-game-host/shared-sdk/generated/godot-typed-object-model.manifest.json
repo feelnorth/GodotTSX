@@ -105400,7 +105400,7 @@
         "_get_parameter_list": {
           "methodId": 208568,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotAudioStreamParameterInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -131153,7 +131153,7 @@
         "get_java_method_list": {
           "methodId": 206470,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotJavaMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -133382,7 +133382,7 @@
         "_get_viewport_composition_layer_extension_properties": {
           "methodId": 208930,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotPropertyInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -198167,7 +198167,7 @@
           "arguments": [
             {
               "name": "surfaces",
-              "type": "GodotVariant",
+              "type": "GodotArray<GodotRenderingServerSurfaceDataDictionary>",
               "tag": "variant"
             },
             {
@@ -198310,7 +198310,7 @@
             },
             {
               "name": "surface",
-              "type": "GodotDictionary",
+              "type": "GodotRenderingServerSurfaceDataDictionary",
               "tag": "variant"
             }
           ]
@@ -198441,7 +198441,7 @@
         "mesh_get_surface": {
           "methodId": 210892,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotRenderingServerSurfaceDataDictionary",
           "returnTag": "variant",
           "arguments": [
             {
@@ -253625,7 +253625,7 @@
         "_get_built_in_templates": {
           "methodId": 215411,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotScriptTemplateDictionary>",
           "returnTag": "variant",
           "arguments": [
             {
@@ -254111,7 +254111,7 @@
         "_debug_get_current_stack_info": {
           "methodId": 215444,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotScriptStackInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -254168,7 +254168,7 @@
         "_get_public_functions": {
           "methodId": 215449,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -254182,7 +254182,7 @@
         "_get_public_annotations": {
           "methodId": 215451,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotMethodInfoDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -254442,7 +254442,7 @@
         "_get_documentation": {
           "methodId": 215475,
           "path": "variant-slow-path",
-          "returnType": "GodotVariant",
+          "returnType": "GodotArray<GodotScriptDocumentationClassDictionary>",
           "returnTag": "variant",
           "arguments": []
         },
@@ -270059,7 +270059,7 @@
           "arguments": [
             {
               "name": "surfaces",
-              "type": "GodotVariant",
+              "type": "GodotArray<GodotRenderingServerSurfaceDataDictionary>",
               "tag": "variant"
             },
             {
@@ -270202,7 +270202,7 @@
             },
             {
               "name": "surface",
-              "type": "GodotDictionary",
+              "type": "GodotRenderingServerSurfaceDataDictionary",
               "tag": "variant"
             }
           ]
@@ -270333,7 +270333,7 @@
         "mesh_get_surface": {
           "methodId": 210892,
           "path": "variant-slow-path",
-          "returnType": "GodotDictionary",
+          "returnType": "GodotRenderingServerSurfaceDataDictionary",
           "returnTag": "variant",
           "arguments": [
             {

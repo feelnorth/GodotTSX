@@ -222,6 +222,13 @@ assert.match(audit, /CodeEdit 补全字典/);
 assert.match(audit, /GodotPropertyInfoDictionary/);
 assert.match(audit, /GodotHttpHeadersDictionary/);
 assert.match(audit, /GodotAudioTagsDictionary/);
+assert.match(audit, /GodotJavaMethodInfoDictionary/);
+assert.match(audit, /GodotAudioStreamParameterInfoDictionary/);
+assert.match(audit, /GodotScriptTemplateDictionary/);
+assert.match(audit, /GodotScriptDocumentationClassDictionary/);
+assert.match(audit, /GodotRenderingServerSurfaceDataDictionary/);
+assert.match(audit, /mesh_create_from_surfaces 已升级为 GodotRenderingServerSurfaceDataDictionary/);
+assert.doesNotMatch(audit, /RenderingServer\.mesh_create_from_surfaces 已有回归约束/);
 assert.match(audit, /Object\/ClassDB\/Script\/ScriptExtension 反射元数据字典/);
 
 console.log("Full commercial framework final audit regression passed.");
