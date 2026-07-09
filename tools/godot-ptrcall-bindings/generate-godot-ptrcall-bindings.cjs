@@ -171,12 +171,30 @@ function isReadonlyProperty(property) {
   return hasPropertyGetter(property) && !hasPropertySetter(property);
 }
 
+function isIgnorablePropertySetterReturnType(type) {
+  const normalized = String(type || "void");
+  return normalized === "enum::Error" || normalized === "bool";
+}
+
 function effectivePropertyAccessorAbiType(property, getter, setter) {
   const propertyType = property?.type || "Variant";
   const getterArgs = getter?.arguments || [];
   const setterArgs = setter?.arguments || [];
   const getterReturnType = getter?.returnType || propertyType;
   const setterValueType = setterArgs.length === 1 ? setterArgs[0].type || propertyType : propertyType;
+  if (
+    property &&
+    !Number.isInteger(property.index) &&
+    isSafeAccessorMethod(getter) &&
+    isSafeAccessorMethod(setter) &&
+    getterArgs.length === 0 &&
+    setterArgs.length === 1 &&
+    isIntegerAbiCompatibleType(getterReturnType, propertyType) &&
+    isIntegerAbiCompatibleType(setterValueType, propertyType) &&
+    isIgnorablePropertySetterReturnType(setter.returnType)
+  ) {
+    return getterReturnType;
+  }
   if (
     property &&
     isReadonlyProperty(property) &&

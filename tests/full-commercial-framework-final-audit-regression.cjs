@@ -158,6 +158,9 @@ assert.match(audit, /objectCovariantPropertyAccessorMembers=Control\.shortcut_co
 assert.match(audit, /readonlyPropertyAccessorEvidence=true/);
 assert.match(audit, /readonlyPropertyAccessorCount=\d+/);
 assert.match(audit, /readonlyPropertyAccessorMembers=Timer\.time_left, SceneTree\.root, Node\.multiplayer, World3D\.space/);
+assert.match(audit, /propertySetterReturnAccessorEvidence=true/);
+assert.match(audit, /propertySetterReturnAccessorCount=5/);
+assert.match(audit, /propertySetterReturnAccessorMembers=CompressedTextureLayered\.load_path, CompressedTexture3D\.load_path, CompressedTexture2D\.load_path, XRInterface\.xr_play_area_mode, XRInterface\.environment_blend_mode/);
 assert.match(audit, /ABI-safe typed method\/property 默认先尝试 MethodBind::ptrcall 签名族/);
 assert.match(audit, /Node\.get_child_count 与 Label\.text 已作为非 profile 方法\/非 Vector3 属性运行时样本闭合/);
 assert.doesNotMatch(audit, /非 profile typed API 仍走 generated typed native thunk 或 generic Variant path/);

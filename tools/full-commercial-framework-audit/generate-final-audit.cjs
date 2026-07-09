@@ -58,6 +58,7 @@ const checks = {
   objectCovariantPropertyAccessorScript: readText("godot-js-bridge-demo/tests/headless_object_covariant_property_accessor_validation.gd"),
   readonlyPropertyAccessorRunner: readText("tests/run-godot-readonly-property-accessor-validation.cjs"),
   readonlyPropertyAccessorScript: readText("godot-js-bridge-demo/tests/headless_readonly_property_accessor_validation.gd"),
+  propertySetterReturnAccessorRegression: readText("tests/godot-property-setter-return-accessor-regression.cjs"),
   methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
   methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
   utilityVariantQueryRunner: readText("tests/run-godot-utility-variant-query-validation.cjs"),
@@ -384,6 +385,32 @@ const readonlyPropertyAccessorEvidence =
   readonlyPropertyAccessorMembers.every((member) => {
     const [className, memberName] = member.split(".");
     return nativeDirectReadonlyPropertyMemberSet.has(member) &&
+      checks.ptrcall.value.includes(`"${className}"`) &&
+      checks.ptrcall.value.includes(`"${memberName}"`);
+  });
+const propertySetterReturnAccessorMembers = [
+  "CompressedTextureLayered.load_path",
+  "CompressedTexture3D.load_path",
+  "CompressedTexture2D.load_path",
+  "XRInterface.xr_play_area_mode",
+  "XRInterface.environment_blend_mode",
+];
+const nativeDirectSetterReturnIgnoredPropertyMembers = (fastPath.nativeDirectPropertyMembers || [])
+  .filter((item) => item.reason === "native-direct-setter-return-ignored-property-accessor-proof");
+const nativeDirectSetterReturnIgnoredPropertyMemberSet = new Set(
+  nativeDirectSetterReturnIgnoredPropertyMembers.map((item) => item.member),
+);
+const propertySetterReturnAccessorEvidence =
+  checks.propertySetterReturnAccessorRegression.exists &&
+  checks.propertySetterReturnAccessorRegression.value.includes("native-direct-setter-return-ignored-property-accessor-proof") &&
+  checks.typedGeneratedCpp.value.includes("target->load(") &&
+  checks.typedGeneratedCpp.value.includes("target->set_play_area_mode(") &&
+  checks.ptrcall.value.includes("property:String") &&
+  checks.ptrcall.value.includes("property:enum::XRInterface.PlayAreaMode") &&
+  checks.ptrcall.value.includes("property:enum::XRInterface.EnvironmentBlendMode") &&
+  propertySetterReturnAccessorMembers.every((member) => {
+    const [className, memberName] = member.split(".");
+    return nativeDirectSetterReturnIgnoredPropertyMemberSet.has(member) &&
       checks.ptrcall.value.includes(`"${className}"`) &&
       checks.ptrcall.value.includes(`"${memberName}"`);
   });
@@ -922,6 +949,9 @@ const lines = [
   `- readonlyPropertyAccessorEvidence=${readonlyPropertyAccessorEvidence}`,
   `- readonlyPropertyAccessorCount=${nativeDirectReadonlyPropertyMembers.length}`,
   `- readonlyPropertyAccessorMembers=${readonlyPropertyAccessorMembers.join(", ")}`,
+  `- propertySetterReturnAccessorEvidence=${propertySetterReturnAccessorEvidence}`,
+  `- propertySetterReturnAccessorCount=${nativeDirectSetterReturnIgnoredPropertyMembers.length}`,
+  `- propertySetterReturnAccessorMembers=${propertySetterReturnAccessorMembers.join(", ")}`,
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",

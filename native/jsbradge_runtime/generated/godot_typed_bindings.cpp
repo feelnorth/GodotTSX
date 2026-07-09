@@ -305305,8 +305305,13 @@ JsBradgeTypedCallResult jsb_typed_get_CompressedTextureLayered_load_path(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("load_path"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_load_path();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_CompressedTextureLayered_load_path(
@@ -305326,7 +305331,11 @@ JsBradgeTypedCallResult jsb_typed_set_CompressedTextureLayered_load_path(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("load_path"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->load(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -305620,8 +305629,13 @@ JsBradgeTypedCallResult jsb_typed_get_CompressedTexture3D_load_path(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("load_path"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_load_path();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_CompressedTexture3D_load_path(
@@ -305641,7 +305655,11 @@ JsBradgeTypedCallResult jsb_typed_set_CompressedTexture3D_load_path(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("load_path"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->load(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -307967,8 +307985,13 @@ JsBradgeTypedCallResult jsb_typed_get_CompressedTexture2D_load_path(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("load_path"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_load_path();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_CompressedTexture2D_load_path(
@@ -307988,7 +308011,11 @@ JsBradgeTypedCallResult jsb_typed_set_CompressedTexture2D_load_path(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("load_path"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->load(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -353155,8 +353182,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRInterface_xr_play_area_mode(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("xr_play_area_mode"));
-  return make_variant_slow_path_result(ret);
+  XRInterface::PlayAreaMode ret = target->get_play_area_mode();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRInterface_xr_play_area_mode(
@@ -353176,7 +353208,13 @@ JsBradgeTypedCallResult jsb_typed_set_XRInterface_xr_play_area_mode(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("xr_play_area_mode"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  XRInterface::PlayAreaMode arg0_value;
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  arg0_value = static_cast<XRInterface::PlayAreaMode>(arg0_value_raw);
+  target->set_play_area_mode(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -353197,8 +353235,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRInterface_environment_blend_mode(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("environment_blend_mode"));
-  return make_variant_slow_path_result(ret);
+  XRInterface::EnvironmentBlendMode ret = target->get_environment_blend_mode();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::INT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRInterface_environment_blend_mode(
@@ -353218,7 +353261,13 @@ JsBradgeTypedCallResult jsb_typed_set_XRInterface_environment_blend_mode(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("environment_blend_mode"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  XRInterface::EnvironmentBlendMode arg0_value;
+  int64_t arg0_value_raw;
+  if (!decode_int(args[0], arg0_value_raw)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  arg0_value = static_cast<XRInterface::EnvironmentBlendMode>(arg0_value_raw);
+  target->set_environment_blend_mode(arg0_value);
   return JsBradgeTypedCallResult();
 }
 

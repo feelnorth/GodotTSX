@@ -1559,6 +1559,30 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
   return getterOk && setterOk;
 }
 
+function isIgnorablePropertySetterReturnType(type) {
+  const normalized = normalizeType(type);
+  return normalized === "enum::Error" || normalized === "bool";
+}
+
+function hasNativeDirectSetterReturnIgnoredPropertyAccessorProof(cls, property) {
+  const propertyType = normalizeType(property.type);
+  if (hasIndexedPropertyAccessor(property) || !isSupportedNativeDirectPropertyType(propertyType)) {
+    return false;
+  }
+  const getter = findClassMethod(cls, propertyGetterName(property));
+  const setter = findClassMethod(cls, propertySetterName(property));
+  const setterArgs = getArguments(setter);
+  return (
+    isSafeAccessorMethod(getter) &&
+    isSafeAccessorMethod(setter) &&
+    getArguments(getter).length === 0 &&
+    setterArgs.length === 1 &&
+    isIntegerAbiCompatibleType(getReturnType(getter), propertyType) &&
+    isIntegerAbiCompatibleType(normalizeType(setterArgs[0].type), propertyType) &&
+    isIgnorablePropertySetterReturnType(getReturnType(setter))
+  );
+}
+
 function hasNativeDirectCompatiblePropertyAccessorProof(cls, property) {
   const propertyType = normalizeType(property.type);
   if (!isSupportedNativeDirectPropertyType(propertyType)) {
@@ -1647,7 +1671,8 @@ function effectivePropertyTypedType(cls, property) {
     propertyType === "int" &&
     isIntegerLikeGodotFlagType(getterReturnType) &&
     getterReturnType === setterValueType &&
-    hasNativeDirectPropertyAccessorProof(cls, property)
+    (hasNativeDirectPropertyAccessorProof(cls, property) ||
+      hasNativeDirectSetterReturnIgnoredPropertyAccessorProof(cls, property))
   ) {
     return getterReturnType;
   }
@@ -1693,6 +1718,7 @@ function isNativeDirectProperty(cls, property) {
   return (
     NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property)) ||
     hasNativeDirectPropertyAccessorProof(cls, property) ||
+    hasNativeDirectSetterReturnIgnoredPropertyAccessorProof(cls, property) ||
     hasNativeDirectCompatiblePropertyAccessorProof(cls, property) ||
     hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property) ||
     hasNativeDirectReadonlyPropertyAccessorProof(cls, property)

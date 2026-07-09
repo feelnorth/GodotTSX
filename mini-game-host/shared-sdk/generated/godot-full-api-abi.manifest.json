@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 18089
+    "memberCount": 18094
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2019
+    "memberCount": 2014
   },
   "classes": {
     "AnimationRootNode": {
@@ -79643,7 +79643,7 @@
       "properties": {
         "load_path": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_load_path",
@@ -79716,7 +79716,7 @@
       "properties": {
         "load_path": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_load_path",
@@ -80446,7 +80446,7 @@
       "properties": {
         "load_path": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_load_path",
@@ -104509,7 +104509,7 @@
         },
         "xr_play_area_mode": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_play_area_mode",
@@ -104517,7 +104517,7 @@
         },
         "environment_blend_mode": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_environment_blend_mode",
