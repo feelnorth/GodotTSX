@@ -55,7 +55,7 @@ autoEvidenceClosed=true
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
 - nativeDirectCallMembers=13103，nativeDirectPropertyMembers=3236，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=13226，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- methodBindPtrcallHotspots=16459，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
@@ -104,12 +104,13 @@ autoEvidenceClosed=true
 - methodBindVariantCallMembers=Object.call, Object.emit_signal, Node.rpc, Node.rpc_id, SceneTree.call_group, SceneTree.call_group_flags
 - methodBindVariantCallBoundary=当前 vararg 方法不伪装成 ptrcall；Object.call/Object.emit_signal/Node.rpc 等 vararg 通过真实 GDExtension `object_method_bind_call` 走 MethodBind Variant call，避免退回字符串 `Object::callv(StringName)` 查找。
 - methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2-14 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。
-- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不声明全量 MethodBind ptrcall 完成。
+- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不把未进入 ABI-safe 签名族的复杂/虚方法伪装成 ptrcall。
+- fullTypedMethodBindPtrcallDefault=true；ABI-safe typed method/property 默认先尝试 MethodBind::ptrcall 签名族，命中失败才回到 generated typed native thunk 或 generic Variant path；Node.get_child_count 与 Label.text 已作为非 profile 方法/非 Vector3 属性运行时样本闭合。
 - methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing
 - profilePtrcallDispatchClosed=true
 - MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。
 - 当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch：CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, AnimationPlayer.is_playing, Object.get_class, Object.get_instance_id 等 11 项。运行时门禁通过 `ptrcallDispatchCount`、`propertyPtrcallDispatchCount`、`methodPtrcallDispatchCount` 和每个 hotspot `dispatchCount` 证明真实命中。
-- 非 profile typed API 仍走 generated typed native thunk 或 generic Variant path；本阶段不声明全量 MethodBind ptrcall 完成，不声明所有 typed method/property 已整体切到 `object_method_bind_ptrcall`。
+- 仍保留边界：虚方法、未进入 ABI-safe 签名族的复杂返回/复杂参数、以及无法解析 MethodBind 的成员不会伪装成 ptrcall；这些成员继续走 generated typed native thunk 或 generic Variant path。
 - profileCandidates=CharacterBody3D.velocity, RigidBody3D.apply_central_impulse, RigidBody3D.linear_velocity, Node3D.look_at, Node3D.position, Node.add_child, Node.get_node, AnimationPlayer.is_playing, Object.get_class, Object.get_instance_id 等 11 项
 - utilityPtrcallCandidates=103
 - utilityCandidates=sin, cos, tan, asin, acos, atan, atan2, sqrt, fmod, fposmod 等 103 项

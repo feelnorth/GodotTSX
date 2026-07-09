@@ -20,7 +20,15 @@ const signatureFamilyCandidates = Array.isArray(report.methodBindSignatureFamily
 const variantCallCandidates = Array.isArray(report.methodBindVariantCallCandidates)
   ? report.methodBindVariantCallCandidates
   : [];
-const methodBindCandidates = mergeMethodBindCandidates(candidates, signatureFamilyCandidates, variantCallCandidates);
+const nativeDirectPropertyMembers = Array.isArray(report.nativeDirectPropertyMembers)
+  ? report.nativeDirectPropertyMembers
+  : [];
+const methodBindCandidates = mergeMethodBindCandidates(
+  candidates,
+  signatureFamilyCandidates,
+  nativeDirectPropertyMembers,
+  variantCallCandidates,
+);
 const utilityCandidates = Array.isArray(report.utilityPtrcallCandidates) ? report.utilityPtrcallCandidates : [];
 const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls]));
 const typedAbiClasses = typedAbiManifest.classes || {};

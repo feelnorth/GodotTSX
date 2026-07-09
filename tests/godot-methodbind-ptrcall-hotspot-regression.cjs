@@ -51,7 +51,8 @@ assert.match(audit, /methodBindSignatureFamilyDispatch=true/);
 assert.match(audit, /methodBindSignatureFamilyMembers=Object\.get_class, Object\.has_signal, AnimationPlayer\.is_playing/);
 assert.match(audit, /profilePtrcallDispatchClosed=true/);
 assert.match(audit, /当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
-assert.match(audit, /非 profile typed API 仍走 generated typed native thunk 或 generic Variant path/);
-assert.match(audit, /本阶段不声明全量 MethodBind ptrcall 完成/);
+assert.match(audit, /fullTypedMethodBindPtrcallDefault=true/);
+assert.match(audit, /仍保留边界：虚方法、未进入 ABI-safe 签名族的复杂返回\/复杂参数/);
+assert.doesNotMatch(audit, /本阶段不声明全量 MethodBind ptrcall 完成/);
 
 console.log("Godot MethodBind ptrcall hotspot regression passed.");

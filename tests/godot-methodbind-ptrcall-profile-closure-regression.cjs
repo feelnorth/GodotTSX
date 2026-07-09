@@ -88,6 +88,9 @@ assert.match(
 
 assert.match(audit, /profilePtrcallDispatchClosed=true/);
 assert.match(audit, /当前 11 个 profile 热点已全部接入真实 `object_method_bind_ptrcall` dispatch/);
-assert.match(audit, /不声明全量 MethodBind ptrcall 完成/);
+assert.match(audit, /fullTypedMethodBindPtrcallDefault=true/);
+assert.match(audit, /ABI-safe typed method\/property 默认先尝试 MethodBind::ptrcall 签名族/);
+assert.match(audit, /仍保留边界：虚方法、未进入 ABI-safe 签名族的复杂返回\/复杂参数/);
+assert.doesNotMatch(audit, /不声明全量 MethodBind ptrcall 完成/);
 
 console.log("godot_methodbind_ptrcall_profile_closure_regression_passed");
