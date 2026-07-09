@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { loadStructuredDictionarySchema } = require("../godot-structured-dictionary-schema/load-structured-dictionary-schema.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
@@ -12,6 +13,7 @@ const outputPath = path.join(outputDir, "godot-typed-fast-path-report.json");
 
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const profile = JSON.parse(fs.readFileSync(profilePath, "utf8"));
+const structuredDictionarySchema = loadStructuredDictionarySchema(root);
 
 const typedTypes = new Set([
   "void",
@@ -42,6 +44,46 @@ const typedTypes = new Set([
   "Object",
   "Node",
   "Resource",
+]);
+const godotVariantTypeByCode = new Map([
+  [1, "bool"],
+  [2, "int"],
+  [3, "float"],
+  [4, "String"],
+  [5, "Vector2"],
+  [6, "Vector2i"],
+  [7, "Rect2"],
+  [8, "Rect2i"],
+  [9, "Vector3"],
+  [10, "Vector3i"],
+  [11, "Transform2D"],
+  [12, "Vector4"],
+  [13, "Vector4i"],
+  [14, "Plane"],
+  [15, "Quaternion"],
+  [16, "AABB"],
+  [17, "Basis"],
+  [18, "Transform3D"],
+  [19, "Projection"],
+  [20, "Color"],
+  [21, "StringName"],
+  [22, "NodePath"],
+  [23, "RID"],
+  [24, "Object"],
+  [25, "Callable"],
+  [26, "Signal"],
+  [27, "Dictionary"],
+  [28, "Array"],
+  [29, "PackedByteArray"],
+  [30, "PackedInt32Array"],
+  [31, "PackedInt64Array"],
+  [32, "PackedFloat32Array"],
+  [33, "PackedFloat64Array"],
+  [34, "PackedStringArray"],
+  [35, "PackedVector2Array"],
+  [36, "PackedVector3Array"],
+  [37, "PackedColorArray"],
+  [38, "PackedVector4Array"],
 ]);
 const packedArrayTypes = new Set([
   "PackedByteArray",
@@ -265,13 +307,122 @@ const objectSemanticVariantReturnMethods = new Set([
   "WeakRef.get_ref",
 ]);
 
-function isTypedType(type) {
+function structuredDictionaryContextType(context) {
+  if (!context) return undefined;
+  if (context.kind === "property") {
+    return structuredDictionarySchema.memberTypes.get(`property:${context.className}.${context.memberName}`);
+  }
+  if (context.kind === "method-return") {
+    return structuredDictionarySchema.memberTypes.get(`method:return:${context.className}.${context.memberName}`);
+  }
+  if (context.kind === "method-arg") {
+    return structuredDictionarySchema.argumentTypes.get(
+      `method:arg:${context.className}.${context.memberName}.${context.argName}`,
+    );
+  }
+  if (context.kind === "signal-arg") {
+    return structuredDictionarySchema.memberTypes.get(
+      `signal:arg:${context.className}.${context.memberName}.${context.argName}`,
+    );
+  }
+  return undefined;
+}
+
+function normalizeTypedArrayElementType(type) {
+  const normalized = String(type || "Variant").trim();
+  const separator = normalized.indexOf(":");
+  if (separator < 0) return normalized || "Variant";
+  const className = normalized.slice(separator + 1).trim();
+  if (className) return className;
+  const codeText = normalized.slice(0, separator).split("/")[0];
+  const code = Number.parseInt(codeText, 10);
+  return godotVariantTypeByCode.get(code) || "Variant";
+}
+
+function typedArrayElementType(type) {
+  const normalized = String(type || "");
+  if (!/^typedarray::/i.test(normalized)) return null;
+  return normalizeTypedArrayElementType(normalized.slice("typedarray::".length));
+}
+
+function hasStructuredTypedArrayContext(context) {
+  const structuredType = structuredDictionaryContextType(context);
+  return typeof structuredType === "string" && /^GodotArray<Godot[A-Za-z0-9]+Dictionary>$/.test(structuredType);
+}
+
+function isTypedArrayContainerType(type, context) {
+  const elementType = typedArrayElementType(type);
+  if (elementType === null) return false;
+  if (elementType === "Array" || elementType === "Variant") return false;
+  if (elementType === "Dictionary") return hasStructuredTypedArrayContext(context);
+  return isTypedType(elementType);
+}
+
+function typeFromEntry(entry) {
+  return typeof entry === "object" && entry !== null ? entry.type : entry;
+}
+
+function contextFromEntry(entry) {
+  return typeof entry === "object" && entry !== null ? entry.context : undefined;
+}
+
+function isTypedEntry(entry) {
+  return isTypedType(typeFromEntry(entry), contextFromEntry(entry));
+}
+
+function genericTypeReason(entry) {
+  const type = typeFromEntry(entry);
+  const elementType = typedArrayElementType(type);
+  if (elementType !== null) return `typedarray-element:${elementType}`;
+  return type || "unknown";
+}
+
+function methodSignatureEntries(cls, method) {
+  return [
+    {
+      type: method.returnType,
+      context: { kind: "method-return", className: cls.name, memberName: method.name },
+    },
+    ...(method.arguments || []).map((arg) => ({
+      type: arg.type,
+      context: { kind: "method-arg", className: cls.name, memberName: method.name, argName: arg.name },
+    })),
+  ];
+}
+
+function propertyTypeEntry(cls, property) {
+  return {
+    type: property.type,
+    context: { kind: "property", className: cls.name, memberName: property.name },
+  };
+}
+
+function signalArgumentEntries(cls, signal) {
+  return (signal.arguments || []).map((arg) => ({
+    type: arg.type,
+    context: { kind: "signal-arg", className: cls.name, memberName: signal.name, argName: arg.name },
+  }));
+}
+
+function hasTypedArrayContainerEntry(entries) {
+  return entries.some((entry) => typedArrayElementType(typeFromEntry(entry)) !== null);
+}
+
+function isTypedArrayAbiMethod(cls, method) {
+  if (method.name.startsWith("_") || method.isVararg || method.is_vararg || method.isVirtual || method.is_virtual) {
+    return false;
+  }
+  const entries = methodSignatureEntries(cls, method);
+  return hasTypedArrayContainerEntry(entries) && entries.every(isTypedEntry);
+}
+
+function isTypedType(type, context) {
   if (!type) return true;
   if (typedTypes.has(type)) return true;
   if (packedArrayTypes.has(type)) return true;
   if (isIntegerLikeGodotFlagType(type)) return true;
   if (godotClasses.has(type)) return true;
-  if (/^typedarray::/i.test(type)) return false;
+  if (/^typedarray::/i.test(type)) return isTypedArrayContainerType(type, context);
   if (/^(Array|Dictionary|Variant|Callable|Signal|Packed)/.test(type)) return false;
   return false;
 }
@@ -288,8 +439,8 @@ function methodSignatureKey(method) {
 
 function genericReason(prefix, types) {
   const missing = types
-    .filter((type) => !isTypedType(type))
-    .map((type) => (/^typedarray::/i.test(String(type || "")) ? "typedarray-container" : type));
+    .filter((entry) => !isTypedEntry(entry))
+    .map(genericTypeReason);
   return `${prefix}:${missing.join(",") || "unknown"}`;
 }
 
@@ -701,7 +852,7 @@ const unsupportedMembers = [];
 for (const cls of registry.classes) {
   for (const method of cls.methods) {
     const member = `${cls.name}.${method.name}`;
-    const types = memberSignatureTypes(method);
+    const entries = methodSignatureEntries(cls, method);
     const objectSemanticVariantReturn = objectSemanticVariantReturnMethods.has(member);
     const directSafe = isNativeDirectMethod(method, member);
     if (objectSemanticVariantReturn) {
@@ -711,10 +862,12 @@ for (const cls of registry.classes) {
       typedFastPathMembers.push({ member, kind: "method", reason: "all-argument-and-return-types-are-static" });
       nativeDirectCallMembers.push({ member, kind: "method", reason: "native-direct-method-call" });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });
+    } else if (isTypedArrayAbiMethod(cls, method)) {
+      typedFastPathMembers.push({ member, kind: "method", reason: "typedarray-container-signature-is-static" });
     } else {
-      const reason = types.every(isTypedType)
+      const reason = entries.every(isTypedEntry)
         ? nativeDirectRejectionReason(method)
-        : genericReason("requires-generic-variant-types", types);
+        : genericReason("requires-generic-variant-types", entries);
       genericVariantMembers.push({ member, kind: "method", reason });
     }
     const signatureKey = methodSignatureKey(method);
@@ -748,6 +901,7 @@ for (const cls of registry.classes) {
 
   for (const property of cls.properties) {
     const member = `${cls.name}.${property.name}`;
+    const entry = propertyTypeEntry(cls, property);
     const accessorProof = hasNativeDirectPropertyAccessorProof(cls, property);
     const indexedAccessorProof = hasNativeDirectIndexedPropertyAccessorProof(cls, property);
     const compatibleAccessorProof = hasNativeDirectCompatiblePropertyAccessorProof(cls, property);
@@ -778,21 +932,23 @@ for (const cls of registry.classes) {
                   : "native-direct-property-accessor",
       });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
+    } else if (typedArrayElementType(property.type) !== null && isTypedEntry(entry)) {
+      typedFastPathMembers.push({ member, kind: "property", reason: "typedarray-container-property-is-static" });
     } else {
-      const reason = isTypedType(property.type)
+      const reason = isTypedEntry(entry)
         ? "requires-native-direct-safety-proof:property-accessor"
-        : genericReason("requires-generic-variant-type", [property.type]);
+        : genericReason("requires-generic-variant-type", [entry]);
       genericVariantMembers.push({ member, kind: "property", reason });
     }
   }
 
   for (const signal of cls.signals) {
     const member = `${cls.name}.${signal.name}`;
-    const argumentTypes = signal.arguments.map((arg) => arg.type);
-    if (argumentTypes.every(isTypedType)) {
+    const argumentEntries = signalArgumentEntries(cls, signal);
+    if (argumentEntries.every(isTypedEntry)) {
       typedFastPathMembers.push({ member, kind: "signal", reason: "signal-argument-types-are-static" });
     } else {
-      genericVariantMembers.push({ member, kind: "signal", reason: genericReason("signal-requires-generic-variant-arguments", argumentTypes) });
+      genericVariantMembers.push({ member, kind: "signal", reason: genericReason("signal-requires-generic-variant-arguments", argumentEntries) });
     }
   }
 }

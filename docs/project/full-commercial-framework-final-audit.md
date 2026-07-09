@@ -31,7 +31,7 @@ autoEvidenceClosed=true
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
 - totalMembers=20108
-- typedFastPathMembers=17780
+- typedFastPathMembers=18089
 - unsupportedMembers=0
 - 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
 
@@ -130,8 +130,8 @@ autoEvidenceClosed=true
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`
 - sourceRegistry.classCount=944
-- typedAbi.memberCount=17780
-- genericVariantAbi.memberCount=2328
+- typedAbi.memberCount=18089
+- genericVariantAbi.memberCount=2019
 - 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。
 
 ## 多样例商业回归

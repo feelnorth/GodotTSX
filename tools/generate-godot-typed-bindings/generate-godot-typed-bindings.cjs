@@ -335,6 +335,46 @@ const PACKED_ARRAY_RETURN_KIND = new Map([
   ["PackedVector4Array", "PACKED_VECTOR4_ARRAY"],
   ["PackedColorArray", "PACKED_COLOR_ARRAY"],
 ]);
+const GODOT_VARIANT_TYPE_BY_CODE = new Map([
+  [1, "bool"],
+  [2, "int"],
+  [3, "float"],
+  [4, "String"],
+  [5, "Vector2"],
+  [6, "Vector2i"],
+  [7, "Rect2"],
+  [8, "Rect2i"],
+  [9, "Vector3"],
+  [10, "Vector3i"],
+  [11, "Transform2D"],
+  [12, "Vector4"],
+  [13, "Vector4i"],
+  [14, "Plane"],
+  [15, "Quaternion"],
+  [16, "AABB"],
+  [17, "Basis"],
+  [18, "Transform3D"],
+  [19, "Projection"],
+  [20, "Color"],
+  [21, "StringName"],
+  [22, "NodePath"],
+  [23, "RID"],
+  [24, "Object"],
+  [25, "Callable"],
+  [26, "Signal"],
+  [27, "Dictionary"],
+  [28, "Array"],
+  [29, "PackedByteArray"],
+  [30, "PackedInt32Array"],
+  [31, "PackedInt64Array"],
+  [32, "PackedFloat32Array"],
+  [33, "PackedFloat64Array"],
+  [34, "PackedStringArray"],
+  [35, "PackedVector2Array"],
+  [36, "PackedVector3Array"],
+  [37, "PackedColorArray"],
+  [38, "PackedVector4Array"],
+]);
 
 function packedArrayCodecSuffix(type) {
   const suffix = PACKED_ARRAY_CODEC_SUFFIX.get(type);
@@ -373,6 +413,90 @@ function structuredDictionaryContextType(context) {
     );
   }
   return undefined;
+}
+
+function normalizeContainerTypeDescriptor(type) {
+  const normalized = String(type || "Variant").trim();
+  const separator = normalized.indexOf(":");
+  if (separator < 0) {
+    return normalized || "Variant";
+  }
+  const className = normalized.slice(separator + 1).trim();
+  if (className) {
+    return className;
+  }
+  const codeText = normalized.slice(0, separator).split("/")[0];
+  const code = Number.parseInt(codeText, 10);
+  return GODOT_VARIANT_TYPE_BY_CODE.get(code) || "Variant";
+}
+
+function typedArrayElementType(type) {
+  const normalized = String(type || "");
+  if (!/^typedarray::/i.test(normalized)) return null;
+  return normalizeContainerTypeDescriptor(normalized.slice("typedarray::".length));
+}
+
+function tsContainerElementType(type, exposedClassNames = new Set()) {
+  const normalized = String(type || "Variant").trim();
+  if (normalized === "Array") return "GodotArray<GodotVariant>";
+  if (normalized === "Dictionary") return "GodotDictionary<string, GodotVariant>";
+  return tsType(normalized, exposedClassNames);
+}
+
+function typedArrayType(type, exposedClassNames = new Set()) {
+  const elementType = typedArrayElementType(type);
+  return `GodotArray<${tsContainerElementType(elementType || "Variant", exposedClassNames)}>`;
+}
+
+function hasTypedArrayContainerType(type) {
+  return typedArrayElementType(type) !== null;
+}
+
+function propertyHasTypedArrayContainer(property) {
+  return hasTypedArrayContainerType(normalizeType(property.type));
+}
+
+function typedArrayCppElementType(type) {
+  const elementType = typedArrayElementType(type);
+  if (!elementType) return "Variant";
+  if (elementType === "Dictionary") return "Dictionary";
+  if (elementType === "Array") return "Array";
+  if (elementType === "Object") return "Object";
+  if (elementType === "RID") return "RID";
+  if (packedArrayTypes.has(elementType)) return elementType;
+  if (
+    [
+      "bool",
+      "int",
+      "float",
+      "String",
+      "StringName",
+      "NodePath",
+      "Vector2",
+      "Vector2i",
+      "Vector3",
+      "Vector3i",
+      "Vector4",
+      "Vector4i",
+      "Quaternion",
+      "Plane",
+      "Basis",
+      "Transform2D",
+      "Transform3D",
+      "Rect2",
+      "Rect2i",
+      "AABB",
+      "Color",
+      "Projection",
+    ].includes(elementType)
+  ) {
+    return elementType === "int" ? "int64_t" : elementType === "float" ? "double" : elementType;
+  }
+  return godotCppClassName(elementType);
+}
+
+function typedArrayCppType(type) {
+  return `TypedArray<${typedArrayCppElementType(type)}>`;
 }
 
 function tsType(value, exposedClassNames = new Set(), context) {
@@ -425,6 +549,7 @@ function tsType(value, exposedClassNames = new Set(), context) {
   if (type === "Array") return "GodotArray";
   if (type === "Dictionary") return "GodotDictionary";
   if (type === "RID") return "RidVariant";
+  if (/^typedarray::/i.test(type)) return typedArrayType(type, exposedClassNames);
   if (exposedClassNames.has(type)) return type;
   return "GodotVariant";
 }
@@ -476,6 +601,7 @@ function typeTag(value, exposedClassNames = new Set()) {
       return "packed-color-array";
   }
   if (type === "RID") return "rid";
+  if (/^typedarray::/i.test(type)) return "array";
   if (exposedClassNames.has(type)) return `class:${type}`;
   return "variant";
 }
@@ -1672,6 +1798,9 @@ function collectMemberPathLists(classes, exposure, exposedClassNames) {
 }
 
 function cppArgType(type) {
+  if (hasTypedArrayContainerType(type)) {
+    return typedArrayCppType(type);
+  }
   if (isEnumType(type)) {
     return cppEnumType(type);
   }
@@ -1751,6 +1880,9 @@ function cppArgType(type) {
 }
 
 function cppReturnType(type) {
+  if (hasTypedArrayContainerType(type)) {
+    return typedArrayCppType(type);
+  }
   if (isEnumType(type)) {
     return cppEnumType(type);
   }
@@ -1898,6 +2030,16 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
 
   const lines = [`  ${cppVariableDeclaration(cppType, name)}`];
 
+  if (hasTypedArrayContainerType(type)) {
+    const variantName = `${name}_variant`;
+    lines.push(`  Variant ${variantName} = JsBradgeTypedValueCodec::to_variant(args[${index}]);`);
+    lines.push(`  if (${variantName}.get_type() != Variant::ARRAY) {`);
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push(`  ${name} = ${cppType}(Array(${variantName}));`);
+    return { name, lines };
+  }
+
   if (isEnumType(type)) {
     const rawName = `${name}_raw`;
     lines.push(`  int64_t ${rawName};`);
@@ -2026,6 +2168,15 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
   const lines = [
     "  JsBradgeTypedReturnValue typed_return;",
   ];
+
+  if (hasTypedArrayContainerType(returnType)) {
+    lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+    lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
+    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push("  result.value = typed_return;");
+    lines.push("  return result;");
+    return lines;
+  }
 
   if (isIntegerLikeGodotFlagType(returnType)) {
     lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
@@ -2363,6 +2514,7 @@ function collectCppIncludes(classes, exposedClassNames) {
     "#include <godot_cpp/variant/string_name.hpp>",
     "#include <godot_cpp/variant/transform2d.hpp>",
     "#include <godot_cpp/variant/transform3d.hpp>",
+    "#include <godot_cpp/variant/typed_array.hpp>",
     "#include <godot_cpp/variant/variant.hpp>",
     "#include <godot_cpp/variant/vector2.hpp>",
     "#include <godot_cpp/variant/vector2i.hpp>",
@@ -2753,7 +2905,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     for (const property of cls.properties) {
       const propertyType = effectivePropertyAccessorAbiType(cls, property);
       const path = propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers);
-      const usePropertyFallback = path === "variant-slow-path" || hasIndexedPropertyAccessor(property);
+      const usePropertyFallback = path === "variant-slow-path" || hasIndexedPropertyAccessor(property) || propertyHasTypedArrayContainer(property);
       const readonlyProperty = isReadonlyProperty(property);
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);

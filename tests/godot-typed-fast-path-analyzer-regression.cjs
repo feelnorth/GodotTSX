@@ -174,6 +174,15 @@ for (const member of [
   assert.ok(typedMembers.has(member), `${member} must use generated typed binding enum-as-int fast path`);
   assert.ok(!genericMembers.has(member), `${member} must not remain on generic Variant slow path for enum values`);
 }
+for (const member of [
+  "GraphEdit.get_connection_list",
+  "Area2D.get_overlapping_bodies",
+  "ButtonGroup.get_buttons",
+  "Compositor.get_compositor_effects",
+]) {
+  assert.ok(typedMembers.has(member), `${member} must be typed after typedarray descriptor analysis`);
+  assert.ok(!genericMembers.has(member), `${member} must not remain generic after typedarray descriptor analysis`);
+}
 assert.ok(
   !report.genericVariantMembers.some((item) => /requires-generic-variant-types:enum::/.test(item.reason)),
   "enum values must be normalized to typed integer ABI instead of generic Variant slow path"
@@ -181,6 +190,10 @@ assert.ok(
 assert.ok(
   !report.genericVariantMembers.some((item) => /requires-generic-variant-types:bitfield::/.test(item.reason)),
   "bitfield values must be normalized to typed integer ABI instead of generic Variant slow path"
+);
+assert.ok(
+  !report.genericVariantMembers.some((item) => item.reason === "requires-generic-variant-types:typedarray-container"),
+  "typedarray generic reasons must be element-specific"
 );
 
 console.log("Godot typed fast path analyzer regression passed.");

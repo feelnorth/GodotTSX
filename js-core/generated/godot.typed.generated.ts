@@ -188,13 +188,13 @@ export class Object extends TypedGodotObject {
     }
     return this.callDirectTypedMethod("hasMeta", GODOT_TYPED_METHOD_IDS["Object.has_meta"], [name]) as boolean;
   }
-  getMetaList(): GodotVariant {
+  getMetaList(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMetaList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getMetaList", GODOT_TYPED_METHOD_IDS["Object.get_meta_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMetaList", GODOT_TYPED_METHOD_IDS["Object.get_meta_list"], []) as GodotArray<string>;
   }
   addUserSignal(signal: string, arguments_: GodotArray): void {
     const nativeObject = this.getDirectNativeObject();
@@ -1713,13 +1713,13 @@ export class Node extends Object {
     }
     this.callDirectTypedMethod("printOrphanNodes", GODOT_TYPED_METHOD_IDS["Node.print_orphan_nodes"], []);
   }
-  getOrphanNodeIds(): GodotVariant {
+  getOrphanNodeIds(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOrphanNodeIds"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<number>;
     }
-    return this.callDirectTypedMethod("getOrphanNodeIds", GODOT_TYPED_METHOD_IDS["Node.get_orphan_node_ids"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getOrphanNodeIds", GODOT_TYPED_METHOD_IDS["Node.get_orphan_node_ids"], []) as GodotArray<number>;
   }
   addSibling(sibling: Node, forceReadableName: boolean = false): void {
     const nativeObject = this.getDirectNativeObject();
@@ -1782,13 +1782,13 @@ export class Node extends Object {
     }
     return this.callDirectTypedMethod("getChildCount", GODOT_TYPED_METHOD_IDS["Node.get_child_count"], [includeInternal]) as number;
   }
-  getChildren(includeInternal: boolean = false): GodotVariant {
+  getChildren(includeInternal: boolean = false): GodotArray<Node> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getChildren"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, includeInternal) as GodotVariant;
+      return nativeMethod.call(nativeObject, includeInternal) as GodotArray<Node>;
     }
-    return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["Node.get_children"], [includeInternal]) as GodotVariant;
+    return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["Node.get_children"], [includeInternal]) as GodotArray<Node>;
   }
   getChild(idx: number, includeInternal: boolean = false): Node {
     const nativeObject = this.getDirectNativeObject();
@@ -1838,13 +1838,13 @@ export class Node extends Object {
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("findChild", GODOT_TYPED_METHOD_IDS["Node.find_child"], [pattern, recursive, owned]));
   }
-  findChildren(pattern: string, type: string = "", recursive: boolean = true, owned: boolean = true): GodotVariant {
+  findChildren(pattern: string, type: string = "", recursive: boolean = true, owned: boolean = true): GodotArray<Node> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["findChildren"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, pattern, type, recursive, owned) as GodotVariant;
+      return nativeMethod.call(nativeObject, pattern, type, recursive, owned) as GodotArray<Node>;
     }
-    return this.callDirectTypedMethod("findChildren", GODOT_TYPED_METHOD_IDS["Node.find_children"], [pattern, type, recursive, owned]) as GodotVariant;
+    return this.callDirectTypedMethod("findChildren", GODOT_TYPED_METHOD_IDS["Node.find_children"], [pattern, type, recursive, owned]) as GodotArray<Node>;
   }
   findParent(pattern: string): Node {
     const nativeObject = this.getDirectNativeObject();
@@ -1953,13 +1953,13 @@ export class Node extends Object {
     }
     this.callDirectTypedMethod("moveChild", GODOT_TYPED_METHOD_IDS["Node.move_child"], [childNode, toIndex]);
   }
-  getGroups(): GodotVariant {
+  getGroups(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGroups"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getGroups", GODOT_TYPED_METHOD_IDS["Node.get_groups"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getGroups", GODOT_TYPED_METHOD_IDS["Node.get_groups"], []) as GodotArray<string>;
   }
   setOwner2(owner: Node): void {
     const nativeObject = this.getDirectNativeObject();
@@ -3113,13 +3113,13 @@ export class AnimationMixer extends Node {
     }
     return this.wrapTypedObject(AnimationLibrary, this.callDirectTypedMethod("getAnimationLibrary", GODOT_TYPED_METHOD_IDS["AnimationMixer.get_animation_library"], [name]));
   }
-  getAnimationLibraryList(): GodotVariant {
+  getAnimationLibraryList(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAnimationLibraryList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAnimationLibraryList", GODOT_TYPED_METHOD_IDS["AnimationMixer.get_animation_library_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAnimationLibraryList", GODOT_TYPED_METHOD_IDS["AnimationMixer.get_animation_library_list"], []) as GodotArray<string>;
   }
   hasAnimation(name: string): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -6691,14 +6691,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_live"], value);
   }
-  get accessibilityControlsNodes(): GodotVariant {
+  get accessibilityControlsNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityControlsNodes" in nativeObject) {
-      return nativeObject.accessibilityControlsNodes as GodotVariant;
+      return nativeObject.accessibilityControlsNodes as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_controls_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_controls_nodes"]) as GodotArray<string>;
   }
-  set accessibilityControlsNodes(value: GodotVariant) {
+  set accessibilityControlsNodes(value: GodotArray<string>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityControlsNodes" in nativeObject) {
       nativeObject.accessibilityControlsNodes = value;
@@ -6706,14 +6706,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_controls_nodes"], value);
   }
-  getAccessibilityControlsNodes(): GodotVariant {
+  getAccessibilityControlsNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAccessibilityControlsNodes === "function") {
-      return nativeObject.getAccessibilityControlsNodes() as GodotVariant;
+      return nativeObject.getAccessibilityControlsNodes() as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_controls_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_controls_nodes"]) as GodotArray<string>;
   }
-  setAccessibilityControlsNodes(value: GodotVariant): void {
+  setAccessibilityControlsNodes(value: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAccessibilityControlsNodes === "function") {
       nativeObject.setAccessibilityControlsNodes(value);
@@ -6721,14 +6721,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_controls_nodes"], value);
   }
-  get accessibilityDescribedByNodes(): GodotVariant {
+  get accessibilityDescribedByNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityDescribedByNodes" in nativeObject) {
-      return nativeObject.accessibilityDescribedByNodes as GodotVariant;
+      return nativeObject.accessibilityDescribedByNodes as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_described_by_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_described_by_nodes"]) as GodotArray<string>;
   }
-  set accessibilityDescribedByNodes(value: GodotVariant) {
+  set accessibilityDescribedByNodes(value: GodotArray<string>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityDescribedByNodes" in nativeObject) {
       nativeObject.accessibilityDescribedByNodes = value;
@@ -6736,14 +6736,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_described_by_nodes"], value);
   }
-  getAccessibilityDescribedByNodes(): GodotVariant {
+  getAccessibilityDescribedByNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAccessibilityDescribedByNodes === "function") {
-      return nativeObject.getAccessibilityDescribedByNodes() as GodotVariant;
+      return nativeObject.getAccessibilityDescribedByNodes() as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_described_by_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_described_by_nodes"]) as GodotArray<string>;
   }
-  setAccessibilityDescribedByNodes(value: GodotVariant): void {
+  setAccessibilityDescribedByNodes(value: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAccessibilityDescribedByNodes === "function") {
       nativeObject.setAccessibilityDescribedByNodes(value);
@@ -6751,14 +6751,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_described_by_nodes"], value);
   }
-  get accessibilityLabeledByNodes(): GodotVariant {
+  get accessibilityLabeledByNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityLabeledByNodes" in nativeObject) {
-      return nativeObject.accessibilityLabeledByNodes as GodotVariant;
+      return nativeObject.accessibilityLabeledByNodes as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_labeled_by_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_labeled_by_nodes"]) as GodotArray<string>;
   }
-  set accessibilityLabeledByNodes(value: GodotVariant) {
+  set accessibilityLabeledByNodes(value: GodotArray<string>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityLabeledByNodes" in nativeObject) {
       nativeObject.accessibilityLabeledByNodes = value;
@@ -6766,14 +6766,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_labeled_by_nodes"], value);
   }
-  getAccessibilityLabeledByNodes(): GodotVariant {
+  getAccessibilityLabeledByNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAccessibilityLabeledByNodes === "function") {
-      return nativeObject.getAccessibilityLabeledByNodes() as GodotVariant;
+      return nativeObject.getAccessibilityLabeledByNodes() as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_labeled_by_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_labeled_by_nodes"]) as GodotArray<string>;
   }
-  setAccessibilityLabeledByNodes(value: GodotVariant): void {
+  setAccessibilityLabeledByNodes(value: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAccessibilityLabeledByNodes === "function") {
       nativeObject.setAccessibilityLabeledByNodes(value);
@@ -6781,14 +6781,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_labeled_by_nodes"], value);
   }
-  get accessibilityFlowToNodes(): GodotVariant {
+  get accessibilityFlowToNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityFlowToNodes" in nativeObject) {
-      return nativeObject.accessibilityFlowToNodes as GodotVariant;
+      return nativeObject.accessibilityFlowToNodes as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_flow_to_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_flow_to_nodes"]) as GodotArray<string>;
   }
-  set accessibilityFlowToNodes(value: GodotVariant) {
+  set accessibilityFlowToNodes(value: GodotArray<string>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "accessibilityFlowToNodes" in nativeObject) {
       nativeObject.accessibilityFlowToNodes = value;
@@ -6796,14 +6796,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_flow_to_nodes"], value);
   }
-  getAccessibilityFlowToNodes(): GodotVariant {
+  getAccessibilityFlowToNodes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAccessibilityFlowToNodes === "function") {
-      return nativeObject.getAccessibilityFlowToNodes() as GodotVariant;
+      return nativeObject.getAccessibilityFlowToNodes() as GodotArray<string>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_flow_to_nodes"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.accessibility_flow_to_nodes"]) as GodotArray<string>;
   }
-  setAccessibilityFlowToNodes(value: GodotVariant): void {
+  setAccessibilityFlowToNodes(value: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAccessibilityFlowToNodes === "function") {
       nativeObject.setAccessibilityFlowToNodes(value);
@@ -6909,13 +6909,13 @@ export class Control extends CanvasItem {
     }
     return this.callDirectTypedMethod("hasPoint", GODOT_TYPED_METHOD_IDS["Control._has_point"], [point]) as boolean;
   }
-  structuredTextParser(args: GodotArray, text: string): GodotVariant {
+  structuredTextParser(args: GodotArray, text: string): GodotArray<Vector3i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["structuredTextParser"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, args, text) as GodotVariant;
+      return nativeMethod.call(nativeObject, args, text) as GodotArray<Vector3i>;
     }
-    return this.callDirectTypedMethod("structuredTextParser", GODOT_TYPED_METHOD_IDS["Control._structured_text_parser"], [args, text]) as GodotVariant;
+    return this.callDirectTypedMethod("structuredTextParser", GODOT_TYPED_METHOD_IDS["Control._structured_text_parser"], [args, text]) as GodotArray<Vector3i>;
   }
   getMinimumSize(): Vector2 {
     const nativeObject = this.getDirectNativeObject();
@@ -8031,7 +8031,7 @@ export class Control extends CanvasItem {
     }
     return this.callDirectTypedMethod("getAccessibilityLive2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_live"], []) as number;
   }
-  setAccessibilityControlsNodes2(nodePath: GodotVariant): void {
+  setAccessibilityControlsNodes2(nodePath: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAccessibilityControlsNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -8040,15 +8040,15 @@ export class Control extends CanvasItem {
     }
     this.callDirectTypedMethod("setAccessibilityControlsNodes2", GODOT_TYPED_METHOD_IDS["Control.set_accessibility_controls_nodes"], [nodePath]);
   }
-  getAccessibilityControlsNodes2(): GodotVariant {
+  getAccessibilityControlsNodes2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAccessibilityControlsNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAccessibilityControlsNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_controls_nodes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAccessibilityControlsNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_controls_nodes"], []) as GodotArray<string>;
   }
-  setAccessibilityDescribedByNodes2(nodePath: GodotVariant): void {
+  setAccessibilityDescribedByNodes2(nodePath: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAccessibilityDescribedByNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -8057,15 +8057,15 @@ export class Control extends CanvasItem {
     }
     this.callDirectTypedMethod("setAccessibilityDescribedByNodes2", GODOT_TYPED_METHOD_IDS["Control.set_accessibility_described_by_nodes"], [nodePath]);
   }
-  getAccessibilityDescribedByNodes2(): GodotVariant {
+  getAccessibilityDescribedByNodes2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAccessibilityDescribedByNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAccessibilityDescribedByNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_described_by_nodes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAccessibilityDescribedByNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_described_by_nodes"], []) as GodotArray<string>;
   }
-  setAccessibilityLabeledByNodes2(nodePath: GodotVariant): void {
+  setAccessibilityLabeledByNodes2(nodePath: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAccessibilityLabeledByNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -8074,15 +8074,15 @@ export class Control extends CanvasItem {
     }
     this.callDirectTypedMethod("setAccessibilityLabeledByNodes2", GODOT_TYPED_METHOD_IDS["Control.set_accessibility_labeled_by_nodes"], [nodePath]);
   }
-  getAccessibilityLabeledByNodes2(): GodotVariant {
+  getAccessibilityLabeledByNodes2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAccessibilityLabeledByNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAccessibilityLabeledByNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_labeled_by_nodes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAccessibilityLabeledByNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_labeled_by_nodes"], []) as GodotArray<string>;
   }
-  setAccessibilityFlowToNodes2(nodePath: GodotVariant): void {
+  setAccessibilityFlowToNodes2(nodePath: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAccessibilityFlowToNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -8091,13 +8091,13 @@ export class Control extends CanvasItem {
     }
     this.callDirectTypedMethod("setAccessibilityFlowToNodes2", GODOT_TYPED_METHOD_IDS["Control.set_accessibility_flow_to_nodes"], [nodePath]);
   }
-  getAccessibilityFlowToNodes2(): GodotVariant {
+  getAccessibilityFlowToNodes2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAccessibilityFlowToNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAccessibilityFlowToNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_flow_to_nodes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAccessibilityFlowToNodes2", GODOT_TYPED_METHOD_IDS["Control.get_accessibility_flow_to_nodes"], []) as GodotArray<string>;
   }
   setMouseFilter2(filter: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -8854,13 +8854,13 @@ export class FoldableGroup extends Resource {
     }
     return this.wrapTypedObject(FoldableContainer, this.callDirectTypedMethod("getExpandedContainer", GODOT_TYPED_METHOD_IDS["FoldableGroup.get_expanded_container"], []));
   }
-  getContainers(): GodotVariant {
+  getContainers(): GodotArray<FoldableContainer> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getContainers"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<FoldableContainer>;
     }
-    return this.callDirectTypedMethod("getContainers", GODOT_TYPED_METHOD_IDS["FoldableGroup.get_containers"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getContainers", GODOT_TYPED_METHOD_IDS["FoldableGroup.get_containers"], []) as GodotArray<FoldableContainer>;
   }
   setAllowFoldingAll2(enabled: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -9950,13 +9950,13 @@ export class GraphEdit extends Control {
     }
     return this.wrapTypedObject(GraphFrame, this.callDirectTypedMethod("getElementFrame", GODOT_TYPED_METHOD_IDS["GraphEdit.get_element_frame"], [element]));
   }
-  getAttachedNodesOfFrame(frame: string): GodotVariant {
+  getAttachedNodesOfFrame(frame: string): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAttachedNodesOfFrame"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, frame) as GodotVariant;
+      return nativeMethod.call(nativeObject, frame) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAttachedNodesOfFrame", GODOT_TYPED_METHOD_IDS["GraphEdit.get_attached_nodes_of_frame"], [frame]) as GodotVariant;
+    return this.callDirectTypedMethod("getAttachedNodesOfFrame", GODOT_TYPED_METHOD_IDS["GraphEdit.get_attached_nodes_of_frame"], [frame]) as GodotArray<string>;
   }
   setPanningScheme2(scheme: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -11529,13 +11529,13 @@ export class SplitContainer extends Container {
     }
     return this.callDirectTypedMethod("isDragAreaHighlightInEditorEnabled", GODOT_TYPED_METHOD_IDS["SplitContainer.is_drag_area_highlight_in_editor_enabled"], []) as boolean;
   }
-  getDragAreaControls(): GodotVariant {
+  getDragAreaControls(): GodotArray<Control> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getDragAreaControls"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Control>;
     }
-    return this.callDirectTypedMethod("getDragAreaControls", GODOT_TYPED_METHOD_IDS["SplitContainer.get_drag_area_controls"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getDragAreaControls", GODOT_TYPED_METHOD_IDS["SplitContainer.get_drag_area_controls"], []) as GodotArray<Control>;
   }
   setTouchDraggerEnabled2(enabled: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -18812,13 +18812,13 @@ export class Viewport extends Node {
     }
     return this.callDirectTypedMethod("isEmbeddingSubwindows", GODOT_TYPED_METHOD_IDS["Viewport.is_embedding_subwindows"], []) as boolean;
   }
-  getEmbeddedSubwindows(): GodotVariant {
+  getEmbeddedSubwindows(): GodotArray<Window> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getEmbeddedSubwindows"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Window>;
     }
-    return this.callDirectTypedMethod("getEmbeddedSubwindows", GODOT_TYPED_METHOD_IDS["Viewport.get_embedded_subwindows"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getEmbeddedSubwindows", GODOT_TYPED_METHOD_IDS["Viewport.get_embedded_subwindows"], []) as GodotArray<Window>;
   }
   setDragThreshold(threshold: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -32685,13 +32685,13 @@ export class ButtonGroup extends Resource {
     }
     return this.wrapTypedObject(BaseButton, this.callDirectTypedMethod("getPressedButton", GODOT_TYPED_METHOD_IDS["ButtonGroup.get_pressed_button"], []));
   }
-  getButtons(): GodotVariant {
+  getButtons(): GodotArray<BaseButton> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getButtons"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<BaseButton>;
     }
-    return this.callDirectTypedMethod("getButtons", GODOT_TYPED_METHOD_IDS["ButtonGroup.get_buttons"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getButtons", GODOT_TYPED_METHOD_IDS["ButtonGroup.get_buttons"], []) as GodotArray<BaseButton>;
   }
   setAllowUnpress2(enabled: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -48559,21 +48559,21 @@ export class Area2D extends CollisionObject2D {
     }
     return this.callDirectTypedMethod("isMonitorable", GODOT_TYPED_METHOD_IDS["Area2D.is_monitorable"], []) as boolean;
   }
-  getOverlappingBodies(): GodotVariant {
+  getOverlappingBodies(): GodotArray<Node2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOverlappingBodies"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Node2D>;
     }
-    return this.callDirectTypedMethod("getOverlappingBodies", GODOT_TYPED_METHOD_IDS["Area2D.get_overlapping_bodies"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getOverlappingBodies", GODOT_TYPED_METHOD_IDS["Area2D.get_overlapping_bodies"], []) as GodotArray<Node2D>;
   }
-  getOverlappingAreas(): GodotVariant {
+  getOverlappingAreas(): GodotArray<Area2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOverlappingAreas"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Area2D>;
     }
-    return this.callDirectTypedMethod("getOverlappingAreas", GODOT_TYPED_METHOD_IDS["Area2D.get_overlapping_areas"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getOverlappingAreas", GODOT_TYPED_METHOD_IDS["Area2D.get_overlapping_areas"], []) as GodotArray<Area2D>;
   }
   hasOverlappingBodies(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -48802,13 +48802,13 @@ export class PhysicsBody2D extends CollisionObject2D {
     }
     return this.callDirectTypedMethod("getGravity", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.get_gravity"], []) as Vector2;
   }
-  getCollisionExceptions(): GodotVariant {
+  getCollisionExceptions(): GodotArray<PhysicsBody2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionExceptions"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PhysicsBody2D>;
     }
-    return this.callDirectTypedMethod("getCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.get_collision_exceptions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.get_collision_exceptions"], []) as GodotArray<PhysicsBody2D>;
   }
   addCollisionExceptionWith(body: Node): void {
     const nativeObject = this.getDirectNativeObject();
@@ -63637,7 +63637,7 @@ export class VisualShaderNodeCustom extends VisualShaderNode {
     }
     return this.callDirectTypedMethod("getPropertyOptions", GODOT_TYPED_METHOD_IDS["VisualShaderNodeCustom._get_property_options"], [index]) as PackedStringArray;
   }
-  getCode(inputVars: GodotVariant, outputVars: GodotVariant, mode: number, type: number): string {
+  getCode(inputVars: GodotArray<string>, outputVars: GodotArray<string>, mode: number, type: number): string {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCode"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -64964,13 +64964,13 @@ export class Node3D extends Node {
     }
     this.callDirectTypedMethod("addGizmo", GODOT_TYPED_METHOD_IDS["Node3D.add_gizmo"], [gizmo]);
   }
-  getGizmos(): GodotVariant {
+  getGizmos(): GodotArray<Node3DGizmo> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getGizmos"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Node3DGizmo>;
     }
-    return this.callDirectTypedMethod("getGizmos", GODOT_TYPED_METHOD_IDS["Node3D.get_gizmos"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getGizmos", GODOT_TYPED_METHOD_IDS["Node3D.get_gizmos"], []) as GodotArray<Node3DGizmo>;
   }
   clearGizmos(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -77015,21 +77015,21 @@ export class Area3D extends CollisionObject3D {
     }
     return this.callDirectTypedMethod("isMonitoring", GODOT_TYPED_METHOD_IDS["Area3D.is_monitoring"], []) as boolean;
   }
-  getOverlappingBodies(): GodotVariant {
+  getOverlappingBodies(): GodotArray<Node3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOverlappingBodies"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Node3D>;
     }
-    return this.callDirectTypedMethod("getOverlappingBodies", GODOT_TYPED_METHOD_IDS["Area3D.get_overlapping_bodies"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getOverlappingBodies", GODOT_TYPED_METHOD_IDS["Area3D.get_overlapping_bodies"], []) as GodotArray<Node3D>;
   }
-  getOverlappingAreas(): GodotVariant {
+  getOverlappingAreas(): GodotArray<Area3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOverlappingAreas"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Area3D>;
     }
-    return this.callDirectTypedMethod("getOverlappingAreas", GODOT_TYPED_METHOD_IDS["Area3D.get_overlapping_areas"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getOverlappingAreas", GODOT_TYPED_METHOD_IDS["Area3D.get_overlapping_areas"], []) as GodotArray<Area3D>;
   }
   hasOverlappingBodies(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -78125,13 +78125,13 @@ export class PhysicsBody3D extends CollisionObject3D {
     }
     return this.callDirectTypedMethod("getAxisLock", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.get_axis_lock"], [axis]) as boolean;
   }
-  getCollisionExceptions(): GodotVariant {
+  getCollisionExceptions(): GodotArray<PhysicsBody3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionExceptions"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PhysicsBody3D>;
     }
-    return this.callDirectTypedMethod("getCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.get_collision_exceptions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.get_collision_exceptions"], []) as GodotArray<PhysicsBody3D>;
   }
   addCollisionExceptionWith(body: Node): void {
     const nativeObject = this.getDirectNativeObject();
@@ -79380,13 +79380,13 @@ export class RigidBody3D extends PhysicsBody3D {
     }
     return this.callDirectTypedMethod("getFreezeMode2", GODOT_TYPED_METHOD_IDS["RigidBody3D.get_freeze_mode"], []) as number;
   }
-  getCollidingBodies(): GodotVariant {
+  getCollidingBodies(): GodotArray<Node3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollidingBodies"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Node3D>;
     }
-    return this.callDirectTypedMethod("getCollidingBodies", GODOT_TYPED_METHOD_IDS["RigidBody3D.get_colliding_bodies"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCollidingBodies", GODOT_TYPED_METHOD_IDS["RigidBody3D.get_colliding_bodies"], []) as GodotArray<Node3D>;
   }
 }
 
@@ -82705,13 +82705,13 @@ export class SoftBody3D extends MeshInstance3D {
     }
     return this.callDirectTypedMethod("getDisableMode2", GODOT_TYPED_METHOD_IDS["SoftBody3D.get_disable_mode"], []) as number;
   }
-  getCollisionExceptions(): GodotVariant {
+  getCollisionExceptions(): GodotArray<PhysicsBody3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionExceptions"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PhysicsBody3D>;
     }
-    return this.callDirectTypedMethod("getCollisionExceptions", GODOT_TYPED_METHOD_IDS["SoftBody3D.get_collision_exceptions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCollisionExceptions", GODOT_TYPED_METHOD_IDS["SoftBody3D.get_collision_exceptions"], []) as GodotArray<PhysicsBody3D>;
   }
   addCollisionExceptionWith(body: Node): void {
     const nativeObject = this.getDirectNativeObject();
@@ -82960,7 +82960,7 @@ export class PhysicalBoneSimulator3D extends SkeletonModifier3D {
     }
     this.callDirectTypedMethod("physicalBonesStopSimulation", GODOT_TYPED_METHOD_IDS["PhysicalBoneSimulator3D.physical_bones_stop_simulation"], []);
   }
-  physicalBonesStartSimulation(bones: GodotVariant): void {
+  physicalBonesStartSimulation(bones: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["physicalBonesStartSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -86256,13 +86256,13 @@ export class Camera3D extends Node3D {
     }
     return this.callDirectTypedMethod("getDopplerTracking2", GODOT_TYPED_METHOD_IDS["Camera3D.get_doppler_tracking"], []) as number;
   }
-  getFrustum(): GodotVariant {
+  getFrustum(): GodotArray<Plane> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFrustum"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Plane>;
     }
-    return this.callDirectTypedMethod("getFrustum", GODOT_TYPED_METHOD_IDS["Camera3D.get_frustum"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFrustum", GODOT_TYPED_METHOD_IDS["Camera3D.get_frustum"], []) as GodotArray<Plane>;
   }
   isPositionInFrustum(worldPoint: Vector3): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -95343,13 +95343,13 @@ export class Texture3D extends Texture {
     }
     return this.callDirectTypedMethod("hasMipmaps", GODOT_TYPED_METHOD_IDS["Texture3D._has_mipmaps"], []) as boolean;
   }
-  getData(): GodotVariant {
+  getData(): GodotArray<Image> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getData"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Image>;
     }
-    return this.callDirectTypedMethod("getData", GODOT_TYPED_METHOD_IDS["Texture3D._get_data"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getData", GODOT_TYPED_METHOD_IDS["Texture3D._get_data"], []) as GodotArray<Image>;
   }
   getFormat2(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -95391,13 +95391,13 @@ export class Texture3D extends Texture {
     }
     return this.callDirectTypedMethod("hasMipmaps2", GODOT_TYPED_METHOD_IDS["Texture3D.has_mipmaps"], []) as boolean;
   }
-  getData2(): GodotVariant {
+  getData2(): GodotArray<Image> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getData2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Image>;
     }
-    return this.callDirectTypedMethod("getData2", GODOT_TYPED_METHOD_IDS["Texture3D.get_data"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getData2", GODOT_TYPED_METHOD_IDS["Texture3D.get_data"], []) as GodotArray<Image>;
   }
   createPlaceholder(): Resource {
     const nativeObject = this.getDirectNativeObject();
@@ -97399,14 +97399,14 @@ export class LightmapGIData extends Resource {
     }
     super(nativeObject, classId);
   }
-  get lightmapTextures(): GodotVariant {
+  get lightmapTextures(): GodotArray<TextureLayered> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "lightmapTextures" in nativeObject) {
-      return nativeObject.lightmapTextures as GodotVariant;
+      return nativeObject.lightmapTextures as GodotArray<TextureLayered>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.lightmap_textures"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.lightmap_textures"]) as GodotArray<TextureLayered>;
   }
-  set lightmapTextures(value: GodotVariant) {
+  set lightmapTextures(value: GodotArray<TextureLayered>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "lightmapTextures" in nativeObject) {
       nativeObject.lightmapTextures = value;
@@ -97414,14 +97414,14 @@ export class LightmapGIData extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.lightmap_textures"], value);
   }
-  getLightmapTextures(): GodotVariant {
+  getLightmapTextures(): GodotArray<TextureLayered> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getLightmapTextures === "function") {
-      return nativeObject.getLightmapTextures() as GodotVariant;
+      return nativeObject.getLightmapTextures() as GodotArray<TextureLayered>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.lightmap_textures"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.lightmap_textures"]) as GodotArray<TextureLayered>;
   }
-  setLightmapTextures(value: GodotVariant): void {
+  setLightmapTextures(value: GodotArray<TextureLayered>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setLightmapTextures === "function") {
       nativeObject.setLightmapTextures(value);
@@ -97429,14 +97429,14 @@ export class LightmapGIData extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.lightmap_textures"], value);
   }
-  get shadowmaskTextures(): GodotVariant {
+  get shadowmaskTextures(): GodotArray<TextureLayered> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shadowmaskTextures" in nativeObject) {
-      return nativeObject.shadowmaskTextures as GodotVariant;
+      return nativeObject.shadowmaskTextures as GodotArray<TextureLayered>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.shadowmask_textures"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.shadowmask_textures"]) as GodotArray<TextureLayered>;
   }
-  set shadowmaskTextures(value: GodotVariant) {
+  set shadowmaskTextures(value: GodotArray<TextureLayered>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shadowmaskTextures" in nativeObject) {
       nativeObject.shadowmaskTextures = value;
@@ -97444,14 +97444,14 @@ export class LightmapGIData extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.shadowmask_textures"], value);
   }
-  getShadowmaskTextures(): GodotVariant {
+  getShadowmaskTextures(): GodotArray<TextureLayered> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getShadowmaskTextures === "function") {
-      return nativeObject.getShadowmaskTextures() as GodotVariant;
+      return nativeObject.getShadowmaskTextures() as GodotArray<TextureLayered>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.shadowmask_textures"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.shadowmask_textures"]) as GodotArray<TextureLayered>;
   }
-  setShadowmaskTextures(value: GodotVariant): void {
+  setShadowmaskTextures(value: GodotArray<TextureLayered>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setShadowmaskTextures === "function") {
       nativeObject.setShadowmaskTextures(value);
@@ -97609,7 +97609,7 @@ export class LightmapGIData extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LightmapGIData.light_textures"], value);
   }
-  setLightmapTextures2(lightTextures: GodotVariant): void {
+  setLightmapTextures2(lightTextures: GodotArray<TextureLayered>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLightmapTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -97618,15 +97618,15 @@ export class LightmapGIData extends Resource {
     }
     this.callDirectTypedMethod("setLightmapTextures2", GODOT_TYPED_METHOD_IDS["LightmapGIData.set_lightmap_textures"], [lightTextures]);
   }
-  getLightmapTextures2(): GodotVariant {
+  getLightmapTextures2(): GodotArray<TextureLayered> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLightmapTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<TextureLayered>;
     }
-    return this.callDirectTypedMethod("getLightmapTextures2", GODOT_TYPED_METHOD_IDS["LightmapGIData.get_lightmap_textures"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getLightmapTextures2", GODOT_TYPED_METHOD_IDS["LightmapGIData.get_lightmap_textures"], []) as GodotArray<TextureLayered>;
   }
-  setShadowmaskTextures2(shadowmaskTextures: GodotVariant): void {
+  setShadowmaskTextures2(shadowmaskTextures: GodotArray<TextureLayered>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setShadowmaskTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -97635,13 +97635,13 @@ export class LightmapGIData extends Resource {
     }
     this.callDirectTypedMethod("setShadowmaskTextures2", GODOT_TYPED_METHOD_IDS["LightmapGIData.set_shadowmask_textures"], [shadowmaskTextures]);
   }
-  getShadowmaskTextures2(): GodotVariant {
+  getShadowmaskTextures2(): GodotArray<TextureLayered> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getShadowmaskTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<TextureLayered>;
     }
-    return this.callDirectTypedMethod("getShadowmaskTextures2", GODOT_TYPED_METHOD_IDS["LightmapGIData.get_shadowmask_textures"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getShadowmaskTextures2", GODOT_TYPED_METHOD_IDS["LightmapGIData.get_shadowmask_textures"], []) as GodotArray<TextureLayered>;
   }
   setUsesSphericalHarmonics2(usesSphericalHarmonics: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -106013,13 +106013,13 @@ export class Mesh extends Resource {
     }
     return this.callDirectTypedMethod("surfaceGetArrays", GODOT_TYPED_METHOD_IDS["Mesh._surface_get_arrays"], [index]) as GodotArray;
   }
-  surfaceGetBlendShapeArrays(index: number): GodotVariant {
+  surfaceGetBlendShapeArrays(index: number): GodotArray<GodotArray<GodotVariant>> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["surfaceGetBlendShapeArrays"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, index) as GodotVariant;
+      return nativeMethod.call(nativeObject, index) as GodotArray<GodotArray<GodotVariant>>;
     }
-    return this.callDirectTypedMethod("surfaceGetBlendShapeArrays", GODOT_TYPED_METHOD_IDS["Mesh._surface_get_blend_shape_arrays"], [index]) as GodotVariant;
+    return this.callDirectTypedMethod("surfaceGetBlendShapeArrays", GODOT_TYPED_METHOD_IDS["Mesh._surface_get_blend_shape_arrays"], [index]) as GodotArray<GodotArray<GodotVariant>>;
   }
   surfaceGetLods(index: number): GodotDictionary {
     const nativeObject = this.getDirectNativeObject();
@@ -106144,13 +106144,13 @@ export class Mesh extends Resource {
     }
     return this.callDirectTypedMethod("surfaceGetArrays2", GODOT_TYPED_METHOD_IDS["Mesh.surface_get_arrays"], [surfIdx]) as GodotArray;
   }
-  surfaceGetBlendShapeArrays2(surfIdx: number): GodotVariant {
+  surfaceGetBlendShapeArrays2(surfIdx: number): GodotArray<GodotArray<GodotVariant>> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["surfaceGetBlendShapeArrays2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, surfIdx) as GodotVariant;
+      return nativeMethod.call(nativeObject, surfIdx) as GodotArray<GodotArray<GodotVariant>>;
     }
-    return this.callDirectTypedMethod("surfaceGetBlendShapeArrays2", GODOT_TYPED_METHOD_IDS["Mesh.surface_get_blend_shape_arrays"], [surfIdx]) as GodotVariant;
+    return this.callDirectTypedMethod("surfaceGetBlendShapeArrays2", GODOT_TYPED_METHOD_IDS["Mesh.surface_get_blend_shape_arrays"], [surfIdx]) as GodotArray<GodotArray<GodotVariant>>;
   }
   surfaceSetMaterial2(surfIdx: number, material: Material): void {
     const nativeObject = this.getDirectNativeObject();
@@ -106320,14 +106320,14 @@ export class Compositor extends Resource {
     }
     super(nativeObject, classId);
   }
-  get compositorEffects(): GodotVariant {
+  get compositorEffects(): GodotArray<CompositorEffect> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "compositorEffects" in nativeObject) {
-      return nativeObject.compositorEffects as GodotVariant;
+      return nativeObject.compositorEffects as GodotArray<CompositorEffect>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Compositor.compositor_effects"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Compositor.compositor_effects"]) as GodotArray<CompositorEffect>;
   }
-  set compositorEffects(value: GodotVariant) {
+  set compositorEffects(value: GodotArray<CompositorEffect>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "compositorEffects" in nativeObject) {
       nativeObject.compositorEffects = value;
@@ -106335,14 +106335,14 @@ export class Compositor extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Compositor.compositor_effects"], value);
   }
-  getCompositorEffects(): GodotVariant {
+  getCompositorEffects(): GodotArray<CompositorEffect> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCompositorEffects === "function") {
-      return nativeObject.getCompositorEffects() as GodotVariant;
+      return nativeObject.getCompositorEffects() as GodotArray<CompositorEffect>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Compositor.compositor_effects"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Compositor.compositor_effects"]) as GodotArray<CompositorEffect>;
   }
-  setCompositorEffects(value: GodotVariant): void {
+  setCompositorEffects(value: GodotArray<CompositorEffect>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCompositorEffects === "function") {
       nativeObject.setCompositorEffects(value);
@@ -106350,7 +106350,7 @@ export class Compositor extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Compositor.compositor_effects"], value);
   }
-  setCompositorEffects2(compositorEffects: GodotVariant): void {
+  setCompositorEffects2(compositorEffects: GodotArray<CompositorEffect>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCompositorEffects2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -106359,13 +106359,13 @@ export class Compositor extends Resource {
     }
     this.callDirectTypedMethod("setCompositorEffects2", GODOT_TYPED_METHOD_IDS["Compositor.set_compositor_effects"], [compositorEffects]);
   }
-  getCompositorEffects2(): GodotVariant {
+  getCompositorEffects2(): GodotArray<CompositorEffect> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCompositorEffects2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<CompositorEffect>;
     }
-    return this.callDirectTypedMethod("getCompositorEffects2", GODOT_TYPED_METHOD_IDS["Compositor.get_compositor_effects"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCompositorEffects2", GODOT_TYPED_METHOD_IDS["Compositor.get_compositor_effects"], []) as GodotArray<CompositorEffect>;
   }
 }
 
@@ -114269,15 +114269,15 @@ export class GLTFMesh extends Resource {
     }
     this.callDirectTypedMethod("setBlendWeights2", GODOT_TYPED_METHOD_IDS["GLTFMesh.set_blend_weights"], [blendWeights]);
   }
-  getInstanceMaterials2(): GodotVariant {
+  getInstanceMaterials2(): GodotArray<Material> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getInstanceMaterials2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Material>;
     }
-    return this.callDirectTypedMethod("getInstanceMaterials2", GODOT_TYPED_METHOD_IDS["GLTFMesh.get_instance_materials"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getInstanceMaterials2", GODOT_TYPED_METHOD_IDS["GLTFMesh.get_instance_materials"], []) as GodotArray<Material>;
   }
-  setInstanceMaterials2(instanceMaterials: GodotVariant): void {
+  setInstanceMaterials2(instanceMaterials: GodotArray<Material>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setInstanceMaterials2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -116369,13 +116369,13 @@ export class GLTFObjectModelProperty extends RefCounted {
     }
     this.callDirectTypedMethod("setGodotToGltfExpression2", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.set_godot_to_gltf_expression"], [godotToGltfExpr]);
   }
-  getNodePaths2(): GodotVariant {
+  getNodePaths2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNodePaths2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getNodePaths2", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.get_node_paths"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getNodePaths2", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.get_node_paths"], []) as GodotArray<string>;
   }
   hasNodePaths(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -116385,7 +116385,7 @@ export class GLTFObjectModelProperty extends RefCounted {
     }
     return this.callDirectTypedMethod("hasNodePaths", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.has_node_paths"], []) as boolean;
   }
-  setNodePaths2(nodePaths: GodotVariant): void {
+  setNodePaths2(nodePaths: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setNodePaths2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -116411,13 +116411,13 @@ export class GLTFObjectModelProperty extends RefCounted {
     }
     this.callDirectTypedMethod("setObjectModelType2", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.set_object_model_type"], [type]);
   }
-  getJsonPointers2(): GodotVariant {
+  getJsonPointers2(): GodotArray<PackedStringArray> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getJsonPointers2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PackedStringArray>;
     }
-    return this.callDirectTypedMethod("getJsonPointers2", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.get_json_pointers"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getJsonPointers2", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.get_json_pointers"], []) as GodotArray<PackedStringArray>;
   }
   hasJsonPointers(): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -116427,7 +116427,7 @@ export class GLTFObjectModelProperty extends RefCounted {
     }
     return this.callDirectTypedMethod("hasJsonPointers", GODOT_TYPED_METHOD_IDS["GLTFObjectModelProperty.has_json_pointers"], []) as boolean;
   }
-  setJsonPointers2(jsonPointers: GodotVariant): void {
+  setJsonPointers2(jsonPointers: GodotArray<PackedStringArray>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setJsonPointers2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -117341,7 +117341,7 @@ export class GLTFDocumentExtension extends Resource {
     }
     return this.callDirectTypedMethod("parseTextureJson", GODOT_TYPED_METHOD_IDS["GLTFDocumentExtension._parse_texture_json"], [state, textureJson, retGltfTexture]) as number;
   }
-  importObjectModelProperty(state: GLTFState, splitJsonPointer: PackedStringArray, partialPaths: GodotVariant): GLTFObjectModelProperty {
+  importObjectModelProperty(state: GLTFState, splitJsonPointer: PackedStringArray, partialPaths: GodotArray<string>): GLTFObjectModelProperty {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["importObjectModelProperty"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118566,15 +118566,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setUseNamedSkinBinds2", GODOT_TYPED_METHOD_IDS["GLTFState.set_use_named_skin_binds"], [useNamedSkinBinds]);
   }
-  getNodes2(): GodotVariant {
+  getNodes2(): GodotArray<GLTFNode> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFNode>;
     }
-    return this.callDirectTypedMethod("getNodes2", GODOT_TYPED_METHOD_IDS["GLTFState.get_nodes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getNodes2", GODOT_TYPED_METHOD_IDS["GLTFState.get_nodes"], []) as GodotArray<GLTFNode>;
   }
-  setNodes2(nodes: GodotVariant): void {
+  setNodes2(nodes: GodotArray<GLTFNode>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setNodes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118583,15 +118583,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setNodes2", GODOT_TYPED_METHOD_IDS["GLTFState.set_nodes"], [nodes]);
   }
-  getBuffers2(): GodotVariant {
+  getBuffers2(): GodotArray<PackedByteArray> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBuffers2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PackedByteArray>;
     }
-    return this.callDirectTypedMethod("getBuffers2", GODOT_TYPED_METHOD_IDS["GLTFState.get_buffers"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getBuffers2", GODOT_TYPED_METHOD_IDS["GLTFState.get_buffers"], []) as GodotArray<PackedByteArray>;
   }
-  setBuffers2(buffers: GodotVariant): void {
+  setBuffers2(buffers: GodotArray<PackedByteArray>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBuffers2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118600,15 +118600,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setBuffers2", GODOT_TYPED_METHOD_IDS["GLTFState.set_buffers"], [buffers]);
   }
-  getBufferViews2(): GodotVariant {
+  getBufferViews2(): GodotArray<GLTFBufferView> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBufferViews2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFBufferView>;
     }
-    return this.callDirectTypedMethod("getBufferViews2", GODOT_TYPED_METHOD_IDS["GLTFState.get_buffer_views"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getBufferViews2", GODOT_TYPED_METHOD_IDS["GLTFState.get_buffer_views"], []) as GodotArray<GLTFBufferView>;
   }
-  setBufferViews2(bufferViews: GodotVariant): void {
+  setBufferViews2(bufferViews: GodotArray<GLTFBufferView>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBufferViews2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118617,15 +118617,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setBufferViews2", GODOT_TYPED_METHOD_IDS["GLTFState.set_buffer_views"], [bufferViews]);
   }
-  getAccessors2(): GodotVariant {
+  getAccessors2(): GodotArray<GLTFAccessor> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAccessors2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFAccessor>;
     }
-    return this.callDirectTypedMethod("getAccessors2", GODOT_TYPED_METHOD_IDS["GLTFState.get_accessors"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAccessors2", GODOT_TYPED_METHOD_IDS["GLTFState.get_accessors"], []) as GodotArray<GLTFAccessor>;
   }
-  setAccessors2(accessors: GodotVariant): void {
+  setAccessors2(accessors: GodotArray<GLTFAccessor>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAccessors2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118634,15 +118634,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setAccessors2", GODOT_TYPED_METHOD_IDS["GLTFState.set_accessors"], [accessors]);
   }
-  getMeshes2(): GodotVariant {
+  getMeshes2(): GodotArray<GLTFMesh> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMeshes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFMesh>;
     }
-    return this.callDirectTypedMethod("getMeshes2", GODOT_TYPED_METHOD_IDS["GLTFState.get_meshes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMeshes2", GODOT_TYPED_METHOD_IDS["GLTFState.get_meshes"], []) as GodotArray<GLTFMesh>;
   }
-  setMeshes2(meshes: GodotVariant): void {
+  setMeshes2(meshes: GodotArray<GLTFMesh>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMeshes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118667,15 +118667,15 @@ export class GLTFState extends Resource {
     }
     return this.wrapTypedObject(AnimationPlayer, this.callDirectTypedMethod("getAnimationPlayer", GODOT_TYPED_METHOD_IDS["GLTFState.get_animation_player"], [animPlayerIndex]));
   }
-  getMaterials2(): GodotVariant {
+  getMaterials2(): GodotArray<Material> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMaterials2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Material>;
     }
-    return this.callDirectTypedMethod("getMaterials2", GODOT_TYPED_METHOD_IDS["GLTFState.get_materials"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMaterials2", GODOT_TYPED_METHOD_IDS["GLTFState.get_materials"], []) as GodotArray<Material>;
   }
-  setMaterials2(materials: GodotVariant): void {
+  setMaterials2(materials: GodotArray<Material>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMaterials2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118752,15 +118752,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setRootNodes2", GODOT_TYPED_METHOD_IDS["GLTFState.set_root_nodes"], [rootNodes]);
   }
-  getTextures2(): GodotVariant {
+  getTextures2(): GodotArray<GLTFTexture> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFTexture>;
     }
-    return this.callDirectTypedMethod("getTextures2", GODOT_TYPED_METHOD_IDS["GLTFState.get_textures"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTextures2", GODOT_TYPED_METHOD_IDS["GLTFState.get_textures"], []) as GodotArray<GLTFTexture>;
   }
-  setTextures2(textures: GodotVariant): void {
+  setTextures2(textures: GodotArray<GLTFTexture>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTextures2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118769,15 +118769,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setTextures2", GODOT_TYPED_METHOD_IDS["GLTFState.set_textures"], [textures]);
   }
-  getTextureSamplers2(): GodotVariant {
+  getTextureSamplers2(): GodotArray<GLTFTextureSampler> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTextureSamplers2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFTextureSampler>;
     }
-    return this.callDirectTypedMethod("getTextureSamplers2", GODOT_TYPED_METHOD_IDS["GLTFState.get_texture_samplers"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTextureSamplers2", GODOT_TYPED_METHOD_IDS["GLTFState.get_texture_samplers"], []) as GodotArray<GLTFTextureSampler>;
   }
-  setTextureSamplers2(textureSamplers: GodotVariant): void {
+  setTextureSamplers2(textureSamplers: GodotArray<GLTFTextureSampler>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTextureSamplers2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118786,15 +118786,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setTextureSamplers2", GODOT_TYPED_METHOD_IDS["GLTFState.set_texture_samplers"], [textureSamplers]);
   }
-  getImages2(): GodotVariant {
+  getImages2(): GodotArray<Texture2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getImages2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Texture2D>;
     }
-    return this.callDirectTypedMethod("getImages2", GODOT_TYPED_METHOD_IDS["GLTFState.get_images"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getImages2", GODOT_TYPED_METHOD_IDS["GLTFState.get_images"], []) as GodotArray<Texture2D>;
   }
-  setImages2(images: GodotVariant): void {
+  setImages2(images: GodotArray<Texture2D>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setImages2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118803,15 +118803,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setImages2", GODOT_TYPED_METHOD_IDS["GLTFState.set_images"], [images]);
   }
-  getSkins2(): GodotVariant {
+  getSkins2(): GodotArray<GLTFSkin> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSkins2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFSkin>;
     }
-    return this.callDirectTypedMethod("getSkins2", GODOT_TYPED_METHOD_IDS["GLTFState.get_skins"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSkins2", GODOT_TYPED_METHOD_IDS["GLTFState.get_skins"], []) as GodotArray<GLTFSkin>;
   }
-  setSkins2(skins: GodotVariant): void {
+  setSkins2(skins: GodotArray<GLTFSkin>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSkins2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118820,15 +118820,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setSkins2", GODOT_TYPED_METHOD_IDS["GLTFState.set_skins"], [skins]);
   }
-  getCameras2(): GodotVariant {
+  getCameras2(): GodotArray<GLTFCamera> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCameras2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFCamera>;
     }
-    return this.callDirectTypedMethod("getCameras2", GODOT_TYPED_METHOD_IDS["GLTFState.get_cameras"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCameras2", GODOT_TYPED_METHOD_IDS["GLTFState.get_cameras"], []) as GodotArray<GLTFCamera>;
   }
-  setCameras2(cameras: GodotVariant): void {
+  setCameras2(cameras: GodotArray<GLTFCamera>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCameras2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118837,15 +118837,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setCameras2", GODOT_TYPED_METHOD_IDS["GLTFState.set_cameras"], [cameras]);
   }
-  getLights2(): GodotVariant {
+  getLights2(): GodotArray<GLTFLight> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLights2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFLight>;
     }
-    return this.callDirectTypedMethod("getLights2", GODOT_TYPED_METHOD_IDS["GLTFState.get_lights"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getLights2", GODOT_TYPED_METHOD_IDS["GLTFState.get_lights"], []) as GodotArray<GLTFLight>;
   }
-  setLights2(lights: GodotVariant): void {
+  setLights2(lights: GodotArray<GLTFLight>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLights2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118854,15 +118854,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setLights2", GODOT_TYPED_METHOD_IDS["GLTFState.set_lights"], [lights]);
   }
-  getUniqueNames2(): GodotVariant {
+  getUniqueNames2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUniqueNames2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getUniqueNames2", GODOT_TYPED_METHOD_IDS["GLTFState.get_unique_names"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUniqueNames2", GODOT_TYPED_METHOD_IDS["GLTFState.get_unique_names"], []) as GodotArray<string>;
   }
-  setUniqueNames2(uniqueNames: GodotVariant): void {
+  setUniqueNames2(uniqueNames: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setUniqueNames2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118871,15 +118871,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setUniqueNames2", GODOT_TYPED_METHOD_IDS["GLTFState.set_unique_names"], [uniqueNames]);
   }
-  getUniqueAnimationNames2(): GodotVariant {
+  getUniqueAnimationNames2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUniqueAnimationNames2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getUniqueAnimationNames2", GODOT_TYPED_METHOD_IDS["GLTFState.get_unique_animation_names"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUniqueAnimationNames2", GODOT_TYPED_METHOD_IDS["GLTFState.get_unique_animation_names"], []) as GodotArray<string>;
   }
-  setUniqueAnimationNames2(uniqueAnimationNames: GodotVariant): void {
+  setUniqueAnimationNames2(uniqueAnimationNames: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setUniqueAnimationNames2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118888,15 +118888,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setUniqueAnimationNames2", GODOT_TYPED_METHOD_IDS["GLTFState.set_unique_animation_names"], [uniqueAnimationNames]);
   }
-  getSkeletons2(): GodotVariant {
+  getSkeletons2(): GodotArray<GLTFSkeleton> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSkeletons2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFSkeleton>;
     }
-    return this.callDirectTypedMethod("getSkeletons2", GODOT_TYPED_METHOD_IDS["GLTFState.get_skeletons"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSkeletons2", GODOT_TYPED_METHOD_IDS["GLTFState.get_skeletons"], []) as GodotArray<GLTFSkeleton>;
   }
-  setSkeletons2(skeletons: GodotVariant): void {
+  setSkeletons2(skeletons: GodotArray<GLTFSkeleton>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSkeletons2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -118939,15 +118939,15 @@ export class GLTFState extends Resource {
     }
     this.callDirectTypedMethod("setImportAsSkeletonBones2", GODOT_TYPED_METHOD_IDS["GLTFState.set_import_as_skeleton_bones"], [importAsSkeletonBones]);
   }
-  getAnimations2(): GodotVariant {
+  getAnimations2(): GodotArray<GLTFAnimation> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAnimations2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GLTFAnimation>;
     }
-    return this.callDirectTypedMethod("getAnimations2", GODOT_TYPED_METHOD_IDS["GLTFState.get_animations"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAnimations2", GODOT_TYPED_METHOD_IDS["GLTFState.get_animations"], []) as GodotArray<GLTFAnimation>;
   }
-  setAnimations2(animations: GodotVariant): void {
+  setAnimations2(animations: GodotArray<GLTFAnimation>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAnimations2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -119674,14 +119674,14 @@ export class OggPacketSequence extends Resource {
     }
     super(nativeObject, classId);
   }
-  get packetData(): GodotVariant {
+  get packetData(): GodotArray<PackedByteArray> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "packetData" in nativeObject) {
-      return nativeObject.packetData as GodotVariant;
+      return nativeObject.packetData as GodotArray<PackedByteArray>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OggPacketSequence.packet_data"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OggPacketSequence.packet_data"]) as GodotArray<PackedByteArray>;
   }
-  set packetData(value: GodotVariant) {
+  set packetData(value: GodotArray<PackedByteArray>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "packetData" in nativeObject) {
       nativeObject.packetData = value;
@@ -119689,14 +119689,14 @@ export class OggPacketSequence extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OggPacketSequence.packet_data"], value);
   }
-  getPacketData(): GodotVariant {
+  getPacketData(): GodotArray<PackedByteArray> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPacketData === "function") {
-      return nativeObject.getPacketData() as GodotVariant;
+      return nativeObject.getPacketData() as GodotArray<PackedByteArray>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OggPacketSequence.packet_data"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OggPacketSequence.packet_data"]) as GodotArray<PackedByteArray>;
   }
-  setPacketData(value: GodotVariant): void {
+  setPacketData(value: GodotArray<PackedByteArray>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPacketData === "function") {
       nativeObject.setPacketData(value);
@@ -119764,7 +119764,7 @@ export class OggPacketSequence extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OggPacketSequence.sampling_rate"], value);
   }
-  setPacketData2(packetData: GodotVariant): void {
+  setPacketData2(packetData: GodotArray<GodotArray<GodotVariant>>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPacketData2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -119773,13 +119773,13 @@ export class OggPacketSequence extends Resource {
     }
     this.callDirectTypedMethod("setPacketData2", GODOT_TYPED_METHOD_IDS["OggPacketSequence.set_packet_data"], [packetData]);
   }
-  getPacketData2(): GodotVariant {
+  getPacketData2(): GodotArray<GodotArray<GodotVariant>> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPacketData2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<GodotArray<GodotVariant>>;
     }
-    return this.callDirectTypedMethod("getPacketData2", GODOT_TYPED_METHOD_IDS["OggPacketSequence.get_packet_data"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPacketData2", GODOT_TYPED_METHOD_IDS["OggPacketSequence.get_packet_data"], []) as GodotArray<GodotArray<GodotVariant>>;
   }
   setPacketGranulePositions(granulePositions: PackedInt64Array): void {
     const nativeObject = this.getDirectNativeObject();
@@ -122748,21 +122748,21 @@ export class Noise extends Resource {
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("getSeamlessImage", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image"], [width, height, invert, in3dSpace, skirt, normalize]));
   }
-  getImage3d(width: number, height: number, depth: number, invert: boolean = false, normalize: boolean = true): GodotVariant {
+  getImage3d(width: number, height: number, depth: number, invert: boolean = false, normalize: boolean = true): GodotArray<Image> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getImage3d"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, width, height, depth, invert, normalize) as GodotVariant;
+      return nativeMethod.call(nativeObject, width, height, depth, invert, normalize) as GodotArray<Image>;
     }
-    return this.callDirectTypedMethod("getImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_image_3d"], [width, height, depth, invert, normalize]) as GodotVariant;
+    return this.callDirectTypedMethod("getImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_image_3d"], [width, height, depth, invert, normalize]) as GodotArray<Image>;
   }
-  getSeamlessImage3d(width: number, height: number, depth: number, invert: boolean = false, skirt: number = 0.1, normalize: boolean = true): GodotVariant {
+  getSeamlessImage3d(width: number, height: number, depth: number, invert: boolean = false, skirt: number = 0.1, normalize: boolean = true): GodotArray<Image> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSeamlessImage3d"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, width, height, depth, invert, skirt, normalize) as GodotVariant;
+      return nativeMethod.call(nativeObject, width, height, depth, invert, skirt, normalize) as GodotArray<Image>;
     }
-    return this.callDirectTypedMethod("getSeamlessImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image_3d"], [width, height, depth, invert, skirt, normalize]) as GodotVariant;
+    return this.callDirectTypedMethod("getSeamlessImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image_3d"], [width, height, depth, invert, skirt, normalize]) as GodotArray<Image>;
   }
 }
 
@@ -127847,7 +127847,7 @@ export class NavigationMeshSourceGeometryData2D extends Resource {
     }
     return this.callDirectTypedMethod("hasData", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.has_data"], []) as boolean;
   }
-  setTraversableOutlines2(traversableOutlines: GodotVariant): void {
+  setTraversableOutlines2(traversableOutlines: GodotArray<PackedVector2Array>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTraversableOutlines2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -127856,15 +127856,15 @@ export class NavigationMeshSourceGeometryData2D extends Resource {
     }
     this.callDirectTypedMethod("setTraversableOutlines2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.set_traversable_outlines"], [traversableOutlines]);
   }
-  getTraversableOutlines2(): GodotVariant {
+  getTraversableOutlines2(): GodotArray<PackedVector2Array> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTraversableOutlines2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PackedVector2Array>;
     }
-    return this.callDirectTypedMethod("getTraversableOutlines2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_traversable_outlines"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTraversableOutlines2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_traversable_outlines"], []) as GodotArray<PackedVector2Array>;
   }
-  setObstructionOutlines2(obstructionOutlines: GodotVariant): void {
+  setObstructionOutlines2(obstructionOutlines: GodotArray<PackedVector2Array>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setObstructionOutlines2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -127873,15 +127873,15 @@ export class NavigationMeshSourceGeometryData2D extends Resource {
     }
     this.callDirectTypedMethod("setObstructionOutlines2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.set_obstruction_outlines"], [obstructionOutlines]);
   }
-  getObstructionOutlines2(): GodotVariant {
+  getObstructionOutlines2(): GodotArray<PackedVector2Array> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getObstructionOutlines2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<PackedVector2Array>;
     }
-    return this.callDirectTypedMethod("getObstructionOutlines2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_obstruction_outlines"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getObstructionOutlines2", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.get_obstruction_outlines"], []) as GodotArray<PackedVector2Array>;
   }
-  appendTraversableOutlines(traversableOutlines: GodotVariant): void {
+  appendTraversableOutlines(traversableOutlines: GodotArray<PackedVector2Array>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["appendTraversableOutlines"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -127890,7 +127890,7 @@ export class NavigationMeshSourceGeometryData2D extends Resource {
     }
     this.callDirectTypedMethod("appendTraversableOutlines", GODOT_TYPED_METHOD_IDS["NavigationMeshSourceGeometryData2D.append_traversable_outlines"], [traversableOutlines]);
   }
-  appendObstructionOutlines(obstructionOutlines: GodotVariant): void {
+  appendObstructionOutlines(obstructionOutlines: GodotArray<PackedVector2Array>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["appendObstructionOutlines"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -133286,14 +133286,14 @@ export class Font extends Resource {
     }
     super(nativeObject, classId);
   }
-  get fallbacks(): GodotVariant {
+  get fallbacks(): GodotArray<Font> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "fallbacks" in nativeObject) {
-      return nativeObject.fallbacks as GodotVariant;
+      return nativeObject.fallbacks as GodotArray<Font>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Font.fallbacks"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Font.fallbacks"]) as GodotArray<Font>;
   }
-  set fallbacks(value: GodotVariant) {
+  set fallbacks(value: GodotArray<Font>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "fallbacks" in nativeObject) {
       nativeObject.fallbacks = value;
@@ -133301,14 +133301,14 @@ export class Font extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Font.fallbacks"], value);
   }
-  getFallbacks(): GodotVariant {
+  getFallbacks(): GodotArray<Font> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getFallbacks === "function") {
-      return nativeObject.getFallbacks() as GodotVariant;
+      return nativeObject.getFallbacks() as GodotArray<Font>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Font.fallbacks"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Font.fallbacks"]) as GodotArray<Font>;
   }
-  setFallbacks(value: GodotVariant): void {
+  setFallbacks(value: GodotArray<Font>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setFallbacks === "function") {
       nativeObject.setFallbacks(value);
@@ -133316,7 +133316,7 @@ export class Font extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Font.fallbacks"], value);
   }
-  setFallbacks2(fallbacks: GodotVariant): void {
+  setFallbacks2(fallbacks: GodotArray<Font>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFallbacks2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -133325,13 +133325,13 @@ export class Font extends Resource {
     }
     this.callDirectTypedMethod("setFallbacks2", GODOT_TYPED_METHOD_IDS["Font.set_fallbacks"], [fallbacks]);
   }
-  getFallbacks2(): GodotVariant {
+  getFallbacks2(): GodotArray<Font> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFallbacks2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Font>;
     }
-    return this.callDirectTypedMethod("getFallbacks2", GODOT_TYPED_METHOD_IDS["Font.get_fallbacks"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFallbacks2", GODOT_TYPED_METHOD_IDS["Font.get_fallbacks"], []) as GodotArray<Font>;
   }
   findVariation(variationCoordinates: GodotDictionary, faceIndex: number = 0, strength: number = 0.0, transform: Transform2D, spacingTop: number = 0, spacingBottom: number = 0, spacingSpace: number = 0, spacingGlyph: number = 0, baselineOffset: number = 0.0): RidVariant {
     const nativeObject = this.getDirectNativeObject();
@@ -133341,13 +133341,13 @@ export class Font extends Resource {
     }
     return this.callDirectTypedMethod("findVariation", GODOT_TYPED_METHOD_IDS["Font.find_variation"], [variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset]) as RidVariant;
   }
-  getRids(): GodotVariant {
+  getRids(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getRids"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getRids", GODOT_TYPED_METHOD_IDS["Font.get_rids"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getRids", GODOT_TYPED_METHOD_IDS["Font.get_rids"], []) as GodotArray<RidVariant>;
   }
   getHeight(fontSize: number = 16): number {
     const nativeObject = this.getDirectNativeObject();
@@ -135842,13 +135842,13 @@ export class FontFile extends Font {
     }
     this.callDirectTypedMethod("removeCache", GODOT_TYPED_METHOD_IDS["FontFile.remove_cache"], [cacheIndex]);
   }
-  getSizeCacheList(cacheIndex: number): GodotVariant {
+  getSizeCacheList(cacheIndex: number): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSizeCacheList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, cacheIndex) as GodotVariant;
+      return nativeMethod.call(nativeObject, cacheIndex) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getSizeCacheList", GODOT_TYPED_METHOD_IDS["FontFile.get_size_cache_list"], [cacheIndex]) as GodotVariant;
+    return this.callDirectTypedMethod("getSizeCacheList", GODOT_TYPED_METHOD_IDS["FontFile.get_size_cache_list"], [cacheIndex]) as GodotArray<Vector2i>;
   }
   clearSizeCache(cacheIndex: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -136226,13 +136226,13 @@ export class FontFile extends Font {
     }
     return this.callDirectTypedMethod("getGlyphTextureIdx", GODOT_TYPED_METHOD_IDS["FontFile.get_glyph_texture_idx"], [cacheIndex, size, glyph]) as number;
   }
-  getKerningList(cacheIndex: number, size: number): GodotVariant {
+  getKerningList(cacheIndex: number, size: number): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getKerningList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, cacheIndex, size) as GodotVariant;
+      return nativeMethod.call(nativeObject, cacheIndex, size) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getKerningList", GODOT_TYPED_METHOD_IDS["FontFile.get_kerning_list"], [cacheIndex, size]) as GodotVariant;
+    return this.callDirectTypedMethod("getKerningList", GODOT_TYPED_METHOD_IDS["FontFile.get_kerning_list"], [cacheIndex, size]) as GodotArray<Vector2i>;
   }
   clearKerningMap(cacheIndex: number, size: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -136460,13 +136460,13 @@ export class AnimationLibrary extends Resource {
     }
     return this.wrapTypedObject(Animation, this.callDirectTypedMethod("getAnimation", GODOT_TYPED_METHOD_IDS["AnimationLibrary.get_animation"], [name]));
   }
-  getAnimationList(): GodotVariant {
+  getAnimationList(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAnimationList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAnimationList", GODOT_TYPED_METHOD_IDS["AnimationLibrary.get_animation_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAnimationList", GODOT_TYPED_METHOD_IDS["AnimationLibrary.get_animation_list"], []) as GodotArray<string>;
   }
   getAnimationListSize(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -137579,7 +137579,7 @@ export class ImageTextureLayered extends TextureLayered {
     }
     super(nativeObject, classId);
   }
-  createFromImages(images: GodotVariant): number {
+  createFromImages(images: GodotArray<Image>): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createFromImages"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -137741,7 +137741,7 @@ export class ImageTexture3D extends Texture3D {
     }
     super(nativeObject, classId);
   }
-  create(format: number, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotVariant): number {
+  create(format: number, width: number, height: number, depth: number, useMipmaps: boolean, data: GodotArray<Image>): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["create"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -137749,7 +137749,7 @@ export class ImageTexture3D extends Texture3D {
     }
     return this.callDirectTypedMethod("create", GODOT_TYPED_METHOD_IDS["ImageTexture3D.create"], [format, width, height, depth, useMipmaps, data]) as number;
   }
-  update(data: GodotVariant): void {
+  update(data: GodotArray<Image>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["update"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -157968,7 +157968,7 @@ export class SkeletonModification2DPhysicalBones extends SkeletonModification2D 
     }
     this.callDirectTypedMethod("fetchPhysicalBones", GODOT_TYPED_METHOD_IDS["SkeletonModification2DPhysicalBones.fetch_physical_bones"], []);
   }
-  startSimulation(bones: GodotVariant): void {
+  startSimulation(bones: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["startSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -157977,7 +157977,7 @@ export class SkeletonModification2DPhysicalBones extends SkeletonModification2D 
     }
     this.callDirectTypedMethod("startSimulation", GODOT_TYPED_METHOD_IDS["SkeletonModification2DPhysicalBones.start_simulation"], [bones]);
   }
-  stopSimulation(bones: GodotVariant): void {
+  stopSimulation(bones: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stopSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -159721,13 +159721,13 @@ export class RigidBody2D extends PhysicsBody2D {
     }
     return this.callDirectTypedMethod("getFreezeMode2", GODOT_TYPED_METHOD_IDS["RigidBody2D.get_freeze_mode"], []) as number;
   }
-  getCollidingBodies(): GodotVariant {
+  getCollidingBodies(): GodotArray<Node2D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollidingBodies"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Node2D>;
     }
-    return this.callDirectTypedMethod("getCollidingBodies", GODOT_TYPED_METHOD_IDS["RigidBody2D.get_colliding_bodies"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCollidingBodies", GODOT_TYPED_METHOD_IDS["RigidBody2D.get_colliding_bodies"], []) as GodotArray<Node2D>;
   }
 }
 
@@ -164441,7 +164441,7 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     }
     return this.callDirectTypedMethod("supportsComponentType", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.supports_component_type"], [capability, componentType]) as boolean;
   }
-  createSpatialContext(capabilityConfigurations: GodotVariant, next: OpenXRStructureBase, userCallback: GodotVariant): OpenXRFutureResult {
+  createSpatialContext(capabilityConfigurations: GodotArray<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase, userCallback: GodotVariant): OpenXRFutureResult {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createSpatialContext"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -164482,7 +164482,7 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     }
     return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("discoverSpatialEntities", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.discover_spatial_entities"], [spatialContext, componentTypes, next, userCallback]));
   }
-  updateSpatialEntities(spatialContext: RidVariant, entities: GodotVariant, componentTypes: PackedInt64Array, next: OpenXRStructureBase): RidVariant {
+  updateSpatialEntities(spatialContext: RidVariant, entities: GodotArray<RidVariant>, componentTypes: PackedInt64Array, next: OpenXRStructureBase): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["updateSpatialEntities"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -164515,7 +164515,7 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     }
     return this.callDirectTypedMethod("getSpatialSnapshotContext", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.get_spatial_snapshot_context"], [spatialSnapshot]) as RidVariant;
   }
-  querySnapshot(spatialSnapshot: RidVariant, componentData: GodotVariant, next: OpenXRStructureBase): boolean {
+  querySnapshot(spatialSnapshot: RidVariant, componentData: GodotArray<OpenXRSpatialComponentData>, next: OpenXRStructureBase): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["querySnapshot"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -174705,15 +174705,15 @@ export class GLTFSkin extends Resource {
     }
     this.callDirectTypedMethod("setJointsOriginal2", GODOT_TYPED_METHOD_IDS["GLTFSkin.set_joints_original"], [jointsOriginal]);
   }
-  getInverseBinds2(): GodotVariant {
+  getInverseBinds2(): GodotArray<Transform3D> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getInverseBinds2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Transform3D>;
     }
-    return this.callDirectTypedMethod("getInverseBinds2", GODOT_TYPED_METHOD_IDS["GLTFSkin.get_inverse_binds"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getInverseBinds2", GODOT_TYPED_METHOD_IDS["GLTFSkin.get_inverse_binds"], []) as GodotArray<Transform3D>;
   }
-  setInverseBinds2(inverseBinds: GodotVariant): void {
+  setInverseBinds2(inverseBinds: GodotArray<Transform3D>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setInverseBinds2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -175018,15 +175018,15 @@ export class GLTFSkeleton extends Resource {
     }
     return this.wrapTypedObject(Skeleton3D, this.callDirectTypedMethod("getGodotSkeleton", GODOT_TYPED_METHOD_IDS["GLTFSkeleton.get_godot_skeleton"], []));
   }
-  getUniqueNames2(): GodotVariant {
+  getUniqueNames2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUniqueNames2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getUniqueNames2", GODOT_TYPED_METHOD_IDS["GLTFSkeleton.get_unique_names"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUniqueNames2", GODOT_TYPED_METHOD_IDS["GLTFSkeleton.get_unique_names"], []) as GodotArray<string>;
   }
-  setUniqueNames2(uniqueNames: GodotVariant): void {
+  setUniqueNames2(uniqueNames: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setUniqueNames2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176162,13 +176162,13 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetOversampling", GODOT_TYPED_METHOD_IDS["TextServer.font_get_oversampling"], [fontRid]) as number;
   }
-  fontGetSizeCacheList(fontRid: RidVariant): GodotVariant {
+  fontGetSizeCacheList(fontRid: RidVariant): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetSizeCacheList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fontRid) as GodotVariant;
+      return nativeMethod.call(nativeObject, fontRid) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("fontGetSizeCacheList", GODOT_TYPED_METHOD_IDS["TextServer.font_get_size_cache_list"], [fontRid]) as GodotVariant;
+    return this.callDirectTypedMethod("fontGetSizeCacheList", GODOT_TYPED_METHOD_IDS["TextServer.font_get_size_cache_list"], [fontRid]) as GodotArray<Vector2i>;
   }
   fontClearSizeCache(fontRid: RidVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -176476,13 +176476,13 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("fontGetGlyphContours", GODOT_TYPED_METHOD_IDS["TextServer.font_get_glyph_contours"], [font, size, index]) as GodotDictionary;
   }
-  fontGetKerningList(fontRid: RidVariant, size: number): GodotVariant {
+  fontGetKerningList(fontRid: RidVariant, size: number): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetKerningList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fontRid, size) as GodotVariant;
+      return nativeMethod.call(nativeObject, fontRid, size) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("fontGetKerningList", GODOT_TYPED_METHOD_IDS["TextServer.font_get_kerning_list"], [fontRid, size]) as GodotVariant;
+    return this.callDirectTypedMethod("fontGetKerningList", GODOT_TYPED_METHOD_IDS["TextServer.font_get_kerning_list"], [fontRid, size]) as GodotArray<Vector2i>;
   }
   fontClearKerningMap(fontRid: RidVariant, size: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -176907,7 +176907,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("shapedTextGetSpacing", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_spacing"], [shaped, spacing]) as number;
   }
-  shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary, language: string = "", meta: GodotVariant): boolean {
+  shapedTextAddString(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string = "", meta: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextAddString"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -176987,7 +176987,7 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("shapedGetSpanObject", GODOT_TYPED_METHOD_IDS["TextServer.shaped_get_span_object"], [shaped, index]) as GodotVariant;
   }
-  shapedSetSpanUpdateFont(shaped: RidVariant, index: number, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary): void {
+  shapedSetSpanUpdateFont(shaped: RidVariant, index: number, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedSetSpanUpdateFont"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -177511,13 +177511,13 @@ export class TextServer extends RefCounted {
     }
     return this.callDirectTypedMethod("stringToTitle", GODOT_TYPED_METHOD_IDS["TextServer.string_to_title"], [string, language]) as string;
   }
-  parseStructuredText(parserType: number, args: GodotArray, text: string): GodotVariant {
+  parseStructuredText(parserType: number, args: GodotArray, text: string): GodotArray<Vector3i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["parseStructuredText"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parserType, args, text) as GodotVariant;
+      return nativeMethod.call(nativeObject, parserType, args, text) as GodotArray<Vector3i>;
     }
-    return this.callDirectTypedMethod("parseStructuredText", GODOT_TYPED_METHOD_IDS["TextServer.parse_structured_text"], [parserType, args, text]) as GodotVariant;
+    return this.callDirectTypedMethod("parseStructuredText", GODOT_TYPED_METHOD_IDS["TextServer.parse_structured_text"], [parserType, args, text]) as GodotArray<Vector3i>;
   }
 }
 
@@ -178148,13 +178148,13 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetOversampling2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_oversampling"], [fontRid]) as number;
   }
-  fontGetSizeCacheList2(fontRid: RidVariant): GodotVariant {
+  fontGetSizeCacheList2(fontRid: RidVariant): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetSizeCacheList2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fontRid) as GodotVariant;
+      return nativeMethod.call(nativeObject, fontRid) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("fontGetSizeCacheList2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_size_cache_list"], [fontRid]) as GodotVariant;
+    return this.callDirectTypedMethod("fontGetSizeCacheList2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_size_cache_list"], [fontRid]) as GodotArray<Vector2i>;
   }
   fontClearSizeCache2(fontRid: RidVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -178462,13 +178462,13 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("fontGetGlyphContours2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_glyph_contours"], [fontRid, size, index]) as GodotDictionary;
   }
-  fontGetKerningList2(fontRid: RidVariant, size: number): GodotVariant {
+  fontGetKerningList2(fontRid: RidVariant, size: number): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontGetKerningList2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fontRid, size) as GodotVariant;
+      return nativeMethod.call(nativeObject, fontRid, size) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("fontGetKerningList2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_kerning_list"], [fontRid, size]) as GodotVariant;
+    return this.callDirectTypedMethod("fontGetKerningList2", GODOT_TYPED_METHOD_IDS["TextServerExtension._font_get_kerning_list"], [fontRid, size]) as GodotArray<Vector2i>;
   }
   fontClearKerningMap2(fontRid: RidVariant, size: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -178911,7 +178911,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("shapedTextGetSpacing2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_text_get_spacing"], [shaped, spacing]) as number;
   }
-  shapedTextAddString2(shaped: RidVariant, text: string, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean {
+  shapedTextAddString2(shaped: RidVariant, text: string, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary, language: string, meta: GodotVariant): boolean {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextAddString2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -178991,7 +178991,7 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("shapedGetSpanObject2", GODOT_TYPED_METHOD_IDS["TextServerExtension._shaped_get_span_object"], [shaped, index]) as GodotVariant;
   }
-  shapedSetSpanUpdateFont2(shaped: RidVariant, index: number, fonts: GodotVariant, size: number, opentypeFeatures: GodotDictionary): void {
+  shapedSetSpanUpdateFont2(shaped: RidVariant, index: number, fonts: GodotArray<RidVariant>, size: number, opentypeFeatures: GodotDictionary): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedSetSpanUpdateFont2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -179524,13 +179524,13 @@ export class TextServerExtension extends TextServer {
     }
     return this.callDirectTypedMethod("stringToTitle2", GODOT_TYPED_METHOD_IDS["TextServerExtension._string_to_title"], [string, language]) as string;
   }
-  parseStructuredText2(parserType: number, args: GodotArray, text: string): GodotVariant {
+  parseStructuredText2(parserType: number, args: GodotArray, text: string): GodotArray<Vector3i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["parseStructuredText2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parserType, args, text) as GodotVariant;
+      return nativeMethod.call(nativeObject, parserType, args, text) as GodotArray<Vector3i>;
     }
-    return this.callDirectTypedMethod("parseStructuredText2", GODOT_TYPED_METHOD_IDS["TextServerExtension._parse_structured_text"], [parserType, args, text]) as GodotVariant;
+    return this.callDirectTypedMethod("parseStructuredText2", GODOT_TYPED_METHOD_IDS["TextServerExtension._parse_structured_text"], [parserType, args, text]) as GodotArray<Vector3i>;
   }
   cleanup(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -181510,14 +181510,14 @@ export class PhysicsTestMotionParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters3D.collide_separation_ray"], value);
   }
-  get excludeBodies(): GodotVariant {
+  get excludeBodies(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludeBodies" in nativeObject) {
-      return nativeObject.excludeBodies as GodotVariant;
+      return nativeObject.excludeBodies as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters3D.exclude_bodies"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters3D.exclude_bodies"]) as GodotArray<RidVariant>;
   }
-  set excludeBodies(value: GodotVariant) {
+  set excludeBodies(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludeBodies" in nativeObject) {
       nativeObject.excludeBodies = value;
@@ -181525,14 +181525,14 @@ export class PhysicsTestMotionParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters3D.exclude_bodies"], value);
   }
-  getExcludeBodies(): GodotVariant {
+  getExcludeBodies(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExcludeBodies === "function") {
-      return nativeObject.getExcludeBodies() as GodotVariant;
+      return nativeObject.getExcludeBodies() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters3D.exclude_bodies"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters3D.exclude_bodies"]) as GodotArray<RidVariant>;
   }
-  setExcludeBodies(value: GodotVariant): void {
+  setExcludeBodies(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExcludeBodies === "function") {
       nativeObject.setExcludeBodies(value);
@@ -181685,15 +181685,15 @@ export class PhysicsTestMotionParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setCollideSeparationRayEnabled", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters3D.set_collide_separation_ray_enabled"], [enabled]);
   }
-  getExcludeBodies2(): GodotVariant {
+  getExcludeBodies2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExcludeBodies2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExcludeBodies2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters3D.get_exclude_bodies"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExcludeBodies2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters3D.get_exclude_bodies"], []) as GodotArray<RidVariant>;
   }
-  setExcludeBodies2(excludeList: GodotVariant): void {
+  setExcludeBodies2(excludeList: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExcludeBodies2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -181702,15 +181702,15 @@ export class PhysicsTestMotionParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setExcludeBodies2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters3D.set_exclude_bodies"], [excludeList]);
   }
-  getExcludeObjects2(): GodotVariant {
+  getExcludeObjects2(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExcludeObjects2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<number>;
     }
-    return this.callDirectTypedMethod("getExcludeObjects2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters3D.get_exclude_objects"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExcludeObjects2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters3D.get_exclude_objects"], []) as GodotArray<number>;
   }
-  setExcludeObjects2(excludeList: GodotVariant): void {
+  setExcludeObjects2(excludeList: GodotArray<number>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExcludeObjects2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -181781,14 +181781,14 @@ export class PhysicsShapeQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.collision_mask"], value);
   }
-  get exclude(): GodotVariant {
+  get exclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
-      return nativeObject.exclude as GodotVariant;
+      return nativeObject.exclude as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.exclude"]) as GodotArray<RidVariant>;
   }
-  set exclude(value: GodotVariant) {
+  set exclude(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
       nativeObject.exclude = value;
@@ -181796,14 +181796,14 @@ export class PhysicsShapeQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.exclude"], value);
   }
-  getExclude(): GodotVariant {
+  getExclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExclude === "function") {
-      return nativeObject.getExclude() as GodotVariant;
+      return nativeObject.getExclude() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.exclude"]) as GodotArray<RidVariant>;
   }
-  setExclude(value: GodotVariant): void {
+  setExclude(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExclude === "function") {
       nativeObject.setExclude(value);
@@ -182123,7 +182123,7 @@ export class PhysicsShapeQueryParameters3D extends RefCounted {
     }
     return this.callDirectTypedMethod("getCollisionMask2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters3D.get_collision_mask"], []) as number;
   }
-  setExclude2(exclude: GodotVariant): void {
+  setExclude2(exclude: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -182132,13 +182132,13 @@ export class PhysicsShapeQueryParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setExclude2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters3D.set_exclude"], [exclude]);
   }
-  getExclude2(): GodotVariant {
+  getExclude2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters3D.get_exclude"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters3D.get_exclude"], []) as GodotArray<RidVariant>;
   }
   setCollideWithBodies2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -182249,14 +182249,14 @@ export class PhysicsPointQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters3D.collision_mask"], value);
   }
-  get exclude(): GodotVariant {
+  get exclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
-      return nativeObject.exclude as GodotVariant;
+      return nativeObject.exclude as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters3D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters3D.exclude"]) as GodotArray<RidVariant>;
   }
-  set exclude(value: GodotVariant) {
+  set exclude(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
       nativeObject.exclude = value;
@@ -182264,14 +182264,14 @@ export class PhysicsPointQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters3D.exclude"], value);
   }
-  getExclude(): GodotVariant {
+  getExclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExclude === "function") {
-      return nativeObject.getExclude() as GodotVariant;
+      return nativeObject.getExclude() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters3D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters3D.exclude"]) as GodotArray<RidVariant>;
   }
-  setExclude(value: GodotVariant): void {
+  setExclude(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExclude === "function") {
       nativeObject.setExclude(value);
@@ -182373,7 +182373,7 @@ export class PhysicsPointQueryParameters3D extends RefCounted {
     }
     return this.callDirectTypedMethod("getCollisionMask2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters3D.get_collision_mask"], []) as number;
   }
-  setExclude2(exclude: GodotVariant): void {
+  setExclude2(exclude: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -182382,13 +182382,13 @@ export class PhysicsPointQueryParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setExclude2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters3D.set_exclude"], [exclude]);
   }
-  getExclude2(): GodotVariant {
+  getExclude2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters3D.get_exclude"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters3D.get_exclude"], []) as GodotArray<RidVariant>;
   }
   setCollideWithBodies2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -182474,13 +182474,13 @@ export class PhysicsDirectSpaceState3D extends Object {
     }
     return this.callDirectTypedMethod("castMotion", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.cast_motion"], [parameters]) as PackedFloat32Array;
   }
-  collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number = 32): GodotVariant {
+  collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults: number = 32): GodotArray<Vector3> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideShape"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotVariant;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotArray<Vector3>;
     }
-    return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.collide_shape"], [parameters, maxResults]) as GodotVariant;
+    return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.collide_shape"], [parameters, maxResults]) as GodotArray<Vector3>;
   }
   getRestInfo(parameters: PhysicsShapeQueryParameters3D): GodotPhysicsRestInfo3D {
     const nativeObject = this.getDirectNativeObject();
@@ -185247,13 +185247,13 @@ export class PhysicsServer3DExtension extends PhysicsServer3D {
     }
     this.callDirectTypedMethod("bodyRemoveCollisionException2", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._body_remove_collision_exception"], [body, exceptedBody]);
   }
-  bodyGetCollisionExceptions(body: RidVariant): GodotVariant {
+  bodyGetCollisionExceptions(body: RidVariant): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodyGetCollisionExceptions"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body) as GodotVariant;
+      return nativeMethod.call(nativeObject, body) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("bodyGetCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._body_get_collision_exceptions"], [body]) as GodotVariant;
+    return this.callDirectTypedMethod("bodyGetCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._body_get_collision_exceptions"], [body]) as GodotArray<RidVariant>;
   }
   bodySetMaxContactsReported2(body: RidVariant, amount: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -185444,13 +185444,13 @@ export class PhysicsServer3DExtension extends PhysicsServer3D {
     }
     this.callDirectTypedMethod("softBodyRemoveCollisionException2", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._soft_body_remove_collision_exception"], [body, bodyB]);
   }
-  softBodyGetCollisionExceptions(body: RidVariant): GodotVariant {
+  softBodyGetCollisionExceptions(body: RidVariant): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["softBodyGetCollisionExceptions"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body) as GodotVariant;
+      return nativeMethod.call(nativeObject, body) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("softBodyGetCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_collision_exceptions"], [body]) as GodotVariant;
+    return this.callDirectTypedMethod("softBodyGetCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsServer3DExtension._soft_body_get_collision_exceptions"], [body]) as GodotArray<RidVariant>;
   }
   softBodySetState2(body: RidVariant, state: number, variant: GodotVariant): void {
     const nativeObject = this.getDirectNativeObject();
@@ -186138,14 +186138,14 @@ export class NavigationPathQueryResult3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult3D.path_types"], value);
   }
-  get pathRids(): GodotVariant {
+  get pathRids(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "pathRids" in nativeObject) {
-      return nativeObject.pathRids as GodotVariant;
+      return nativeObject.pathRids as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult3D.path_rids"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult3D.path_rids"]) as GodotArray<RidVariant>;
   }
-  set pathRids(value: GodotVariant) {
+  set pathRids(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "pathRids" in nativeObject) {
       nativeObject.pathRids = value;
@@ -186153,14 +186153,14 @@ export class NavigationPathQueryResult3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult3D.path_rids"], value);
   }
-  getPathRids(): GodotVariant {
+  getPathRids(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPathRids === "function") {
-      return nativeObject.getPathRids() as GodotVariant;
+      return nativeObject.getPathRids() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult3D.path_rids"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult3D.path_rids"]) as GodotArray<RidVariant>;
   }
-  setPathRids(value: GodotVariant): void {
+  setPathRids(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPathRids === "function") {
       nativeObject.setPathRids(value);
@@ -186262,7 +186262,7 @@ export class NavigationPathQueryResult3D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPathTypes2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult3D.get_path_types"], []) as PackedInt32Array;
   }
-  setPathRids2(pathRids: GodotVariant): void {
+  setPathRids2(pathRids: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPathRids2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -186271,13 +186271,13 @@ export class NavigationPathQueryResult3D extends RefCounted {
     }
     this.callDirectTypedMethod("setPathRids2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult3D.set_path_rids"], [pathRids]);
   }
-  getPathRids2(): GodotVariant {
+  getPathRids2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPathRids2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getPathRids2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult3D.get_path_rids"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPathRids2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult3D.get_path_rids"], []) as GodotArray<RidVariant>;
   }
   setPathOwnerIds2(pathOwnerIds: PackedInt64Array): void {
     const nativeObject = this.getDirectNativeObject();
@@ -186607,14 +186607,14 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.simplify_epsilon"], value);
   }
-  get excludedRegions(): GodotVariant {
+  get excludedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludedRegions" in nativeObject) {
-      return nativeObject.excludedRegions as GodotVariant;
+      return nativeObject.excludedRegions as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.excluded_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.excluded_regions"]) as GodotArray<RidVariant>;
   }
-  set excludedRegions(value: GodotVariant) {
+  set excludedRegions(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludedRegions" in nativeObject) {
       nativeObject.excludedRegions = value;
@@ -186622,14 +186622,14 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.excluded_regions"], value);
   }
-  getExcludedRegions(): GodotVariant {
+  getExcludedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExcludedRegions === "function") {
-      return nativeObject.getExcludedRegions() as GodotVariant;
+      return nativeObject.getExcludedRegions() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.excluded_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.excluded_regions"]) as GodotArray<RidVariant>;
   }
-  setExcludedRegions(value: GodotVariant): void {
+  setExcludedRegions(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExcludedRegions === "function") {
       nativeObject.setExcludedRegions(value);
@@ -186637,14 +186637,14 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.excluded_regions"], value);
   }
-  get includedRegions(): GodotVariant {
+  get includedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "includedRegions" in nativeObject) {
-      return nativeObject.includedRegions as GodotVariant;
+      return nativeObject.includedRegions as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.included_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.included_regions"]) as GodotArray<RidVariant>;
   }
-  set includedRegions(value: GodotVariant) {
+  set includedRegions(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "includedRegions" in nativeObject) {
       nativeObject.includedRegions = value;
@@ -186652,14 +186652,14 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.included_regions"], value);
   }
-  getIncludedRegions(): GodotVariant {
+  getIncludedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getIncludedRegions === "function") {
-      return nativeObject.getIncludedRegions() as GodotVariant;
+      return nativeObject.getIncludedRegions() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.included_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters3D.included_regions"]) as GodotArray<RidVariant>;
   }
-  setIncludedRegions(value: GodotVariant): void {
+  setIncludedRegions(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setIncludedRegions === "function") {
       nativeObject.setIncludedRegions(value);
@@ -186940,7 +186940,7 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     return this.callDirectTypedMethod("getSimplifyEpsilon2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.get_simplify_epsilon"], []) as number;
   }
-  setIncludedRegions2(regions: GodotVariant): void {
+  setIncludedRegions2(regions: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setIncludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -186949,15 +186949,15 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setIncludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.set_included_regions"], [regions]);
   }
-  getIncludedRegions2(): GodotVariant {
+  getIncludedRegions2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIncludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getIncludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.get_included_regions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getIncludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.get_included_regions"], []) as GodotArray<RidVariant>;
   }
-  setExcludedRegions2(regions: GodotVariant): void {
+  setExcludedRegions2(regions: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExcludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -186966,13 +186966,13 @@ export class NavigationPathQueryParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setExcludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.set_excluded_regions"], [regions]);
   }
-  getExcludedRegions2(): GodotVariant {
+  getExcludedRegions2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExcludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExcludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.get_excluded_regions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExcludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters3D.get_excluded_regions"], []) as GodotArray<RidVariant>;
   }
   setPathReturnMaxLength2(length: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -187296,14 +187296,14 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.collide_separation_ray"], value);
   }
-  get excludeBodies(): GodotVariant {
+  get excludeBodies(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludeBodies" in nativeObject) {
-      return nativeObject.excludeBodies as GodotVariant;
+      return nativeObject.excludeBodies as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.exclude_bodies"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.exclude_bodies"]) as GodotArray<RidVariant>;
   }
-  set excludeBodies(value: GodotVariant) {
+  set excludeBodies(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludeBodies" in nativeObject) {
       nativeObject.excludeBodies = value;
@@ -187311,14 +187311,14 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.exclude_bodies"], value);
   }
-  getExcludeBodies(): GodotVariant {
+  getExcludeBodies(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExcludeBodies === "function") {
-      return nativeObject.getExcludeBodies() as GodotVariant;
+      return nativeObject.getExcludeBodies() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.exclude_bodies"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsTestMotionParameters2D.exclude_bodies"]) as GodotArray<RidVariant>;
   }
-  setExcludeBodies(value: GodotVariant): void {
+  setExcludeBodies(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExcludeBodies === "function") {
       nativeObject.setExcludeBodies(value);
@@ -187454,15 +187454,15 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setCollideSeparationRayEnabled", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.set_collide_separation_ray_enabled"], [enabled]);
   }
-  getExcludeBodies2(): GodotVariant {
+  getExcludeBodies2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExcludeBodies2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExcludeBodies2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.get_exclude_bodies"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExcludeBodies2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.get_exclude_bodies"], []) as GodotArray<RidVariant>;
   }
-  setExcludeBodies2(excludeList: GodotVariant): void {
+  setExcludeBodies2(excludeList: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExcludeBodies2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -187471,15 +187471,15 @@ export class PhysicsTestMotionParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setExcludeBodies2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.set_exclude_bodies"], [excludeList]);
   }
-  getExcludeObjects2(): GodotVariant {
+  getExcludeObjects2(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExcludeObjects2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<number>;
     }
-    return this.callDirectTypedMethod("getExcludeObjects2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.get_exclude_objects"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExcludeObjects2", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionParameters2D.get_exclude_objects"], []) as GodotArray<number>;
   }
-  setExcludeObjects2(excludeList: GodotVariant): void {
+  setExcludeObjects2(excludeList: GodotArray<number>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExcludeObjects2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -187550,14 +187550,14 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.collision_mask"], value);
   }
-  get exclude(): GodotVariant {
+  get exclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
-      return nativeObject.exclude as GodotVariant;
+      return nativeObject.exclude as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.exclude"]) as GodotArray<RidVariant>;
   }
-  set exclude(value: GodotVariant) {
+  set exclude(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
       nativeObject.exclude = value;
@@ -187565,14 +187565,14 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.exclude"], value);
   }
-  getExclude(): GodotVariant {
+  getExclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExclude === "function") {
-      return nativeObject.getExclude() as GodotVariant;
+      return nativeObject.getExclude() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.exclude"]) as GodotArray<RidVariant>;
   }
-  setExclude(value: GodotVariant): void {
+  setExclude(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExclude === "function") {
       nativeObject.setExclude(value);
@@ -187892,7 +187892,7 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getCollisionMask2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.get_collision_mask"], []) as number;
   }
-  setExclude2(exclude: GodotVariant): void {
+  setExclude2(exclude: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -187901,13 +187901,13 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setExclude2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.set_exclude"], [exclude]);
   }
-  getExclude2(): GodotVariant {
+  getExclude2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.get_exclude"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsShapeQueryParameters2D.get_exclude"], []) as GodotArray<RidVariant>;
   }
   setCollideWithBodies2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -188048,14 +188048,14 @@ export class PhysicsPointQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters2D.collision_mask"], value);
   }
-  get exclude(): GodotVariant {
+  get exclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
-      return nativeObject.exclude as GodotVariant;
+      return nativeObject.exclude as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters2D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters2D.exclude"]) as GodotArray<RidVariant>;
   }
-  set exclude(value: GodotVariant) {
+  set exclude(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
       nativeObject.exclude = value;
@@ -188063,14 +188063,14 @@ export class PhysicsPointQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters2D.exclude"], value);
   }
-  getExclude(): GodotVariant {
+  getExclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExclude === "function") {
-      return nativeObject.getExclude() as GodotVariant;
+      return nativeObject.getExclude() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters2D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsPointQueryParameters2D.exclude"]) as GodotArray<RidVariant>;
   }
-  setExclude(value: GodotVariant): void {
+  setExclude(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExclude === "function") {
       nativeObject.setExclude(value);
@@ -188189,7 +188189,7 @@ export class PhysicsPointQueryParameters2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getCollisionMask2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters2D.get_collision_mask"], []) as number;
   }
-  setExclude2(exclude: GodotVariant): void {
+  setExclude2(exclude: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -188198,13 +188198,13 @@ export class PhysicsPointQueryParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setExclude2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters2D.set_exclude"], [exclude]);
   }
-  getExclude2(): GodotVariant {
+  getExclude2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters2D.get_exclude"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsPointQueryParameters2D.get_exclude"], []) as GodotArray<RidVariant>;
   }
   setCollideWithBodies2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -188290,13 +188290,13 @@ export class PhysicsDirectSpaceState2D extends Object {
     }
     return this.callDirectTypedMethod("castMotion", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.cast_motion"], [parameters]) as PackedFloat32Array;
   }
-  collideShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number = 32): GodotVariant {
+  collideShape(parameters: PhysicsShapeQueryParameters2D, maxResults: number = 32): GodotArray<Vector2> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideShape"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotVariant;
+      return nativeMethod.call(nativeObject, parameters.toNativeTypedObject(), maxResults) as GodotArray<Vector2>;
     }
-    return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.collide_shape"], [parameters, maxResults]) as GodotVariant;
+    return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.collide_shape"], [parameters, maxResults]) as GodotArray<Vector2>;
   }
   getRestInfo(parameters: PhysicsShapeQueryParameters2D): GodotPhysicsRestInfo2D {
     const nativeObject = this.getDirectNativeObject();
@@ -190742,13 +190742,13 @@ export class PhysicsServer2DExtension extends PhysicsServer2D {
     }
     this.callDirectTypedMethod("bodyRemoveCollisionException2", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_remove_collision_exception"], [body, exceptedBody]);
   }
-  bodyGetCollisionExceptions(body: RidVariant): GodotVariant {
+  bodyGetCollisionExceptions(body: RidVariant): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bodyGetCollisionExceptions"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, body) as GodotVariant;
+      return nativeMethod.call(nativeObject, body) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("bodyGetCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_collision_exceptions"], [body]) as GodotVariant;
+    return this.callDirectTypedMethod("bodyGetCollisionExceptions", GODOT_TYPED_METHOD_IDS["PhysicsServer2DExtension._body_get_collision_exceptions"], [body]) as GodotArray<RidVariant>;
   }
   bodySetMaxContactsReported2(body: RidVariant, amount: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -191168,14 +191168,14 @@ export class NavigationPathQueryResult2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult2D.path_types"], value);
   }
-  get pathRids(): GodotVariant {
+  get pathRids(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "pathRids" in nativeObject) {
-      return nativeObject.pathRids as GodotVariant;
+      return nativeObject.pathRids as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult2D.path_rids"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult2D.path_rids"]) as GodotArray<RidVariant>;
   }
-  set pathRids(value: GodotVariant) {
+  set pathRids(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "pathRids" in nativeObject) {
       nativeObject.pathRids = value;
@@ -191183,14 +191183,14 @@ export class NavigationPathQueryResult2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult2D.path_rids"], value);
   }
-  getPathRids(): GodotVariant {
+  getPathRids(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPathRids === "function") {
-      return nativeObject.getPathRids() as GodotVariant;
+      return nativeObject.getPathRids() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult2D.path_rids"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryResult2D.path_rids"]) as GodotArray<RidVariant>;
   }
-  setPathRids(value: GodotVariant): void {
+  setPathRids(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPathRids === "function") {
       nativeObject.setPathRids(value);
@@ -191292,7 +191292,7 @@ export class NavigationPathQueryResult2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPathTypes2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult2D.get_path_types"], []) as PackedInt32Array;
   }
-  setPathRids2(pathRids: GodotVariant): void {
+  setPathRids2(pathRids: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPathRids2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -191301,13 +191301,13 @@ export class NavigationPathQueryResult2D extends RefCounted {
     }
     this.callDirectTypedMethod("setPathRids2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult2D.set_path_rids"], [pathRids]);
   }
-  getPathRids2(): GodotVariant {
+  getPathRids2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPathRids2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getPathRids2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult2D.get_path_rids"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPathRids2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryResult2D.get_path_rids"], []) as GodotArray<RidVariant>;
   }
   setPathOwnerIds2(pathOwnerIds: PackedInt64Array): void {
     const nativeObject = this.getDirectNativeObject();
@@ -191637,14 +191637,14 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.simplify_epsilon"], value);
   }
-  get excludedRegions(): GodotVariant {
+  get excludedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludedRegions" in nativeObject) {
-      return nativeObject.excludedRegions as GodotVariant;
+      return nativeObject.excludedRegions as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.excluded_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.excluded_regions"]) as GodotArray<RidVariant>;
   }
-  set excludedRegions(value: GodotVariant) {
+  set excludedRegions(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "excludedRegions" in nativeObject) {
       nativeObject.excludedRegions = value;
@@ -191652,14 +191652,14 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.excluded_regions"], value);
   }
-  getExcludedRegions(): GodotVariant {
+  getExcludedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExcludedRegions === "function") {
-      return nativeObject.getExcludedRegions() as GodotVariant;
+      return nativeObject.getExcludedRegions() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.excluded_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.excluded_regions"]) as GodotArray<RidVariant>;
   }
-  setExcludedRegions(value: GodotVariant): void {
+  setExcludedRegions(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExcludedRegions === "function") {
       nativeObject.setExcludedRegions(value);
@@ -191667,14 +191667,14 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.excluded_regions"], value);
   }
-  get includedRegions(): GodotVariant {
+  get includedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "includedRegions" in nativeObject) {
-      return nativeObject.includedRegions as GodotVariant;
+      return nativeObject.includedRegions as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.included_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.included_regions"]) as GodotArray<RidVariant>;
   }
-  set includedRegions(value: GodotVariant) {
+  set includedRegions(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "includedRegions" in nativeObject) {
       nativeObject.includedRegions = value;
@@ -191682,14 +191682,14 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.included_regions"], value);
   }
-  getIncludedRegions(): GodotVariant {
+  getIncludedRegions(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getIncludedRegions === "function") {
-      return nativeObject.getIncludedRegions() as GodotVariant;
+      return nativeObject.getIncludedRegions() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.included_regions"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["NavigationPathQueryParameters2D.included_regions"]) as GodotArray<RidVariant>;
   }
-  setIncludedRegions(value: GodotVariant): void {
+  setIncludedRegions(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setIncludedRegions === "function") {
       nativeObject.setIncludedRegions(value);
@@ -191970,7 +191970,7 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getSimplifyEpsilon2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.get_simplify_epsilon"], []) as number;
   }
-  setIncludedRegions2(regions: GodotVariant): void {
+  setIncludedRegions2(regions: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setIncludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -191979,15 +191979,15 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setIncludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.set_included_regions"], [regions]);
   }
-  getIncludedRegions2(): GodotVariant {
+  getIncludedRegions2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIncludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getIncludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.get_included_regions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getIncludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.get_included_regions"], []) as GodotArray<RidVariant>;
   }
-  setExcludedRegions2(regions: GodotVariant): void {
+  setExcludedRegions2(regions: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExcludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -191996,13 +191996,13 @@ export class NavigationPathQueryParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setExcludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.set_excluded_regions"], [regions]);
   }
-  getExcludedRegions2(): GodotVariant {
+  getExcludedRegions2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExcludedRegions2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExcludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.get_excluded_regions"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExcludedRegions2", GODOT_TYPED_METHOD_IDS["NavigationPathQueryParameters2D.get_excluded_regions"], []) as GodotArray<RidVariant>;
   }
   setPathReturnMaxLength2(length: number): void {
     const nativeObject = this.getDirectNativeObject();
@@ -192419,7 +192419,7 @@ export class UniformSetCacheRD extends Object {
     }
     super(nativeObject, classId);
   }
-  getCache(shader: RidVariant, set: number, uniforms: GodotVariant): RidVariant {
+  getCache(shader: RidVariant, set: number, uniforms: GodotArray<RDUniform>): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCache"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -192442,7 +192442,7 @@ export class FramebufferCacheRD extends Object {
     }
     super(nativeObject, classId);
   }
-  getCacheMultipass(textures: GodotVariant, passes: GodotVariant, views: number): RidVariant {
+  getCacheMultipass(textures: GodotArray<RidVariant>, passes: GodotArray<RDFramebufferPass>, views: number): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCacheMultipass"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -194195,14 +194195,14 @@ export class RDPipelineColorBlendState extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineColorBlendState.blend_constant"], value);
   }
-  get attachments(): GodotVariant {
+  get attachments(): GodotArray<RDPipelineColorBlendStateAttachment> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "attachments" in nativeObject) {
-      return nativeObject.attachments as GodotVariant;
+      return nativeObject.attachments as GodotArray<RDPipelineColorBlendStateAttachment>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineColorBlendState.attachments"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineColorBlendState.attachments"]) as GodotArray<RDPipelineColorBlendStateAttachment>;
   }
-  set attachments(value: GodotVariant) {
+  set attachments(value: GodotArray<RDPipelineColorBlendStateAttachment>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "attachments" in nativeObject) {
       nativeObject.attachments = value;
@@ -194210,14 +194210,14 @@ export class RDPipelineColorBlendState extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineColorBlendState.attachments"], value);
   }
-  getAttachments(): GodotVariant {
+  getAttachments(): GodotArray<RDPipelineColorBlendStateAttachment> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAttachments === "function") {
-      return nativeObject.getAttachments() as GodotVariant;
+      return nativeObject.getAttachments() as GodotArray<RDPipelineColorBlendStateAttachment>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineColorBlendState.attachments"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineColorBlendState.attachments"]) as GodotArray<RDPipelineColorBlendStateAttachment>;
   }
-  setAttachments(value: GodotVariant): void {
+  setAttachments(value: GodotArray<RDPipelineColorBlendStateAttachment>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAttachments === "function") {
       nativeObject.setAttachments(value);
@@ -194276,7 +194276,7 @@ export class RDPipelineColorBlendState extends RefCounted {
     }
     return this.callDirectTypedMethod("getBlendConstant2", GODOT_TYPED_METHOD_IDS["RDPipelineColorBlendState.get_blend_constant"], []) as Color;
   }
-  setAttachments2(attachments: GodotVariant): void {
+  setAttachments2(attachments: GodotArray<RDPipelineColorBlendStateAttachment>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAttachments2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -194285,13 +194285,13 @@ export class RDPipelineColorBlendState extends RefCounted {
     }
     this.callDirectTypedMethod("setAttachments2", GODOT_TYPED_METHOD_IDS["RDPipelineColorBlendState.set_attachments"], [attachments]);
   }
-  getAttachments2(): GodotVariant {
+  getAttachments2(): GodotArray<RDPipelineColorBlendStateAttachment> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAttachments2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RDPipelineColorBlendStateAttachment>;
     }
-    return this.callDirectTypedMethod("getAttachments2", GODOT_TYPED_METHOD_IDS["RDPipelineColorBlendState.get_attachments"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAttachments2", GODOT_TYPED_METHOD_IDS["RDPipelineColorBlendState.get_attachments"], []) as GodotArray<RDPipelineColorBlendStateAttachment>;
   }
 }
 
@@ -196001,14 +196001,14 @@ export class RDPipelineMultisampleState extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineMultisampleState.enable_alpha_to_one"], value);
   }
-  get sampleMasks(): GodotVariant {
+  get sampleMasks(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "sampleMasks" in nativeObject) {
-      return nativeObject.sampleMasks as GodotVariant;
+      return nativeObject.sampleMasks as GodotArray<number>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineMultisampleState.sample_masks"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineMultisampleState.sample_masks"]) as GodotArray<number>;
   }
-  set sampleMasks(value: GodotVariant) {
+  set sampleMasks(value: GodotArray<number>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "sampleMasks" in nativeObject) {
       nativeObject.sampleMasks = value;
@@ -196016,14 +196016,14 @@ export class RDPipelineMultisampleState extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineMultisampleState.sample_masks"], value);
   }
-  getSampleMasks(): GodotVariant {
+  getSampleMasks(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSampleMasks === "function") {
-      return nativeObject.getSampleMasks() as GodotVariant;
+      return nativeObject.getSampleMasks() as GodotArray<number>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineMultisampleState.sample_masks"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RDPipelineMultisampleState.sample_masks"]) as GodotArray<number>;
   }
-  setSampleMasks(value: GodotVariant): void {
+  setSampleMasks(value: GodotArray<number>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSampleMasks === "function") {
       nativeObject.setSampleMasks(value);
@@ -196116,7 +196116,7 @@ export class RDPipelineMultisampleState extends RefCounted {
     }
     return this.callDirectTypedMethod("getEnableAlphaToOne2", GODOT_TYPED_METHOD_IDS["RDPipelineMultisampleState.get_enable_alpha_to_one"], []) as boolean;
   }
-  setSampleMasks2(masks: GodotVariant): void {
+  setSampleMasks2(masks: GodotArray<number>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSampleMasks2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -196125,13 +196125,13 @@ export class RDPipelineMultisampleState extends RefCounted {
     }
     this.callDirectTypedMethod("setSampleMasks2", GODOT_TYPED_METHOD_IDS["RDPipelineMultisampleState.set_sample_masks"], [masks]);
   }
-  getSampleMasks2(): GodotVariant {
+  getSampleMasks2(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSampleMasks2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<number>;
     }
-    return this.callDirectTypedMethod("getSampleMasks2", GODOT_TYPED_METHOD_IDS["RDPipelineMultisampleState.get_sample_masks"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getSampleMasks2", GODOT_TYPED_METHOD_IDS["RDPipelineMultisampleState.get_sample_masks"], []) as GodotArray<number>;
   }
 }
 
@@ -196792,13 +196792,13 @@ export class RDUniform extends RefCounted {
     }
     this.callDirectTypedMethod("clearIds", GODOT_TYPED_METHOD_IDS["RDUniform.clear_ids"], []);
   }
-  getIds(): GodotVariant {
+  getIds(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIds"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getIds", GODOT_TYPED_METHOD_IDS["RDUniform.get_ids"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getIds", GODOT_TYPED_METHOD_IDS["RDUniform.get_ids"], []) as GodotArray<RidVariant>;
   }
 }
 
@@ -203311,8 +203311,8 @@ export class CameraServer extends Object {
   static getFeedCount(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.get_feed_count"], []) as number;
   }
-  static feeds(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.feeds"], []) as GodotVariant;
+  static feeds(): GodotArray<CameraFeed> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.feeds"], []) as GodotArray<CameraFeed>;
   }
   static addFeed(feed: CameraFeed): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.add_feed"], [feed]);
@@ -203558,13 +203558,13 @@ export class OpenXRRenderModelExtension extends OpenXRExtensionWrapper {
     }
     this.callDirectTypedMethod("renderModelDestroy", GODOT_TYPED_METHOD_IDS["OpenXRRenderModelExtension.render_model_destroy"], [renderModel]);
   }
-  renderModelGetAll(): GodotVariant {
+  renderModelGetAll(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["renderModelGetAll"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("renderModelGetAll", GODOT_TYPED_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_all"], []) as GodotVariant;
+    return this.callDirectTypedMethod("renderModelGetAll", GODOT_TYPED_METHOD_IDS["OpenXRRenderModelExtension.render_model_get_all"], []) as GodotArray<RidVariant>;
   }
   renderModelNewSceneInstance(renderModel: RidVariant): Node3D {
     const nativeObject = this.getDirectNativeObject();
@@ -204357,8 +204357,8 @@ export class Engine extends Object {
   static getScriptLanguage(index: number): ScriptLanguage {
     return wrapTypedGodotObject(ScriptLanguage, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_script_language"], [index]));
   }
-  static captureScriptBacktraces(includeVariables: boolean = false): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.capture_script_backtraces"], [includeVariables]) as GodotVariant;
+  static captureScriptBacktraces(includeVariables: boolean = false): GodotArray<ScriptBacktrace> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.capture_script_backtraces"], [includeVariables]) as GodotArray<ScriptBacktrace>;
   }
   static isEditorHint(): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.is_editor_hint"], []) as boolean;
@@ -207223,13 +207223,13 @@ export class TreeItem extends Object {
     }
     return this.callDirectTypedMethod("getChildCount", GODOT_TYPED_METHOD_IDS["TreeItem.get_child_count"], []) as number;
   }
-  getChildren(): GodotVariant {
+  getChildren(): GodotArray<TreeItem> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getChildren"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<TreeItem>;
     }
-    return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["TreeItem.get_children"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["TreeItem.get_children"], []) as GodotArray<TreeItem>;
   }
   getIndex(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -208509,11 +208509,11 @@ export class TranslationServer extends Object {
   static getTranslationObject(locale: string): Translation {
     return wrapTypedGodotObject(Translation, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_translation_object"], [locale]));
   }
-  static getTranslations(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_translations"], []) as GodotVariant;
+  static getTranslations(): GodotArray<Translation> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_translations"], []) as GodotArray<Translation>;
   }
-  static findTranslations(locale: string, exact: boolean): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.find_translations"], [locale, exact]) as GodotVariant;
+  static findTranslations(locale: string, exact: boolean): GodotArray<Translation> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.find_translations"], [locale, exact]) as GodotArray<Translation>;
   }
   static hasTranslationForLocale(locale: string, exact: boolean): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.has_translation_for_locale"], [locale, exact]) as boolean;
@@ -210163,13 +210163,13 @@ export class TileMapPattern extends Resource {
     }
     return this.callDirectTypedMethod("getCellAlternativeTile", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_cell_alternative_tile"], [coords]) as number;
   }
-  getUsedCells(): GodotVariant {
+  getUsedCells(): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCells"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_used_cells"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapPattern.get_used_cells"], []) as GodotArray<Vector2i>;
   }
   getSize(): Vector2i {
     const nativeObject = this.getDirectNativeObject();
@@ -210624,7 +210624,7 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("tileDataRuntimeUpdate", GODOT_TYPED_METHOD_IDS["TileMapLayer._tile_data_runtime_update"], [coords, tileData]);
   }
-  updateCells(coords: GodotVariant, forcedCleanup: boolean): void {
+  updateCells(coords: GodotArray<Vector2i>, forcedCleanup: boolean): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["updateCells"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210725,21 +210725,21 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("isCellTransposed", GODOT_TYPED_METHOD_IDS["TileMapLayer.is_cell_transposed"], [coords]) as boolean;
   }
-  getUsedCells(): GodotVariant {
+  getUsedCells(): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCells"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells"], []) as GodotArray<Vector2i>;
   }
-  getUsedCellsById(sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): GodotVariant {
+  getUsedCellsById(sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsById"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, sourceId, atlasCoords, alternativeTile) as GodotVariant;
+      return nativeMethod.call(nativeObject, sourceId, atlasCoords, alternativeTile) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile]) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile]) as GodotArray<Vector2i>;
   }
   getUsedRect(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
@@ -210749,7 +210749,7 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("getUsedRect", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_rect"], []) as Rect2i;
   }
-  getPattern(coordsArray: GodotVariant): TileMapPattern {
+  getPattern(coordsArray: GodotArray<Vector2i>): TileMapPattern {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPattern"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210766,7 +210766,7 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("setPattern", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_pattern"], [position, pattern]);
   }
-  setCellsTerrainConnect(cells: GodotVariant, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
+  setCellsTerrainConnect(cells: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainConnect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210775,7 +210775,7 @@ export class TileMapLayer extends Node2D {
     }
     this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cells_terrain_connect"], [cells, terrainSet, terrain, ignoreEmptyTerrains]);
   }
-  setCellsTerrainPath(path: GodotVariant, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
+  setCellsTerrainPath(path: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainPath"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -210826,13 +210826,13 @@ export class TileMapLayer extends Node2D {
     }
     return this.callDirectTypedMethod("mapPattern", GODOT_TYPED_METHOD_IDS["TileMapLayer.map_pattern"], [positionInTilemap, coordsInPattern, pattern]) as Vector2i;
   }
-  getSurroundingCells(coords: Vector2i): GodotVariant {
+  getSurroundingCells(coords: Vector2i): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSurroundingCells"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, coords) as GodotVariant;
+      return nativeMethod.call(nativeObject, coords) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getSurroundingCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_surrounding_cells"], [coords]) as GodotVariant;
+    return this.callDirectTypedMethod("getSurroundingCells", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_surrounding_cells"], [coords]) as GodotArray<Vector2i>;
   }
   getNeighborCell(coords: Vector2i, neighbor: number): Vector2i {
     const nativeObject = this.getDirectNativeObject();
@@ -211656,7 +211656,7 @@ export class TileMap extends Node2D {
     }
     return this.callDirectTypedMethod("getLayerForBodyRid", GODOT_TYPED_METHOD_IDS["TileMap.get_layer_for_body_rid"], [body]) as number;
   }
-  getPattern(layer: number, coordsArray: GodotVariant): TileMapPattern {
+  getPattern(layer: number, coordsArray: GodotArray<Vector2i>): TileMapPattern {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPattern"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211681,7 +211681,7 @@ export class TileMap extends Node2D {
     }
     this.callDirectTypedMethod("setPattern", GODOT_TYPED_METHOD_IDS["TileMap.set_pattern"], [layer, position, pattern]);
   }
-  setCellsTerrainConnect(layer: number, cells: GodotVariant, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
+  setCellsTerrainConnect(layer: number, cells: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainConnect"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211690,7 +211690,7 @@ export class TileMap extends Node2D {
     }
     this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMap.set_cells_terrain_connect"], [layer, cells, terrainSet, terrain, ignoreEmptyTerrains]);
   }
-  setCellsTerrainPath(layer: number, path: GodotVariant, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
+  setCellsTerrainPath(layer: number, path: GodotArray<Vector2i>, terrainSet: number, terrain: number, ignoreEmptyTerrains: boolean = true): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainPath"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -211744,29 +211744,29 @@ export class TileMap extends Node2D {
     }
     this.callDirectTypedMethod("notifyRuntimeTileDataUpdate", GODOT_TYPED_METHOD_IDS["TileMap.notify_runtime_tile_data_update"], [layer]);
   }
-  getSurroundingCells(coords: Vector2i): GodotVariant {
+  getSurroundingCells(coords: Vector2i): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSurroundingCells"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, coords) as GodotVariant;
+      return nativeMethod.call(nativeObject, coords) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getSurroundingCells", GODOT_TYPED_METHOD_IDS["TileMap.get_surrounding_cells"], [coords]) as GodotVariant;
+    return this.callDirectTypedMethod("getSurroundingCells", GODOT_TYPED_METHOD_IDS["TileMap.get_surrounding_cells"], [coords]) as GodotArray<Vector2i>;
   }
-  getUsedCells(layer: number): GodotVariant {
+  getUsedCells(layer: number): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCells"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, layer) as GodotVariant;
+      return nativeMethod.call(nativeObject, layer) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells"], [layer]) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells"], [layer]) as GodotArray<Vector2i>;
   }
-  getUsedCellsById(layer: number, sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): GodotVariant {
+  getUsedCellsById(layer: number, sourceId: number = -1, atlasCoords: Vector2i, alternativeTile: number = -1): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsById"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, layer, sourceId, atlasCoords, alternativeTile) as GodotVariant;
+      return nativeMethod.call(nativeObject, layer, sourceId, atlasCoords, alternativeTile) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile]) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile]) as GodotArray<Vector2i>;
   }
   getUsedRect(): Rect2i {
     const nativeObject = this.getDirectNativeObject();
@@ -216079,13 +216079,13 @@ export class TextEdit extends Control {
     }
     return this.callDirectTypedMethod("getSelectionAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_at_line_column"], [line, column, includeEdges, onlySelections]) as number;
   }
-  getLineRangesFromCarets(onlySelections: boolean = false, mergeAdjacent: boolean = true): GodotVariant {
+  getLineRangesFromCarets(onlySelections: boolean = false, mergeAdjacent: boolean = true): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineRangesFromCarets"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, onlySelections, mergeAdjacent) as GodotVariant;
+      return nativeMethod.call(nativeObject, onlySelections, mergeAdjacent) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getLineRangesFromCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent]) as GodotVariant;
+    return this.callDirectTypedMethod("getLineRangesFromCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent]) as GodotArray<Vector2i>;
   }
   getSelectionOriginLine(caretIndex: number = 0): number {
     const nativeObject = this.getDirectNativeObject();
@@ -217087,7 +217087,7 @@ export class SurfaceTool extends RefCounted {
     }
     this.callDirectTypedMethod("setSmoothGroup", GODOT_TYPED_METHOD_IDS["SurfaceTool.set_smooth_group"], [index]);
   }
-  addTriangleFan(vertices: PackedVector3Array, uvs: PackedVector2Array, colors: PackedColorArray, uv2s: PackedVector2Array, normals: PackedVector3Array, tangents: GodotVariant): void {
+  addTriangleFan(vertices: PackedVector3Array, uvs: PackedVector2Array, colors: PackedColorArray, uv2s: PackedVector2Array, normals: PackedVector3Array, tangents: GodotArray<Plane>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTriangleFan"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -217641,13 +217641,13 @@ export class Skeleton3D extends Node3D {
     }
     return this.callDirectTypedMethod("getBoneMeta", GODOT_TYPED_METHOD_IDS["Skeleton3D.get_bone_meta"], [boneIdx, key]) as GodotVariant;
   }
-  getBoneMetaList(boneIdx: number): GodotVariant {
+  getBoneMetaList(boneIdx: number): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getBoneMetaList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, boneIdx) as GodotVariant;
+      return nativeMethod.call(nativeObject, boneIdx) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getBoneMetaList", GODOT_TYPED_METHOD_IDS["Skeleton3D.get_bone_meta_list"], [boneIdx]) as GodotVariant;
+    return this.callDirectTypedMethod("getBoneMetaList", GODOT_TYPED_METHOD_IDS["Skeleton3D.get_bone_meta_list"], [boneIdx]) as GodotArray<string>;
   }
   hasBoneMeta(boneIdx: number, key: string): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -218049,7 +218049,7 @@ export class Skeleton3D extends Node3D {
     }
     this.callDirectTypedMethod("physicalBonesStopSimulation", GODOT_TYPED_METHOD_IDS["Skeleton3D.physical_bones_stop_simulation"], []);
   }
-  physicalBonesStartSimulation(bones: GodotVariant): void {
+  physicalBonesStartSimulation(bones: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["physicalBonesStartSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -218657,13 +218657,13 @@ export class SceneTree extends MainLoop {
     }
     return this.wrapTypedObject(Tween, this.callDirectTypedMethod("createTween", GODOT_TYPED_METHOD_IDS["SceneTree.create_tween"], []));
   }
-  getProcessedTweens(): GodotVariant {
+  getProcessedTweens(): GodotArray<Tween> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getProcessedTweens"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Tween>;
     }
-    return this.callDirectTypedMethod("getProcessedTweens", GODOT_TYPED_METHOD_IDS["SceneTree.get_processed_tweens"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getProcessedTweens", GODOT_TYPED_METHOD_IDS["SceneTree.get_processed_tweens"], []) as GodotArray<Tween>;
   }
   getNodeCount(): number {
     const nativeObject = this.getDirectNativeObject();
@@ -218770,13 +218770,13 @@ export class SceneTree extends MainLoop {
     }
     this.callDirectTypedMethod("setGroup", GODOT_TYPED_METHOD_IDS["SceneTree.set_group"], [group, property, value]);
   }
-  getNodesInGroup(group: string): GodotVariant {
+  getNodesInGroup(group: string): GodotArray<Node> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNodesInGroup"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, group) as GodotVariant;
+      return nativeMethod.call(nativeObject, group) as GodotArray<Node>;
     }
-    return this.callDirectTypedMethod("getNodesInGroup", GODOT_TYPED_METHOD_IDS["SceneTree.get_nodes_in_group"], [group]) as GodotVariant;
+    return this.callDirectTypedMethod("getNodesInGroup", GODOT_TYPED_METHOD_IDS["SceneTree.get_nodes_in_group"], [group]) as GodotArray<Node>;
   }
   getFirstNodeInGroup(group: string): Node {
     const nativeObject = this.getDirectNativeObject();
@@ -218901,13 +218901,13 @@ export class SceneReplicationConfig extends Resource {
     }
     super(nativeObject, classId);
   }
-  getProperties(): GodotVariant {
+  getProperties(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getProperties"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getProperties", GODOT_TYPED_METHOD_IDS["SceneReplicationConfig.get_properties"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getProperties", GODOT_TYPED_METHOD_IDS["SceneReplicationConfig.get_properties"], []) as GodotArray<string>;
   }
   addProperty(path: string, index: number = -1): void {
     const nativeObject = this.getDirectNativeObject();
@@ -219929,14 +219929,14 @@ export class RichTextLabel extends Control {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.tab_stops"], value);
   }
-  get customEffects(): GodotVariant {
+  get customEffects(): GodotArray<RichTextEffect> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customEffects" in nativeObject) {
-      return nativeObject.customEffects as GodotVariant;
+      return nativeObject.customEffects as GodotArray<RichTextEffect>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.custom_effects"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.custom_effects"]) as GodotArray<RichTextEffect>;
   }
-  set customEffects(value: GodotVariant) {
+  set customEffects(value: GodotArray<RichTextEffect>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customEffects" in nativeObject) {
       nativeObject.customEffects = value;
@@ -219944,14 +219944,14 @@ export class RichTextLabel extends Control {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.custom_effects"], value);
   }
-  getCustomEffects(): GodotVariant {
+  getCustomEffects(): GodotArray<RichTextEffect> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomEffects === "function") {
-      return nativeObject.getCustomEffects() as GodotVariant;
+      return nativeObject.getCustomEffects() as GodotArray<RichTextEffect>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.custom_effects"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RichTextLabel.custom_effects"]) as GodotArray<RichTextEffect>;
   }
-  setCustomEffects(value: GodotVariant): void {
+  setCustomEffects(value: GodotArray<RichTextEffect>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomEffects === "function") {
       nativeObject.setCustomEffects(value);
@@ -221734,10 +221734,10 @@ export class RenderingServer extends Object {
   static texture2dCreate(image: Image): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_create"], [image]) as RidVariant;
   }
-  static texture2dLayeredCreate(layers: GodotVariant, layeredType: number): RidVariant {
+  static texture2dLayeredCreate(layers: GodotArray<Image>, layeredType: number): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_layered_create"], [layers, layeredType]) as RidVariant;
   }
-  static texture3dCreate(format: number, width: number, height: number, depth: number, mipmaps: boolean, data: GodotVariant): RidVariant {
+  static texture3dCreate(format: number, width: number, height: number, depth: number, mipmaps: boolean, data: GodotArray<Image>): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_3d_create"], [format, width, height, depth, mipmaps, data]) as RidVariant;
   }
   static textureProxyCreate(base: RidVariant): RidVariant {
@@ -221749,7 +221749,7 @@ export class RenderingServer extends Object {
   static texture2dUpdate(texture: RidVariant, image: Image, layer: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_update"], [texture, image, layer]);
   }
-  static texture3dUpdate(texture: RidVariant, data: GodotVariant): void {
+  static texture3dUpdate(texture: RidVariant, data: GodotArray<Image>): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_3d_update"], [texture, data]);
   }
   static textureProxyUpdate(texture: RidVariant, proxyTo: RidVariant): void {
@@ -221770,8 +221770,8 @@ export class RenderingServer extends Object {
   static texture2dLayerGet(texture: RidVariant, layer: number): Image {
     return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_layer_get"], [texture, layer]));
   }
-  static texture3dGet(texture: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_3d_get"], [texture]) as GodotVariant;
+  static texture3dGet(texture: RidVariant): GodotArray<Image> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_3d_get"], [texture]) as GodotArray<Image>;
   }
   static textureReplace(texture: RidVariant, byTexture: RidVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_replace"], [texture, byTexture]);
@@ -221896,8 +221896,8 @@ export class RenderingServer extends Object {
   static meshSurfaceGetArrays(mesh: RidVariant, surface: number): GodotArray {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_surface_get_arrays"], [mesh, surface]) as GodotArray;
   }
-  static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_surface_get_blend_shape_arrays"], [mesh, surface]) as GodotVariant;
+  static meshSurfaceGetBlendShapeArrays(mesh: RidVariant, surface: number): GodotArray<GodotArray<GodotVariant>> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_surface_get_blend_shape_arrays"], [mesh, surface]) as GodotArray<GodotArray<GodotVariant>>;
   }
   static meshGetSurfaceCount(mesh: RidVariant): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.mesh_get_surface_count"], [mesh]) as number;
@@ -222346,7 +222346,7 @@ export class RenderingServer extends Object {
   static particlesSetTrails(particles: RidVariant, enable: boolean, lengthSec: number): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_set_trails"], [particles, enable, lengthSec]);
   }
-  static particlesSetTrailBindPoses(particles: RidVariant, bindPoses: GodotVariant): void {
+  static particlesSetTrailBindPoses(particles: RidVariant, bindPoses: GodotArray<Transform3D>): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.particles_set_trail_bind_poses"], [particles, bindPoses]);
   }
   static particlesIsInactive(particles: RidVariant): boolean {
@@ -222661,7 +222661,7 @@ export class RenderingServer extends Object {
   static compositorCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.compositor_create"], []) as RidVariant;
   }
-  static compositorSetCompositorEffects(compositor: RidVariant, effects: GodotVariant): void {
+  static compositorSetCompositorEffects(compositor: RidVariant, effects: GodotArray<RidVariant>): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.compositor_set_compositor_effects"], [compositor, effects]);
   }
   static environmentCreate(): RidVariant {
@@ -222892,11 +222892,11 @@ export class RenderingServer extends Object {
   static instancesCullRay(from: Vector3, to: Vector3, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instances_cull_ray"], [from, to, scenario]) as PackedInt64Array;
   }
-  static instancesCullConvex(convex: GodotVariant, scenario: RidVariant): PackedInt64Array {
+  static instancesCullConvex(convex: GodotArray<Plane>, scenario: RidVariant): PackedInt64Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.instances_cull_convex"], [convex, scenario]) as PackedInt64Array;
   }
-  static bakeRenderUv2(base: RidVariant, materialOverrides: GodotVariant, imageSize: Vector2i): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.bake_render_uv2"], [base, materialOverrides, imageSize]) as GodotVariant;
+  static bakeRenderUv2(base: RidVariant, materialOverrides: GodotArray<RidVariant>, imageSize: Vector2i): GodotArray<Image> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.bake_render_uv2"], [base, materialOverrides, imageSize]) as GodotArray<Image>;
   }
   static canvasCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.canvas_create"], []) as RidVariant;
@@ -223204,8 +223204,8 @@ export class RenderingServer extends Object {
   static globalShaderParameterRemove(name: string): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.global_shader_parameter_remove"], [name]);
   }
-  static globalShaderParameterGetList(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.global_shader_parameter_get_list"], []) as GodotVariant;
+  static globalShaderParameterGetList(): GodotArray<string> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.global_shader_parameter_get_list"], []) as GodotArray<string>;
   }
   static globalShaderParameterSet(name: string, value: GodotVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.global_shader_parameter_set"], [name, value]);
@@ -223327,7 +223327,7 @@ export class RenderingDevice extends Object {
     }
     super(nativeObject, classId);
   }
-  textureCreate(format: RDTextureFormat, view: RDTextureView, data: GodotVariant): RidVariant {
+  textureCreate(format: RDTextureFormat, view: RDTextureView, data: GodotArray<PackedByteArray>): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["textureCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223464,7 +223464,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("textureGetNativeHandle", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_get_native_handle"], [texture]) as number;
   }
-  framebufferFormatCreate(attachments: GodotVariant, viewCount: number = 1): number {
+  framebufferFormatCreate(attachments: GodotArray<RDAttachmentFormat>, viewCount: number = 1): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferFormatCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223472,7 +223472,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("framebufferFormatCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create"], [attachments, viewCount]) as number;
   }
-  framebufferFormatCreateMultipass(attachments: GodotVariant, passes: GodotVariant, viewCount: number = 1): number {
+  framebufferFormatCreateMultipass(attachments: GodotArray<RDAttachmentFormat>, passes: GodotArray<RDFramebufferPass>, viewCount: number = 1): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferFormatCreateMultipass"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223496,7 +223496,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("framebufferFormatGetTextureSamples", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_get_texture_samples"], [format, renderPass]) as number;
   }
-  framebufferCreate(textures: GodotVariant, validateWithFormat: number = -1, viewCount: number = 1): RidVariant {
+  framebufferCreate(textures: GodotArray<RidVariant>, validateWithFormat: number = -1, viewCount: number = 1): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223504,7 +223504,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("framebufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create"], [textures, validateWithFormat, viewCount]) as RidVariant;
   }
-  framebufferCreateMultipass(textures: GodotVariant, passes: GodotVariant, validateWithFormat: number = -1, viewCount: number = 1): RidVariant {
+  framebufferCreateMultipass(textures: GodotArray<RidVariant>, passes: GodotArray<RDFramebufferPass>, validateWithFormat: number = -1, viewCount: number = 1): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferCreateMultipass"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223560,7 +223560,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("vertexBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_buffer_create"], [sizeBytes, data, creationBits]) as RidVariant;
   }
-  vertexFormatCreate(vertexDescriptions: GodotVariant): number {
+  vertexFormatCreate(vertexDescriptions: GodotArray<RDVertexAttribute>): number {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["vertexFormatCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223568,7 +223568,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("vertexFormatCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_format_create"], [vertexDescriptions]) as number;
   }
-  vertexArrayCreate(vertexCount: number, vertexFormat: number, srcBuffers: GodotVariant, offsets: PackedInt64Array): RidVariant {
+  vertexArrayCreate(vertexCount: number, vertexFormat: number, srcBuffers: GodotArray<RidVariant>, offsets: PackedInt64Array): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["vertexArrayCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223664,7 +223664,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("textureBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_buffer_create"], [sizeBytes, format, data]) as RidVariant;
   }
-  uniformSetCreate(uniforms: GodotVariant, shader: RidVariant, shaderSet: number): RidVariant {
+  uniformSetCreate(uniforms: GodotArray<RDUniform>, shader: RidVariant, shaderSet: number): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["uniformSetCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223728,7 +223728,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("bufferGetDeviceAddress", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_device_address"], [buffer]) as number;
   }
-  renderPipelineCreate(shader: RidVariant, framebufferFormat: number, vertexFormat: number, primitive: number, rasterizationState: RDPipelineRasterizationState, multisampleState: RDPipelineMultisampleState, stencilState: RDPipelineDepthStencilState, colorBlendState: RDPipelineColorBlendState, dynamicStateFlags: number = 0, forRenderPass: number = 0, specializationConstants: GodotVariant): RidVariant {
+  renderPipelineCreate(shader: RidVariant, framebufferFormat: number, vertexFormat: number, primitive: number, rasterizationState: RDPipelineRasterizationState, multisampleState: RDPipelineMultisampleState, stencilState: RDPipelineDepthStencilState, colorBlendState: RDPipelineColorBlendState, dynamicStateFlags: number = 0, forRenderPass: number = 0, specializationConstants: GodotArray<RDPipelineSpecializationConstant>): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["renderPipelineCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223744,7 +223744,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("renderPipelineIsValid", GODOT_TYPED_METHOD_IDS["RenderingDevice.render_pipeline_is_valid"], [renderPipeline]) as boolean;
   }
-  computePipelineCreate(shader: RidVariant, specializationConstants: GodotVariant): RidVariant {
+  computePipelineCreate(shader: RidVariant, specializationConstants: GodotArray<RDPipelineSpecializationConstant>): RidVariant {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["computePipelineCreate"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223800,7 +223800,7 @@ export class RenderingDevice extends Object {
     }
     return this.callDirectTypedMethod("drawListBegin", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin"], [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb]) as number;
   }
-  drawListBeginSplit(framebuffer: RidVariant, splits: number, initialColorAction: number, finalColorAction: number, initialDepthAction: number, finalDepthAction: number, clearColorValues: PackedColorArray, clearDepth: number = 1.0, clearStencil: number = 0, region: Rect2, storageTextures: GodotVariant): PackedInt64Array {
+  drawListBeginSplit(framebuffer: RidVariant, splits: number, initialColorAction: number, finalColorAction: number, initialDepthAction: number, finalDepthAction: number, clearColorValues: PackedColorArray, clearDepth: number = 1.0, clearStencil: number = 0, region: Rect2, storageTextures: GodotArray<RidVariant>): PackedInt64Array {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListBeginSplit"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -223844,7 +223844,7 @@ export class RenderingDevice extends Object {
     }
     this.callDirectTypedMethod("drawListBindVertexArray", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_bind_vertex_array"], [drawList, vertexArray]);
   }
-  drawListBindVertexBuffersFormat(drawList: number, vertexFormat: number, vertexCount: number, vertexBuffers: GodotVariant, offsets: PackedInt64Array): void {
+  drawListBindVertexBuffersFormat(drawList: number, vertexFormat: number, vertexCount: number, vertexBuffers: GodotArray<RidVariant>, offsets: PackedInt64Array): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListBindVertexBuffersFormat"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -224349,13 +224349,13 @@ export class RegEx extends RefCounted {
     }
     return this.wrapTypedObject(RegExMatch, this.callDirectTypedMethod("search", GODOT_TYPED_METHOD_IDS["RegEx.search"], [subject, offset, end]));
   }
-  searchAll(subject: string, offset: number = 0, end: number = -1): GodotVariant {
+  searchAll(subject: string, offset: number = 0, end: number = -1): GodotArray<RegExMatch> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["searchAll"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, subject, offset, end) as GodotVariant;
+      return nativeMethod.call(nativeObject, subject, offset, end) as GodotArray<RegExMatch>;
     }
-    return this.callDirectTypedMethod("searchAll", GODOT_TYPED_METHOD_IDS["RegEx.search_all"], [subject, offset, end]) as GodotVariant;
+    return this.callDirectTypedMethod("searchAll", GODOT_TYPED_METHOD_IDS["RegEx.search_all"], [subject, offset, end]) as GodotArray<RegExMatch>;
   }
   sub(subject: string, replacement: string, all: boolean = false, offset: number = 0, end: number = -1): string {
     const nativeObject = this.getDirectNativeObject();
@@ -224459,13 +224459,13 @@ export class RDShaderFile extends Resource {
     }
     return this.wrapTypedObject(RDShaderSPIRV, this.callDirectTypedMethod("getSpirv", GODOT_TYPED_METHOD_IDS["RDShaderFile.get_spirv"], [version]));
   }
-  getVersionList(): GodotVariant {
+  getVersionList(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVersionList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getVersionList", GODOT_TYPED_METHOD_IDS["RDShaderFile.get_version_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getVersionList", GODOT_TYPED_METHOD_IDS["RDShaderFile.get_version_list"], []) as GodotArray<string>;
   }
   setBaseError2(error: string): void {
     const nativeObject = this.getDirectNativeObject();
@@ -225965,14 +225965,14 @@ export class PhysicsRayQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.collision_mask"], value);
   }
-  get exclude(): GodotVariant {
+  get exclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
-      return nativeObject.exclude as GodotVariant;
+      return nativeObject.exclude as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.exclude"]) as GodotArray<RidVariant>;
   }
-  set exclude(value: GodotVariant) {
+  set exclude(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
       nativeObject.exclude = value;
@@ -225980,14 +225980,14 @@ export class PhysicsRayQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.exclude"], value);
   }
-  getExclude(): GodotVariant {
+  getExclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExclude === "function") {
-      return nativeObject.getExclude() as GodotVariant;
+      return nativeObject.getExclude() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.exclude"]) as GodotArray<RidVariant>;
   }
-  setExclude(value: GodotVariant): void {
+  setExclude(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExclude === "function") {
       nativeObject.setExclude(value);
@@ -226115,7 +226115,7 @@ export class PhysicsRayQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters3D.hit_back_faces"], value);
   }
-  create(from: Vector3, to: Vector3, collisionMask: number = 4294967295, exclude: GodotVariant): PhysicsRayQueryParameters3D {
+  create(from: Vector3, to: Vector3, collisionMask: number = 4294967295, exclude: GodotArray<RidVariant>): PhysicsRayQueryParameters3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["create"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -226174,7 +226174,7 @@ export class PhysicsRayQueryParameters3D extends RefCounted {
     }
     return this.callDirectTypedMethod("getCollisionMask2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters3D.get_collision_mask"], []) as number;
   }
-  setExclude2(exclude: GodotVariant): void {
+  setExclude2(exclude: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -226183,13 +226183,13 @@ export class PhysicsRayQueryParameters3D extends RefCounted {
     }
     this.callDirectTypedMethod("setExclude2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters3D.set_exclude"], [exclude]);
   }
-  getExclude2(): GodotVariant {
+  getExclude2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters3D.get_exclude"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters3D.get_exclude"], []) as GodotArray<RidVariant>;
   }
   setCollideWithBodies2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -226364,14 +226364,14 @@ export class PhysicsRayQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.collision_mask"], value);
   }
-  get exclude(): GodotVariant {
+  get exclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
-      return nativeObject.exclude as GodotVariant;
+      return nativeObject.exclude as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.exclude"]) as GodotArray<RidVariant>;
   }
-  set exclude(value: GodotVariant) {
+  set exclude(value: GodotArray<RidVariant>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "exclude" in nativeObject) {
       nativeObject.exclude = value;
@@ -226379,14 +226379,14 @@ export class PhysicsRayQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.exclude"], value);
   }
-  getExclude(): GodotVariant {
+  getExclude(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getExclude === "function") {
-      return nativeObject.getExclude() as GodotVariant;
+      return nativeObject.getExclude() as GodotArray<RidVariant>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.exclude"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.exclude"]) as GodotArray<RidVariant>;
   }
-  setExclude(value: GodotVariant): void {
+  setExclude(value: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setExclude === "function") {
       nativeObject.setExclude(value);
@@ -226484,7 +226484,7 @@ export class PhysicsRayQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsRayQueryParameters2D.hit_from_inside"], value);
   }
-  create(from: Vector2, to: Vector2, collisionMask: number = 4294967295, exclude: GodotVariant): PhysicsRayQueryParameters2D {
+  create(from: Vector2, to: Vector2, collisionMask: number = 4294967295, exclude: GodotArray<RidVariant>): PhysicsRayQueryParameters2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["create"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -226543,7 +226543,7 @@ export class PhysicsRayQueryParameters2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getCollisionMask2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters2D.get_collision_mask"], []) as number;
   }
-  setExclude2(exclude: GodotVariant): void {
+  setExclude2(exclude: GodotArray<RidVariant>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -226552,13 +226552,13 @@ export class PhysicsRayQueryParameters2D extends RefCounted {
     }
     this.callDirectTypedMethod("setExclude2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters2D.set_exclude"], [exclude]);
   }
-  getExclude2(): GodotVariant {
+  getExclude2(): GodotArray<RidVariant> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getExclude2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<RidVariant>;
     }
-    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters2D.get_exclude"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getExclude2", GODOT_TYPED_METHOD_IDS["PhysicsRayQueryParameters2D.get_exclude"], []) as GodotArray<RidVariant>;
   }
   setCollideWithBodies2(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -227465,8 +227465,8 @@ export class Performance extends Object {
   static getMonitorModificationTime(): number {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Performance, GODOT_TYPED_METHOD_IDS["Performance.get_monitor_modification_time"], []) as number;
   }
-  static getCustomMonitorNames(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Performance, GODOT_TYPED_METHOD_IDS["Performance.get_custom_monitor_names"], []) as GodotVariant;
+  static getCustomMonitorNames(): GodotArray<string> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Performance, GODOT_TYPED_METHOD_IDS["Performance.get_custom_monitor_names"], []) as GodotArray<string>;
   }
   static getCustomMonitorTypes(): PackedInt32Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Performance, GODOT_TYPED_METHOD_IDS["Performance.get_custom_monitor_types"], []) as PackedInt32Array;
@@ -228719,8 +228719,8 @@ export class NavigationServer3D extends Object {
   connectAvoidanceDebugChanged(callback: TypedSignalCallback | string): void {
     this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer3D.avoidance_debug_changed"], callback);
   }
-  static getMaps(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.get_maps"], []) as GodotVariant;
+  static getMaps(): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.get_maps"], []) as GodotArray<RidVariant>;
   }
   static mapCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_create"], []) as RidVariant;
@@ -228788,17 +228788,17 @@ export class NavigationServer3D extends Object {
   static mapGetClosestPointOwner(map: RidVariant, toPoint: Vector3): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_closest_point_owner"], [map, toPoint]) as RidVariant;
   }
-  static mapGetLinks(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_links"], [map]) as GodotVariant;
+  static mapGetLinks(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_links"], [map]) as GodotArray<RidVariant>;
   }
-  static mapGetRegions(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_regions"], [map]) as GodotVariant;
+  static mapGetRegions(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_regions"], [map]) as GodotArray<RidVariant>;
   }
-  static mapGetAgents(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_agents"], [map]) as GodotVariant;
+  static mapGetAgents(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_agents"], [map]) as GodotArray<RidVariant>;
   }
-  static mapGetObstacles(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_obstacles"], [map]) as GodotVariant;
+  static mapGetObstacles(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_get_obstacles"], [map]) as GodotArray<RidVariant>;
   }
   static mapForceUpdate(map: RidVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer3D, GODOT_TYPED_METHOD_IDS["NavigationServer3D.map_force_update"], [map]);
@@ -229211,8 +229211,8 @@ export class NavigationServer2D extends Object {
   connectAvoidanceDebugChanged(callback: TypedSignalCallback | string): void {
     this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["NavigationServer2D.avoidance_debug_changed"], callback);
   }
-  static getMaps(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.get_maps"], []) as GodotVariant;
+  static getMaps(): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.get_maps"], []) as GodotArray<RidVariant>;
   }
   static mapCreate(): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_create"], []) as RidVariant;
@@ -229262,17 +229262,17 @@ export class NavigationServer2D extends Object {
   static mapGetClosestPointOwner(map: RidVariant, toPoint: Vector2): RidVariant {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_closest_point_owner"], [map, toPoint]) as RidVariant;
   }
-  static mapGetLinks(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_links"], [map]) as GodotVariant;
+  static mapGetLinks(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_links"], [map]) as GodotArray<RidVariant>;
   }
-  static mapGetRegions(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_regions"], [map]) as GodotVariant;
+  static mapGetRegions(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_regions"], [map]) as GodotArray<RidVariant>;
   }
-  static mapGetAgents(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_agents"], [map]) as GodotVariant;
+  static mapGetAgents(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_agents"], [map]) as GodotArray<RidVariant>;
   }
-  static mapGetObstacles(map: RidVariant): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_obstacles"], [map]) as GodotVariant;
+  static mapGetObstacles(map: RidVariant): GodotArray<RidVariant> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_get_obstacles"], [map]) as GodotArray<RidVariant>;
   }
   static mapForceUpdate(map: RidVariant): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NavigationServer2D, GODOT_TYPED_METHOD_IDS["NavigationServer2D.map_force_update"], [map]);
@@ -231961,8 +231961,8 @@ export class InputMap extends Object {
   static hasAction(action: string): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.has_action"], [action]) as boolean;
   }
-  static getActions(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.get_actions"], []) as GodotVariant;
+  static getActions(): GodotArray<string> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.get_actions"], []) as GodotArray<string>;
   }
   static addAction(action: string, deadzone: number = 0.2): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.add_action"], [action, deadzone]);
@@ -231991,8 +231991,8 @@ export class InputMap extends Object {
   static actionEraseEvents(action: string): void {
     getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.action_erase_events"], [action]);
   }
-  static actionGetEvents(action: string): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.action_get_events"], [action]) as GodotVariant;
+  static actionGetEvents(action: string): GodotArray<InputEvent> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.action_get_events"], [action]) as GodotArray<InputEvent>;
   }
   static eventIsAction(event: InputEvent, action: string, exactMatch: boolean = false): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.InputMap, GODOT_TYPED_METHOD_IDS["InputMap.event_is_action"], [event, action, exactMatch]) as boolean;
@@ -232213,8 +232213,8 @@ export class Input extends Object {
   static shouldIgnoreDevice(vendorId: number, productId: number): boolean {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.should_ignore_device"], [vendorId, productId]) as boolean;
   }
-  static getConnectedJoypads(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_connected_joypads"], []) as GodotVariant;
+  static getConnectedJoypads(): GodotArray<number> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_connected_joypads"], []) as GodotArray<number>;
   }
   static getJoyVibrationStrength(device: number): Vector2 {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Input, GODOT_TYPED_METHOD_IDS["Input.get_joy_vibration_strength"], [device]) as Vector2;
@@ -232375,7 +232375,7 @@ export class ImporterMesh extends Resource {
     }
     return this.callDirectTypedMethod("getBlendShapeMode", GODOT_TYPED_METHOD_IDS["ImporterMesh.get_blend_shape_mode"], []) as number;
   }
-  addSurface(primitive: number, arrays: GodotArray, blendShapes: GodotVariant, lods: GodotDictionary, material: Material, name: string = "", flags: number = 0): void {
+  addSurface(primitive: number, arrays: GodotArray, blendShapes: GodotArray<GodotArray<GodotVariant>>, lods: GodotDictionary, material: Material, name: string = "", flags: number = 0): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSurface"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -233834,21 +233834,21 @@ export class GridMap extends Node3D {
     }
     this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["GridMap.clear"], []);
   }
-  getUsedCells(): GodotVariant {
+  getUsedCells(): GodotArray<Vector3i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCells"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Vector3i>;
     }
-    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["GridMap.get_used_cells"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCells", GODOT_TYPED_METHOD_IDS["GridMap.get_used_cells"], []) as GodotArray<Vector3i>;
   }
-  getUsedCellsByItem(item: number): GodotVariant {
+  getUsedCellsByItem(item: number): GodotArray<Vector3i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsByItem"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, item) as GodotVariant;
+      return nativeMethod.call(nativeObject, item) as GodotArray<Vector3i>;
     }
-    return this.callDirectTypedMethod("getUsedCellsByItem", GODOT_TYPED_METHOD_IDS["GridMap.get_used_cells_by_item"], [item]) as GodotVariant;
+    return this.callDirectTypedMethod("getUsedCellsByItem", GODOT_TYPED_METHOD_IDS["GridMap.get_used_cells_by_item"], [item]) as GodotArray<Vector3i>;
   }
   getMeshes(): GodotArray {
     const nativeObject = this.getDirectNativeObject();
@@ -234386,17 +234386,17 @@ export class Geometry3D extends Object {
     }
     super(nativeObject, classId);
   }
-  static computeConvexMeshPoints(planes: GodotVariant): PackedVector3Array {
+  static computeConvexMeshPoints(planes: GodotArray<Plane>): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.compute_convex_mesh_points"], [planes]) as PackedVector3Array;
   }
-  static buildBoxPlanes(extents: Vector3): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_box_planes"], [extents]) as GodotVariant;
+  static buildBoxPlanes(extents: Vector3): GodotArray<Plane> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_box_planes"], [extents]) as GodotArray<Plane>;
   }
-  static buildCylinderPlanes(radius: number, height: number, sides: number, axis: number = 2): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_cylinder_planes"], [radius, height, sides, axis]) as GodotVariant;
+  static buildCylinderPlanes(radius: number, height: number, sides: number, axis: number = 2): GodotArray<Plane> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_cylinder_planes"], [radius, height, sides, axis]) as GodotArray<Plane>;
   }
-  static buildCapsulePlanes(radius: number, height: number, sides: number, lats: number, axis: number = 2): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_capsule_planes"], [radius, height, sides, lats, axis]) as GodotVariant;
+  static buildCapsulePlanes(radius: number, height: number, sides: number, lats: number, axis: number = 2): GodotArray<Plane> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.build_capsule_planes"], [radius, height, sides, lats, axis]) as GodotArray<Plane>;
   }
   static getClosestPointsBetweenSegments(p1: Vector3, p2: Vector3, q1: Vector3, q2: Vector3): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.get_closest_points_between_segments"], [p1, p2, q1, q2]) as PackedVector3Array;
@@ -234422,7 +234422,7 @@ export class Geometry3D extends Object {
   static segmentIntersectsCylinder(from: Vector3, to: Vector3, height: number, radius: number): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.segment_intersects_cylinder"], [from, to, height, radius]) as PackedVector3Array;
   }
-  static segmentIntersectsConvex(from: Vector3, to: Vector3, planes: GodotVariant): PackedVector3Array {
+  static segmentIntersectsConvex(from: Vector3, to: Vector3, planes: GodotArray<Plane>): PackedVector3Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry3D, GODOT_TYPED_METHOD_IDS["Geometry3D.segment_intersects_convex"], [from, to, planes]) as PackedVector3Array;
   }
   static clipPolygon(points: PackedVector3Array, plane: Plane): PackedVector3Array {
@@ -234488,38 +234488,38 @@ export class Geometry2D extends Object {
   static convexHull(points: PackedVector2Array): PackedVector2Array {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.convex_hull"], [points]) as PackedVector2Array;
   }
-  static decomposePolygonInConvex(polygon: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.decompose_polygon_in_convex"], [polygon]) as GodotVariant;
+  static decomposePolygonInConvex(polygon: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.decompose_polygon_in_convex"], [polygon]) as GodotArray<PackedVector2Array>;
   }
-  static mergePolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.merge_polygons"], [polygonA, polygonB]) as GodotVariant;
+  static mergePolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.merge_polygons"], [polygonA, polygonB]) as GodotArray<PackedVector2Array>;
   }
-  static clipPolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.clip_polygons"], [polygonA, polygonB]) as GodotVariant;
+  static clipPolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.clip_polygons"], [polygonA, polygonB]) as GodotArray<PackedVector2Array>;
   }
-  static intersectPolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.intersect_polygons"], [polygonA, polygonB]) as GodotVariant;
+  static intersectPolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.intersect_polygons"], [polygonA, polygonB]) as GodotArray<PackedVector2Array>;
   }
-  static excludePolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.exclude_polygons"], [polygonA, polygonB]) as GodotVariant;
+  static excludePolygons(polygonA: PackedVector2Array, polygonB: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.exclude_polygons"], [polygonA, polygonB]) as GodotArray<PackedVector2Array>;
   }
-  static clipPolylineWithPolygon(polyline: PackedVector2Array, polygon: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.clip_polyline_with_polygon"], [polyline, polygon]) as GodotVariant;
+  static clipPolylineWithPolygon(polyline: PackedVector2Array, polygon: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.clip_polyline_with_polygon"], [polyline, polygon]) as GodotArray<PackedVector2Array>;
   }
-  static intersectPolylineWithPolygon(polyline: PackedVector2Array, polygon: PackedVector2Array): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.intersect_polyline_with_polygon"], [polyline, polygon]) as GodotVariant;
+  static intersectPolylineWithPolygon(polyline: PackedVector2Array, polygon: PackedVector2Array): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.intersect_polyline_with_polygon"], [polyline, polygon]) as GodotArray<PackedVector2Array>;
   }
-  static offsetPolygon(polygon: PackedVector2Array, delta: number, joinType: number = 0): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.offset_polygon"], [polygon, delta, joinType]) as GodotVariant;
+  static offsetPolygon(polygon: PackedVector2Array, delta: number, joinType: number = 0): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.offset_polygon"], [polygon, delta, joinType]) as GodotArray<PackedVector2Array>;
   }
-  static offsetPolyline(polyline: PackedVector2Array, delta: number, joinType: number = 0, endType: number = 3): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.offset_polyline"], [polyline, delta, joinType, endType]) as GodotVariant;
+  static offsetPolyline(polyline: PackedVector2Array, delta: number, joinType: number = 0, endType: number = 3): GodotArray<PackedVector2Array> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.offset_polyline"], [polyline, delta, joinType, endType]) as GodotArray<PackedVector2Array>;
   }
   static makeAtlas(sizes: PackedVector2Array): GodotDictionary {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.make_atlas"], [sizes]) as GodotDictionary;
   }
-  static bresenhamLine(from: Vector2i, to: Vector2i): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.bresenham_line"], [from, to]) as GodotVariant;
+  static bresenhamLine(from: Vector2i, to: Vector2i): GodotArray<Vector2i> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Geometry2D, GODOT_TYPED_METHOD_IDS["Geometry2D.bresenham_line"], [from, to]) as GodotArray<Vector2i>;
   }
 }
 
@@ -236009,13 +236009,13 @@ export class ENetConnection extends RefCounted {
     }
     return this.callDirectTypedMethod("getLocalPort", GODOT_TYPED_METHOD_IDS["ENetConnection.get_local_port"], []) as number;
   }
-  getPeers(): GodotVariant {
+  getPeers(): GodotArray<ENetPacketPeer> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPeers"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<ENetPacketPeer>;
     }
-    return this.callDirectTypedMethod("getPeers", GODOT_TYPED_METHOD_IDS["ENetConnection.get_peers"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getPeers", GODOT_TYPED_METHOD_IDS["ENetConnection.get_peers"], []) as GodotArray<ENetPacketPeer>;
   }
   socketSend(destinationAddress: string, destinationPort: number, packet: PackedByteArray): void {
     const nativeObject = this.getDirectNativeObject();
@@ -236278,8 +236278,8 @@ export class DisplayServer extends Object {
   static clipboardGetPrimary(): string {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.clipboard_get_primary"], []) as string;
   }
-  static getDisplayCutouts(): GodotVariant {
-    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_display_cutouts"], []) as GodotVariant;
+  static getDisplayCutouts(): GodotArray<Rect2> {
+    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_display_cutouts"], []) as GodotArray<Rect2>;
   }
   static getDisplaySafeArea(): Rect2i {
     return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.get_display_safe_area"], []) as Rect2i;
@@ -238765,7 +238765,7 @@ export class CodeEdit extends TextEdit {
     }
     return this.callDirectTypedMethod("isAutoIndentEnabled", GODOT_TYPED_METHOD_IDS["CodeEdit.is_auto_indent_enabled"], []) as boolean;
   }
-  setAutoIndentPrefixes(prefixes: GodotVariant): void {
+  setAutoIndentPrefixes(prefixes: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAutoIndentPrefixes"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -238774,13 +238774,13 @@ export class CodeEdit extends TextEdit {
     }
     this.callDirectTypedMethod("setAutoIndentPrefixes", GODOT_TYPED_METHOD_IDS["CodeEdit.set_auto_indent_prefixes"], [prefixes]);
   }
-  getAutoIndentPrefixes(): GodotVariant {
+  getAutoIndentPrefixes(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAutoIndentPrefixes"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getAutoIndentPrefixes", GODOT_TYPED_METHOD_IDS["CodeEdit.get_auto_indent_prefixes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getAutoIndentPrefixes", GODOT_TYPED_METHOD_IDS["CodeEdit.get_auto_indent_prefixes"], []) as GodotArray<string>;
   }
   doIndent(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -239210,13 +239210,13 @@ export class CodeEdit extends TextEdit {
     }
     return this.callDirectTypedMethod("isLineFolded", GODOT_TYPED_METHOD_IDS["CodeEdit.is_line_folded"], [line]) as boolean;
   }
-  getFoldedLines(): GodotVariant {
+  getFoldedLines(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFoldedLines"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<number>;
     }
-    return this.callDirectTypedMethod("getFoldedLines", GODOT_TYPED_METHOD_IDS["CodeEdit.get_folded_lines"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getFoldedLines", GODOT_TYPED_METHOD_IDS["CodeEdit.get_folded_lines"], []) as GodotArray<number>;
   }
   createCodeRegion(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -239294,7 +239294,7 @@ export class CodeEdit extends TextEdit {
     }
     return this.callDirectTypedMethod("hasStringDelimiter", GODOT_TYPED_METHOD_IDS["CodeEdit.has_string_delimiter"], [startKey]) as boolean;
   }
-  setStringDelimiters(stringDelimiters: GodotVariant): void {
+  setStringDelimiters(stringDelimiters: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setStringDelimiters"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -239312,13 +239312,13 @@ export class CodeEdit extends TextEdit {
     }
     this.callDirectTypedMethod("clearStringDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.clear_string_delimiters"], []);
   }
-  getStringDelimiters(): GodotVariant {
+  getStringDelimiters(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getStringDelimiters"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getStringDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.get_string_delimiters"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getStringDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.get_string_delimiters"], []) as GodotArray<string>;
   }
   isInString(line: number, column: number = -1): number {
     const nativeObject = this.getDirectNativeObject();
@@ -239354,7 +239354,7 @@ export class CodeEdit extends TextEdit {
     }
     return this.callDirectTypedMethod("hasCommentDelimiter", GODOT_TYPED_METHOD_IDS["CodeEdit.has_comment_delimiter"], [startKey]) as boolean;
   }
-  setCommentDelimiters(commentDelimiters: GodotVariant): void {
+  setCommentDelimiters(commentDelimiters: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCommentDelimiters"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -239372,13 +239372,13 @@ export class CodeEdit extends TextEdit {
     }
     this.callDirectTypedMethod("clearCommentDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.clear_comment_delimiters"], []);
   }
-  getCommentDelimiters(): GodotVariant {
+  getCommentDelimiters(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCommentDelimiters"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getCommentDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.get_comment_delimiters"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCommentDelimiters", GODOT_TYPED_METHOD_IDS["CodeEdit.get_comment_delimiters"], []) as GodotArray<string>;
   }
   isInComment(line: number, column: number = -1): number {
     const nativeObject = this.getDirectNativeObject();
@@ -239541,7 +239541,7 @@ export class CodeEdit extends TextEdit {
     }
     return this.callDirectTypedMethod("isCodeCompletionEnabled", GODOT_TYPED_METHOD_IDS["CodeEdit.is_code_completion_enabled"], []) as boolean;
   }
-  setCodeCompletionPrefixes2(prefixes: GodotVariant): void {
+  setCodeCompletionPrefixes2(prefixes: GodotArray<string>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCodeCompletionPrefixes2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -239550,15 +239550,15 @@ export class CodeEdit extends TextEdit {
     }
     this.callDirectTypedMethod("setCodeCompletionPrefixes2", GODOT_TYPED_METHOD_IDS["CodeEdit.set_code_completion_prefixes"], [prefixes]);
   }
-  getCodeCompletionPrefixes2(): GodotVariant {
+  getCodeCompletionPrefixes2(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCodeCompletionPrefixes2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getCodeCompletionPrefixes2", GODOT_TYPED_METHOD_IDS["CodeEdit.get_code_completion_prefixes"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getCodeCompletionPrefixes2", GODOT_TYPED_METHOD_IDS["CodeEdit.get_code_completion_prefixes"], []) as GodotArray<string>;
   }
-  setLineLengthGuidelines2(guidelineColumns: GodotVariant): void {
+  setLineLengthGuidelines2(guidelineColumns: GodotArray<number>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLineLengthGuidelines2"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -239567,13 +239567,13 @@ export class CodeEdit extends TextEdit {
     }
     this.callDirectTypedMethod("setLineLengthGuidelines2", GODOT_TYPED_METHOD_IDS["CodeEdit.set_line_length_guidelines"], [guidelineColumns]);
   }
-  getLineLengthGuidelines2(): GodotVariant {
+  getLineLengthGuidelines2(): GodotArray<number> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineLengthGuidelines2"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<number>;
     }
-    return this.callDirectTypedMethod("getLineLengthGuidelines2", GODOT_TYPED_METHOD_IDS["CodeEdit.get_line_length_guidelines"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getLineLengthGuidelines2", GODOT_TYPED_METHOD_IDS["CodeEdit.get_line_length_guidelines"], []) as GodotArray<number>;
   }
   setSymbolLookupOnClickEnabled(enable: boolean): void {
     const nativeObject = this.getDirectNativeObject();
@@ -239827,13 +239827,13 @@ export class BitMap extends Resource {
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("convertToImage", GODOT_TYPED_METHOD_IDS["BitMap.convert_to_image"], []));
   }
-  opaqueToPolygons(rect: Rect2i, epsilon: number = 2.0): GodotVariant {
+  opaqueToPolygons(rect: Rect2i, epsilon: number = 2.0): GodotArray<PackedVector2Array> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["opaqueToPolygons"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, rect, epsilon) as GodotVariant;
+      return nativeMethod.call(nativeObject, rect, epsilon) as GodotArray<PackedVector2Array>;
     }
-    return this.callDirectTypedMethod("opaqueToPolygons", GODOT_TYPED_METHOD_IDS["BitMap.opaque_to_polygons"], [rect, epsilon]) as GodotVariant;
+    return this.callDirectTypedMethod("opaqueToPolygons", GODOT_TYPED_METHOD_IDS["BitMap.opaque_to_polygons"], [rect, epsilon]) as GodotArray<PackedVector2Array>;
   }
 }
 
@@ -240716,7 +240716,7 @@ export class ArrayMesh extends Mesh {
     }
     return this.callDirectTypedMethod("getBlendShapeMode2", GODOT_TYPED_METHOD_IDS["ArrayMesh.get_blend_shape_mode"], []) as number;
   }
-  addSurfaceFromArrays(primitive: number, arrays: GodotArray, blendShapes: GodotVariant, lods: GodotDictionary, flags: number = 0): void {
+  addSurfaceFromArrays(primitive: number, arrays: GodotArray, blendShapes: GodotArray<GodotArray<GodotVariant>>, lods: GodotDictionary, flags: number = 0): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSurfaceFromArrays"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -241492,13 +241492,13 @@ export class AnimationPlayer extends AnimationMixer {
     }
     this.callDirectTypedMethod("queue", GODOT_TYPED_METHOD_IDS["AnimationPlayer.queue"], [name]);
   }
-  getQueue(): GodotVariant {
+  getQueue(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getQueue"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getQueue", GODOT_TYPED_METHOD_IDS["AnimationPlayer.get_queue"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getQueue", GODOT_TYPED_METHOD_IDS["AnimationPlayer.get_queue"], []) as GodotArray<string>;
   }
   clearQueue(): void {
     const nativeObject = this.getDirectNativeObject();
@@ -241827,13 +241827,13 @@ export class AnimationNodeStateMachinePlayback extends Resource {
     }
     return this.callDirectTypedMethod("getFadingLength", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachinePlayback.get_fading_length"], []) as number;
   }
-  getTravelPath(): GodotVariant {
+  getTravelPath(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTravelPath"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getTravelPath", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachinePlayback.get_travel_path"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTravelPath", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachinePlayback.get_travel_path"], []) as GodotArray<string>;
   }
 }
 
@@ -242000,13 +242000,13 @@ export class AnimationNodeStateMachine extends AnimationRootNode {
     }
     return this.callDirectTypedMethod("getNodeName", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachine.get_node_name"], [node]) as string;
   }
-  getNodeList(): GodotVariant {
+  getNodeList(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNodeList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getNodeList", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachine.get_node_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getNodeList", GODOT_TYPED_METHOD_IDS["AnimationNodeStateMachine.get_node_list"], []) as GodotArray<string>;
   }
   setNodePosition(name: string, position: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
@@ -242272,13 +242272,13 @@ export class AnimationNodeBlendTree extends AnimationRootNode {
     }
     this.callDirectTypedMethod("disconnectNode", GODOT_TYPED_METHOD_IDS["AnimationNodeBlendTree.disconnect_node"], [inputNode, inputIndex]);
   }
-  getNodeList(): GodotVariant {
+  getNodeList(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNodeList"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getNodeList", GODOT_TYPED_METHOD_IDS["AnimationNodeBlendTree.get_node_list"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getNodeList", GODOT_TYPED_METHOD_IDS["AnimationNodeBlendTree.get_node_list"], []) as GodotArray<string>;
   }
   setNodePosition(name: string, position: Vector2): void {
     const nativeObject = this.getDirectNativeObject();
@@ -246172,13 +246172,13 @@ export class AStarGrid2D extends RefCounted {
     }
     return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath]) as PackedVector2Array;
   }
-  getIdPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean = false): GodotVariant {
+  getIdPath(fromId: Vector2i, toId: Vector2i, allowPartialPath: boolean = false): GodotArray<Vector2i> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIdPath"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, fromId, toId, allowPartialPath) as GodotVariant;
+      return nativeMethod.call(nativeObject, fromId, toId, allowPartialPath) as GodotArray<Vector2i>;
     }
-    return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_id_path"], [fromId, toId, allowPartialPath]) as GodotVariant;
+    return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_id_path"], [fromId, toId, allowPartialPath]) as GodotArray<Vector2i>;
   }
 }
 
@@ -247233,7 +247233,7 @@ export class Logger extends RefCounted {
     }
     super(nativeObject, classId);
   }
-  logError(function_: string, file: string, line: number, code: string, rationale: string, editorNotify: boolean, errorType: number, scriptBacktraces: GodotVariant): void {
+  logError(function_: string, file: string, line: number, code: string, rationale: string, editorNotify: boolean, errorType: number, scriptBacktraces: GodotArray<ScriptBacktrace>): void {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["logError"] : undefined;
     if (typeof nativeMethod === "function") {
@@ -249301,13 +249301,13 @@ export class TranslationDomain extends RefCounted {
     }
     this.callDirectTypedMethod("clear", GODOT_TYPED_METHOD_IDS["TranslationDomain.clear"], []);
   }
-  getTranslations(): GodotVariant {
+  getTranslations(): GodotArray<Translation> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTranslations"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<Translation>;
     }
-    return this.callDirectTypedMethod("getTranslations", GODOT_TYPED_METHOD_IDS["TranslationDomain.get_translations"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getTranslations", GODOT_TYPED_METHOD_IDS["TranslationDomain.get_translations"], []) as GodotArray<Translation>;
   }
   hasTranslationForLocale(locale: string, exact: boolean): boolean {
     const nativeObject = this.getDirectNativeObject();
@@ -249325,13 +249325,13 @@ export class TranslationDomain extends RefCounted {
     }
     return this.callDirectTypedMethod("hasTranslation", GODOT_TYPED_METHOD_IDS["TranslationDomain.has_translation"], [translation]) as boolean;
   }
-  findTranslations(locale: string, exact: boolean): GodotVariant {
+  findTranslations(locale: string, exact: boolean): GodotArray<Translation> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["findTranslations"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject, locale, exact) as GodotVariant;
+      return nativeMethod.call(nativeObject, locale, exact) as GodotArray<Translation>;
     }
-    return this.callDirectTypedMethod("findTranslations", GODOT_TYPED_METHOD_IDS["TranslationDomain.find_translations"], [locale, exact]) as GodotVariant;
+    return this.callDirectTypedMethod("findTranslations", GODOT_TYPED_METHOD_IDS["TranslationDomain.find_translations"], [locale, exact]) as GodotArray<Translation>;
   }
   translate(message: string, context: string): string {
     const nativeObject = this.getDirectNativeObject();
@@ -255100,14 +255100,14 @@ export class Shortcut extends Resource {
     }
     super(nativeObject, classId);
   }
-  get events(): GodotVariant {
+  get events(): GodotArray<InputEvent> {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "events" in nativeObject) {
-      return nativeObject.events as GodotVariant;
+      return nativeObject.events as GodotArray<InputEvent>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Shortcut.events"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Shortcut.events"]) as GodotArray<InputEvent>;
   }
-  set events(value: GodotVariant) {
+  set events(value: GodotArray<InputEvent>) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "events" in nativeObject) {
       nativeObject.events = value;
@@ -255115,14 +255115,14 @@ export class Shortcut extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Shortcut.events"], value);
   }
-  getEvents(): GodotVariant {
+  getEvents(): GodotArray<InputEvent> {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getEvents === "function") {
-      return nativeObject.getEvents() as GodotVariant;
+      return nativeObject.getEvents() as GodotArray<InputEvent>;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Shortcut.events"]) as GodotVariant;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Shortcut.events"]) as GodotArray<InputEvent>;
   }
-  setEvents(value: GodotVariant): void {
+  setEvents(value: GodotArray<InputEvent>): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setEvents === "function") {
       nativeObject.setEvents(value);
@@ -256778,13 +256778,13 @@ export class ScriptExtension extends Script {
     }
     return this.callDirectTypedMethod("getConstants", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_constants"], []) as GodotDictionary;
   }
-  getMembers(): GodotVariant {
+  getMembers(): GodotArray<string> {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMembers"] : undefined;
     if (typeof nativeMethod === "function") {
-      return nativeMethod.call(nativeObject) as GodotVariant;
+      return nativeMethod.call(nativeObject) as GodotArray<string>;
     }
-    return this.callDirectTypedMethod("getMembers", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_members"], []) as GodotVariant;
+    return this.callDirectTypedMethod("getMembers", GODOT_TYPED_METHOD_IDS["ScriptExtension._get_members"], []) as GodotArray<string>;
   }
   isPlaceholderFallbackEnabled(): boolean {
     const nativeObject = this.getDirectNativeObject();

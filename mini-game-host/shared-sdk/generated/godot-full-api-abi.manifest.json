@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 17780
+    "memberCount": 18089
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2328
+    "memberCount": 2019
   },
   "classes": {
     "AnimationRootNode": {
@@ -259,7 +259,7 @@
         },
         "get_animation_library_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -1518,7 +1518,7 @@
         },
         "get_containers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::FoldableContainer",
           "arguments": []
         },
@@ -1777,7 +1777,7 @@
         },
         "set_connections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -1789,7 +1789,7 @@
         },
         "get_connection_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -1829,7 +1829,7 @@
         },
         "get_connection_list_from_node": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -1841,7 +1841,7 @@
         },
         "get_connections_intersecting_with_rect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -2040,7 +2040,7 @@
         },
         "get_attached_nodes_of_frame": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": [
             {
@@ -2580,7 +2580,7 @@
         },
         "connections": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::27/0:",
           "arguments": [],
           "getter": "get_connection_list",
@@ -2844,7 +2844,7 @@
         },
         "delete_nodes_request": {
           "kind": "signal",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -3554,7 +3554,7 @@
         },
         "get_drag_area_controls": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Control",
           "arguments": []
         },
@@ -13409,7 +13409,7 @@
         },
         "get_buttons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::BaseButton",
           "arguments": []
         },
@@ -23430,13 +23430,13 @@
         },
         "get_overlapping_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node2D",
           "arguments": []
         },
         "get_overlapping_areas": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Area2D",
           "arguments": []
         },
@@ -33476,7 +33476,7 @@
         },
         "get_node_connections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -39856,13 +39856,13 @@
         },
         "get_overlapping_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node3D",
           "arguments": []
         },
         "get_overlapping_areas": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Area3D",
           "arguments": []
         },
@@ -42237,7 +42237,7 @@
         },
         "get_collision_exceptions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PhysicsBody3D",
           "arguments": []
         },
@@ -42636,7 +42636,7 @@
         },
         "physical_bones_start_simulation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -52649,7 +52649,7 @@
         },
         "get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Image",
           "arguments": []
         },
@@ -53878,7 +53878,7 @@
       "methods": {
         "set_lightmap_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -53890,13 +53890,13 @@
         },
         "get_lightmap_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::TextureLayered",
           "arguments": []
         },
         "set_shadowmask_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -53908,7 +53908,7 @@
         },
         "get_shadowmask_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::TextureLayered",
           "arguments": []
         },
@@ -54003,7 +54003,7 @@
       "properties": {
         "lightmap_textures": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::TextureLayered",
           "arguments": [],
           "getter": "get_lightmap_textures",
@@ -54011,7 +54011,7 @@
         },
         "shadowmask_textures": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::TextureLayered",
           "arguments": [],
           "getter": "get_shadowmask_textures",
@@ -59088,7 +59088,7 @@
       "methods": {
         "set_compositor_effects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -59100,7 +59100,7 @@
         },
         "get_compositor_effects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::CompositorEffect",
           "arguments": []
         }
@@ -59108,7 +59108,7 @@
       "properties": {
         "compositor_effects": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::24/17:CompositorEffect",
           "arguments": [],
           "getter": "get_compositor_effects",
@@ -62025,7 +62025,7 @@
         },
         "get_frustum": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Plane",
           "arguments": []
         },
@@ -64918,13 +64918,13 @@
         },
         "get_instance_materials": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Material",
           "arguments": []
         },
         "set_instance_materials": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -66178,7 +66178,7 @@
         },
         "get_node_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": []
         },
@@ -66190,7 +66190,7 @@
         },
         "set_node_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -66220,7 +66220,7 @@
         },
         "get_json_pointers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedStringArray",
           "arguments": []
         },
@@ -66232,7 +66232,7 @@
         },
         "set_json_pointers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67489,13 +67489,13 @@
         },
         "get_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFNode",
           "arguments": []
         },
         "set_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67507,13 +67507,13 @@
         },
         "get_buffers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedByteArray",
           "arguments": []
         },
         "set_buffers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67525,13 +67525,13 @@
         },
         "get_buffer_views": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFBufferView",
           "arguments": []
         },
         "set_buffer_views": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67543,13 +67543,13 @@
         },
         "get_accessors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFAccessor",
           "arguments": []
         },
         "set_accessors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67561,13 +67561,13 @@
         },
         "get_meshes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFMesh",
           "arguments": []
         },
         "set_meshes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67603,13 +67603,13 @@
         },
         "get_materials": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Material",
           "arguments": []
         },
         "set_materials": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67693,13 +67693,13 @@
         },
         "get_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFTexture",
           "arguments": []
         },
         "set_textures": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67711,13 +67711,13 @@
         },
         "get_texture_samplers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFTextureSampler",
           "arguments": []
         },
         "set_texture_samplers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67729,13 +67729,13 @@
         },
         "get_images": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Texture2D",
           "arguments": []
         },
         "set_images": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67747,13 +67747,13 @@
         },
         "get_skins": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFSkin",
           "arguments": []
         },
         "set_skins": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67765,13 +67765,13 @@
         },
         "get_cameras": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFCamera",
           "arguments": []
         },
         "set_cameras": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67783,13 +67783,13 @@
         },
         "get_lights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFLight",
           "arguments": []
         },
         "set_lights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67801,13 +67801,13 @@
         },
         "get_unique_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
         "set_unique_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67819,13 +67819,13 @@
         },
         "get_unique_animation_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
         "set_unique_animation_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67837,13 +67837,13 @@
         },
         "get_skeletons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFSkeleton",
           "arguments": []
         },
         "set_skeletons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67891,13 +67891,13 @@
         },
         "get_animations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::GLTFAnimation",
           "arguments": []
         },
         "set_animations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -68521,7 +68521,7 @@
       "properties": {
         "packet_data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedByteArray",
           "arguments": [],
           "getter": "get_packet_data",
@@ -73446,7 +73446,7 @@
         },
         "set_traversable_outlines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73458,13 +73458,13 @@
         },
         "get_traversable_outlines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": []
         },
         "set_obstruction_outlines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73476,13 +73476,13 @@
         },
         "get_obstruction_outlines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": []
         },
         "append_traversable_outlines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73494,7 +73494,7 @@
         },
         "append_obstruction_outlines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -77499,7 +77499,7 @@
         },
         "get_size_cache_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -78374,7 +78374,7 @@
         },
         "get_kerning_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -78933,7 +78933,7 @@
         },
         "get_animation_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -79730,7 +79730,7 @@
       "methods": {
         "create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -79767,7 +79767,7 @@
         },
         "update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -79786,7 +79786,7 @@
       "methods": {
         "create_from_images": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -90596,7 +90596,7 @@
         },
         "start_simulation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -90608,7 +90608,7 @@
         },
         "stop_simulation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -91490,7 +91490,7 @@
         },
         "get_java_method_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -93757,7 +93757,7 @@
         },
         "update_spatial_entities": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -93820,7 +93820,7 @@
         },
         "query_snapshot": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -99932,13 +99932,13 @@
         },
         "get_inverse_binds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Transform3D",
           "arguments": []
         },
         "set_inverse_binds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -100206,13 +100206,13 @@
         },
         "get_unique_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
         "set_unique_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -101016,7 +101016,7 @@
         },
         "get_embedded_subwindows": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Window",
           "arguments": []
         },
@@ -102634,7 +102634,7 @@
         },
         "get_interfaces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -104787,13 +104787,13 @@
         },
         "get_exclude_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
         "set_exclude_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -104805,13 +104805,13 @@
         },
         "get_exclude_objects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         },
         "set_exclude_objects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -104883,7 +104883,7 @@
         },
         "exclude_bodies": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude_bodies",
@@ -105087,7 +105087,7 @@
         },
         "set_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -105099,7 +105099,7 @@
         },
         "get_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -105151,7 +105151,7 @@
         },
         "exclude": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude",
@@ -105257,7 +105257,7 @@
         },
         "set_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -105269,7 +105269,7 @@
         },
         "get_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -105329,7 +105329,7 @@
         },
         "exclude": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude",
@@ -109451,7 +109451,7 @@
         },
         "set_path_rids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109463,7 +109463,7 @@
         },
         "get_path_rids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -109529,7 +109529,7 @@
         },
         "path_rids": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_path_rids",
@@ -109721,7 +109721,7 @@
         },
         "set_included_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109733,13 +109733,13 @@
         },
         "get_included_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
         "set_excluded_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109751,7 +109751,7 @@
         },
         "get_excluded_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -109903,7 +109903,7 @@
         },
         "excluded_regions": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_excluded_regions",
@@ -109911,7 +109911,7 @@
         },
         "included_regions": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_included_regions",
@@ -110114,13 +110114,13 @@
         },
         "get_exclude_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
         "set_exclude_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110132,13 +110132,13 @@
         },
         "get_exclude_objects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         },
         "set_exclude_objects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110202,7 +110202,7 @@
         },
         "exclude_bodies": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude_bodies",
@@ -110505,7 +110505,7 @@
         },
         "set_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110517,7 +110517,7 @@
         },
         "get_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -110569,7 +110569,7 @@
         },
         "exclude": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude",
@@ -110693,7 +110693,7 @@
         },
         "set_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -110705,7 +110705,7 @@
         },
         "get_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -110773,7 +110773,7 @@
         },
         "exclude": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude",
@@ -113868,7 +113868,7 @@
         },
         "set_path_rids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -113880,7 +113880,7 @@
         },
         "get_path_rids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -113946,7 +113946,7 @@
         },
         "path_rids": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_path_rids",
@@ -114138,7 +114138,7 @@
         },
         "set_included_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -114150,13 +114150,13 @@
         },
         "get_included_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
         "set_excluded_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -114168,7 +114168,7 @@
         },
         "get_excluded_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -114320,7 +114320,7 @@
         },
         "excluded_regions": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_excluded_regions",
@@ -114328,7 +114328,7 @@
         },
         "included_regions": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_included_regions",
@@ -114696,7 +114696,7 @@
       "methods": {
         "get_cache": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -114725,7 +114725,7 @@
       "methods": {
         "get_cache_multipass": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -116035,7 +116035,7 @@
         },
         "set_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -116047,7 +116047,7 @@
         },
         "get_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RDPipelineColorBlendStateAttachment",
           "arguments": []
         }
@@ -116079,7 +116079,7 @@
         },
         "attachments": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RDPipelineColorBlendStateAttachment",
           "arguments": [],
           "getter": "get_attachments",
@@ -117037,7 +117037,7 @@
         },
         "set_sample_masks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -117049,7 +117049,7 @@
         },
         "get_sample_masks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         }
@@ -117097,7 +117097,7 @@
         },
         "sample_masks": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": [],
           "getter": "get_sample_masks",
@@ -117459,7 +117459,7 @@
         },
         "get_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         }
@@ -121622,7 +121622,7 @@
         },
         "feeds": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::CameraFeed",
           "arguments": []
         },
@@ -125976,7 +125976,7 @@
         },
         "get_interfaces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -126292,7 +126292,7 @@
         },
         "render_model_get_all": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -127326,7 +127326,7 @@
         },
         "class_get_signal_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -127343,7 +127343,7 @@
         },
         "class_get_property_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -127494,7 +127494,7 @@
         },
         "class_get_method_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -127841,7 +127841,7 @@
         },
         "get_copyright_info": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -127978,7 +127978,7 @@
         },
         "capture_script_backtraces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::ScriptBacktrace",
           "arguments": [
             {
@@ -133146,7 +133146,7 @@
         },
         "get_children": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::TreeItem",
           "arguments": []
         },
@@ -134536,13 +134536,13 @@
         },
         "get_translations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Translation",
           "arguments": []
         },
         "find_translations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Translation",
           "arguments": [
             {
@@ -136870,7 +136870,7 @@
         },
         "get_used_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": []
         },
@@ -137088,13 +137088,13 @@
         },
         "get_used_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": []
         },
         "get_used_cells_by_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -137122,7 +137122,7 @@
         },
         "get_pattern": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "TileMapPattern",
           "arguments": [
             {
@@ -137151,7 +137151,7 @@
         },
         "set_cells_terrain_connect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -137178,7 +137178,7 @@
         },
         "set_cells_terrain_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -137263,7 +137263,7 @@
         },
         "get_surrounding_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -138363,7 +138363,7 @@
         },
         "get_pattern": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "TileMapPattern",
           "arguments": [
             {
@@ -138424,7 +138424,7 @@
         },
         "set_cells_terrain_connect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -138456,7 +138456,7 @@
         },
         "set_cells_terrain_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -138530,7 +138530,7 @@
         },
         "get_surrounding_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -138542,7 +138542,7 @@
         },
         "get_used_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -138554,7 +138554,7 @@
         },
         "get_used_cells_by_id": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -139920,7 +139920,7 @@
         },
         "font_get_size_cache_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -139961,7 +139961,7 @@
         },
         "font_get_size_cache_info": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -140689,7 +140689,7 @@
         },
         "font_get_kerning_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -142087,7 +142087,7 @@
         },
         "shaped_text_get_glyphs": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -142099,7 +142099,7 @@
         },
         "shaped_text_sort_logical": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -142240,7 +142240,7 @@
         },
         "shaped_text_get_ellipsis_glyphs": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -146055,7 +146055,7 @@
         },
         "get_line_ranges_from_carets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -147927,7 +147927,7 @@
         },
         "add_triangle_fan": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -148522,7 +148522,7 @@
         },
         "get_bone_meta_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": [
             {
@@ -149078,7 +149078,7 @@
         },
         "physical_bones_start_simulation": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -149483,7 +149483,7 @@
         },
         "get_processed_tweens": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Tween",
           "arguments": []
         },
@@ -149670,7 +149670,7 @@
         },
         "get_nodes_in_group": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node",
           "arguments": [
             {
@@ -149994,7 +149994,7 @@
       "methods": {
         "get_properties": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": []
         },
@@ -151087,7 +151087,7 @@
         },
         "get_colliding_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node3D",
           "arguments": []
         }
@@ -151937,7 +151937,7 @@
         },
         "get_colliding_bodies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node2D",
           "arguments": []
         }
@@ -153889,7 +153889,7 @@
         },
         "custom_effects": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::24/17:RichTextEffect",
           "arguments": [],
           "getter": "get_effects",
@@ -154389,7 +154389,7 @@
         },
         "texture_2d_layered_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -154406,7 +154406,7 @@
         },
         "texture_3d_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -154524,7 +154524,7 @@
         },
         "texture_3d_update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -154611,7 +154611,7 @@
         },
         "texture_3d_get": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Image",
           "arguments": [
             {
@@ -154823,7 +154823,7 @@
         },
         "get_shader_parameter_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -155009,7 +155009,7 @@
         },
         "mesh_create_from_surfaces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -157782,7 +157782,7 @@
         },
         "particles_set_trail_bind_poses": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -159543,7 +159543,7 @@
         },
         "compositor_set_compositor_effects": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -161202,7 +161202,7 @@
         },
         "instance_geometry_get_shader_parameter_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -161253,7 +161253,7 @@
         },
         "instances_cull_convex": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -161270,7 +161270,7 @@
         },
         "bake_render_uv2": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Image",
           "arguments": [
             {
@@ -162612,7 +162612,7 @@
         },
         "canvas_item_get_instance_shader_parameter_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -163335,7 +163335,7 @@
         },
         "global_shader_parameter_get_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -163731,7 +163731,7 @@
       "methods": {
         "texture_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164125,7 +164125,7 @@
         },
         "framebuffer_format_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -164142,7 +164142,7 @@
         },
         "framebuffer_format_create_multipass": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -164193,7 +164193,7 @@
         },
         "framebuffer_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164215,7 +164215,7 @@
         },
         "framebuffer_create_multipass": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164339,7 +164339,7 @@
         },
         "vertex_format_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -164351,7 +164351,7 @@
         },
         "vertex_array_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164589,7 +164589,7 @@
         },
         "uniform_set_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164765,7 +164765,7 @@
         },
         "render_pipeline_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164839,7 +164839,7 @@
         },
         "compute_pipeline_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164963,7 +164963,7 @@
         },
         "draw_list_begin_split": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -165098,7 +165098,7 @@
         },
         "draw_list_bind_vertex_buffers_format": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -165843,7 +165843,7 @@
         },
         "search_all": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RegExMatch",
           "arguments": [
             {
@@ -165957,7 +165957,7 @@
         },
         "get_version_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -166055,7 +166055,7 @@
         },
         "get_global_class_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -172658,7 +172658,7 @@
       "methods": {
         "create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PhysicsRayQueryParameters3D",
           "arguments": [
             {
@@ -172739,7 +172739,7 @@
         },
         "set_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -172751,7 +172751,7 @@
         },
         "get_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -172855,7 +172855,7 @@
         },
         "exclude": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude",
@@ -172901,7 +172901,7 @@
       "methods": {
         "create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PhysicsRayQueryParameters2D",
           "arguments": [
             {
@@ -172982,7 +172982,7 @@
         },
         "set_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -172994,7 +172994,7 @@
         },
         "get_exclude": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -173080,7 +173080,7 @@
         },
         "exclude": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [],
           "getter": "get_exclude",
@@ -173176,7 +173176,7 @@
         },
         "collide_shape": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector3",
           "arguments": [
             {
@@ -173270,7 +173270,7 @@
         },
         "collide_shape": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2",
           "arguments": [
             {
@@ -174632,7 +174632,7 @@
         },
         "get_collision_exceptions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PhysicsBody3D",
           "arguments": []
         },
@@ -174783,7 +174783,7 @@
         },
         "get_collision_exceptions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PhysicsBody2D",
           "arguments": []
         },
@@ -175384,7 +175384,7 @@
         },
         "get_custom_monitor_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -177431,7 +177431,7 @@
         },
         "get_image_3d": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Image",
           "arguments": [
             {
@@ -177463,7 +177463,7 @@
         },
         "get_seamless_image_3d": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Image",
           "arguments": [
             {
@@ -177867,7 +177867,7 @@
         },
         "get_gizmos": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node3DGizmo",
           "arguments": []
         },
@@ -178476,7 +178476,7 @@
         },
         "get_orphan_node_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         },
@@ -178580,7 +178580,7 @@
         },
         "get_children": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node",
           "arguments": [
             {
@@ -178673,7 +178673,7 @@
         },
         "find_children": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Node",
           "arguments": [
             {
@@ -178853,7 +178853,7 @@
         },
         "get_groups": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -179921,7 +179921,7 @@
       "methods": {
         "get_maps": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -180275,7 +180275,7 @@
         },
         "map_get_links": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -180287,7 +180287,7 @@
         },
         "map_get_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -180299,7 +180299,7 @@
         },
         "map_get_agents": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -180311,7 +180311,7 @@
         },
         "map_get_obstacles": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -182203,7 +182203,7 @@
       "methods": {
         "get_maps": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -182455,7 +182455,7 @@
         },
         "map_get_links": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -182467,7 +182467,7 @@
         },
         "map_get_regions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -182479,7 +182479,7 @@
         },
         "map_get_agents": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -182491,7 +182491,7 @@
         },
         "map_get_obstacles": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": [
             {
@@ -187640,7 +187640,7 @@
         },
         "get_actions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -187779,7 +187779,7 @@
         },
         "action_get_events": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::InputEvent",
           "arguments": [
             {
@@ -188186,7 +188186,7 @@
         },
         "get_connected_joypads": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         },
@@ -189175,7 +189175,7 @@
         },
         "get_local_interfaces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -189958,13 +189958,13 @@
         },
         "get_used_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector3i",
           "arguments": []
         },
         "get_used_cells_by_item": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector3i",
           "arguments": [
             {
@@ -190786,7 +190786,7 @@
       "methods": {
         "compute_convex_mesh_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -190798,7 +190798,7 @@
         },
         "build_box_planes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Plane",
           "arguments": [
             {
@@ -190810,7 +190810,7 @@
         },
         "build_cylinder_planes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Plane",
           "arguments": [
             {
@@ -190837,7 +190837,7 @@
         },
         "build_capsule_planes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Plane",
           "arguments": [
             {
@@ -191085,7 +191085,7 @@
         },
         "segment_intersects_convex": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -191409,7 +191409,7 @@
         },
         "decompose_polygon_in_convex": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191421,7 +191421,7 @@
         },
         "merge_polygons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191438,7 +191438,7 @@
         },
         "clip_polygons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191455,7 +191455,7 @@
         },
         "intersect_polygons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191472,7 +191472,7 @@
         },
         "exclude_polygons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191489,7 +191489,7 @@
         },
         "clip_polyline_with_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191506,7 +191506,7 @@
         },
         "intersect_polyline_with_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191523,7 +191523,7 @@
         },
         "offset_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191545,7 +191545,7 @@
         },
         "offset_polyline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -191584,7 +191584,7 @@
         },
         "bresenham_line": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -191983,7 +191983,7 @@
       "methods": {
         "set_fallbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -191995,7 +191995,7 @@
         },
         "get_fallbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Font",
           "arguments": []
         },
@@ -192053,7 +192053,7 @@
         },
         "get_rids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::RID",
           "arguments": []
         },
@@ -192720,7 +192720,7 @@
       "properties": {
         "fallbacks": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::24/17:Font",
           "arguments": [],
           "getter": "get_fallbacks",
@@ -194226,7 +194226,7 @@
         },
         "get_peers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::ENetPacketPeer",
           "arguments": []
         },
@@ -195420,7 +195420,7 @@
         },
         "tts_get_voices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -195647,7 +195647,7 @@
         },
         "get_display_cutouts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Rect2",
           "arguments": []
         },
@@ -201177,7 +201177,7 @@
         },
         "set_accessibility_controls_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -201189,13 +201189,13 @@
         },
         "get_accessibility_controls_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": []
         },
         "set_accessibility_described_by_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -201207,13 +201207,13 @@
         },
         "get_accessibility_described_by_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": []
         },
         "set_accessibility_labeled_by_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -201225,13 +201225,13 @@
         },
         "get_accessibility_labeled_by_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": []
         },
         "set_accessibility_flow_to_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -201243,7 +201243,7 @@
         },
         "get_accessibility_flow_to_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": []
         },
@@ -201839,7 +201839,7 @@
         },
         "accessibility_controls_nodes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": [],
           "getter": "get_accessibility_controls_nodes",
@@ -201847,7 +201847,7 @@
         },
         "accessibility_described_by_nodes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": [],
           "getter": "get_accessibility_described_by_nodes",
@@ -201855,7 +201855,7 @@
         },
         "accessibility_labeled_by_nodes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": [],
           "getter": "get_accessibility_labeled_by_nodes",
@@ -201863,7 +201863,7 @@
         },
         "accessibility_flow_to_nodes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::NodePath",
           "arguments": [],
           "getter": "get_accessibility_flow_to_nodes",
@@ -202044,7 +202044,7 @@
         },
         "set_auto_indent_prefixes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -202056,7 +202056,7 @@
         },
         "get_auto_indent_prefixes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
@@ -202549,7 +202549,7 @@
         },
         "get_folded_lines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         },
@@ -202660,7 +202660,7 @@
         },
         "set_string_delimiters": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -202678,7 +202678,7 @@
         },
         "get_string_delimiters": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
@@ -202747,7 +202747,7 @@
         },
         "set_comment_delimiters": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -202765,7 +202765,7 @@
         },
         "get_comment_delimiters": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
@@ -202942,7 +202942,7 @@
         },
         "get_code_completion_options": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -203014,7 +203014,7 @@
         },
         "set_code_completion_prefixes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -203026,13 +203026,13 @@
         },
         "get_code_completion_prefixes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::String",
           "arguments": []
         },
         "set_line_length_guidelines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -203044,7 +203044,7 @@
         },
         "get_line_length_guidelines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::int",
           "arguments": []
         },
@@ -205350,7 +205350,7 @@
         },
         "opaque_to_polygons": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::PackedVector2Array",
           "arguments": [
             {
@@ -207328,7 +207328,7 @@
         },
         "get_queue": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -207780,7 +207780,7 @@
         },
         "get_travel_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         }
@@ -207922,7 +207922,7 @@
         },
         "get_node_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -208285,7 +208285,7 @@
         },
         "get_node_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -212866,7 +212866,7 @@
         },
         "get_point_data_in_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -212900,7 +212900,7 @@
         },
         "get_id_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Vector2i",
           "arguments": [
             {
@@ -216314,7 +216314,7 @@
         },
         "get_translations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Translation",
           "arguments": []
         },
@@ -216349,7 +216349,7 @@
         },
         "find_translations": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Translation",
           "arguments": [
             {
@@ -221378,7 +221378,7 @@
       "properties": {
         "events": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::24/17:InputEvent",
           "arguments": [],
           "getter": "get_events",
@@ -223768,19 +223768,19 @@
         },
         "get_script_property_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
         "get_script_method_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
         "get_script_signal_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -224737,13 +224737,13 @@
         },
         "get_property_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
         "get_method_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
@@ -224878,7 +224878,7 @@
         },
         "get_meta_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::StringName",
           "arguments": []
         },
@@ -225031,13 +225031,13 @@
         },
         "get_signal_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
         "get_signal_connection_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": [
             {
@@ -225049,7 +225049,7 @@
         },
         "get_incoming_connections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "typedarray::Dictionary",
           "arguments": []
         },
