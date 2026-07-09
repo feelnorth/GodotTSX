@@ -1797,14 +1797,22 @@ bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) 
       is_basic_method_signature_hotspot(hotspot);
 }
 
-bool is_property_signature_family_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+bool is_property_getter_signature_family_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
   const String property_type = stable_text(hotspot.return_kind);
   if (stable_text(hotspot.kind) != "property" || property_type.is_empty()) {
     return false;
   }
-  return is_ptrcall_return_type(property_type, hotspot.return_class_id) &&
-      is_ptrcall_argument_type(property_type, hotspot.return_class_id) &&
-      (has_text(hotspot.getter_name) || has_text(hotspot.setter_name));
+  return has_text(hotspot.getter_name) &&
+      is_ptrcall_return_type(property_type, hotspot.return_class_id);
+}
+
+bool is_property_setter_signature_family_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
+  const String property_type = stable_text(hotspot.return_kind);
+  if (stable_text(hotspot.kind) != "property" || property_type.is_empty()) {
+    return false;
+  }
+  return has_text(hotspot.setter_name) &&
+      is_ptrcall_argument_type(property_type, hotspot.return_class_id);
 }
 
 bool dispatch_property_getter_methodbind_ptrcall(
@@ -1812,7 +1820,7 @@ bool dispatch_property_getter_methodbind_ptrcall(
     JsBradgeTypedHandleStore &handle_store,
     Object *target,
     JsBradgeTypedCallResult &out_result) {
-  if (!is_property_signature_family_hotspot(hotspot) || hotspot.getter_method_bind == nullptr) {
+  if (!is_property_getter_signature_family_hotspot(hotspot) || hotspot.getter_method_bind == nullptr) {
     return false;
   }
 
@@ -1849,7 +1857,7 @@ bool dispatch_property_setter_methodbind_ptrcall(
     const JsBradgeTypedValue *args,
     int arg_count,
     JsBradgeTypedCallResult &out_result) {
-  if (!is_property_signature_family_hotspot(hotspot) || hotspot.setter_method_bind == nullptr) {
+  if (!is_property_setter_signature_family_hotspot(hotspot) || hotspot.setter_method_bind == nullptr) {
     return false;
   }
 
@@ -1904,7 +1912,7 @@ bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) 
   if (!is_methodbind_dispatch_interface_available()) {
     return false;
   }
-  if (is_property_signature_family_hotspot(hotspot)) {
+  if (is_property_getter_signature_family_hotspot(hotspot) || is_property_setter_signature_family_hotspot(hotspot)) {
     return hotspot.getter_method_bind != nullptr || hotspot.setter_method_bind != nullptr;
   }
   if (is_basic_method_signature_hotspot(hotspot)) {
@@ -2508,7 +2516,7 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get(
   }
 
   JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
-  if (hotspot == nullptr || !is_property_signature_family_hotspot(*hotspot) || hotspot->getter_method_bind == nullptr) {
+  if (hotspot == nullptr || !is_property_getter_signature_family_hotspot(*hotspot) || hotspot->getter_method_bind == nullptr) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
@@ -2547,7 +2555,7 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_set(
   }
 
   JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
-  if (hotspot == nullptr || !is_property_signature_family_hotspot(*hotspot) || hotspot->setter_method_bind == nullptr) {
+  if (hotspot == nullptr || !is_property_setter_signature_family_hotspot(*hotspot) || hotspot->setter_method_bind == nullptr) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }

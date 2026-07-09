@@ -335,6 +335,20 @@ function propertySetterName(property) {
   return property.setter || property.setter_name || `set_${property.name}`;
 }
 
+function hasPropertyGetter(property) {
+  const getter = property?.getter || property?.getter_name;
+  return typeof getter === "string" && getter.length > 0;
+}
+
+function hasPropertySetter(property) {
+  const setter = property?.setter || property?.setter_name;
+  return typeof setter === "string" && setter.length > 0;
+}
+
+function isReadonlyProperty(property) {
+  return hasPropertyGetter(property) && !hasPropertySetter(property);
+}
+
 function isSafeAccessorMethod(method) {
   return (
     method &&
@@ -385,6 +399,14 @@ function isAccessorAbiCompatibleType(actual, expected) {
     return true;
   }
   return isStringLikeAbiType(actual) && isStringLikeAbiType(expected);
+}
+
+function isReadonlyAccessorAbiCompatibleType(actual, expected) {
+  return (
+    actual === expected ||
+    isAccessorAbiCompatibleType(actual, expected) ||
+    (isObjectClassType(actual) && isObjectClassType(expected) && isClassInheritanceCompatible(actual, expected))
+  );
 }
 
 function hasNativeDirectPropertyAccessorProof(cls, property) {
@@ -454,6 +476,21 @@ function hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property) {
     isObjectClassType(setterValueType) &&
     isClassInheritanceCompatible(getterReturnType, property.type) &&
     (setter.returnType === "void" || setter.returnType === "Nil")
+  );
+}
+
+function hasNativeDirectReadonlyPropertyAccessorProof(cls, property) {
+  if (Number.isInteger(property.index) || !isReadonlyProperty(property)) {
+    return false;
+  }
+  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
+  const getter = methodsByName.get(propertyGetterName(property));
+  const getterReturnType = getter?.returnType;
+  return (
+    isSafeAccessorMethod(getter) &&
+    (getter.arguments || []).length === 0 &&
+    isNativeDirectPropertyType(getterReturnType) &&
+    isReadonlyAccessorAbiCompatibleType(getterReturnType, property.type)
   );
 }
 
@@ -695,12 +732,14 @@ for (const cls of registry.classes) {
     const indexedAccessorProof = hasNativeDirectIndexedPropertyAccessorProof(cls, property);
     const compatibleAccessorProof = hasNativeDirectCompatiblePropertyAccessorProof(cls, property);
     const objectCovariantAccessorProof = hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property);
+    const readonlyAccessorProof = hasNativeDirectReadonlyPropertyAccessorProof(cls, property);
     if (
       nativeDirectPropertyAllowlist.has(member) ||
       accessorProof ||
       indexedAccessorProof ||
       compatibleAccessorProof ||
-      objectCovariantAccessorProof
+      objectCovariantAccessorProof ||
+      readonlyAccessorProof
     ) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
       nativeDirectPropertyMembers.push({
@@ -714,7 +753,9 @@ for (const cls of registry.classes) {
               ? "native-direct-compatible-property-accessor-proof"
               : accessorProof
                 ? "native-direct-property-accessor-proof"
-                : "native-direct-property-accessor",
+                : readonlyAccessorProof
+                  ? "native-direct-readonly-property-accessor-proof"
+                  : "native-direct-property-accessor",
       });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
     } else {

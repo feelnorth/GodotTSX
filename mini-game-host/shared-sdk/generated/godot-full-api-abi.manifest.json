@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 17149
+    "memberCount": 17186
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2959
+    "memberCount": 2922
   },
   "classes": {
     "AnimationRootNode": {
@@ -15558,7 +15558,7 @@
         },
         "time_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_time_left",
@@ -16302,7 +16302,7 @@
       "properties": {
         "canvas": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [],
           "getter": "get_canvas",
@@ -16310,7 +16310,7 @@
         },
         "navigation_map": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [],
           "getter": "get_navigation_map",
@@ -16318,7 +16318,7 @@
         },
         "space": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [],
           "getter": "get_space",
@@ -16326,7 +16326,7 @@
         },
         "direct_space_state": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PhysicsDirectSpaceState2D",
           "arguments": [],
           "getter": "get_direct_space_state",
@@ -16444,7 +16444,7 @@
         },
         "space": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [],
           "getter": "get_space",
@@ -16452,7 +16452,7 @@
         },
         "navigation_map": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [],
           "getter": "get_navigation_map",
@@ -16460,7 +16460,7 @@
         },
         "scenario": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [],
           "getter": "get_scenario",
@@ -16468,7 +16468,7 @@
         },
         "direct_space_state": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PhysicsDirectSpaceState3D",
           "arguments": [],
           "getter": "get_direct_space_state",
@@ -91761,7 +91761,7 @@
         },
         "reference_space_type": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_reference_space_type",
@@ -91769,7 +91769,7 @@
         },
         "enabled_features": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_enabled_features",
@@ -91777,7 +91777,7 @@
         },
         "visibility_state": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_visibility_state",
@@ -92374,7 +92374,7 @@
       "properties": {
         "subject": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_subject",
@@ -149885,7 +149885,7 @@
         },
         "root": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Node",
           "arguments": [],
           "getter": "get_root",
@@ -173797,7 +173797,7 @@
       "properties": {
         "step": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_step",
@@ -173805,7 +173805,7 @@
         },
         "inverse_mass": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_inverse_mass",
@@ -173813,7 +173813,7 @@
         },
         "total_angular_damp": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_total_angular_damp",
@@ -173821,7 +173821,7 @@
         },
         "total_linear_damp": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_total_linear_damp",
@@ -173829,7 +173829,7 @@
         },
         "inverse_inertia": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3",
           "arguments": [],
           "getter": "get_inverse_inertia",
@@ -173837,7 +173837,7 @@
         },
         "inverse_inertia_tensor": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": [],
           "getter": "get_inverse_inertia_tensor",
@@ -173845,7 +173845,7 @@
         },
         "total_gravity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3",
           "arguments": [],
           "getter": "get_total_gravity",
@@ -173853,7 +173853,7 @@
         },
         "center_of_mass": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3",
           "arguments": [],
           "getter": "get_center_of_mass",
@@ -173861,7 +173861,7 @@
         },
         "center_of_mass_local": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector3",
           "arguments": [],
           "getter": "get_center_of_mass_local",
@@ -173869,7 +173869,7 @@
         },
         "principal_inertia_axes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Basis",
           "arguments": [],
           "getter": "get_principal_inertia_axes",
@@ -174410,7 +174410,7 @@
       "properties": {
         "step": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_step",
@@ -174418,7 +174418,7 @@
         },
         "inverse_mass": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_inverse_mass",
@@ -174426,7 +174426,7 @@
         },
         "inverse_inertia": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_inverse_inertia",
@@ -174434,7 +174434,7 @@
         },
         "total_angular_damp": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_total_angular_damp",
@@ -174442,7 +174442,7 @@
         },
         "total_linear_damp": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_total_linear_damp",
@@ -174450,7 +174450,7 @@
         },
         "total_gravity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_total_gravity",
@@ -174458,7 +174458,7 @@
         },
         "center_of_mass": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_center_of_mass",
@@ -174466,7 +174466,7 @@
         },
         "center_of_mass_local": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_center_of_mass_local",
@@ -179744,7 +179744,7 @@
         },
         "multiplayer": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "MultiplayerAPI",
           "arguments": [],
           "getter": "get_multiplayer",
@@ -193969,7 +193969,7 @@
       "properties": {
         "host": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "ENetConnection",
           "arguments": [],
           "getter": "get_host",
@@ -207572,7 +207572,7 @@
         },
         "current_animation_length": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_current_animation_length",
@@ -207580,7 +207580,7 @@
         },
         "current_animation_position": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_current_animation_position",
@@ -210931,7 +210931,7 @@
         },
         "capture_included": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_capture_included",

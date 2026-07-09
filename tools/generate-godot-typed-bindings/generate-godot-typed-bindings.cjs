@@ -390,6 +390,20 @@ function propertySetterName(property) {
   return property.setter || property.setter_name || `set_${property.name}`;
 }
 
+function hasPropertyGetter(property) {
+  const getter = property?.getter || property?.getter_name;
+  return typeof getter === "string" && getter.length > 0;
+}
+
+function hasPropertySetter(property) {
+  const setter = property?.setter || property?.setter_name;
+  return typeof setter === "string" && setter.length > 0;
+}
+
+function isReadonlyProperty(property) {
+  return hasPropertyGetter(property) && !hasPropertySetter(property);
+}
+
 function tsPublicPropertyName(propertyName) {
   return camel(propertyName);
 }
@@ -1111,8 +1125,10 @@ function emitCppHeader(classes, singletonNames, nonConstructibleNames) {
     for (const property of cls.properties) {
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")};`);
       lines.push("");
-      lines.push(`${emitPropertyThunkSignature(cls, property, "set")};`);
-      lines.push("");
+      if (!isReadonlyProperty(property)) {
+        lines.push(`${emitPropertyThunkSignature(cls, property, "set")};`);
+        lines.push("");
+      }
     }
   }
   if (classes.some((cls) => cls.signals.length > 0)) {
@@ -1271,6 +1287,14 @@ function isAccessorAbiCompatibleType(actual, expected) {
   return isStringLikeAbiType(actual) && isStringLikeAbiType(expected);
 }
 
+function isReadonlyAccessorAbiCompatibleType(actual, expected) {
+  return (
+    normalizeType(actual) === normalizeType(expected) ||
+    isAccessorAbiCompatibleType(actual, expected) ||
+    (isObjectClassType(actual) && isObjectClassType(expected) && isClassInheritanceCompatible(actual, expected))
+  );
+}
+
 function hasNativeDirectPropertyAccessorProof(cls, property) {
   const propertyType = normalizeType(property.type);
   if (!isSupportedNativeDirectPropertyType(propertyType)) {
@@ -1347,6 +1371,20 @@ function hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property) {
   );
 }
 
+function hasNativeDirectReadonlyPropertyAccessorProof(cls, property) {
+  if (hasIndexedPropertyAccessor(property) || !isReadonlyProperty(property)) {
+    return false;
+  }
+  const getter = findClassMethod(cls, propertyGetterName(property));
+  const getterReturnType = getter ? getReturnType(getter) : "";
+  return (
+    isSafeAccessorMethod(getter) &&
+    getArguments(getter).length === 0 &&
+    isSupportedNativeDirectPropertyType(getterReturnType) &&
+    isReadonlyAccessorAbiCompatibleType(getterReturnType, property.type)
+  );
+}
+
 function hasIndexedPropertyAccessor(property) {
   return Number.isInteger(property && property.index);
 }
@@ -1374,6 +1412,7 @@ function effectivePropertyTypedType(cls, property) {
 
 function effectivePropertyAccessorAbiType(cls, property) {
   if (
+    hasNativeDirectReadonlyPropertyAccessorProof(cls, property) ||
     hasNativeDirectCompatiblePropertyAccessorProof(cls, property) ||
     hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property)
   ) {
@@ -1410,7 +1449,8 @@ function isNativeDirectProperty(cls, property) {
     NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property)) ||
     hasNativeDirectPropertyAccessorProof(cls, property) ||
     hasNativeDirectCompatiblePropertyAccessorProof(cls, property) ||
-    hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property)
+    hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property) ||
+    hasNativeDirectReadonlyPropertyAccessorProof(cls, property)
   );
 }
 
@@ -2469,6 +2509,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       const propertyType = effectivePropertyAccessorAbiType(cls, property);
       const path = propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers);
       const usePropertyFallback = path === "variant-slow-path" || hasIndexedPropertyAccessor(property);
+      const readonlyProperty = isReadonlyProperty(property);
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
@@ -2492,6 +2533,10 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
         lines.push(...directPropertyGetLines(cls, property, propertyType, exposedClassNames));
         lines.push("}");
         lines.push("");
+      }
+
+      if (readonlyProperty) {
+        continue;
       }
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "set")} {`);
@@ -2630,9 +2675,11 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
         lines.push(
           `  registry.register_typed_property_getter(JSB_CLASS_${cppSymbol(registrationClassName)}, ${property.propertyId}, ${cppPropertyGetSymbol(cls.name, property.name)});`
         );
-        lines.push(
-          `  registry.register_typed_property_setter(JSB_CLASS_${cppSymbol(registrationClassName)}, ${property.propertyId}, ${cppPropertySetSymbol(cls.name, property.name)});`
-        );
+        if (!isReadonlyProperty(property)) {
+          lines.push(
+            `  registry.register_typed_property_setter(JSB_CLASS_${cppSymbol(registrationClassName)}, ${property.propertyId}, ${cppPropertySetSymbol(cls.name, property.name)});`
+          );
+        }
       }
     }
     for (const signal of cls.signals) {
@@ -2708,6 +2755,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       });
       const propertyKey = `${cls.name}.${property.name}`;
       const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
+      const readonlyProperty = isReadonlyProperty(property);
       lines.push(`  get ${publicName}(): ${propertyType} {`);
       lines.push("    const nativeObject = this.getDirectNativeObject();");
       lines.push(`    if (nativeObject && ${JSON.stringify(publicName)} in nativeObject) {`);
@@ -2715,14 +2763,16 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       lines.push("    }");
       lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
       lines.push("  }");
-      lines.push(`  set ${publicName}(value: ${propertyType}) {`);
-      lines.push("    const nativeObject = this.getDirectNativeObject();");
-      lines.push(`    if (nativeObject && ${JSON.stringify(publicName)} in nativeObject) {`);
-      lines.push(`      nativeObject.${publicName} = value;`);
-      lines.push("      return;");
-      lines.push("    }");
-      lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
-      lines.push("  }");
+      if (!readonlyProperty) {
+        lines.push(`  set ${publicName}(value: ${propertyType}) {`);
+        lines.push("    const nativeObject = this.getDirectNativeObject();");
+        lines.push(`    if (nativeObject && ${JSON.stringify(publicName)} in nativeObject) {`);
+        lines.push(`      nativeObject.${publicName} = value;`);
+        lines.push("      return;");
+        lines.push("    }");
+        lines.push(`    this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}], value);`);
+        lines.push("  }");
+      }
       const getterMethodName = `get${pascal(property.name)}`;
       const setterMethodName = `set${pascal(property.name)}`;
       if (!reservedNonMethodNames.has(getterMethodName) && !emittedNonMethodNames.has(getterMethodName)) {
@@ -2735,7 +2785,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
         lines.push(`    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS[${JSON.stringify(propertyKey)}]) as ${propertyType};`);
         lines.push("  }");
       }
-      if (!reservedNonMethodNames.has(setterMethodName) && !emittedNonMethodNames.has(setterMethodName)) {
+      if (!readonlyProperty && !reservedNonMethodNames.has(setterMethodName) && !emittedNonMethodNames.has(setterMethodName)) {
         emittedNonMethodNames.add(setterMethodName);
         lines.push(`  ${setterMethodName}(value: ${propertyType}): void {`);
         lines.push("    const nativeObject = this.getDirectNativeObject();");
@@ -2855,14 +2905,15 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
         memberName: property.name,
       });
       const publicName = makeUniqueMemberName(tsPublicPropertyName(property.name), emittedNonMethodNames, reservedNonMethodNames);
-      lines.push(`  ${publicName}: ${propertyType};`);
+      const readonlyProperty = isReadonlyProperty(property);
+      lines.push(`  ${readonlyProperty ? "readonly " : ""}${publicName}: ${propertyType};`);
       const getterMethodName = `get${pascal(property.name)}`;
       const setterMethodName = `set${pascal(property.name)}`;
       if (!reservedNonMethodNames.has(getterMethodName) && !emittedNonMethodNames.has(getterMethodName)) {
         emittedNonMethodNames.add(getterMethodName);
         lines.push(`  ${getterMethodName}(): ${propertyType};`);
       }
-      if (!reservedNonMethodNames.has(setterMethodName) && !emittedNonMethodNames.has(setterMethodName)) {
+      if (!readonlyProperty && !reservedNonMethodNames.has(setterMethodName) && !emittedNonMethodNames.has(setterMethodName)) {
         emittedNonMethodNames.add(setterMethodName);
         lines.push(`  ${setterMethodName}(value: ${propertyType}): void;`);
       }
@@ -2929,6 +2980,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
     }
     for (const property of cls.properties) {
       const propertyType = effectivePropertyAccessorAbiType(cls, property);
+      const readonlyProperty = isReadonlyProperty(property);
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
@@ -2938,6 +2990,8 @@ function emitManifest(classes, exposure, exposedClassNames) {
           memberName: property.name,
         }),
         tag: typeTag(propertyType, exposedClassNames),
+        readonly: readonlyProperty,
+        writable: !readonlyProperty,
       };
     }
     for (const signal of cls.signals) {
@@ -3017,6 +3071,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
     }
     for (const property of cls.properties) {
       const propertyType = effectivePropertyAccessorAbiType(cls, property);
+      const readonlyProperty = isReadonlyProperty(property);
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
@@ -3026,6 +3081,8 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
           memberName: property.name,
         }),
         tag: typeTag(propertyType, exposedClassNames),
+        readonly: readonlyProperty,
+        writable: !readonlyProperty,
       };
     }
     for (const signal of cls.signals) {

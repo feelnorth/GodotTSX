@@ -7876,29 +7876,13 @@ JsBradgeTypedCallResult jsb_typed_get_Node_multiplayer(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("multiplayer"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_Node_multiplayer(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303608
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  Node *target = Object::cast_to<Node>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("multiplayer"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Ref<MultiplayerAPI> ret = target->get_multiplayer();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_MULTIPLAYERAPI, ret.is_valid() ? store.bind_ref_counted_object(ret, JSB_CLASS_MULTIPLAYERAPI) : 0);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_Node_process_mode(
@@ -79626,29 +79610,13 @@ JsBradgeTypedCallResult jsb_typed_get_Timer_time_left(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("time_left"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_Timer_time_left(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300372
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  Timer *target = Object::cast_to<Timer>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("time_left"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_time_left();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_MultiplayerAPI_has_multiplayer_peer(
@@ -83587,29 +83555,13 @@ JsBradgeTypedCallResult jsb_typed_get_World2D_canvas(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("canvas"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World2D_canvas(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300386
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World2D *target = Object::cast_to<World2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("canvas"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  RID ret = target->get_canvas();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_World2D_navigation_map(
@@ -83629,29 +83581,13 @@ JsBradgeTypedCallResult jsb_typed_get_World2D_navigation_map(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("navigation_map"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World2D_navigation_map(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300387
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World2D *target = Object::cast_to<World2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("navigation_map"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  RID ret = target->get_navigation_map();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_World2D_space(
@@ -83671,29 +83607,13 @@ JsBradgeTypedCallResult jsb_typed_get_World2D_space(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("space"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World2D_space(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300388
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World2D *target = Object::cast_to<World2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("space"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  RID ret = target->get_space();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_World2D_direct_space_state(
@@ -83713,29 +83633,14 @@ JsBradgeTypedCallResult jsb_typed_get_World2D_direct_space_state(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("direct_space_state"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World2D_direct_space_state(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300389
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World2D *target = Object::cast_to<World2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("direct_space_state"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  PhysicsDirectSpaceState2D *ret = target->get_direct_space_state();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  PhysicsDirectSpaceState2D *typed_ret = Object::cast_to<PhysicsDirectSpaceState2D>(ret);
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_PHYSICSDIRECTSPACESTATE2D, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_PHYSICSDIRECTSPACESTATE2D, false));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_construct_World3D(JsBradgeTypedHandleStore &store) {
@@ -84173,29 +84078,13 @@ JsBradgeTypedCallResult jsb_typed_get_World3D_space(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("space"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World3D_space(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300393
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World3D *target = Object::cast_to<World3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("space"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  RID ret = target->get_space();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_World3D_navigation_map(
@@ -84215,29 +84104,13 @@ JsBradgeTypedCallResult jsb_typed_get_World3D_navigation_map(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("navigation_map"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World3D_navigation_map(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300394
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World3D *target = Object::cast_to<World3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("navigation_map"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  RID ret = target->get_navigation_map();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_World3D_scenario(
@@ -84257,29 +84130,13 @@ JsBradgeTypedCallResult jsb_typed_get_World3D_scenario(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("scenario"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World3D_scenario(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300395
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World3D *target = Object::cast_to<World3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("scenario"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  RID ret = target->get_scenario();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::RID;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_World3D_direct_space_state(
@@ -84299,29 +84156,14 @@ JsBradgeTypedCallResult jsb_typed_get_World3D_direct_space_state(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("direct_space_state"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_World3D_direct_space_state(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300396
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  World3D *target = Object::cast_to<World3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("direct_space_state"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  PhysicsDirectSpaceState3D *ret = target->get_direct_space_state();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  PhysicsDirectSpaceState3D *typed_ret = Object::cast_to<PhysicsDirectSpaceState3D>(ret);
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_PHYSICSDIRECTSPACESTATE3D, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_PHYSICSDIRECTSPACESTATE3D, false));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_construct_SkeletonModification2D(JsBradgeTypedHandleStore &store) {
@@ -105917,27 +105759,6 @@ JsBradgeTypedCallResult jsb_typed_get_ShapeCast2D_collision_result(
   }
   Variant ret = target->get(StringName("collision_result"));
   return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_ShapeCast2D_collision_result(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 300556
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  ShapeCast2D *target = Object::cast_to<ShapeCast2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("collision_result"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
 }
 
 JsBradgeTypedCallResult jsb_typed_get_ShapeCast2D_collide_with_areas(
@@ -164592,27 +164413,6 @@ JsBradgeTypedCallResult jsb_typed_get_ShapeCast3D_collision_result(
   return make_variant_slow_path_result(ret);
 }
 
-JsBradgeTypedCallResult jsb_typed_set_ShapeCast3D_collision_result(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 301021
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  ShapeCast3D *target = Object::cast_to<ShapeCast3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("collision_result"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
-}
-
 JsBradgeTypedCallResult jsb_typed_get_ShapeCast3D_collide_with_areas(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -193105,27 +192905,6 @@ JsBradgeTypedCallResult jsb_typed_get_LimitAngularVelocityModifier3D_joint_count
   }
   Variant ret = target->get(StringName("joint_count"));
   return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_LimitAngularVelocityModifier3D_joint_count(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 301187
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  LimitAngularVelocityModifier3D *target = Object::cast_to<LimitAngularVelocityModifier3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("joint_count"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
 }
 
 JsBradgeTypedCallResult jsb_typed_call_IKModifier3D_set_setting_count(
@@ -352049,29 +351828,13 @@ JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_reference_space_type(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("reference_space_type"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_WebXRInterface_reference_space_type(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 302599
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  WebXRInterface *target = Object::cast_to<WebXRInterface>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("reference_space_type"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  String ret = target->get_reference_space_type();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_enabled_features(
@@ -352091,29 +351854,13 @@ JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_enabled_features(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("enabled_features"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_WebXRInterface_enabled_features(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 302600
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  WebXRInterface *target = Object::cast_to<WebXRInterface>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("enabled_features"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  String ret = target->get_enabled_features();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_visibility_state(
@@ -352133,29 +351880,13 @@ JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_visibility_state(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("visibility_state"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_WebXRInterface_visibility_state(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 302601
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  WebXRInterface *target = Object::cast_to<WebXRInterface>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("visibility_state"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  String ret = target->get_visibility_state();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_call_WebRTCDataChannel_poll(
@@ -354310,29 +354041,13 @@ JsBradgeTypedCallResult jsb_typed_get_RegExMatch_subject(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("subject"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_RegExMatch_subject(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 302603
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  RegExMatch *target = Object::cast_to<RegExMatch>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("subject"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  String ret = target->get_subject();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_RegExMatch_names(
@@ -354356,27 +354071,6 @@ JsBradgeTypedCallResult jsb_typed_get_RegExMatch_names(
   return make_variant_slow_path_result(ret);
 }
 
-JsBradgeTypedCallResult jsb_typed_set_RegExMatch_names(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 302604
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  RegExMatch *target = Object::cast_to<RegExMatch>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("names"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
-}
-
 JsBradgeTypedCallResult jsb_typed_get_RegExMatch_strings(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -354396,27 +354090,6 @@ JsBradgeTypedCallResult jsb_typed_get_RegExMatch_strings(
   }
   Variant ret = target->get(StringName("strings"));
   return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_RegExMatch_strings(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 302605
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  RegExMatch *target = Object::cast_to<RegExMatch>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("strings"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
 }
 
 JsBradgeTypedCallResult jsb_typed_construct_OpenXRExtensionWrapper(JsBradgeTypedHandleStore &store) {
@@ -402913,29 +402586,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_step(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("step"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_step(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303530
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("step"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_step();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_mass(
@@ -402955,29 +402612,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_mass(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("inverse_mass"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_inverse_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303531
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("inverse_mass"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_inverse_mass();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_angular_damp(
@@ -402997,29 +402638,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_angular_dam
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("total_angular_damp"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_total_angular_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303532
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("total_angular_damp"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_total_angular_damp();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_linear_damp(
@@ -403039,29 +402664,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_linear_damp
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("total_linear_damp"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_total_linear_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303533
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("total_linear_damp"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_total_linear_damp();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia(
@@ -403081,29 +402690,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("inverse_inertia"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303534
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("inverse_inertia"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector3 ret = target->get_inverse_inertia();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia_tensor(
@@ -403123,29 +402716,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia_t
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("inverse_inertia_tensor"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia_tensor(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303535
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("inverse_inertia_tensor"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Basis ret = target->get_inverse_inertia_tensor();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BASIS;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_basis(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_gravity(
@@ -403165,29 +402742,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_gravity(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("total_gravity"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_total_gravity(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303536
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("total_gravity"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector3 ret = target->get_total_gravity();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass(
@@ -403207,29 +402768,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("center_of_mass"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303537
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("center_of_mass"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector3 ret = target->get_center_of_mass();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass_local(
@@ -403249,29 +402794,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass_lo
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("center_of_mass_local"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass_local(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303538
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("center_of_mass_local"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector3 ret = target->get_center_of_mass_local();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_principal_inertia_axes(
@@ -403291,29 +402820,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_principal_inertia
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("principal_inertia_axes"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_principal_inertia_axes(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303539
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState3D *target = Object::cast_to<PhysicsDirectBodyState3D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("principal_inertia_axes"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Basis ret = target->get_principal_inertia_axes();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BASIS;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_basis(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_angular_velocity(
@@ -420139,29 +419652,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_step(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("step"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_step(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303546
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("step"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_step();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_inverse_mass(
@@ -420181,29 +419678,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_inverse_mass(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("inverse_mass"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_inverse_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303547
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("inverse_mass"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_inverse_mass();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_inverse_inertia(
@@ -420223,29 +419704,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_inverse_inertia(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("inverse_inertia"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_inverse_inertia(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303548
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("inverse_inertia"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_inverse_inertia();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_angular_damp(
@@ -420265,29 +419730,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_angular_dam
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("total_angular_damp"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_total_angular_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303549
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("total_angular_damp"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_total_angular_damp();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_linear_damp(
@@ -420307,29 +419756,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_linear_damp
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("total_linear_damp"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_total_linear_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303550
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("total_linear_damp"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_total_linear_damp();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_gravity(
@@ -420349,29 +419782,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_gravity(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("total_gravity"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_total_gravity(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303551
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("total_gravity"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector2 ret = target->get_total_gravity();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass(
@@ -420391,29 +419808,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("center_of_mass"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303552
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("center_of_mass"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector2 ret = target->get_center_of_mass();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass_local(
@@ -420433,29 +419834,13 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass_lo
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("center_of_mass_local"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass_local(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303553
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  PhysicsDirectBodyState2D *target = Object::cast_to<PhysicsDirectBodyState2D>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("center_of_mass_local"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Vector2 ret = target->get_center_of_mass_local();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_angular_velocity(
@@ -430902,27 +430287,6 @@ JsBradgeTypedCallResult jsb_typed_get_CameraFeed_formats(
   }
   Variant ret = target->get(StringName("formats"));
   return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_CameraFeed_formats(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303012
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  CameraFeed *target = Object::cast_to<CameraFeed>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("formats"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
 }
 
 JsBradgeTypedCallResult jsb_typed_construct_UniformSetCacheRD(JsBradgeTypedHandleStore &store) {
@@ -496170,29 +495534,14 @@ JsBradgeTypedCallResult jsb_typed_get_SceneTree_root(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("root"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_SceneTree_root(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303417
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  SceneTree *target = Object::cast_to<SceneTree>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("root"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Window *ret = target->get_root();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  Window *typed_ret = Object::cast_to<Window>(ret);
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_WINDOW, typed_ret == nullptr ? 0 : store.bind_object(typed_ret, JSB_CLASS_WINDOW, false));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_SceneTree_multiplayer_poll(
@@ -559524,29 +558873,13 @@ JsBradgeTypedCallResult jsb_typed_get_ENetMultiplayerPeer_host(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("host"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_ENetMultiplayerPeer_host(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303706
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  ENetMultiplayerPeer *target = Object::cast_to<ENetMultiplayerPeer>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("host"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  Ref<ENetConnection> ret = target->get_host();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_ENETCONNECTION, ret.is_valid() ? store.bind_ref_counted_object(ret, JSB_CLASS_ENETCONNECTION) : 0);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_construct_ENetConnection(JsBradgeTypedHandleStore &store) {
@@ -579491,29 +578824,13 @@ JsBradgeTypedCallResult jsb_typed_get_AnimationPlayer_current_animation_length(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("current_animation_length"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_AnimationPlayer_current_animation_length(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303819
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  AnimationPlayer *target = Object::cast_to<AnimationPlayer>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("current_animation_length"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_current_animation_length();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_AnimationPlayer_current_animation_position(
@@ -579533,29 +578850,13 @@ JsBradgeTypedCallResult jsb_typed_get_AnimationPlayer_current_animation_position
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("current_animation_position"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_AnimationPlayer_current_animation_position(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303820
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  AnimationPlayer *target = Object::cast_to<AnimationPlayer>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("current_animation_position"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  double ret = target->get_current_animation_position();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_float(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_get_AnimationPlayer_playback_auto_capture(
@@ -586455,29 +585756,13 @@ JsBradgeTypedCallResult jsb_typed_get_Animation_capture_included(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("capture_included"));
-  return make_variant_slow_path_result(ret);
-}
-
-JsBradgeTypedCallResult jsb_typed_set_Animation_capture_included(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count) {
-  // Typed ABI property id: 303852
-  if (arg_count != 1 || args == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  JsBradgeTypedObjectHandle *handle = store.resolve(object_handle, 0);
-  if (handle == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);
-  }
-  Animation *target = Object::cast_to<Animation>(handle->native_ptr);
-  if (target == nullptr) {
-    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
-  }
-  target->set(StringName("capture_included"), JsBradgeTypedValueCodec::to_variant(args[0]));
-  return JsBradgeTypedCallResult();
+  bool ret = target->is_capture_included();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::BOOL;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_construct_AnimatedSprite3D(JsBradgeTypedHandleStore &store) {
@@ -744655,529 +743940,267 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_ANIMATEDSPRITE2D, 303607, jsb_typed_get_Node_owner);
   registry.register_typed_property_setter(JSB_CLASS_ANIMATEDSPRITE2D, 303607, jsb_typed_set_Node_owner);
   registry.register_typed_property_getter(JSB_CLASS_NODE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NODE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONMIXER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATIONMIXER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONTREE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATIONTREE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CANVASITEM, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CANVASITEM, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CONTROL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CONTROL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_FOLDABLECONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_FOLDABLECONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GRAPHEDIT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GRAPHEDIT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GRAPHELEMENT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GRAPHELEMENT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GRAPHFRAME, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GRAPHFRAME, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPLITCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPLITCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VSPLITCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VSPLITCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HSPLITCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HSPLITCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SUBVIEWPORTCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SUBVIEWPORTCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BASEBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BASEBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLORPICKERBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLORPICKERBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BOXCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BOXCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VBOXCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VBOXCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLORPICKER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLORPICKER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RANGE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RANGE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPINBOX, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPINBOX, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MENUBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MENUBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MENUBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MENUBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VIEWPORT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VIEWPORT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_WINDOW, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_WINDOW, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ACCEPTDIALOG, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ACCEPTDIALOG, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CONFIRMATIONDIALOG, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CONFIRMATIONDIALOG, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VIDEOSTREAMPLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VIDEOSTREAMPLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LINEEDIT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LINEEDIT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TEXTUREPROGRESSBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TEXTUREPROGRESSBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MARGINCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MARGINCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_FLOWCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_FLOWCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VFLOWCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VFLOWCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HFLOWCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HFLOWCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PANELCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PANELCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SCROLLCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SCROLLCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CENTERCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CENTERCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GRIDCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GRIDCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HBOXCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HBOXCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TEXTUREBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TEXTUREBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SEPARATOR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SEPARATOR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VSEPARATOR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VSEPARATOR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HSEPARATOR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HSEPARATOR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TABBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TABBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TABCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TABCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ASPECTRATIOCONTAINER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ASPECTRATIOCONTAINER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_REFERENCERECT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_REFERENCERECT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NINEPATCHRECT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NINEPATCHRECT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLORRECT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLORRECT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TEXTURERECT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TEXTURERECT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PANEL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PANEL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LINKBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LINKBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CHECKBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CHECKBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CHECKBOX, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CHECKBOX, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_POPUP, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_POPUP, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_POPUPPANEL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_POPUPPANEL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SLIDER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SLIDER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VSLIDER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VSLIDER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HSLIDER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HSLIDER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PROGRESSBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PROGRESSBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SCROLLBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SCROLLBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VSCROLLBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VSCROLLBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HSCROLLBAR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HSCROLLBAR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LABEL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LABEL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_STATUSINDICATOR, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_STATUSINDICATOR, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RESOURCEPRELOADER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RESOURCEPRELOADER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CANVASLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CANVASLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TIMER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TIMER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SUBVIEWPORT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SUBVIEWPORT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NODE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NODE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PARALLAXLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PARALLAXLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PARALLAXBACKGROUND, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PARALLAXBACKGROUND, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_REMOTETRANSFORM2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_REMOTETRANSFORM2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PARALLAX2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PARALLAX2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TOUCHSCREENBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TOUCHSCREENBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_JOINT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_JOINT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_DAMPEDSPRINGJOINT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_DAMPEDSPRINGJOINT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GROOVEJOINT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GROOVEJOINT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PINJOINT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PINJOINT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AUDIOLISTENER2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AUDIOLISTENER2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CAMERA2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CAMERA2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CANVASMODULATE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CANVASMODULATE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BACKBUFFERCOPY, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BACKBUFFERCOPY, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LIGHTOCCLUDER2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LIGHTOCCLUDER2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LIGHT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LIGHT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_DIRECTIONALLIGHT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_DIRECTIONALLIGHT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_POINTLIGHT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_POINTLIGHT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BONE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BONE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SKELETON2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SKELETON2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_POLYGON2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_POLYGON2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VISIBLEONSCREENNOTIFIER2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VISIBLEONSCREENNOTIFIER2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VISIBLEONSCREENENABLER2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VISIBLEONSCREENENABLER2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SHAPECAST2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RAYCAST2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RAYCAST2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLLISIONPOLYGON2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLLISIONPOLYGON2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLLISIONSHAPE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLLISIONSHAPE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLLISIONOBJECT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLLISIONOBJECT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AREA2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AREA2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSBODY2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSBODY2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CHARACTERBODY2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CHARACTERBODY2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_STATICBODY2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_STATICBODY2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATABLEBODY2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATABLEBODY2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MULTIMESHINSTANCE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MULTIMESHINSTANCE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MESHINSTANCE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MESHINSTANCE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MARKER2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MARKER2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRITE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRITE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLES2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLES2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CPUPARTICLES2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CPUPARTICLES2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CANVASGROUP, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CANVASGROUP, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NODE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NODE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONLINK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONLINK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONOBSTACLE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONOBSTACLE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONAGENT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONAGENT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONREGION3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONREGION3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_JOINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_JOINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GENERIC6DOFJOINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GENERIC6DOFJOINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CONETWISTJOINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CONETWISTJOINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SLIDERJOINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SLIDERJOINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HINGEJOINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HINGEJOINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PINJOINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PINJOINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_REMOTETRANSFORM3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_REMOTETRANSFORM3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VISUALINSTANCE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VISUALINSTANCE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_FOGVOLUME, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_FOGVOLUME, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_WORLDENVIRONMENT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_WORLDENVIRONMENT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VISIBLEONSCREENNOTIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VISIBLEONSCREENNOTIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VISIBLEONSCREENENABLER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VISIBLEONSCREENENABLER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PATHFOLLOW3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PATHFOLLOW3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PATH3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PATH3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GEOMETRYINSTANCE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GEOMETRYINSTANCE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MULTIMESHINSTANCE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MULTIMESHINSTANCE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SHAPECAST3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RAYCAST3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RAYCAST3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLLISIONPOLYGON3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLLISIONPOLYGON3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLLISIONSHAPE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLLISIONSHAPE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COLLISIONOBJECT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COLLISIONOBJECT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AREA3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AREA3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VEHICLEWHEEL3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VEHICLEWHEEL3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VEHICLEBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VEHICLEBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SKELETONMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SKELETONMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SKELETONIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SKELETONIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LOOKATMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LOOKATMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BONEATTACHMENT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BONEATTACHMENT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MESHINSTANCE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MESHINSTANCE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SOFTBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SOFTBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICALBONESIMULATOR3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICALBONESIMULATOR3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRINGARM3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRINGARM3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CHARACTERBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CHARACTERBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_STATICBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_STATICBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATABLEBODY3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATABLEBODY3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRFACEMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRFACEMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRHANDMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRHANDMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRBODYMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRBODYMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRORIGIN3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRORIGIN3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRNODE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRNODE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRANCHOR3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRANCHOR3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRCONTROLLER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRCONTROLLER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CAMERA3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CAMERA3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_XRCAMERA3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_XRCAMERA3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BONETWISTDISPERSER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BONETWISTDISPERSER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LIMITANGULARVELOCITYMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LIMITANGULARVELOCITYMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_IKMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_IKMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CHAINIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CHAINIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ITERATEIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ITERATEIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_JACOBIANIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_JACOBIANIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CCDIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CCDIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_FABRIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_FABRIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPLINEIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPLINEIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TWOBONEIK3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TWOBONEIK3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_BONECONSTRAINT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_BONECONSTRAINT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AIMMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AIMMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CONVERTTRANSFORMMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CONVERTTRANSFORMMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_COPYTRANSFORMMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_COPYTRANSFORMMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRINGBONECOLLISION3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRINGBONECOLLISION3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRINGBONECOLLISIONPLANE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRINGBONECOLLISIONPLANE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRINGBONECOLLISIONCAPSULE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRINGBONECOLLISIONCAPSULE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRINGBONECOLLISIONSPHERE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRINGBONECOLLISIONSPHERE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRINGBONESIMULATOR3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRINGBONESIMULATOR3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RETARGETMODIFIER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RETARGETMODIFIER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MODIFIERBONETARGET3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MODIFIERBONETARGET3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ROOTMOTIONVIEW, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ROOTMOTIONVIEW, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MARKER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MARKER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CPUPARTICLES3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CPUPARTICLES3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESATTRACTOR3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESATTRACTOR3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESATTRACTORVECTORFIELD3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESATTRACTORVECTORFIELD3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESATTRACTORSPHERE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESATTRACTORSPHERE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESATTRACTORBOX3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESATTRACTORBOX3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESCOLLISION3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESCOLLISION3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESCOLLISIONHEIGHTFIELD3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESCOLLISIONHEIGHTFIELD3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESCOLLISIONSDF3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESCOLLISIONSDF3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESCOLLISIONSPHERE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESCOLLISIONSPHERE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLESCOLLISIONBOX3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLESCOLLISIONBOX3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GPUPARTICLES3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GPUPARTICLES3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LIGHTMAPPROBE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LIGHTMAPPROBE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LIGHTMAPGI, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LIGHTMAPGI, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_VOXELGI, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_VOXELGI, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_DECAL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_DECAL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_REFLECTIONPROBE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_REFLECTIONPROBE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LIGHT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LIGHT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPOTLIGHT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPOTLIGHT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OMNILIGHT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OMNILIGHT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_DIRECTIONALLIGHT3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_DIRECTIONALLIGHT3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LABEL3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LABEL3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRITEBASE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRITEBASE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SPRITE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SPRITE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OCCLUDERINSTANCE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OCCLUDERINSTANCE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AUDIOLISTENER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AUDIOLISTENER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_IMPORTERMESHINSTANCE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_IMPORTERMESHINSTANCE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SHADERGLOBALSOVERRIDE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SHADERGLOBALSOVERRIDE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGSHAPE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGSHAPE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGPRIMITIVE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGPRIMITIVE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGTORUS3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGTORUS3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGSPHERE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGSPHERE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGPOLYGON3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGPOLYGON3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGMESH3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGMESH3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGCYLINDER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGCYLINDER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGCOMBINER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGCOMBINER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CSGBOX3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CSGBOX3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONLINK2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONLINK2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONOBSTACLE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONOBSTACLE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONAGENT2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONAGENT2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NAVIGATIONREGION2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_NAVIGATIONREGION2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PATHFOLLOW2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PATHFOLLOW2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PATH2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PATH2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AUDIOSTREAMPLAYER2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AUDIOSTREAMPLAYER2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AUDIOSTREAMPLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AUDIOSTREAMPLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_AUDIOSTREAMPLAYER3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_AUDIOSTREAMPLAYER3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RIGIDBODY2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RIGIDBODY2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICALBONE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICALBONE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRRENDERMODELMANAGER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRRENDERMODELMANAGER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRRENDERMODEL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRRENDERMODEL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRVISIBILITYMASK, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRVISIBILITYMASK, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRHAND, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRHAND, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRCOMPOSITIONLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRCOMPOSITIONLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRCOMPOSITIONLAYERQUAD, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRCOMPOSITIONLAYERQUAD, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRCOMPOSITIONLAYERCYLINDER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRCOMPOSITIONLAYERCYLINDER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPENXRCOMPOSITIONLAYEREQUIRECT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPENXRCOMPOSITIONLAYEREQUIRECT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MULTIPLAYERSYNCHRONIZER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MULTIPLAYERSYNCHRONIZER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MULTIPLAYERSPAWNER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MULTIPLAYERSPAWNER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_INSTANCEPLACEHOLDER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_INSTANCEPLACEHOLDER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_MISSINGNODE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_MISSINGNODE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TREE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TREE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TILEMAPLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TILEMAPLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TILEMAP, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TILEMAP, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_TEXTEDIT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_TEXTEDIT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_SKELETON3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_SKELETON3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_RICHTEXTLABEL, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_RICHTEXTLABEL, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_POPUPMENU, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_POPUPMENU, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICALBONE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICALBONE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_OPTIONBUTTON, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_OPTIONBUTTON, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_LINE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_LINE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ITEMLIST, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ITEMLIST, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_HTTPREQUEST, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_HTTPREQUEST, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GRIDMAP, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GRIDMAP, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_GRAPHNODE, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_GRAPHNODE, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_FILEDIALOG, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_FILEDIALOG, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_CODEEDIT, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_CODEEDIT, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONPLAYER, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATIONPLAYER, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATEDSPRITE3D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATEDSPRITE3D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATEDSPRITE2D, 303608, jsb_typed_get_Node_multiplayer);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATEDSPRITE2D, 303608, jsb_typed_set_Node_multiplayer);
   registry.register_typed_property_getter(JSB_CLASS_NODE, 303609, jsb_typed_get_Node_process_mode);
   registry.register_typed_property_setter(JSB_CLASS_NODE, 303609, jsb_typed_set_Node_process_mode);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONMIXER, 303609, jsb_typed_get_Node_process_mode);
@@ -791898,7 +790921,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_TIMER, 300371, jsb_typed_get_Timer_ignore_time_scale);
   registry.register_typed_property_setter(JSB_CLASS_TIMER, 300371, jsb_typed_set_Timer_ignore_time_scale);
   registry.register_typed_property_getter(JSB_CLASS_TIMER, 300372, jsb_typed_get_Timer_time_left);
-  registry.register_typed_property_setter(JSB_CLASS_TIMER, 300372, jsb_typed_set_Timer_time_left);
   registry.register_typed_signal(JSB_CLASS_TIMER, 5008, jsb_typed_signal_connect);
   registry.register_typed_method(JSB_CLASS_MULTIPLAYERAPI, 212854, jsb_typed_call_MultiplayerAPI_has_multiplayer_peer);
   registry.register_typed_method(JSB_CLASS_MULTIPLAYERAPIEXTENSION, 212854, jsb_typed_call_MultiplayerAPI_has_multiplayer_peer);
@@ -792665,13 +791687,9 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_WORLD2D, 201158, jsb_typed_call_World2D_get_space);
   registry.register_typed_method(JSB_CLASS_WORLD2D, 201159, jsb_typed_call_World2D_get_direct_space_state);
   registry.register_typed_property_getter(JSB_CLASS_WORLD2D, 300386, jsb_typed_get_World2D_canvas);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD2D, 300386, jsb_typed_set_World2D_canvas);
   registry.register_typed_property_getter(JSB_CLASS_WORLD2D, 300387, jsb_typed_get_World2D_navigation_map);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD2D, 300387, jsb_typed_set_World2D_navigation_map);
   registry.register_typed_property_getter(JSB_CLASS_WORLD2D, 300388, jsb_typed_get_World2D_space);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD2D, 300388, jsb_typed_set_World2D_space);
   registry.register_typed_property_getter(JSB_CLASS_WORLD2D, 300389, jsb_typed_get_World2D_direct_space_state);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD2D, 300389, jsb_typed_set_World2D_direct_space_state);
   registry.register_constructor(JSB_CLASS_WORLD3D, jsb_typed_construct_World3D);
   registry.register_typed_method(JSB_CLASS_WORLD3D, 201160, jsb_typed_call_World3D_get_space);
   registry.register_typed_method(JSB_CLASS_WORLD3D, 201161, jsb_typed_call_World3D_get_navigation_map);
@@ -792690,13 +791708,9 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_WORLD3D, 300392, jsb_typed_get_World3D_camera_attributes);
   registry.register_typed_property_setter(JSB_CLASS_WORLD3D, 300392, jsb_typed_set_World3D_camera_attributes);
   registry.register_typed_property_getter(JSB_CLASS_WORLD3D, 300393, jsb_typed_get_World3D_space);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD3D, 300393, jsb_typed_set_World3D_space);
   registry.register_typed_property_getter(JSB_CLASS_WORLD3D, 300394, jsb_typed_get_World3D_navigation_map);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD3D, 300394, jsb_typed_set_World3D_navigation_map);
   registry.register_typed_property_getter(JSB_CLASS_WORLD3D, 300395, jsb_typed_get_World3D_scenario);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD3D, 300395, jsb_typed_set_World3D_scenario);
   registry.register_typed_property_getter(JSB_CLASS_WORLD3D, 300396, jsb_typed_get_World3D_direct_space_state);
-  registry.register_typed_property_setter(JSB_CLASS_WORLD3D, 300396, jsb_typed_set_World3D_direct_space_state);
   registry.register_constructor(JSB_CLASS_SKELETONMODIFICATION2D, jsb_typed_construct_SkeletonModification2D);
   registry.register_typed_method(JSB_CLASS_SKELETONMODIFICATION2D, 201218, jsb_typed_call_SkeletonModification2D__execute);
   registry.register_typed_method(JSB_CLASS_SKELETONMODIFICATION2DFABRIK, 201218, jsb_typed_call_SkeletonModification2D__execute);
@@ -796727,7 +795741,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST2D, 300555, jsb_typed_get_ShapeCast2D_collision_mask);
   registry.register_typed_property_setter(JSB_CLASS_SHAPECAST2D, 300555, jsb_typed_set_ShapeCast2D_collision_mask);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST2D, 300556, jsb_typed_get_ShapeCast2D_collision_result);
-  registry.register_typed_property_setter(JSB_CLASS_SHAPECAST2D, 300556, jsb_typed_set_ShapeCast2D_collision_result);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST2D, 300557, jsb_typed_get_ShapeCast2D_collide_with_areas);
   registry.register_typed_property_setter(JSB_CLASS_SHAPECAST2D, 300557, jsb_typed_set_ShapeCast2D_collide_with_areas);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST2D, 300558, jsb_typed_get_ShapeCast2D_collide_with_bodies);
@@ -816951,7 +815964,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST3D, 301020, jsb_typed_get_ShapeCast3D_collision_mask);
   registry.register_typed_property_setter(JSB_CLASS_SHAPECAST3D, 301020, jsb_typed_set_ShapeCast3D_collision_mask);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST3D, 301021, jsb_typed_get_ShapeCast3D_collision_result);
-  registry.register_typed_property_setter(JSB_CLASS_SHAPECAST3D, 301021, jsb_typed_set_ShapeCast3D_collision_result);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST3D, 301022, jsb_typed_get_ShapeCast3D_collide_with_areas);
   registry.register_typed_property_setter(JSB_CLASS_SHAPECAST3D, 301022, jsb_typed_set_ShapeCast3D_collide_with_areas);
   registry.register_typed_property_getter(JSB_CLASS_SHAPECAST3D, 301023, jsb_typed_get_ShapeCast3D_collide_with_bodies);
@@ -819182,7 +818194,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_LIMITANGULARVELOCITYMODIFIER3D, 301186, jsb_typed_get_LimitAngularVelocityModifier3D_chain_count);
   registry.register_typed_property_setter(JSB_CLASS_LIMITANGULARVELOCITYMODIFIER3D, 301186, jsb_typed_set_LimitAngularVelocityModifier3D_chain_count);
   registry.register_typed_property_getter(JSB_CLASS_LIMITANGULARVELOCITYMODIFIER3D, 301187, jsb_typed_get_LimitAngularVelocityModifier3D_joint_count);
-  registry.register_typed_property_setter(JSB_CLASS_LIMITANGULARVELOCITYMODIFIER3D, 301187, jsb_typed_set_LimitAngularVelocityModifier3D_joint_count);
   registry.register_typed_method(JSB_CLASS_IKMODIFIER3D, 203324, jsb_typed_call_IKModifier3D_set_setting_count);
   registry.register_typed_method(JSB_CLASS_CHAINIK3D, 203324, jsb_typed_call_IKModifier3D_set_setting_count);
   registry.register_typed_method(JSB_CLASS_ITERATEIK3D, 203324, jsb_typed_call_IKModifier3D_set_setting_count);
@@ -829740,11 +828751,8 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_WEBXRINTERFACE, 302598, jsb_typed_get_WebXRInterface_requested_reference_space_types);
   registry.register_typed_property_setter(JSB_CLASS_WEBXRINTERFACE, 302598, jsb_typed_set_WebXRInterface_requested_reference_space_types);
   registry.register_typed_property_getter(JSB_CLASS_WEBXRINTERFACE, 302599, jsb_typed_get_WebXRInterface_reference_space_type);
-  registry.register_typed_property_setter(JSB_CLASS_WEBXRINTERFACE, 302599, jsb_typed_set_WebXRInterface_reference_space_type);
   registry.register_typed_property_getter(JSB_CLASS_WEBXRINTERFACE, 302600, jsb_typed_get_WebXRInterface_enabled_features);
-  registry.register_typed_property_setter(JSB_CLASS_WEBXRINTERFACE, 302600, jsb_typed_set_WebXRInterface_enabled_features);
   registry.register_typed_property_getter(JSB_CLASS_WEBXRINTERFACE, 302601, jsb_typed_get_WebXRInterface_visibility_state);
-  registry.register_typed_property_setter(JSB_CLASS_WEBXRINTERFACE, 302601, jsb_typed_set_WebXRInterface_visibility_state);
   registry.register_typed_signal(JSB_CLASS_WEBXRINTERFACE, 400169, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_WEBXRINTERFACE, 400170, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_WEBXRINTERFACE, 400171, jsb_typed_signal_connect);
@@ -830026,11 +829034,8 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_REGEXMATCH, 206542, jsb_typed_call_RegExMatch_get_start);
   registry.register_typed_method(JSB_CLASS_REGEXMATCH, 206543, jsb_typed_call_RegExMatch_get_end);
   registry.register_typed_property_getter(JSB_CLASS_REGEXMATCH, 302603, jsb_typed_get_RegExMatch_subject);
-  registry.register_typed_property_setter(JSB_CLASS_REGEXMATCH, 302603, jsb_typed_set_RegExMatch_subject);
   registry.register_typed_property_getter(JSB_CLASS_REGEXMATCH, 302604, jsb_typed_get_RegExMatch_names);
-  registry.register_typed_property_setter(JSB_CLASS_REGEXMATCH, 302604, jsb_typed_set_RegExMatch_names);
   registry.register_typed_property_getter(JSB_CLASS_REGEXMATCH, 302605, jsb_typed_get_RegExMatch_strings);
-  registry.register_typed_property_setter(JSB_CLASS_REGEXMATCH, 302605, jsb_typed_set_RegExMatch_strings);
   registry.register_constructor(JSB_CLASS_OPENXREXTENSIONWRAPPER, jsb_typed_construct_OpenXRExtensionWrapper);
   registry.register_typed_method(JSB_CLASS_OPENXREXTENSIONWRAPPER, 208890, jsb_typed_call_OpenXRExtensionWrapper__get_requested_extensions);
   registry.register_typed_method(JSB_CLASS_OPENXRSPATIALMARKERTRACKINGCAPABILITY, 208890, jsb_typed_call_OpenXRExtensionWrapper__get_requested_extensions);
@@ -834323,45 +833328,25 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 212008, jsb_typed_call_PhysicsDirectBodyState3D_get_space_state);
   registry.register_typed_method(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 212008, jsb_typed_call_PhysicsDirectBodyState3D_get_space_state);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303530, jsb_typed_get_PhysicsDirectBodyState3D_step);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303530, jsb_typed_set_PhysicsDirectBodyState3D_step);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303530, jsb_typed_get_PhysicsDirectBodyState3D_step);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303530, jsb_typed_set_PhysicsDirectBodyState3D_step);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303531, jsb_typed_get_PhysicsDirectBodyState3D_inverse_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303531, jsb_typed_set_PhysicsDirectBodyState3D_inverse_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303531, jsb_typed_get_PhysicsDirectBodyState3D_inverse_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303531, jsb_typed_set_PhysicsDirectBodyState3D_inverse_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303532, jsb_typed_get_PhysicsDirectBodyState3D_total_angular_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303532, jsb_typed_set_PhysicsDirectBodyState3D_total_angular_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303532, jsb_typed_get_PhysicsDirectBodyState3D_total_angular_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303532, jsb_typed_set_PhysicsDirectBodyState3D_total_angular_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303533, jsb_typed_get_PhysicsDirectBodyState3D_total_linear_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303533, jsb_typed_set_PhysicsDirectBodyState3D_total_linear_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303533, jsb_typed_get_PhysicsDirectBodyState3D_total_linear_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303533, jsb_typed_set_PhysicsDirectBodyState3D_total_linear_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303534, jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303534, jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303534, jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303534, jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303535, jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia_tensor);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303535, jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia_tensor);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303535, jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia_tensor);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303535, jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia_tensor);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303536, jsb_typed_get_PhysicsDirectBodyState3D_total_gravity);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303536, jsb_typed_set_PhysicsDirectBodyState3D_total_gravity);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303536, jsb_typed_get_PhysicsDirectBodyState3D_total_gravity);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303536, jsb_typed_set_PhysicsDirectBodyState3D_total_gravity);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303537, jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303537, jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303537, jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303537, jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303538, jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass_local);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303538, jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass_local);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303538, jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass_local);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303538, jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass_local);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303539, jsb_typed_get_PhysicsDirectBodyState3D_principal_inertia_axes);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303539, jsb_typed_set_PhysicsDirectBodyState3D_principal_inertia_axes);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303539, jsb_typed_get_PhysicsDirectBodyState3D_principal_inertia_axes);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303539, jsb_typed_set_PhysicsDirectBodyState3D_principal_inertia_axes);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303540, jsb_typed_get_PhysicsDirectBodyState3D_angular_velocity);
   registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3D, 303540, jsb_typed_set_PhysicsDirectBodyState3D_angular_velocity);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE3DEXTENSION, 303540, jsb_typed_get_PhysicsDirectBodyState3D_angular_velocity);
@@ -835296,37 +834281,21 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 212056, jsb_typed_call_PhysicsDirectBodyState2D_get_space_state);
   registry.register_typed_method(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 212056, jsb_typed_call_PhysicsDirectBodyState2D_get_space_state);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303546, jsb_typed_get_PhysicsDirectBodyState2D_step);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303546, jsb_typed_set_PhysicsDirectBodyState2D_step);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303546, jsb_typed_get_PhysicsDirectBodyState2D_step);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303546, jsb_typed_set_PhysicsDirectBodyState2D_step);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303547, jsb_typed_get_PhysicsDirectBodyState2D_inverse_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303547, jsb_typed_set_PhysicsDirectBodyState2D_inverse_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303547, jsb_typed_get_PhysicsDirectBodyState2D_inverse_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303547, jsb_typed_set_PhysicsDirectBodyState2D_inverse_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303548, jsb_typed_get_PhysicsDirectBodyState2D_inverse_inertia);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303548, jsb_typed_set_PhysicsDirectBodyState2D_inverse_inertia);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303548, jsb_typed_get_PhysicsDirectBodyState2D_inverse_inertia);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303548, jsb_typed_set_PhysicsDirectBodyState2D_inverse_inertia);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303549, jsb_typed_get_PhysicsDirectBodyState2D_total_angular_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303549, jsb_typed_set_PhysicsDirectBodyState2D_total_angular_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303549, jsb_typed_get_PhysicsDirectBodyState2D_total_angular_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303549, jsb_typed_set_PhysicsDirectBodyState2D_total_angular_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303550, jsb_typed_get_PhysicsDirectBodyState2D_total_linear_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303550, jsb_typed_set_PhysicsDirectBodyState2D_total_linear_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303550, jsb_typed_get_PhysicsDirectBodyState2D_total_linear_damp);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303550, jsb_typed_set_PhysicsDirectBodyState2D_total_linear_damp);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303551, jsb_typed_get_PhysicsDirectBodyState2D_total_gravity);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303551, jsb_typed_set_PhysicsDirectBodyState2D_total_gravity);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303551, jsb_typed_get_PhysicsDirectBodyState2D_total_gravity);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303551, jsb_typed_set_PhysicsDirectBodyState2D_total_gravity);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303552, jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303552, jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303552, jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303552, jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303553, jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass_local);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303553, jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass_local);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303553, jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass_local);
-  registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303553, jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass_local);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303554, jsb_typed_get_PhysicsDirectBodyState2D_angular_velocity);
   registry.register_typed_property_setter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2D, 303554, jsb_typed_set_PhysicsDirectBodyState2D_angular_velocity);
   registry.register_typed_property_getter(JSB_CLASS_PHYSICSDIRECTBODYSTATE2DEXTENSION, 303554, jsb_typed_get_PhysicsDirectBodyState2D_angular_velocity);
@@ -835895,7 +834864,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_CAMERAFEED, 303011, jsb_typed_get_CameraFeed_feed_transform);
   registry.register_typed_property_setter(JSB_CLASS_CAMERAFEED, 303011, jsb_typed_set_CameraFeed_feed_transform);
   registry.register_typed_property_getter(JSB_CLASS_CAMERAFEED, 303012, jsb_typed_get_CameraFeed_formats);
-  registry.register_typed_property_setter(JSB_CLASS_CAMERAFEED, 303012, jsb_typed_set_CameraFeed_formats);
   registry.register_typed_signal(JSB_CLASS_CAMERAFEED, 400222, jsb_typed_signal_connect);
   registry.register_typed_signal(JSB_CLASS_CAMERAFEED, 400223, jsb_typed_signal_connect);
   registry.register_constructor(JSB_CLASS_UNIFORMSETCACHERD, jsb_typed_construct_UniformSetCacheRD);
@@ -838999,7 +837967,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_SCENETREE, 303416, jsb_typed_get_SceneTree_current_scene);
   registry.register_typed_property_setter(JSB_CLASS_SCENETREE, 303416, jsb_typed_set_SceneTree_current_scene);
   registry.register_typed_property_getter(JSB_CLASS_SCENETREE, 303417, jsb_typed_get_SceneTree_root);
-  registry.register_typed_property_setter(JSB_CLASS_SCENETREE, 303417, jsb_typed_set_SceneTree_root);
   registry.register_typed_property_getter(JSB_CLASS_SCENETREE, 303418, jsb_typed_get_SceneTree_multiplayer_poll);
   registry.register_typed_property_setter(JSB_CLASS_SCENETREE, 303418, jsb_typed_set_SceneTree_multiplayer_poll);
   registry.register_typed_property_getter(JSB_CLASS_SCENETREE, 303419, jsb_typed_get_SceneTree_physics_interpolation);
@@ -841477,7 +840444,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_method(JSB_CLASS_ENETMULTIPLAYERPEER, 213399, jsb_typed_call_ENetMultiplayerPeer_get_host);
   registry.register_typed_method(JSB_CLASS_ENETMULTIPLAYERPEER, 213400, jsb_typed_call_ENetMultiplayerPeer_get_peer);
   registry.register_typed_property_getter(JSB_CLASS_ENETMULTIPLAYERPEER, 303706, jsb_typed_get_ENetMultiplayerPeer_host);
-  registry.register_typed_property_setter(JSB_CLASS_ENETMULTIPLAYERPEER, 303706, jsb_typed_set_ENetMultiplayerPeer_host);
   registry.register_constructor(JSB_CLASS_ENETCONNECTION, jsb_typed_construct_ENetConnection);
   registry.register_typed_method(JSB_CLASS_ENETCONNECTION, 213401, jsb_typed_call_ENetConnection_create_host_bound);
   registry.register_typed_method(JSB_CLASS_ENETCONNECTION, 213402, jsb_typed_call_ENetConnection_create_host);
@@ -842260,9 +841226,7 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONPLAYER, 303818, jsb_typed_get_AnimationPlayer_autoplay);
   registry.register_typed_property_setter(JSB_CLASS_ANIMATIONPLAYER, 303818, jsb_typed_set_AnimationPlayer_autoplay);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONPLAYER, 303819, jsb_typed_get_AnimationPlayer_current_animation_length);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATIONPLAYER, 303819, jsb_typed_set_AnimationPlayer_current_animation_length);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONPLAYER, 303820, jsb_typed_get_AnimationPlayer_current_animation_position);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATIONPLAYER, 303820, jsb_typed_set_AnimationPlayer_current_animation_position);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONPLAYER, 303821, jsb_typed_get_AnimationPlayer_playback_auto_capture);
   registry.register_typed_property_setter(JSB_CLASS_ANIMATIONPLAYER, 303821, jsb_typed_set_AnimationPlayer_playback_auto_capture);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATIONPLAYER, 303822, jsb_typed_get_AnimationPlayer_playback_auto_capture_duration);
@@ -842518,7 +841482,6 @@ void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &regis
   registry.register_typed_property_getter(JSB_CLASS_ANIMATION, 303851, jsb_typed_get_Animation_step);
   registry.register_typed_property_setter(JSB_CLASS_ANIMATION, 303851, jsb_typed_set_Animation_step);
   registry.register_typed_property_getter(JSB_CLASS_ANIMATION, 303852, jsb_typed_get_Animation_capture_included);
-  registry.register_typed_property_setter(JSB_CLASS_ANIMATION, 303852, jsb_typed_set_Animation_capture_included);
   registry.register_constructor(JSB_CLASS_ANIMATEDSPRITE3D, jsb_typed_construct_AnimatedSprite3D);
   registry.register_typed_method(JSB_CLASS_ANIMATEDSPRITE3D, 214524, jsb_typed_call_AnimatedSprite3D_set_sprite_frames);
   registry.register_typed_method(JSB_CLASS_ANIMATEDSPRITE3D, 214525, jsb_typed_call_AnimatedSprite3D_get_sprite_frames);

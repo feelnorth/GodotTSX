@@ -1276,28 +1276,12 @@ export class Node extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.multiplayer"]);
     }
-    set multiplayer(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "multiplayer" in nativeObject) {
-            nativeObject.multiplayer = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.multiplayer"], value);
-    }
     getMultiplayer() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getMultiplayer === "function") {
             return nativeObject.getMultiplayer();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.multiplayer"]);
-    }
-    setMultiplayer(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setMultiplayer === "function") {
-            nativeObject.setMultiplayer(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Node.multiplayer"], value);
     }
     get processMode() {
         const nativeObject = this.getDirectNativeObject();
@@ -34272,28 +34256,12 @@ export class Timer extends Node {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Timer.time_left"]);
     }
-    set timeLeft(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "timeLeft" in nativeObject) {
-            nativeObject.timeLeft = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Timer.time_left"], value);
-    }
     getTimeLeft() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTimeLeft === "function") {
             return nativeObject.getTimeLeft();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Timer.time_left"]);
-    }
-    setTimeLeft(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTimeLeft === "function") {
-            nativeObject.setTimeLeft(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Timer.time_left"], value);
     }
     connectTypedSignal(signalId, callback) {
         this.connectTypedSignalById(signalId, callback);
@@ -36115,28 +36083,12 @@ export class World2D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.canvas"]);
     }
-    set canvas(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "canvas" in nativeObject) {
-            nativeObject.canvas = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.canvas"], value);
-    }
     getCanvas() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCanvas === "function") {
             return nativeObject.getCanvas();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.canvas"]);
-    }
-    setCanvas(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCanvas === "function") {
-            nativeObject.setCanvas(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.canvas"], value);
     }
     get navigationMap() {
         const nativeObject = this.getDirectNativeObject();
@@ -36145,28 +36097,12 @@ export class World2D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.navigation_map"]);
     }
-    set navigationMap(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "navigationMap" in nativeObject) {
-            nativeObject.navigationMap = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.navigation_map"], value);
-    }
     getNavigationMap() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getNavigationMap === "function") {
             return nativeObject.getNavigationMap();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.navigation_map"]);
-    }
-    setNavigationMap(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setNavigationMap === "function") {
-            nativeObject.setNavigationMap(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.navigation_map"], value);
     }
     get space() {
         const nativeObject = this.getDirectNativeObject();
@@ -36175,28 +36111,12 @@ export class World2D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.space"]);
     }
-    set space(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "space" in nativeObject) {
-            nativeObject.space = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.space"], value);
-    }
     getSpace() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getSpace === "function") {
             return nativeObject.getSpace();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.space"]);
-    }
-    setSpace(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setSpace === "function") {
-            nativeObject.setSpace(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.space"], value);
     }
     get directSpaceState() {
         const nativeObject = this.getDirectNativeObject();
@@ -36205,28 +36125,12 @@ export class World2D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.direct_space_state"]);
     }
-    set directSpaceState(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "directSpaceState" in nativeObject) {
-            nativeObject.directSpaceState = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.direct_space_state"], value);
-    }
     getDirectSpaceState() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getDirectSpaceState === "function") {
             return nativeObject.getDirectSpaceState();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.direct_space_state"]);
-    }
-    setDirectSpaceState(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setDirectSpaceState === "function") {
-            nativeObject.setDirectSpaceState(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World2D.direct_space_state"], value);
     }
     getCanvas2() {
         const nativeObject = this.getDirectNativeObject();
@@ -36371,28 +36275,12 @@ export class World3D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.space"]);
     }
-    set space(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "space" in nativeObject) {
-            nativeObject.space = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.space"], value);
-    }
     getSpace() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getSpace === "function") {
             return nativeObject.getSpace();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.space"]);
-    }
-    setSpace(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setSpace === "function") {
-            nativeObject.setSpace(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.space"], value);
     }
     get navigationMap() {
         const nativeObject = this.getDirectNativeObject();
@@ -36401,28 +36289,12 @@ export class World3D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.navigation_map"]);
     }
-    set navigationMap(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "navigationMap" in nativeObject) {
-            nativeObject.navigationMap = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.navigation_map"], value);
-    }
     getNavigationMap() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getNavigationMap === "function") {
             return nativeObject.getNavigationMap();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.navigation_map"]);
-    }
-    setNavigationMap(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setNavigationMap === "function") {
-            nativeObject.setNavigationMap(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.navigation_map"], value);
     }
     get scenario() {
         const nativeObject = this.getDirectNativeObject();
@@ -36431,28 +36303,12 @@ export class World3D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.scenario"]);
     }
-    set scenario(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "scenario" in nativeObject) {
-            nativeObject.scenario = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.scenario"], value);
-    }
     getScenario() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getScenario === "function") {
             return nativeObject.getScenario();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.scenario"]);
-    }
-    setScenario(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setScenario === "function") {
-            nativeObject.setScenario(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.scenario"], value);
     }
     get directSpaceState() {
         const nativeObject = this.getDirectNativeObject();
@@ -36461,28 +36317,12 @@ export class World3D extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.direct_space_state"]);
     }
-    set directSpaceState(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "directSpaceState" in nativeObject) {
-            nativeObject.directSpaceState = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.direct_space_state"], value);
-    }
     getDirectSpaceState() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getDirectSpaceState === "function") {
             return nativeObject.getDirectSpaceState();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.direct_space_state"]);
-    }
-    setDirectSpaceState(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setDirectSpaceState === "function") {
-            nativeObject.setDirectSpaceState(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["World3D.direct_space_state"], value);
     }
     getSpace2() {
         const nativeObject = this.getDirectNativeObject();
@@ -45956,28 +45796,12 @@ export class ShapeCast2D extends Node2D {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast2D.collision_result"]);
     }
-    set collisionResult(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "collisionResult" in nativeObject) {
-            nativeObject.collisionResult = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast2D.collision_result"], value);
-    }
     getCollisionResult() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCollisionResult === "function") {
             return nativeObject.getCollisionResult();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast2D.collision_result"]);
-    }
-    setCollisionResult(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCollisionResult === "function") {
-            nativeObject.setCollisionResult(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast2D.collision_result"], value);
     }
     get collideWithAreas() {
         const nativeObject = this.getDirectNativeObject();
@@ -73709,28 +73533,12 @@ export class ShapeCast3D extends Node3D {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast3D.collision_result"]);
     }
-    set collisionResult(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "collisionResult" in nativeObject) {
-            nativeObject.collisionResult = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast3D.collision_result"], value);
-    }
     getCollisionResult() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCollisionResult === "function") {
             return nativeObject.getCollisionResult();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast3D.collision_result"]);
-    }
-    setCollisionResult(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCollisionResult === "function") {
-            nativeObject.setCollisionResult(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ShapeCast3D.collision_result"], value);
     }
     get collideWithAreas() {
         const nativeObject = this.getDirectNativeObject();
@@ -86503,28 +86311,12 @@ export class LimitAngularVelocityModifier3D extends SkeletonModifier3D {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LimitAngularVelocityModifier3D.joint_count"]);
     }
-    set jointCount(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "jointCount" in nativeObject) {
-            nativeObject.jointCount = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LimitAngularVelocityModifier3D.joint_count"], value);
-    }
     getJointCount() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getJointCount === "function") {
             return nativeObject.getJointCount();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["LimitAngularVelocityModifier3D.joint_count"]);
-    }
-    setJointCount(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setJointCount === "function") {
-            nativeObject.setJointCount(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["LimitAngularVelocityModifier3D.joint_count"], value);
     }
     setRootBoneName(index, boneName) {
         const nativeObject = this.getDirectNativeObject();
@@ -160326,28 +160118,12 @@ export class WebXRInterface extends XRInterface {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.reference_space_type"]);
     }
-    set referenceSpaceType(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "referenceSpaceType" in nativeObject) {
-            nativeObject.referenceSpaceType = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.reference_space_type"], value);
-    }
     getReferenceSpaceType() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getReferenceSpaceType === "function") {
             return nativeObject.getReferenceSpaceType();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.reference_space_type"]);
-    }
-    setReferenceSpaceType(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setReferenceSpaceType === "function") {
-            nativeObject.setReferenceSpaceType(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.reference_space_type"], value);
     }
     get enabledFeatures() {
         const nativeObject = this.getDirectNativeObject();
@@ -160356,28 +160132,12 @@ export class WebXRInterface extends XRInterface {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.enabled_features"]);
     }
-    set enabledFeatures(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "enabledFeatures" in nativeObject) {
-            nativeObject.enabledFeatures = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.enabled_features"], value);
-    }
     getEnabledFeatures() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getEnabledFeatures === "function") {
             return nativeObject.getEnabledFeatures();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.enabled_features"]);
-    }
-    setEnabledFeatures(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setEnabledFeatures === "function") {
-            nativeObject.setEnabledFeatures(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.enabled_features"], value);
     }
     get visibilityState() {
         const nativeObject = this.getDirectNativeObject();
@@ -160386,28 +160146,12 @@ export class WebXRInterface extends XRInterface {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.visibility_state"]);
     }
-    set visibilityState(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "visibilityState" in nativeObject) {
-            nativeObject.visibilityState = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.visibility_state"], value);
-    }
     getVisibilityState() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getVisibilityState === "function") {
             return nativeObject.getVisibilityState();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.visibility_state"]);
-    }
-    setVisibilityState(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setVisibilityState === "function") {
-            nativeObject.setVisibilityState(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["WebXRInterface.visibility_state"], value);
     }
     connectTypedSignal(signalId, callback) {
         this.connectTypedSignalById(signalId, callback);
@@ -161409,28 +161153,12 @@ export class RegExMatch extends RefCounted {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.subject"]);
     }
-    set subject(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "subject" in nativeObject) {
-            nativeObject.subject = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.subject"], value);
-    }
     getSubject() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getSubject === "function") {
             return nativeObject.getSubject();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.subject"]);
-    }
-    setSubject(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setSubject === "function") {
-            nativeObject.setSubject(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.subject"], value);
     }
     get names() {
         const nativeObject = this.getDirectNativeObject();
@@ -161439,28 +161167,12 @@ export class RegExMatch extends RefCounted {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.names"]);
     }
-    set names(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "names" in nativeObject) {
-            nativeObject.names = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.names"], value);
-    }
     getNames() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getNames === "function") {
             return nativeObject.getNames();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.names"]);
-    }
-    setNames(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setNames === "function") {
-            nativeObject.setNames(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.names"], value);
     }
     get strings() {
         const nativeObject = this.getDirectNativeObject();
@@ -161469,28 +161181,12 @@ export class RegExMatch extends RefCounted {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.strings"]);
     }
-    set strings(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "strings" in nativeObject) {
-            nativeObject.strings = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.strings"], value);
-    }
     getStrings() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getStrings === "function") {
             return nativeObject.getStrings();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.strings"]);
-    }
-    setStrings(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setStrings === "function") {
-            nativeObject.setStrings(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["RegExMatch.strings"], value);
     }
     getSubject2() {
         const nativeObject = this.getDirectNativeObject();
@@ -181889,28 +181585,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.step"]);
     }
-    set step(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "step" in nativeObject) {
-            nativeObject.step = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.step"], value);
-    }
     getStep() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getStep === "function") {
             return nativeObject.getStep();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.step"]);
-    }
-    setStep(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setStep === "function") {
-            nativeObject.setStep(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.step"], value);
     }
     get inverseMass() {
         const nativeObject = this.getDirectNativeObject();
@@ -181919,28 +181599,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_mass"]);
     }
-    set inverseMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "inverseMass" in nativeObject) {
-            nativeObject.inverseMass = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_mass"], value);
-    }
     getInverseMass() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getInverseMass === "function") {
             return nativeObject.getInverseMass();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_mass"]);
-    }
-    setInverseMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setInverseMass === "function") {
-            nativeObject.setInverseMass(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_mass"], value);
     }
     get totalAngularDamp() {
         const nativeObject = this.getDirectNativeObject();
@@ -181949,28 +181613,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_angular_damp"]);
     }
-    set totalAngularDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "totalAngularDamp" in nativeObject) {
-            nativeObject.totalAngularDamp = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_angular_damp"], value);
-    }
     getTotalAngularDamp() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTotalAngularDamp === "function") {
             return nativeObject.getTotalAngularDamp();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_angular_damp"]);
-    }
-    setTotalAngularDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTotalAngularDamp === "function") {
-            nativeObject.setTotalAngularDamp(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_angular_damp"], value);
     }
     get totalLinearDamp() {
         const nativeObject = this.getDirectNativeObject();
@@ -181979,28 +181627,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_linear_damp"]);
     }
-    set totalLinearDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "totalLinearDamp" in nativeObject) {
-            nativeObject.totalLinearDamp = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_linear_damp"], value);
-    }
     getTotalLinearDamp() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTotalLinearDamp === "function") {
             return nativeObject.getTotalLinearDamp();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_linear_damp"]);
-    }
-    setTotalLinearDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTotalLinearDamp === "function") {
-            nativeObject.setTotalLinearDamp(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_linear_damp"], value);
     }
     get inverseInertia() {
         const nativeObject = this.getDirectNativeObject();
@@ -182009,28 +181641,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia"]);
     }
-    set inverseInertia(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "inverseInertia" in nativeObject) {
-            nativeObject.inverseInertia = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia"], value);
-    }
     getInverseInertia() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getInverseInertia === "function") {
             return nativeObject.getInverseInertia();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia"]);
-    }
-    setInverseInertia(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setInverseInertia === "function") {
-            nativeObject.setInverseInertia(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia"], value);
     }
     get inverseInertiaTensor() {
         const nativeObject = this.getDirectNativeObject();
@@ -182039,28 +181655,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"]);
     }
-    set inverseInertiaTensor(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "inverseInertiaTensor" in nativeObject) {
-            nativeObject.inverseInertiaTensor = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"], value);
-    }
     getInverseInertiaTensor() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getInverseInertiaTensor === "function") {
             return nativeObject.getInverseInertiaTensor();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"]);
-    }
-    setInverseInertiaTensor(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setInverseInertiaTensor === "function") {
-            nativeObject.setInverseInertiaTensor(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.inverse_inertia_tensor"], value);
     }
     get totalGravity() {
         const nativeObject = this.getDirectNativeObject();
@@ -182069,28 +181669,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_gravity"]);
     }
-    set totalGravity(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "totalGravity" in nativeObject) {
-            nativeObject.totalGravity = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_gravity"], value);
-    }
     getTotalGravity() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTotalGravity === "function") {
             return nativeObject.getTotalGravity();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_gravity"]);
-    }
-    setTotalGravity(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTotalGravity === "function") {
-            nativeObject.setTotalGravity(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.total_gravity"], value);
     }
     get centerOfMass() {
         const nativeObject = this.getDirectNativeObject();
@@ -182099,28 +181683,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass"]);
     }
-    set centerOfMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "centerOfMass" in nativeObject) {
-            nativeObject.centerOfMass = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass"], value);
-    }
     getCenterOfMass() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCenterOfMass === "function") {
             return nativeObject.getCenterOfMass();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass"]);
-    }
-    setCenterOfMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCenterOfMass === "function") {
-            nativeObject.setCenterOfMass(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass"], value);
     }
     get centerOfMassLocal() {
         const nativeObject = this.getDirectNativeObject();
@@ -182129,28 +181697,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass_local"]);
     }
-    set centerOfMassLocal(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "centerOfMassLocal" in nativeObject) {
-            nativeObject.centerOfMassLocal = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass_local"], value);
-    }
     getCenterOfMassLocal() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCenterOfMassLocal === "function") {
             return nativeObject.getCenterOfMassLocal();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass_local"]);
-    }
-    setCenterOfMassLocal(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCenterOfMassLocal === "function") {
-            nativeObject.setCenterOfMassLocal(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.center_of_mass_local"], value);
     }
     get principalInertiaAxes() {
         const nativeObject = this.getDirectNativeObject();
@@ -182159,28 +181711,12 @@ export class PhysicsDirectBodyState3D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"]);
     }
-    set principalInertiaAxes(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "principalInertiaAxes" in nativeObject) {
-            nativeObject.principalInertiaAxes = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"], value);
-    }
     getPrincipalInertiaAxes() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getPrincipalInertiaAxes === "function") {
             return nativeObject.getPrincipalInertiaAxes();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"]);
-    }
-    setPrincipalInertiaAxes(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setPrincipalInertiaAxes === "function") {
-            nativeObject.setPrincipalInertiaAxes(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState3D.principal_inertia_axes"], value);
     }
     get angularVelocity() {
         const nativeObject = this.getDirectNativeObject();
@@ -187835,28 +187371,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.step"]);
     }
-    set step(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "step" in nativeObject) {
-            nativeObject.step = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.step"], value);
-    }
     getStep() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getStep === "function") {
             return nativeObject.getStep();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.step"]);
-    }
-    setStep(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setStep === "function") {
-            nativeObject.setStep(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.step"], value);
     }
     get inverseMass() {
         const nativeObject = this.getDirectNativeObject();
@@ -187865,28 +187385,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_mass"]);
     }
-    set inverseMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "inverseMass" in nativeObject) {
-            nativeObject.inverseMass = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_mass"], value);
-    }
     getInverseMass() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getInverseMass === "function") {
             return nativeObject.getInverseMass();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_mass"]);
-    }
-    setInverseMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setInverseMass === "function") {
-            nativeObject.setInverseMass(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_mass"], value);
     }
     get inverseInertia() {
         const nativeObject = this.getDirectNativeObject();
@@ -187895,28 +187399,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_inertia"]);
     }
-    set inverseInertia(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "inverseInertia" in nativeObject) {
-            nativeObject.inverseInertia = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_inertia"], value);
-    }
     getInverseInertia() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getInverseInertia === "function") {
             return nativeObject.getInverseInertia();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_inertia"]);
-    }
-    setInverseInertia(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setInverseInertia === "function") {
-            nativeObject.setInverseInertia(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.inverse_inertia"], value);
     }
     get totalAngularDamp() {
         const nativeObject = this.getDirectNativeObject();
@@ -187925,28 +187413,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_angular_damp"]);
     }
-    set totalAngularDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "totalAngularDamp" in nativeObject) {
-            nativeObject.totalAngularDamp = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_angular_damp"], value);
-    }
     getTotalAngularDamp() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTotalAngularDamp === "function") {
             return nativeObject.getTotalAngularDamp();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_angular_damp"]);
-    }
-    setTotalAngularDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTotalAngularDamp === "function") {
-            nativeObject.setTotalAngularDamp(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_angular_damp"], value);
     }
     get totalLinearDamp() {
         const nativeObject = this.getDirectNativeObject();
@@ -187955,28 +187427,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_linear_damp"]);
     }
-    set totalLinearDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "totalLinearDamp" in nativeObject) {
-            nativeObject.totalLinearDamp = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_linear_damp"], value);
-    }
     getTotalLinearDamp() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTotalLinearDamp === "function") {
             return nativeObject.getTotalLinearDamp();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_linear_damp"]);
-    }
-    setTotalLinearDamp(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTotalLinearDamp === "function") {
-            nativeObject.setTotalLinearDamp(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_linear_damp"], value);
     }
     get totalGravity() {
         const nativeObject = this.getDirectNativeObject();
@@ -187985,28 +187441,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_gravity"]);
     }
-    set totalGravity(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "totalGravity" in nativeObject) {
-            nativeObject.totalGravity = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_gravity"], value);
-    }
     getTotalGravity() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getTotalGravity === "function") {
             return nativeObject.getTotalGravity();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_gravity"]);
-    }
-    setTotalGravity(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setTotalGravity === "function") {
-            nativeObject.setTotalGravity(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.total_gravity"], value);
     }
     get centerOfMass() {
         const nativeObject = this.getDirectNativeObject();
@@ -188015,28 +187455,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass"]);
     }
-    set centerOfMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "centerOfMass" in nativeObject) {
-            nativeObject.centerOfMass = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass"], value);
-    }
     getCenterOfMass() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCenterOfMass === "function") {
             return nativeObject.getCenterOfMass();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass"]);
-    }
-    setCenterOfMass(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCenterOfMass === "function") {
-            nativeObject.setCenterOfMass(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass"], value);
     }
     get centerOfMassLocal() {
         const nativeObject = this.getDirectNativeObject();
@@ -188045,28 +187469,12 @@ export class PhysicsDirectBodyState2D extends Object {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass_local"]);
     }
-    set centerOfMassLocal(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "centerOfMassLocal" in nativeObject) {
-            nativeObject.centerOfMassLocal = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass_local"], value);
-    }
     getCenterOfMassLocal() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCenterOfMassLocal === "function") {
             return nativeObject.getCenterOfMassLocal();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass_local"]);
-    }
-    setCenterOfMassLocal(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCenterOfMassLocal === "function") {
-            nativeObject.setCenterOfMassLocal(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsDirectBodyState2D.center_of_mass_local"], value);
     }
     get angularVelocity() {
         const nativeObject = this.getDirectNativeObject();
@@ -191778,28 +191186,12 @@ export class CameraFeed extends RefCounted {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.formats"]);
     }
-    set formats(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "formats" in nativeObject) {
-            nativeObject.formats = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.formats"], value);
-    }
     getFormats() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getFormats === "function") {
             return nativeObject.getFormats();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.formats"]);
-    }
-    setFormats(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setFormats === "function") {
-            nativeObject.setFormats(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CameraFeed.formats"], value);
     }
     connectTypedSignal(signalId, callback) {
         this.connectTypedSignalById(signalId, callback);
@@ -217790,28 +217182,12 @@ export class SceneTree extends MainLoop {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneTree.root"]);
     }
-    set root(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "root" in nativeObject) {
-            nativeObject.root = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneTree.root"], value);
-    }
     getRoot() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getRoot === "function") {
             return nativeObject.getRoot();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneTree.root"]);
-    }
-    setRoot(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setRoot === "function") {
-            nativeObject.setRoot(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["SceneTree.root"], value);
     }
     get multiplayerPoll() {
         const nativeObject = this.getDirectNativeObject();
@@ -235114,28 +234490,12 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ENetMultiplayerPeer.host"]);
     }
-    set host(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "host" in nativeObject) {
-            nativeObject.host = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ENetMultiplayerPeer.host"], value);
-    }
     getHost() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getHost === "function") {
             return nativeObject.getHost();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ENetMultiplayerPeer.host"]);
-    }
-    setHost(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setHost === "function") {
-            nativeObject.setHost(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ENetMultiplayerPeer.host"], value);
     }
     createServer(port, maxClients = 32, maxChannels = 0, inBandwidth = 0, outBandwidth = 0) {
         const nativeObject = this.getDirectNativeObject();
@@ -240300,28 +239660,12 @@ export class AnimationPlayer extends AnimationMixer {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_length"]);
     }
-    set currentAnimationLength(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "currentAnimationLength" in nativeObject) {
-            nativeObject.currentAnimationLength = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_length"], value);
-    }
     getCurrentAnimationLength() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCurrentAnimationLength === "function") {
             return nativeObject.getCurrentAnimationLength();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_length"]);
-    }
-    setCurrentAnimationLength(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCurrentAnimationLength === "function") {
-            nativeObject.setCurrentAnimationLength(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_length"], value);
     }
     get currentAnimationPosition() {
         const nativeObject = this.getDirectNativeObject();
@@ -240330,28 +239674,12 @@ export class AnimationPlayer extends AnimationMixer {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_position"]);
     }
-    set currentAnimationPosition(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "currentAnimationPosition" in nativeObject) {
-            nativeObject.currentAnimationPosition = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_position"], value);
-    }
     getCurrentAnimationPosition() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCurrentAnimationPosition === "function") {
             return nativeObject.getCurrentAnimationPosition();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_position"]);
-    }
-    setCurrentAnimationPosition(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCurrentAnimationPosition === "function") {
-            nativeObject.setCurrentAnimationPosition(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AnimationPlayer.current_animation_position"], value);
     }
     get playbackAutoCapture() {
         const nativeObject = this.getDirectNativeObject();
@@ -242640,28 +241968,12 @@ export class Animation extends Resource {
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Animation.capture_included"]);
     }
-    set captureIncluded(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (nativeObject && "captureIncluded" in nativeObject) {
-            nativeObject.captureIncluded = value;
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Animation.capture_included"], value);
-    }
     getCaptureIncluded() {
         const nativeObject = this.getDirectNativeObject();
         if (typeof nativeObject?.getCaptureIncluded === "function") {
             return nativeObject.getCaptureIncluded();
         }
         return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Animation.capture_included"]);
-    }
-    setCaptureIncluded(value) {
-        const nativeObject = this.getDirectNativeObject();
-        if (typeof nativeObject?.setCaptureIncluded === "function") {
-            nativeObject.setCaptureIncluded(value);
-            return;
-        }
-        this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Animation.capture_included"], value);
     }
     addTrack(type, atPosition = -1) {
         const nativeObject = this.getDirectNativeObject();

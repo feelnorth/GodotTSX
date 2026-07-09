@@ -81,6 +81,23 @@ function isStringLikeAbiType(type) {
   return type === "String" || type === "StringName" || type === "NodePath";
 }
 
+function isEnumType(type) {
+  return /^enum::/.test(String(type || ""));
+}
+
+function isBitfieldType(type) {
+  return /^bitfield::/.test(String(type || ""));
+}
+
+function isIntegerLikeGodotFlagType(type) {
+  return isEnumType(type) || isBitfieldType(type);
+}
+
+function isIntegerAbiCompatibleType(a, b) {
+  if (a === b) return true;
+  return (a === "int" && isIntegerLikeGodotFlagType(b)) || (isIntegerLikeGodotFlagType(a) && b === "int");
+}
+
 function classInheritsFrom(className, ancestorName) {
   let current = classByName.get(className)?.inherits || null;
   const seen = new Set([className]);
@@ -106,6 +123,21 @@ function isClassInheritanceCompatible(actual, declared) {
   );
 }
 
+function isAccessorAbiCompatibleType(actual, expected) {
+  if (isIntegerAbiCompatibleType(actual, expected)) {
+    return true;
+  }
+  return isStringLikeAbiType(actual) && isStringLikeAbiType(expected);
+}
+
+function isReadonlyAccessorAbiCompatibleType(actual, expected) {
+  return (
+    actual === expected ||
+    isAccessorAbiCompatibleType(actual, expected) ||
+    (isObjectClassType(actual) && isObjectClassType(expected) && isClassInheritanceCompatible(actual, expected))
+  );
+}
+
 function isSafeAccessorMethod(method) {
   return (
     method &&
@@ -117,12 +149,44 @@ function isSafeAccessorMethod(method) {
   );
 }
 
+function propertyGetterName(property) {
+  return property?.getter || property?.getter_name || "";
+}
+
+function propertySetterName(property) {
+  return property?.setter || property?.setter_name || "";
+}
+
+function hasPropertyGetter(property) {
+  const getter = propertyGetterName(property);
+  return typeof getter === "string" && getter.length > 0;
+}
+
+function hasPropertySetter(property) {
+  const setter = propertySetterName(property);
+  return typeof setter === "string" && setter.length > 0;
+}
+
+function isReadonlyProperty(property) {
+  return hasPropertyGetter(property) && !hasPropertySetter(property);
+}
+
 function effectivePropertyAccessorAbiType(property, getter, setter) {
   const propertyType = property?.type || "Variant";
   const getterArgs = getter?.arguments || [];
   const setterArgs = setter?.arguments || [];
   const getterReturnType = getter?.returnType || propertyType;
   const setterValueType = setterArgs.length === 1 ? setterArgs[0].type || propertyType : propertyType;
+  if (
+    property &&
+    isReadonlyProperty(property) &&
+    !Number.isInteger(property.index) &&
+    isSafeAccessorMethod(getter) &&
+    getterArgs.length === 0 &&
+    isReadonlyAccessorAbiCompatibleType(getterReturnType, propertyType)
+  ) {
+    return getterReturnType;
+  }
   if (
     isSafeAccessorMethod(getter) &&
     isSafeAccessorMethod(setter) &&
@@ -191,8 +255,8 @@ function methodBindHotspotMetadata(candidate) {
   const method = (cls.methods || []).find((item) => item.name === memberName);
   const propertyListIndex = (cls.properties || []).findIndex((item) => item.name === memberName);
   const property = propertyListIndex >= 0 ? cls.properties[propertyListIndex] : null;
-  const getter = property?.getter ? (cls.methods || []).find((item) => item.name === property.getter) : null;
-  const setter = property?.setter ? (cls.methods || []).find((item) => item.name === property.setter) : null;
+  const getter = hasPropertyGetter(property) ? (cls.methods || []).find((item) => item.name === propertyGetterName(property)) : null;
+  const setter = hasPropertySetter(property) ? (cls.methods || []).find((item) => item.name === propertySetterName(property)) : null;
   const kind = method ? "method" : property ? "property" : String(candidate.kind || "member");
   const hasPropertyIndex = property != null && Number.isInteger(property.index);
   const typedClass = typedAbiClasses[className] || {};

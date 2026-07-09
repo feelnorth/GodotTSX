@@ -1599,12 +1599,6 @@ JsBradgeTypedCallResult jsb_typed_get_Node_multiplayer(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_Node_multiplayer(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_Node_process_mode(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -18145,12 +18139,6 @@ JsBradgeTypedCallResult jsb_typed_get_Timer_time_left(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_Timer_time_left(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_call_MultiplayerAPI_has_multiplayer_peer(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -19097,19 +19085,7 @@ JsBradgeTypedCallResult jsb_typed_get_World2D_canvas(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_World2D_canvas(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_World2D_navigation_map(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_World2D_navigation_map(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -19121,19 +19097,7 @@ JsBradgeTypedCallResult jsb_typed_get_World2D_space(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_World2D_space(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_World2D_direct_space_state(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_World2D_direct_space_state(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -19243,19 +19207,7 @@ JsBradgeTypedCallResult jsb_typed_get_World3D_space(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_World3D_space(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_World3D_navigation_map(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_World3D_navigation_map(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -19267,19 +19219,7 @@ JsBradgeTypedCallResult jsb_typed_get_World3D_scenario(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_World3D_scenario(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_World3D_direct_space_state(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_World3D_direct_space_state(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -24306,12 +24246,6 @@ JsBradgeTypedCallResult jsb_typed_set_ShapeCast2D_collision_mask(
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_get_ShapeCast2D_collision_result(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_ShapeCast2D_collision_result(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -37989,12 +37923,6 @@ JsBradgeTypedCallResult jsb_typed_get_ShapeCast3D_collision_result(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_ShapeCast3D_collision_result(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_ShapeCast3D_collide_with_areas(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -44562,12 +44490,6 @@ JsBradgeTypedCallResult jsb_typed_set_LimitAngularVelocityModifier3D_chain_count
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_get_LimitAngularVelocityModifier3D_joint_count(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_LimitAngularVelocityModifier3D_joint_count(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -81913,31 +81835,13 @@ JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_reference_space_type(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_WebXRInterface_reference_space_type(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_enabled_features(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_WebXRInterface_enabled_features(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_WebXRInterface_visibility_state(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_WebXRInterface_visibility_state(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -82481,31 +82385,13 @@ JsBradgeTypedCallResult jsb_typed_get_RegExMatch_subject(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_RegExMatch_subject(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_RegExMatch_names(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_RegExMatch_names(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_RegExMatch_strings(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_RegExMatch_strings(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -93979,19 +93865,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_step(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_step(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_inverse_mass(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -94003,19 +93877,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_angular_dam
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_total_angular_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_linear_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_total_linear_damp(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -94027,19 +93889,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_inverse_inertia_tensor(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_inverse_inertia_tensor(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -94051,19 +93901,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_total_gravity(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_total_gravity(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -94075,19 +93913,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_center_of_mass_lo
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_center_of_mass_local(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState3D_principal_inertia_axes(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState3D_principal_inertia_axes(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -98211,19 +98037,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_step(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_step(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_inverse_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_inverse_mass(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -98235,19 +98049,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_inverse_inertia(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_inverse_inertia(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_angular_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_total_angular_damp(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -98259,19 +98061,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_linear_damp
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_total_linear_damp(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_total_gravity(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_total_gravity(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -98283,19 +98073,7 @@ JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_PhysicsDirectBodyState2D_center_of_mass_local(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_PhysicsDirectBodyState2D_center_of_mass_local(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -100894,12 +100672,6 @@ JsBradgeTypedCallResult jsb_typed_set_CameraFeed_feed_transform(
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_get_CameraFeed_formats(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_CameraFeed_formats(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -115727,12 +115499,6 @@ JsBradgeTypedCallResult jsb_typed_get_SceneTree_root(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_SceneTree_root(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_SceneTree_multiplayer_poll(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
@@ -130225,12 +129991,6 @@ JsBradgeTypedCallResult jsb_typed_get_ENetMultiplayerPeer_host(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_ENetMultiplayerPeer_host(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_construct_ENetConnection(JsBradgeTypedHandleStore &store);
 
 JsBradgeTypedCallResult jsb_typed_call_ENetConnection_create_host_bound(
@@ -134833,19 +134593,7 @@ JsBradgeTypedCallResult jsb_typed_get_AnimationPlayer_current_animation_length(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-JsBradgeTypedCallResult jsb_typed_set_AnimationPlayer_current_animation_length(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
 JsBradgeTypedCallResult jsb_typed_get_AnimationPlayer_current_animation_position(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_AnimationPlayer_current_animation_position(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
@@ -136310,12 +136058,6 @@ JsBradgeTypedCallResult jsb_typed_set_Animation_step(
     int arg_count);
 
 JsBradgeTypedCallResult jsb_typed_get_Animation_capture_included(
-    JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count);
-
-JsBradgeTypedCallResult jsb_typed_set_Animation_capture_included(
     JsBradgeTypedHandleStore &store,
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
