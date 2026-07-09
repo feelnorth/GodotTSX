@@ -43,6 +43,18 @@ const typedTypes = new Set([
   "Node",
   "Resource",
 ]);
+const packedArrayTypes = new Set([
+  "PackedByteArray",
+  "PackedInt32Array",
+  "PackedInt64Array",
+  "PackedFloat32Array",
+  "PackedFloat64Array",
+  "PackedStringArray",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedVector4Array",
+  "PackedColorArray",
+]);
 const godotClasses = new Set(registry.classes.map((cls) => cls.name));
 const hotMembers = new Set((profile.fastPathProfile && profile.fastPathProfile.hotMembers) || []);
 const nativeDirectMethodAllowlist = new Set([
@@ -90,6 +102,7 @@ const nativeDirectValueTypes = new Set([
   "Color",
   "Projection",
   "RID",
+  ...packedArrayTypes,
 ]);
 const nativeUtilityValueTypes = new Set(["void", "Nil", "bool", "int", "float", "String", "StringName", "NodePath"]);
 const methodBindPtrcallMaxArgs = 14;
@@ -106,6 +119,7 @@ const methodBindPtrcallValueTypes = new Set([
   "PackedStringArray",
   "PackedVector2Array",
   "PackedVector3Array",
+  "PackedVector4Array",
   "PackedColorArray",
   "bool",
   "int",
@@ -254,6 +268,7 @@ const objectSemanticVariantReturnMethods = new Set([
 function isTypedType(type) {
   if (!type) return true;
   if (typedTypes.has(type)) return true;
+  if (packedArrayTypes.has(type)) return true;
   if (isIntegerLikeGodotFlagType(type)) return true;
   if (godotClasses.has(type)) return true;
   if (/^typedarray::/i.test(type)) return false;
@@ -272,11 +287,16 @@ function methodSignatureKey(method) {
 }
 
 function genericReason(prefix, types) {
-  const missing = types.filter((type) => !isTypedType(type));
+  const missing = types
+    .filter((type) => !isTypedType(type))
+    .map((type) => (/^typedarray::/i.test(String(type || "")) ? "typedarray-container" : type));
   return `${prefix}:${missing.join(",") || "unknown"}`;
 }
 
 function isUnsafeNativeDirectType(type) {
+  if (packedArrayTypes.has(type)) {
+    return false;
+  }
   return (
     /^enum::/.test(type) ||
     /^bitfield::/.test(type) ||
@@ -761,7 +781,7 @@ for (const cls of registry.classes) {
     } else {
       const reason = isTypedType(property.type)
         ? "requires-native-direct-safety-proof:property-accessor"
-        : `requires-generic-variant-type:${property.type}`;
+        : genericReason("requires-generic-variant-type", [property.type]);
       genericVariantMembers.push({ member, kind: "property", reason });
     }
   }

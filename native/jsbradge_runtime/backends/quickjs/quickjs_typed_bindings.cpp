@@ -355,6 +355,21 @@ bool read_quickjs_vector3i_object(JSContext *ctx, JSValueConst object, Vector3i 
   return true;
 }
 
+bool read_quickjs_color_object(JSContext *ctx, JSValueConst object, Color &out_value) {
+  double r = 0.0;
+  double g = 0.0;
+  double b = 0.0;
+  double a = 1.0;
+  if (!read_quickjs_number_property(ctx, object, "r", r) ||
+      !read_quickjs_number_property(ctx, object, "g", g) ||
+      !read_quickjs_number_property(ctx, object, "b", b)) {
+    return false;
+  }
+  read_quickjs_number_property(ctx, object, "a", a);
+  out_value = Color(real_t(r), real_t(g), real_t(b), real_t(a));
+  return true;
+}
+
 bool read_quickjs_vector4_object(JSContext *ctx, JSValueConst object, Vector4 &out_value) {
   double x = 0.0;
   double y = 0.0;
@@ -561,6 +576,250 @@ bool read_quickjs_projection_object(JSContext *ctx, JSValueConst object, Project
   return true;
 }
 
+bool read_quickjs_values_array_property(JSContext *ctx, JSValueConst object, JSValue &out_values, int64_t &out_length) {
+  out_values = JS_GetPropertyStr(ctx, object, "values");
+  if (!JS_IsArray(out_values)) {
+    JS_FreeValue(ctx, out_values);
+    out_values = JS_UNDEFINED;
+    return false;
+  }
+  if (JS_GetLength(ctx, out_values, &out_length) != 0 || out_length < 0) {
+    JS_FreeValue(ctx, out_values);
+    out_values = JS_UNDEFINED;
+    return false;
+  }
+  return true;
+}
+
+bool read_quickjs_packed_byte_array_object(JSContext *ctx, JSValueConst object, PackedByteArray &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedByteArray array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    int64_t number = 0;
+    const bool ok = JS_ToInt64Ext(ctx, &number, item) == 0;
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(uint8_t(number));
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_int32_array_object(JSContext *ctx, JSValueConst object, PackedInt32Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedInt32Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    int64_t number = 0;
+    const bool ok = JS_ToInt64Ext(ctx, &number, item) == 0;
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(int32_t(number));
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_int64_array_object(JSContext *ctx, JSValueConst object, PackedInt64Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedInt64Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    int64_t number = 0;
+    const bool ok = JS_ToInt64Ext(ctx, &number, item) == 0;
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(number);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_float32_array_object(JSContext *ctx, JSValueConst object, PackedFloat32Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedFloat32Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    double number = 0.0;
+    const bool ok = read_quickjs_number(ctx, item, number);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(float(number));
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_float64_array_object(JSContext *ctx, JSValueConst object, PackedFloat64Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedFloat64Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    double number = 0.0;
+    const bool ok = read_quickjs_number(ctx, item, number);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(number);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_string_array_object(JSContext *ctx, JSValueConst object, PackedStringArray &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedStringArray array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    if (!JS_IsString(item)) {
+      JS_FreeValue(ctx, item);
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(quickjs_value_to_godot_string(ctx, item));
+    JS_FreeValue(ctx, item);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_vector2_array_object(JSContext *ctx, JSValueConst object, PackedVector2Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedVector2Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Vector2 vector;
+    const bool ok = read_quickjs_vector2_object(ctx, item, vector);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(vector);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_vector3_array_object(JSContext *ctx, JSValueConst object, PackedVector3Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedVector3Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Vector3 vector;
+    const bool ok = read_quickjs_vector3_object(ctx, item, vector);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(vector);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_vector4_array_object(JSContext *ctx, JSValueConst object, PackedVector4Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedVector4Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Vector4 vector;
+    const bool ok = read_quickjs_vector4_object(ctx, item, vector);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(vector);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_color_array_object(JSContext *ctx, JSValueConst object, PackedColorArray &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedColorArray array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Color color;
+    const bool ok = read_quickjs_color_object(ctx, item, color);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(color);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
 bool quickjs_builtin_object_to_typed_value(JSContext *ctx, JSValueConst object, const String &godot_type, JsBradgeTypedValue &out_value) {
   if (godot_type == "Vector2i") {
     Vector2i value;
@@ -664,6 +923,86 @@ bool quickjs_builtin_object_to_typed_value(JSContext *ctx, JSValueConst object, 
       return false;
     }
     out_value = JsBradgeTypedValueCodec::encode_projection(value);
+    return true;
+  }
+  if (godot_type == "PackedByteArray") {
+    PackedByteArray value;
+    if (!read_quickjs_packed_byte_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt32Array") {
+    PackedInt32Array value;
+    if (!read_quickjs_packed_int32_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt64Array") {
+    PackedInt64Array value;
+    if (!read_quickjs_packed_int64_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat32Array") {
+    PackedFloat32Array value;
+    if (!read_quickjs_packed_float32_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat64Array") {
+    PackedFloat64Array value;
+    if (!read_quickjs_packed_float64_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedStringArray") {
+    PackedStringArray value;
+    if (!read_quickjs_packed_string_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_string_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector2Array") {
+    PackedVector2Array value;
+    if (!read_quickjs_packed_vector2_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector2_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector3Array") {
+    PackedVector3Array value;
+    if (!read_quickjs_packed_vector3_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector3_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector4Array") {
+    PackedVector4Array value;
+    if (!read_quickjs_packed_vector4_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector4_array(value);
+    return true;
+  }
+  if (godot_type == "PackedColorArray") {
+    PackedColorArray value;
+    if (!read_quickjs_packed_color_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_color_array(value);
     return true;
   }
   return false;
@@ -1181,6 +1520,121 @@ JSValue make_quickjs_projection_object(JSContext *ctx, const JsBradgeTypedProjec
   return object;
 }
 
+JSValue make_quickjs_packed_byte_array_object(JSContext *ctx, const PackedByteArray &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedByteArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewInt32(ctx, int32_t(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_int32_array_object(JSContext *ctx, const PackedInt32Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedInt32Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewInt32(ctx, int32_t(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_int64_array_object(JSContext *ctx, const PackedInt64Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedInt64Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewInt64(ctx, int64_t(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_float32_array_object(JSContext *ctx, const PackedFloat32Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedFloat32Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewFloat64(ctx, double(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_float64_array_object(JSContext *ctx, const PackedFloat64Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedFloat64Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewFloat64(ctx, double(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_string_array_object(JSContext *ctx, const PackedStringArray &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedStringArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    CharString text = String(array[index]).utf8();
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewString(ctx, text.get_data()));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_vector2_array_object(JSContext *ctx, const PackedVector2Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedVector2Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector2 value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_vector2_object(ctx, value.x, value.y));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_vector3_array_object(JSContext *ctx, const PackedVector3Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedVector3Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector3 value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_vector3_object(ctx, value.x, value.y, value.z));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_vector4_array_object(JSContext *ctx, const PackedVector4Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedVector4Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector4 value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_vector4_object(ctx, value.x, value.y, value.z, value.w));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_color_array_object(JSContext *ctx, const PackedColorArray &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedColorArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Color value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_color_object(ctx, value.r, value.g, value.b, value.a));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
 JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *registry, const Variant &value) {
   switch (value.get_type()) {
     case Variant::NIL:
@@ -1262,6 +1716,26 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
     case Variant::RID: {
       return make_quickjs_typed_rid_object(ctx, RID(value));
     }
+    case Variant::PACKED_BYTE_ARRAY:
+      return make_quickjs_packed_byte_array_object(ctx, PackedByteArray(value));
+    case Variant::PACKED_INT32_ARRAY:
+      return make_quickjs_packed_int32_array_object(ctx, PackedInt32Array(value));
+    case Variant::PACKED_INT64_ARRAY:
+      return make_quickjs_packed_int64_array_object(ctx, PackedInt64Array(value));
+    case Variant::PACKED_FLOAT32_ARRAY:
+      return make_quickjs_packed_float32_array_object(ctx, PackedFloat32Array(value));
+    case Variant::PACKED_FLOAT64_ARRAY:
+      return make_quickjs_packed_float64_array_object(ctx, PackedFloat64Array(value));
+    case Variant::PACKED_STRING_ARRAY:
+      return make_quickjs_packed_string_array_object(ctx, PackedStringArray(value));
+    case Variant::PACKED_VECTOR2_ARRAY:
+      return make_quickjs_packed_vector2_array_object(ctx, PackedVector2Array(value));
+    case Variant::PACKED_VECTOR3_ARRAY:
+      return make_quickjs_packed_vector3_array_object(ctx, PackedVector3Array(value));
+    case Variant::PACKED_VECTOR4_ARRAY:
+      return make_quickjs_packed_vector4_array_object(ctx, PackedVector4Array(value));
+    case Variant::PACKED_COLOR_ARRAY:
+      return make_quickjs_packed_color_array_object(ctx, PackedColorArray(value));
     case Variant::OBJECT: {
       Object *object = value;
       if (object == nullptr || registry == nullptr) {
@@ -1344,6 +1818,26 @@ JSValue typed_return_to_quickjs_value(
     }
     case JsBradgeTypedReturnKind::RID:
       return make_quickjs_typed_rid_object(ctx, typed.rid_value);
+    case JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY:
+      return make_quickjs_packed_byte_array_object(ctx, typed.packed_byte_array_value);
+    case JsBradgeTypedReturnKind::PACKED_INT32_ARRAY:
+      return make_quickjs_packed_int32_array_object(ctx, typed.packed_int32_array_value);
+    case JsBradgeTypedReturnKind::PACKED_INT64_ARRAY:
+      return make_quickjs_packed_int64_array_object(ctx, typed.packed_int64_array_value);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY:
+      return make_quickjs_packed_float32_array_object(ctx, typed.packed_float32_array_value);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY:
+      return make_quickjs_packed_float64_array_object(ctx, typed.packed_float64_array_value);
+    case JsBradgeTypedReturnKind::PACKED_STRING_ARRAY:
+      return make_quickjs_packed_string_array_object(ctx, typed.packed_string_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY:
+      return make_quickjs_packed_vector2_array_object(ctx, typed.packed_vector2_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY:
+      return make_quickjs_packed_vector3_array_object(ctx, typed.packed_vector3_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY:
+      return make_quickjs_packed_vector4_array_object(ctx, typed.packed_vector4_array_value);
+    case JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY:
+      return make_quickjs_packed_color_array_object(ctx, typed.packed_color_array_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:

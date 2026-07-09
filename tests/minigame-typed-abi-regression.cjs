@@ -79,6 +79,37 @@ assert.equal(encodedValueTypes.numbers[4], 0.2);
 assert.equal(encodedValueTypes.numbers[5], 0.3);
 assert.equal(encodedValueTypes.numbers[6], 0.4);
 
+for (const token of [
+  "PACKED_BYTE_ARRAY",
+  "PACKED_FLOAT32_ARRAY",
+  "PACKED_FLOAT64_ARRAY",
+  "PACKED_INT32_ARRAY",
+  "PACKED_INT64_ARRAY",
+  "PACKED_STRING_ARRAY",
+  "PACKED_VECTOR2_ARRAY",
+  "PACKED_VECTOR3_ARRAY",
+  "PACKED_VECTOR4_ARRAY",
+  "PACKED_COLOR_ARRAY",
+]) {
+  assert.match(shared, new RegExp(`\\b${token}\\b`), `mini-game typed ABI must define ${token}`);
+}
+
+const encodedPackedByte = encodeTypedMethodCall(pool, 1002, 3012, 42, [new Uint8Array([1, 2, 3])]);
+assert.equal(encodedPackedByte.header[4], 109);
+assert.equal(encodedPackedByte.objects[0] instanceof Uint8Array, true);
+const encodedPackedInt64 = encodeTypedMethodCall(pool, 1002, 3013, 42, [new BigInt64Array([1n, 2n])]);
+assert.equal(encodedPackedInt64.header[4], 116);
+assert.equal(encodedPackedInt64.objects[0] instanceof BigInt64Array, true);
+const encodedPackedString = encodeTypedMethodCall(pool, 1002, 3014, 42, [{ __godotType: "PackedStringArray", values: ["a", "b"] }]);
+assert.equal(encodedPackedString.header[4], 117);
+assert.deepEqual(encodedPackedString.objects[0], { __godotType: "PackedStringArray", values: ["a", "b"] });
+const encodedPackedVector2 = encodeTypedMethodCall(pool, 1002, 3015, 42, [{ __godotType: "PackedVector2Array", values: [{ x: 1, y: 2 }] }]);
+assert.equal(encodedPackedVector2.header[4], 113);
+const encodedPackedVector4 = encodeTypedMethodCall(pool, 1002, 3017, 42, [{ __godotType: "PackedVector4Array", values: [{ x: 1, y: 2, z: 3, w: 4 }] }]);
+assert.equal(encodedPackedVector4.header[4], 118);
+const encodedPackedColor = encodeTypedMethodCall(pool, 1002, 3016, 42, [{ __godotType: "PackedColorArray", values: [{ r: 1, g: 0, b: 0, a: 1 }] }]);
+assert.equal(encodedPackedColor.header[4], 115);
+
 const dispatchCalls = [];
 const bridge = createTypedAbiBridge({
   dispatcher: {

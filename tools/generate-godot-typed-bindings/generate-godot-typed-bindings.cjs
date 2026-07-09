@@ -285,10 +285,72 @@ const STRUCTURED_DICTIONARY_TYPE_IMPORTS = [
   "GodotArray",
   "GodotDictionary",
   ...structuredDictionarySchema.typeImports,
+  "PackedByteArray",
+  "PackedInt32Array",
+  "PackedInt64Array",
+  "PackedFloat32Array",
+  "PackedFloat64Array",
+  "PackedStringArray",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedVector4Array",
+  "PackedColorArray",
   "RidVariant",
 ];
 const STRUCTURED_DICTIONARY_MEMBER_TYPES = structuredDictionarySchema.memberTypes;
 const STRUCTURED_DICTIONARY_ARGUMENT_TYPES = structuredDictionarySchema.argumentTypes;
+const packedArrayTypes = new Set([
+  "PackedByteArray",
+  "PackedInt32Array",
+  "PackedInt64Array",
+  "PackedFloat32Array",
+  "PackedFloat64Array",
+  "PackedStringArray",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedVector4Array",
+  "PackedColorArray",
+]);
+const PACKED_ARRAY_CODEC_SUFFIX = new Map([
+  ["PackedByteArray", "packed_byte_array"],
+  ["PackedInt32Array", "packed_int32_array"],
+  ["PackedInt64Array", "packed_int64_array"],
+  ["PackedFloat32Array", "packed_float32_array"],
+  ["PackedFloat64Array", "packed_float64_array"],
+  ["PackedStringArray", "packed_string_array"],
+  ["PackedVector2Array", "packed_vector2_array"],
+  ["PackedVector3Array", "packed_vector3_array"],
+  ["PackedVector4Array", "packed_vector4_array"],
+  ["PackedColorArray", "packed_color_array"],
+]);
+const PACKED_ARRAY_RETURN_KIND = new Map([
+  ["PackedByteArray", "PACKED_BYTE_ARRAY"],
+  ["PackedInt32Array", "PACKED_INT32_ARRAY"],
+  ["PackedInt64Array", "PACKED_INT64_ARRAY"],
+  ["PackedFloat32Array", "PACKED_FLOAT32_ARRAY"],
+  ["PackedFloat64Array", "PACKED_FLOAT64_ARRAY"],
+  ["PackedStringArray", "PACKED_STRING_ARRAY"],
+  ["PackedVector2Array", "PACKED_VECTOR2_ARRAY"],
+  ["PackedVector3Array", "PACKED_VECTOR3_ARRAY"],
+  ["PackedVector4Array", "PACKED_VECTOR4_ARRAY"],
+  ["PackedColorArray", "PACKED_COLOR_ARRAY"],
+]);
+
+function packedArrayCodecSuffix(type) {
+  const suffix = PACKED_ARRAY_CODEC_SUFFIX.get(type);
+  if (!suffix) {
+    throw new Error(`Unsupported PackedArray type '${type}'.`);
+  }
+  return suffix;
+}
+
+function packedArrayReturnKind(type) {
+  const kind = PACKED_ARRAY_RETURN_KIND.get(type);
+  if (!kind) {
+    throw new Error(`Unsupported PackedArray return type '${type}'.`);
+  }
+  return kind;
+}
 
 function structuredDictionaryContextType(context) {
   if (!context) {
@@ -338,6 +400,28 @@ function tsType(value, exposedClassNames = new Set(), context) {
   if (type === "AABB") return "AABB";
   if (type === "Color") return "Color";
   if (type === "Projection") return "Projection";
+  switch (type) {
+    case "PackedByteArray":
+      return "PackedByteArray";
+    case "PackedInt32Array":
+      return "PackedInt32Array";
+    case "PackedInt64Array":
+      return "PackedInt64Array";
+    case "PackedFloat32Array":
+      return "PackedFloat32Array";
+    case "PackedFloat64Array":
+      return "PackedFloat64Array";
+    case "PackedStringArray":
+      return "PackedStringArray";
+    case "PackedVector2Array":
+      return "PackedVector2Array";
+    case "PackedVector3Array":
+      return "PackedVector3Array";
+    case "PackedVector4Array":
+      return "PackedVector4Array";
+    case "PackedColorArray":
+      return "PackedColorArray";
+  }
   if (type === "Array") return "GodotArray";
   if (type === "Dictionary") return "GodotDictionary";
   if (type === "RID") return "RidVariant";
@@ -369,6 +453,28 @@ function typeTag(value, exposedClassNames = new Set()) {
   if (type === "AABB") return "aabb";
   if (type === "Color") return "color";
   if (type === "Projection") return "projection";
+  switch (type) {
+    case "PackedByteArray":
+      return "packed-byte-array";
+    case "PackedInt32Array":
+      return "packed-int32-array";
+    case "PackedInt64Array":
+      return "packed-int64-array";
+    case "PackedFloat32Array":
+      return "packed-float32-array";
+    case "PackedFloat64Array":
+      return "packed-float64-array";
+    case "PackedStringArray":
+      return "packed-string-array";
+    case "PackedVector2Array":
+      return "packed-vector2-array";
+    case "PackedVector3Array":
+      return "packed-vector3-array";
+    case "PackedVector4Array":
+      return "packed-vector4-array";
+    case "PackedColorArray":
+      return "packed-color-array";
+  }
   if (type === "RID") return "rid";
   if (exposedClassNames.has(type)) return `class:${type}`;
   return "variant";
@@ -1196,9 +1302,13 @@ const NATIVE_DIRECT_VALUE_TYPES = new Set([
   "Color",
   "Projection",
   "RID",
+  ...packedArrayTypes,
 ]);
 
 function isUnsafeNativeDirectType(type) {
+  if (packedArrayTypes.has(type)) {
+    return false;
+  }
   return (
     /^enum::/.test(type) ||
     /^bitfield::/.test(type) ||
@@ -1615,6 +1725,26 @@ function cppArgType(type) {
       return "Projection";
     case "RID":
       return "RID";
+    case "PackedByteArray":
+      return "PackedByteArray";
+    case "PackedInt32Array":
+      return "PackedInt32Array";
+    case "PackedInt64Array":
+      return "PackedInt64Array";
+    case "PackedFloat32Array":
+      return "PackedFloat32Array";
+    case "PackedFloat64Array":
+      return "PackedFloat64Array";
+    case "PackedStringArray":
+      return "PackedStringArray";
+    case "PackedVector2Array":
+      return "PackedVector2Array";
+    case "PackedVector3Array":
+      return "PackedVector3Array";
+    case "PackedVector4Array":
+      return "PackedVector4Array";
+    case "PackedColorArray":
+      return "PackedColorArray";
     default:
       return `${godotCppClassName(type)} *`;
   }
@@ -1676,6 +1806,26 @@ function cppReturnType(type) {
       return "Projection";
     case "RID":
       return "RID";
+    case "PackedByteArray":
+      return "PackedByteArray";
+    case "PackedInt32Array":
+      return "PackedInt32Array";
+    case "PackedInt64Array":
+      return "PackedInt64Array";
+    case "PackedFloat32Array":
+      return "PackedFloat32Array";
+    case "PackedFloat64Array":
+      return "PackedFloat64Array";
+    case "PackedStringArray":
+      return "PackedStringArray";
+    case "PackedVector2Array":
+      return "PackedVector2Array";
+    case "PackedVector3Array":
+      return "PackedVector3Array";
+    case "PackedVector4Array":
+      return "PackedVector4Array";
+    case "PackedColorArray":
+      return "PackedColorArray";
     default:
       if (isRefCountedClass(type)) {
         return `Ref<${godotCppClassName(type)}>`;
@@ -1755,6 +1905,13 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
     lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(`  ${name} = static_cast<${cppType}>(${rawName});`);
+    return { name, lines };
+  }
+
+  if (packedArrayTypes.has(type)) {
+    lines.push(`  if (!decode_${packedArrayCodecSuffix(type)}(args[${index}], ${name})) {`);
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
     return { name, lines };
   }
 
@@ -1873,6 +2030,15 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
   if (isIntegerLikeGodotFlagType(returnType)) {
     lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
     lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(${expression}));`);
+    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push("  result.value = typed_return;");
+    lines.push("  return result;");
+    return lines;
+  }
+
+  if (packedArrayTypes.has(returnType)) {
+    lines.push(`  typed_return.kind = JsBradgeTypedReturnKind::${packedArrayReturnKind(returnType)};`);
+    lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_${packedArrayCodecSuffix(returnType)}(${expression});`);
     lines.push("  JsBradgeTypedCallResult result;");
     lines.push("  result.value = typed_return;");
     lines.push("  return result;");
@@ -2177,6 +2343,16 @@ function collectCppIncludes(classes, exposedClassNames) {
     "#include <godot_cpp/variant/basis.hpp>",
     "#include <godot_cpp/variant/color.hpp>",
     "#include <godot_cpp/variant/node_path.hpp>",
+    "#include <godot_cpp/variant/packed_byte_array.hpp>",
+    "#include <godot_cpp/variant/packed_color_array.hpp>",
+    "#include <godot_cpp/variant/packed_float32_array.hpp>",
+    "#include <godot_cpp/variant/packed_float64_array.hpp>",
+    "#include <godot_cpp/variant/packed_int32_array.hpp>",
+    "#include <godot_cpp/variant/packed_int64_array.hpp>",
+    "#include <godot_cpp/variant/packed_string_array.hpp>",
+    "#include <godot_cpp/variant/packed_vector2_array.hpp>",
+    "#include <godot_cpp/variant/packed_vector3_array.hpp>",
+    "#include <godot_cpp/variant/packed_vector4_array.hpp>",
     "#include <godot_cpp/variant/plane.hpp>",
     "#include <godot_cpp/variant/projection.hpp>",
     "#include <godot_cpp/variant/quaternion.hpp>",
@@ -2350,6 +2526,46 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "  return JsBradgeTypedValueCodec::decode_rid(value, out_value);",
     "}",
     "",
+    "static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_byte_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_int32_array(const JsBradgeTypedValue &value, PackedInt32Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_int32_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_int64_array(const JsBradgeTypedValue &value, PackedInt64Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_int64_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_float32_array(const JsBradgeTypedValue &value, PackedFloat32Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_float32_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_float64_array(const JsBradgeTypedValue &value, PackedFloat64Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_float64_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_string_array(const JsBradgeTypedValue &value, PackedStringArray &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_string_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_vector2_array(const JsBradgeTypedValue &value, PackedVector2Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_vector2_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_vector3_array(const JsBradgeTypedValue &value, PackedVector3Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_vector3_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_vector4_array(const JsBradgeTypedValue &value, PackedVector4Array &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_vector4_array(value, out_value);",
+    "}",
+    "",
+    "static bool decode_packed_color_array(const JsBradgeTypedValue &value, PackedColorArray &out_value) {",
+    "  return JsBradgeTypedValueCodec::decode_packed_color_array(value, out_value);",
+    "}",
+    "",
     "static JsBradgeTypedReturnKind typed_return_kind_from_value(const JsBradgeTypedValue &value) {",
     "  switch (value.kind) {",
     "    case JsBradgeTypedValueKind::BOOL:",
@@ -2394,6 +2610,26 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     "      return JsBradgeTypedReturnKind::PROJECTION;",
     "    case JsBradgeTypedValueKind::RID:",
     "      return JsBradgeTypedReturnKind::RID;",
+    "    case JsBradgeTypedValueKind::PACKED_BYTE_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_INT32_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_INT32_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_INT64_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_INT64_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_FLOAT32_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_FLOAT64_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_STRING_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_STRING_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_VECTOR2_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_VECTOR3_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_VECTOR4_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY;",
+    "    case JsBradgeTypedValueKind::PACKED_COLOR_ARRAY:",
+    "      return JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY;",
     "    case JsBradgeTypedValueKind::OBJECT:",
     "      return JsBradgeTypedReturnKind::OBJECT_HANDLE;",
     "    case JsBradgeTypedValueKind::NIL:",

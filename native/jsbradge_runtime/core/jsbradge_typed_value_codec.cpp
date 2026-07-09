@@ -185,6 +185,76 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_rid(const RID &value) {
   return encoded;
 }
 
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_byte_array(const PackedByteArray &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_BYTE_ARRAY;
+  encoded.packed_byte_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_int32_array(const PackedInt32Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_INT32_ARRAY;
+  encoded.packed_int32_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_int64_array(const PackedInt64Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_INT64_ARRAY;
+  encoded.packed_int64_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_float32_array(const PackedFloat32Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_FLOAT32_ARRAY;
+  encoded.packed_float32_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_float64_array(const PackedFloat64Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_FLOAT64_ARRAY;
+  encoded.packed_float64_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_string_array(const PackedStringArray &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_STRING_ARRAY;
+  encoded.packed_string_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_vector2_array(const PackedVector2Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_VECTOR2_ARRAY;
+  encoded.packed_vector2_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_vector3_array(const PackedVector3Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_VECTOR3_ARRAY;
+  encoded.packed_vector3_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_vector4_array(const PackedVector4Array &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_VECTOR4_ARRAY;
+  encoded.packed_vector4_array_value = value;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_packed_color_array(const PackedColorArray &value) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::PACKED_COLOR_ARRAY;
+  encoded.packed_color_array_value = value;
+  return encoded;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_object(uint32_t class_id, uint64_t object_handle) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::OBJECT;
@@ -416,6 +486,126 @@ bool JsBradgeTypedValueCodec::decode_rid(const JsBradgeTypedValue &value, RID &o
   return false;
 }
 
+bool JsBradgeTypedValueCodec::decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_BYTE_ARRAY) {
+    out_value = value.packed_byte_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_BYTE_ARRAY) {
+    out_value = PackedByteArray(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_int32_array(const JsBradgeTypedValue &value, PackedInt32Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_INT32_ARRAY) {
+    out_value = value.packed_int32_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_INT32_ARRAY) {
+    out_value = PackedInt32Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_int64_array(const JsBradgeTypedValue &value, PackedInt64Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_INT64_ARRAY) {
+    out_value = value.packed_int64_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_INT64_ARRAY) {
+    out_value = PackedInt64Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_float32_array(const JsBradgeTypedValue &value, PackedFloat32Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_FLOAT32_ARRAY) {
+    out_value = value.packed_float32_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_FLOAT32_ARRAY) {
+    out_value = PackedFloat32Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_float64_array(const JsBradgeTypedValue &value, PackedFloat64Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_FLOAT64_ARRAY) {
+    out_value = value.packed_float64_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_FLOAT64_ARRAY) {
+    out_value = PackedFloat64Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_string_array(const JsBradgeTypedValue &value, PackedStringArray &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_STRING_ARRAY) {
+    out_value = value.packed_string_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_STRING_ARRAY) {
+    out_value = PackedStringArray(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_vector2_array(const JsBradgeTypedValue &value, PackedVector2Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_VECTOR2_ARRAY) {
+    out_value = value.packed_vector2_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_VECTOR2_ARRAY) {
+    out_value = PackedVector2Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_vector3_array(const JsBradgeTypedValue &value, PackedVector3Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_VECTOR3_ARRAY) {
+    out_value = value.packed_vector3_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_VECTOR3_ARRAY) {
+    out_value = PackedVector3Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_vector4_array(const JsBradgeTypedValue &value, PackedVector4Array &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_VECTOR4_ARRAY) {
+    out_value = value.packed_vector4_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_VECTOR4_ARRAY) {
+    out_value = PackedVector4Array(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
+bool JsBradgeTypedValueCodec::decode_packed_color_array(const JsBradgeTypedValue &value, PackedColorArray &out_value) {
+  if (value.kind == JsBradgeTypedValueKind::PACKED_COLOR_ARRAY) {
+    out_value = value.packed_color_array_value;
+    return true;
+  }
+  if (value.kind == JsBradgeTypedValueKind::VARIANT && value.variant_value.get_type() == Variant::PACKED_COLOR_ARRAY) {
+    out_value = PackedColorArray(value.variant_value);
+    return true;
+  }
+  return false;
+}
+
 Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
   switch (value.kind) {
     case JsBradgeTypedValueKind::BOOL:
@@ -481,6 +671,26 @@ Variant JsBradgeTypedValueCodec::to_variant(const JsBradgeTypedValue &value) {
           Vector4(value.projection.w.x, value.projection.w.y, value.projection.w.z, value.projection.w.w));
     case JsBradgeTypedValueKind::RID:
       return Variant(value.rid_value);
+    case JsBradgeTypedValueKind::PACKED_BYTE_ARRAY:
+      return Variant(value.packed_byte_array_value);
+    case JsBradgeTypedValueKind::PACKED_INT32_ARRAY:
+      return Variant(value.packed_int32_array_value);
+    case JsBradgeTypedValueKind::PACKED_INT64_ARRAY:
+      return Variant(value.packed_int64_array_value);
+    case JsBradgeTypedValueKind::PACKED_FLOAT32_ARRAY:
+      return Variant(value.packed_float32_array_value);
+    case JsBradgeTypedValueKind::PACKED_FLOAT64_ARRAY:
+      return Variant(value.packed_float64_array_value);
+    case JsBradgeTypedValueKind::PACKED_STRING_ARRAY:
+      return Variant(value.packed_string_array_value);
+    case JsBradgeTypedValueKind::PACKED_VECTOR2_ARRAY:
+      return Variant(value.packed_vector2_array_value);
+    case JsBradgeTypedValueKind::PACKED_VECTOR3_ARRAY:
+      return Variant(value.packed_vector3_array_value);
+    case JsBradgeTypedValueKind::PACKED_VECTOR4_ARRAY:
+      return Variant(value.packed_vector4_array_value);
+    case JsBradgeTypedValueKind::PACKED_COLOR_ARRAY:
+      return Variant(value.packed_color_array_value);
     case JsBradgeTypedValueKind::VARIANT:
       return value.variant_value;
     case JsBradgeTypedValueKind::OBJECT:
@@ -556,6 +766,36 @@ bool JsBradgeTypedValueCodec::from_variant(const Variant &value, JsBradgeTypedVa
       return true;
     case Variant::RID:
       out_value = encode_rid(RID(value));
+      return true;
+    case Variant::PACKED_BYTE_ARRAY:
+      out_value = encode_packed_byte_array(PackedByteArray(value));
+      return true;
+    case Variant::PACKED_INT32_ARRAY:
+      out_value = encode_packed_int32_array(PackedInt32Array(value));
+      return true;
+    case Variant::PACKED_INT64_ARRAY:
+      out_value = encode_packed_int64_array(PackedInt64Array(value));
+      return true;
+    case Variant::PACKED_FLOAT32_ARRAY:
+      out_value = encode_packed_float32_array(PackedFloat32Array(value));
+      return true;
+    case Variant::PACKED_FLOAT64_ARRAY:
+      out_value = encode_packed_float64_array(PackedFloat64Array(value));
+      return true;
+    case Variant::PACKED_STRING_ARRAY:
+      out_value = encode_packed_string_array(PackedStringArray(value));
+      return true;
+    case Variant::PACKED_VECTOR2_ARRAY:
+      out_value = encode_packed_vector2_array(PackedVector2Array(value));
+      return true;
+    case Variant::PACKED_VECTOR3_ARRAY:
+      out_value = encode_packed_vector3_array(PackedVector3Array(value));
+      return true;
+    case Variant::PACKED_VECTOR4_ARRAY:
+      out_value = encode_packed_vector4_array(PackedVector4Array(value));
+      return true;
+    case Variant::PACKED_COLOR_ARRAY:
+      out_value = encode_packed_color_array(PackedColorArray(value));
       return true;
     case Variant::NIL:
       out_value = JsBradgeTypedValue();

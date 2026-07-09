@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 17186
+    "memberCount": 17780
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2922
+    "memberCount": 2328
   },
   "classes": {
     "AnimationRootNode": {
@@ -289,7 +289,7 @@
         },
         "get_animation_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -1982,7 +1982,7 @@
         },
         "get_connection_line": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -3380,7 +3380,7 @@
       "methods": {
         "set_split_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -3392,7 +3392,7 @@
         },
         "get_split_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -3604,7 +3604,7 @@
       "properties": {
         "split_offsets": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_split_offsets",
@@ -4531,7 +4531,7 @@
         },
         "get_presets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         },
@@ -4561,7 +4561,7 @@
         },
         "get_recent_presets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         },
@@ -12633,7 +12633,7 @@
         },
         "set_tab_stops": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -12645,7 +12645,7 @@
         },
         "get_tab_stops": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
@@ -12971,7 +12971,7 @@
         },
         "tab_stops": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_tab_stops",
@@ -14034,7 +14034,7 @@
         },
         "get_icon_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14046,7 +14046,7 @@
         },
         "get_icon_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -14147,7 +14147,7 @@
         },
         "get_stylebox_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14159,7 +14159,7 @@
         },
         "get_stylebox_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -14260,7 +14260,7 @@
         },
         "get_font_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14272,7 +14272,7 @@
         },
         "get_font_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -14373,7 +14373,7 @@
         },
         "get_font_size_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14385,7 +14385,7 @@
         },
         "get_font_size_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -14486,7 +14486,7 @@
         },
         "get_color_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14498,7 +14498,7 @@
         },
         "get_color_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -14599,7 +14599,7 @@
         },
         "get_constant_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14611,7 +14611,7 @@
         },
         "get_constant_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -14809,7 +14809,7 @@
         },
         "get_theme_item_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14826,7 +14826,7 @@
         },
         "get_theme_item_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14896,7 +14896,7 @@
         },
         "get_type_variation_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -14949,7 +14949,7 @@
         },
         "get_type_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -15075,7 +15075,7 @@
         },
         "get_resource_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         }
@@ -18546,7 +18546,7 @@
         },
         "set_collision_polygon_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -18568,7 +18568,7 @@
         },
         "get_collision_polygon_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -20626,7 +20626,7 @@
         },
         "set_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -20638,7 +20638,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         }
@@ -20662,7 +20662,7 @@
         },
         "polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_polygon",
@@ -21532,7 +21532,7 @@
       "methods": {
         "set_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21544,13 +21544,13 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
         "set_uv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21562,7 +21562,7 @@
         },
         "get_uv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -21604,7 +21604,7 @@
         },
         "set_vertex_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21616,7 +21616,7 @@
         },
         "get_vertex_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         },
@@ -21766,7 +21766,7 @@
         },
         "add_bone": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21801,7 +21801,7 @@
         },
         "get_bone_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [
             {
@@ -21848,7 +21848,7 @@
         },
         "set_bone_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -21983,7 +21983,7 @@
         },
         "polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_polygon",
@@ -21991,7 +21991,7 @@
         },
         "uv": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_uv",
@@ -21999,7 +21999,7 @@
         },
         "vertex_colors": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": [],
           "getter": "get_vertex_colors",
@@ -22920,7 +22920,7 @@
       "methods": {
         "set_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -22932,7 +22932,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -23020,7 +23020,7 @@
         },
         "polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_polygon",
@@ -24764,7 +24764,7 @@
         },
         "get_shape_owners": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -26965,7 +26965,7 @@
         },
         "set_emission_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -26977,13 +26977,13 @@
         },
         "get_emission_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
         "set_emission_normals": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -26995,13 +26995,13 @@
         },
         "get_emission_normals": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
         "set_emission_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -27013,7 +27013,7 @@
         },
         "get_emission_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         },
@@ -27293,7 +27293,7 @@
         },
         "emission_points": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_emission_points",
@@ -27301,7 +27301,7 @@
         },
         "emission_normals": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_emission_normals",
@@ -27309,7 +27309,7 @@
         },
         "emission_colors": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": [],
           "getter": "get_emission_colors",
@@ -30105,7 +30105,7 @@
         },
         "set_enum_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -30117,7 +30117,7 @@
         },
         "get_enum_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -30193,7 +30193,7 @@
         },
         "enum_names": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_enum_names",
@@ -32257,7 +32257,7 @@
         },
         "set_attached_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -32269,7 +32269,7 @@
         },
         "get_attached_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         }
@@ -32309,7 +32309,7 @@
         },
         "attached_nodes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_attached_nodes",
@@ -33253,7 +33253,7 @@
         },
         "get_node_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -33982,7 +33982,7 @@
         },
         "set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -33994,7 +33994,7 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -34119,7 +34119,7 @@
         },
         "vertices": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [],
           "getter": "get_vertices",
@@ -34738,7 +34738,7 @@
         },
         "get_current_navigation_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -35746,7 +35746,7 @@
         },
         "set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -35758,13 +35758,13 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
         "add_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -35782,7 +35782,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -35820,7 +35820,7 @@
       "properties": {
         "vertices": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [],
           "getter": "get_vertices",
@@ -36294,7 +36294,7 @@
       "methods": {
         "set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -36306,13 +36306,13 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
         "set_indices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -36324,13 +36324,13 @@
         },
         "get_indices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "append_arrays": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -36393,7 +36393,7 @@
         },
         "add_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -36422,7 +36422,7 @@
         },
         "add_projected_obstruction": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -36489,7 +36489,7 @@
         },
         "indices": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_indices",
@@ -38227,13 +38227,13 @@
         },
         "get_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
         "set_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -38245,7 +38245,7 @@
         },
         "set_buffer_interpolated": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -38320,7 +38320,7 @@
         },
         "buffer": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_buffer",
@@ -39292,7 +39292,7 @@
         },
         "set_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -39304,7 +39304,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -39400,7 +39400,7 @@
         },
         "polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_polygon",
@@ -43979,7 +43979,7 @@
         },
         "get_shape_owners": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -50573,7 +50573,7 @@
         },
         "set_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -50585,13 +50585,13 @@
         },
         "get_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
         "set_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -50603,7 +50603,7 @@
         },
         "get_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         },
@@ -50663,7 +50663,7 @@
         },
         "offsets": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_offsets",
@@ -50671,7 +50671,7 @@
         },
         "colors": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": [],
           "getter": "get_colors",
@@ -51299,7 +51299,7 @@
         },
         "set_emission_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -51311,13 +51311,13 @@
         },
         "get_emission_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
         "set_emission_normals": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -51329,13 +51329,13 @@
         },
         "get_emission_normals": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
         "set_emission_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -51347,7 +51347,7 @@
         },
         "get_emission_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         },
@@ -51707,7 +51707,7 @@
         },
         "emission_points": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [],
           "getter": "get_emission_points",
@@ -51715,7 +51715,7 @@
         },
         "emission_normals": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [],
           "getter": "get_emission_normals",
@@ -51723,7 +51723,7 @@
         },
         "emission_colors": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": [],
           "getter": "get_emission_colors",
@@ -54731,7 +54731,7 @@
       "methods": {
         "allocate": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -54791,19 +54791,19 @@
         },
         "get_octree_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
         "get_data_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
         "get_level_counts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -58132,7 +58132,7 @@
       "methods": {
         "set_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -58144,7 +58144,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         }
@@ -58152,7 +58152,7 @@
       "properties": {
         "polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_polygon",
@@ -58268,7 +58268,7 @@
       "methods": {
         "set_arrays": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -58285,7 +58285,7 @@
         },
         "set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -58297,7 +58297,7 @@
         },
         "set_indices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -58333,13 +58333,13 @@
       "methods": {
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
         "get_indices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         }
@@ -58651,7 +58651,7 @@
         },
         "get_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -64320,7 +64320,7 @@
         },
         "is_looping": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -64332,7 +64332,7 @@
         },
         "get_remaining_time": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -64900,13 +64900,13 @@
         },
         "get_blend_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
         "set_blend_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -64983,7 +64983,7 @@
         },
         "blend_weights": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_blend_weights",
@@ -65408,7 +65408,7 @@
       "methods": {
         "load_buffer_view_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -65835,13 +65835,13 @@
         },
         "get_min": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat64Array",
           "arguments": []
         },
         "set_min": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -65853,13 +65853,13 @@
         },
         "get_max": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat64Array",
           "arguments": []
         },
         "set_max": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -66037,7 +66037,7 @@
         },
         "min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat64Array",
           "arguments": [],
           "getter": "get_min",
@@ -66045,7 +66045,7 @@
         },
         "max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat64Array",
           "arguments": [],
           "getter": "get_max",
@@ -66593,13 +66593,13 @@
         },
         "get_children": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_children": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -66795,7 +66795,7 @@
         },
         "children": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_children",
@@ -67342,7 +67342,7 @@
         },
         "append_data_to_buffers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -67453,13 +67453,13 @@
         },
         "get_glb_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
         "set_glb_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -67675,13 +67675,13 @@
         },
         "get_root_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_root_nodes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -68050,7 +68050,7 @@
         },
         "glb_data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_glb_data",
@@ -68138,7 +68138,7 @@
         },
         "root_nodes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_root_nodes",
@@ -68338,7 +68338,7 @@
         },
         "send": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -68477,7 +68477,7 @@
         },
         "set_packet_granule_positions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -68489,7 +68489,7 @@
         },
         "get_packet_granule_positions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -68529,7 +68529,7 @@
         },
         "granule_positions": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [],
           "getter": "get_packet_granule_positions",
@@ -68551,7 +68551,7 @@
       "methods": {
         "load_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStreamOggVorbis",
           "arguments": [
             {
@@ -69373,7 +69373,7 @@
       "methods": {
         "set_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -69385,7 +69385,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -69681,7 +69681,7 @@
       "properties": {
         "polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_polygon",
@@ -70858,7 +70858,7 @@
         },
         "get_node_groups": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -71025,7 +71025,7 @@
       "methods": {
         "setup": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -71042,7 +71042,7 @@
         },
         "find_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -71059,7 +71059,7 @@
         },
         "get_intersections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -71508,7 +71508,7 @@
         },
         "set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -71520,7 +71520,7 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -71619,7 +71619,7 @@
         },
         "vertices": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_vertices",
@@ -72158,7 +72158,7 @@
         },
         "get_current_navigation_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -72959,7 +72959,7 @@
       "methods": {
         "set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -72971,13 +72971,13 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
         "add_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -72995,7 +72995,7 @@
         },
         "get_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -73019,7 +73019,7 @@
         },
         "add_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73031,7 +73031,7 @@
         },
         "add_outline_at_index": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73054,7 +73054,7 @@
         },
         "set_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73071,7 +73071,7 @@
         },
         "get_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -73324,7 +73324,7 @@
       "properties": {
         "vertices": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_vertices",
@@ -73506,7 +73506,7 @@
         },
         "add_traversable_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73518,7 +73518,7 @@
         },
         "add_obstruction_outline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73542,7 +73542,7 @@
         },
         "add_projected_obstruction": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73621,7 +73621,7 @@
       "methods": {
         "set_segments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73633,7 +73633,7 @@
         },
         "get_segments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         }
@@ -73641,7 +73641,7 @@
       "properties": {
         "segments": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_segments",
@@ -73655,7 +73655,7 @@
       "methods": {
         "set_point_cloud": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73667,7 +73667,7 @@
         },
         "set_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -73679,7 +73679,7 @@
         },
         "get_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         }
@@ -73687,7 +73687,7 @@
       "properties": {
         "points": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_points",
@@ -74754,7 +74754,7 @@
         },
         "set_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -74766,7 +74766,7 @@
         },
         "get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -74912,7 +74912,7 @@
       "properties": {
         "data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_data",
@@ -76398,7 +76398,7 @@
       "methods": {
         "set_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -76410,7 +76410,7 @@
         },
         "get_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": []
         }
@@ -76418,7 +76418,7 @@
       "properties": {
         "colors": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": [],
           "getter": "get_colors",
@@ -76666,13 +76666,13 @@
         },
         "get_font_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_font_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -76728,7 +76728,7 @@
       "properties": {
         "font_names": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_font_names",
@@ -77127,7 +77127,7 @@
         },
         "set_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -77139,7 +77139,7 @@
         },
         "get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -78024,7 +78024,7 @@
         },
         "set_texture_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -78051,7 +78051,7 @@
         },
         "get_texture_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -78073,7 +78073,7 @@
         },
         "get_glyph_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -78569,7 +78569,7 @@
         },
         "get_language_support_overrides": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -78616,7 +78616,7 @@
         },
         "get_script_support_overrides": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -78681,7 +78681,7 @@
       "properties": {
         "data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_data",
@@ -81062,7 +81062,7 @@
       "methods": {
         "set_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81074,7 +81074,7 @@
         },
         "get_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -81100,7 +81100,7 @@
       "properties": {
         "data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [],
           "getter": "get_faces",
@@ -81122,7 +81122,7 @@
       "methods": {
         "set_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81134,7 +81134,7 @@
         },
         "get_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         }
@@ -81226,7 +81226,7 @@
         },
         "set_map_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -81238,7 +81238,7 @@
         },
         "get_map_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
@@ -81296,7 +81296,7 @@
         },
         "map_data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_map_data",
@@ -81887,7 +81887,7 @@
         },
         "get_item_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -87982,7 +87982,7 @@
         },
         "set_vertex_bones": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -87999,7 +87999,7 @@
         },
         "get_vertex_bones": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -88011,7 +88011,7 @@
         },
         "set_vertex_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -88028,7 +88028,7 @@
         },
         "get_vertex_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [
             {
@@ -88069,7 +88069,7 @@
         },
         "get_vertex_edges": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -88081,7 +88081,7 @@
         },
         "get_vertex_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -88110,7 +88110,7 @@
         },
         "get_edge_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -92330,7 +92330,7 @@
         },
         "get_strings": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -92759,7 +92759,7 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -92845,7 +92845,7 @@
         },
         "get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -92862,7 +92862,7 @@
         },
         "get_indices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -93034,7 +93034,7 @@
         },
         "get_enabled_components": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         }
@@ -93078,7 +93078,7 @@
       "methods": {
         "get_enabled_components": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -93118,7 +93118,7 @@
       "methods": {
         "get_enabled_components": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -93158,7 +93158,7 @@
       "methods": {
         "get_enabled_components": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         }
@@ -93171,7 +93171,7 @@
       "methods": {
         "get_enabled_components": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         }
@@ -93184,7 +93184,7 @@
       "methods": {
         "get_enabled_components": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         }
@@ -93432,7 +93432,7 @@
         },
         "set_mesh_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -93859,7 +93859,7 @@
         },
         "get_uint8_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -93876,7 +93876,7 @@
         },
         "get_uint16_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -93893,7 +93893,7 @@
         },
         "get_uint32_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -93910,7 +93910,7 @@
         },
         "get_float_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [
             {
@@ -93927,7 +93927,7 @@
         },
         "get_vector2_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -93944,7 +93944,7 @@
         },
         "get_vector3_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -95682,7 +95682,7 @@
         },
         "set_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -95694,7 +95694,7 @@
         },
         "get_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -95768,7 +95768,7 @@
         },
         "paths": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_paths",
@@ -96352,7 +96352,7 @@
         },
         "set_toplevel_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -96364,7 +96364,7 @@
         },
         "get_toplevel_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         }
@@ -96388,7 +96388,7 @@
         },
         "toplevel_paths": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_toplevel_paths",
@@ -97866,7 +97866,7 @@
       "methods": {
         "load_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStreamMP3",
           "arguments": [
             {
@@ -97890,7 +97890,7 @@
         },
         "set_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -97902,7 +97902,7 @@
         },
         "get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -98000,7 +98000,7 @@
       "properties": {
         "data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_data",
@@ -98832,7 +98832,7 @@
         },
         "get_transition_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -99914,13 +99914,13 @@
         },
         "get_joints_original": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_joints_original": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -99950,13 +99950,13 @@
         },
         "get_joints": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_joints": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -99968,13 +99968,13 @@
         },
         "get_non_joints": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_non_joints": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -99986,13 +99986,13 @@
         },
         "get_roots": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_roots": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -100086,7 +100086,7 @@
         },
         "joints_original": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_joints_original",
@@ -100102,7 +100102,7 @@
         },
         "joints": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_joints",
@@ -100110,7 +100110,7 @@
         },
         "non_joints": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_non_joints",
@@ -100118,7 +100118,7 @@
         },
         "roots": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_roots",
@@ -100164,13 +100164,13 @@
       "methods": {
         "get_joints": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_joints": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -100182,13 +100182,13 @@
         },
         "get_roots": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_roots": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -100262,7 +100262,7 @@
       "properties": {
         "joints": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_joints",
@@ -100270,7 +100270,7 @@
         },
         "roots": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_roots",
@@ -103469,13 +103469,13 @@
         },
         "get_blend_shapes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
         "set_blend_shapes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -103489,7 +103489,7 @@
       "properties": {
         "blend_shapes": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_blend_shapes",
@@ -104103,7 +104103,7 @@
         },
         "make_vrs_texture": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -104377,7 +104377,7 @@
         },
         "get_play_area": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -109415,7 +109415,7 @@
       "methods": {
         "set_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109427,13 +109427,13 @@
         },
         "get_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
         "set_path_types": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109445,7 +109445,7 @@
         },
         "get_path_types": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -109469,7 +109469,7 @@
         },
         "set_path_owner_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -109481,7 +109481,7 @@
         },
         "get_path_owner_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -109513,7 +109513,7 @@
       "properties": {
         "path": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [],
           "getter": "get_path",
@@ -109521,7 +109521,7 @@
         },
         "path_types": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_path_types",
@@ -109537,7 +109537,7 @@
         },
         "path_owner_ids": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [],
           "getter": "get_path_owner_ids",
@@ -110304,7 +110304,7 @@
         },
         "collide_and_get_contacts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -110326,7 +110326,7 @@
         },
         "collide_with_motion_and_get_contacts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -113832,7 +113832,7 @@
       "methods": {
         "set_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -113844,13 +113844,13 @@
         },
         "get_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
         "set_path_types": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -113862,7 +113862,7 @@
         },
         "get_path_types": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -113886,7 +113886,7 @@
         },
         "set_path_owner_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -113898,7 +113898,7 @@
         },
         "get_path_owner_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -113930,7 +113930,7 @@
       "properties": {
         "path": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_path",
@@ -113938,7 +113938,7 @@
         },
         "path_types": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_path_types",
@@ -113954,7 +113954,7 @@
         },
         "path_owner_ids": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [],
           "getter": "get_path_owner_ids",
@@ -115732,7 +115732,7 @@
       "methods": {
         "set_stage_bytecode": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -115749,7 +115749,7 @@
         },
         "get_stage_bytecode": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -115792,7 +115792,7 @@
       "properties": {
         "bytecode_vertex": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_stage_bytecode",
@@ -115800,7 +115800,7 @@
         },
         "bytecode_fragment": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_stage_bytecode",
@@ -115808,7 +115808,7 @@
         },
         "bytecode_tesselation_control": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_stage_bytecode",
@@ -115816,7 +115816,7 @@
         },
         "bytecode_tesselation_evaluation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_stage_bytecode",
@@ -115824,7 +115824,7 @@
         },
         "bytecode_compute": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_stage_bytecode",
@@ -118051,7 +118051,7 @@
       "methods": {
         "set_color_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -118063,13 +118063,13 @@
         },
         "get_color_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_input_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -118081,13 +118081,13 @@
         },
         "get_input_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_resolve_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -118099,13 +118099,13 @@
         },
         "get_resolve_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "set_preserve_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -118117,7 +118117,7 @@
         },
         "get_preserve_attachments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -118143,7 +118143,7 @@
       "properties": {
         "color_attachments": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_color_attachments",
@@ -118151,7 +118151,7 @@
         },
         "input_attachments": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_input_attachments",
@@ -118159,7 +118159,7 @@
         },
         "resolve_attachments": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_resolve_attachments",
@@ -118167,7 +118167,7 @@
         },
         "preserve_attachments": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [],
           "getter": "get_preserve_attachments",
@@ -118731,7 +118731,7 @@
       "methods": {
         "list_built_in_include_files": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -118892,7 +118892,7 @@
         },
         "get_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -120836,7 +120836,7 @@
         },
         "push_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -121344,7 +121344,7 @@
         },
         "mix_audio": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -126310,7 +126310,7 @@
         },
         "render_model_get_subaction_paths": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -127142,7 +127142,7 @@
         },
         "raw_to_base64": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [
             {
@@ -127154,7 +127154,7 @@
         },
         "base64_to_raw": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -127197,13 +127197,13 @@
       "methods": {
         "get_class_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_inheriters_from_class": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -127528,7 +127528,7 @@
         },
         "class_get_integer_constant_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -127601,7 +127601,7 @@
         },
         "class_get_enum_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -127618,7 +127618,7 @@
         },
         "class_get_enum_constants": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -127930,7 +127930,7 @@
         },
         "get_singleton_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -128126,13 +128126,13 @@
         },
         "get_files": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "read_file": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -128237,7 +128237,7 @@
         },
         "write_file": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -128810,7 +128810,7 @@
         },
         "set_mouse_passthrough_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -128822,7 +128822,7 @@
         },
         "get_mouse_passthrough_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -129689,7 +129689,7 @@
         },
         "mouse_passthrough_polygon": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_mouse_passthrough_polygon",
@@ -129979,7 +129979,7 @@
         },
         "files_dropped": {
           "kind": "signal",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -130097,7 +130097,7 @@
         },
         "send": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -130215,13 +130215,13 @@
         },
         "get_supported_protocols": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_supported_protocols": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -130233,13 +130233,13 @@
         },
         "get_handshake_headers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_handshake_headers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -130325,7 +130325,7 @@
       "properties": {
         "supported_protocols": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_supported_protocols",
@@ -130333,7 +130333,7 @@
         },
         "handshake_headers": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_handshake_headers",
@@ -130454,13 +130454,13 @@
         },
         "get_supported_protocols": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_supported_protocols": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -130472,13 +130472,13 @@
         },
         "get_handshake_headers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_handshake_headers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -130564,7 +130564,7 @@
       "properties": {
         "supported_protocols": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_supported_protocols",
@@ -130572,7 +130572,7 @@
         },
         "handshake_headers": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_handshake_headers",
@@ -131029,7 +131029,7 @@
         },
         "mix_audio": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -134378,7 +134378,7 @@
         },
         "get_all_languages": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -134396,7 +134396,7 @@
         },
         "get_all_scripts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -134414,7 +134414,7 @@
         },
         "get_all_countries": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -134630,7 +134630,7 @@
         },
         "get_loaded_locales": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -135071,7 +135071,7 @@
         },
         "get_tiles_to_be_removed_on_change": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -137316,7 +137316,7 @@
         },
         "set_tile_map_data_from_array": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -137328,7 +137328,7 @@
         },
         "get_tile_map_data_as_array": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -137570,7 +137570,7 @@
       "properties": {
         "tile_map_data": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_tile_map_data_as_array",
@@ -139013,7 +139013,7 @@
         },
         "get_support_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -139109,7 +139109,7 @@
         },
         "font_set_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -140273,7 +140273,7 @@
         },
         "font_set_texture_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -140300,7 +140300,7 @@
         },
         "font_get_texture_offsets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -140322,7 +140322,7 @@
         },
         "font_get_glyph_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -140872,7 +140872,7 @@
         },
         "font_get_supported_glyphs": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -141095,7 +141095,7 @@
         },
         "font_get_language_support_overrides": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -141180,7 +141180,7 @@
         },
         "font_get_script_support_overrides": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -142034,7 +142034,7 @@
         },
         "shaped_text_tab_align": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [
             {
@@ -142135,7 +142135,7 @@
         },
         "shaped_text_get_line_breaks_adv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -142167,7 +142167,7 @@
         },
         "shaped_text_get_line_breaks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -142194,7 +142194,7 @@
         },
         "shaped_text_get_word_breaks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -142438,7 +142438,7 @@
         },
         "shaped_text_get_selection": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -142545,7 +142545,7 @@
         },
         "shaped_text_get_character_breaks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -142765,7 +142765,7 @@
         },
         "string_get_word_breaks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -142787,7 +142787,7 @@
         },
         "string_get_character_breaks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -142804,7 +142804,7 @@
         },
         "is_confusable": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -143228,7 +143228,7 @@
         },
         "tab_align": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -144101,7 +144101,7 @@
         },
         "tab_align": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -145576,7 +145576,7 @@
         },
         "get_sorted_carets": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -146301,7 +146301,7 @@
         },
         "get_line_wrapped_text": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -147264,7 +147264,7 @@
         },
         "get_caret_index_edit_order": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -147874,7 +147874,7 @@
         },
         "set_bones": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -147886,7 +147886,7 @@
         },
         "set_weights": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -148018,7 +148018,7 @@
         },
         "generate_lod": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -148237,7 +148237,7 @@
         },
         "get_animation_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -148632,7 +148632,7 @@
         },
         "get_bone_children": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -148644,7 +148644,7 @@
         },
         "get_parentless_bones": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -150212,13 +150212,13 @@
         },
         "get_authenticating_peers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
         "send_auth": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -150337,7 +150337,7 @@
         },
         "send_bytes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -150492,7 +150492,7 @@
         },
         "peer_packet": {
           "kind": "signal",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -152551,7 +152551,7 @@
         },
         "push_paragraph": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -153071,7 +153071,7 @@
         },
         "set_tab_stops": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -153083,7 +153083,7 @@
         },
         "get_tab_stops": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
@@ -153881,7 +153881,7 @@
         },
         "tab_stops": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [],
           "getter": "get_tab_stops",
@@ -154097,7 +154097,7 @@
         },
         "get_recognized_extensions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -154240,7 +154240,7 @@
         },
         "get_recognized_extensions_for_type": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -154293,7 +154293,7 @@
         },
         "get_dependencies": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -154358,7 +154358,7 @@
         },
         "list_directory": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -155394,7 +155394,7 @@
         },
         "mesh_surface_update_vertex_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -155421,7 +155421,7 @@
         },
         "mesh_surface_update_attribute_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -155448,7 +155448,7 @@
         },
         "mesh_surface_update_skin_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -155475,7 +155475,7 @@
         },
         "mesh_surface_update_index_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -155829,7 +155829,7 @@
         },
         "multimesh_set_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -155870,7 +155870,7 @@
         },
         "multimesh_get_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [
             {
@@ -155882,7 +155882,7 @@
         },
         "multimesh_set_buffer_interpolated": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -156947,7 +156947,7 @@
         },
         "voxel_gi_allocate_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -157006,7 +157006,7 @@
         },
         "voxel_gi_get_octree_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -157018,7 +157018,7 @@
         },
         "voxel_gi_get_data_cells": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -157030,7 +157030,7 @@
         },
         "voxel_gi_get_distance_field": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -157042,7 +157042,7 @@
         },
         "voxel_gi_get_level_counts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -157276,7 +157276,7 @@
         },
         "lightmap_set_probe_capture_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -157308,7 +157308,7 @@
         },
         "lightmap_get_probe_capture_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -157320,7 +157320,7 @@
         },
         "lightmap_get_probe_capture_sh": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedColorArray",
           "arguments": [
             {
@@ -157332,7 +157332,7 @@
         },
         "lightmap_get_probe_capture_tetrahedra": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -157344,7 +157344,7 @@
         },
         "lightmap_get_probe_capture_bsp_tree": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -158270,7 +158270,7 @@
         },
         "occluder_set_mesh": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -159744,7 +159744,7 @@
         },
         "environment_set_glow": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -161214,7 +161214,7 @@
         },
         "instances_cull_aabb": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -161231,7 +161231,7 @@
         },
         "instances_cull_ray": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -161770,7 +161770,7 @@
         },
         "canvas_item_add_polyline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -161802,7 +161802,7 @@
         },
         "canvas_item_add_multiline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -162145,7 +162145,7 @@
         },
         "canvas_item_add_primitive": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -162177,7 +162177,7 @@
         },
         "canvas_item_add_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -162209,7 +162209,7 @@
         },
         "canvas_item_add_triangle_array": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -163250,7 +163250,7 @@
         },
         "canvas_occluder_polygon_set_shape": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -163864,7 +163864,7 @@
         },
         "texture_update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -163886,7 +163886,7 @@
         },
         "texture_get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -164317,7 +164317,7 @@
         },
         "vertex_buffer_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164378,7 +164378,7 @@
         },
         "index_buffer_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164449,7 +164449,7 @@
         },
         "shader_compile_binary_from_spirv": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -164483,7 +164483,7 @@
         },
         "shader_create_from_bytecode": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164518,7 +164518,7 @@
         },
         "uniform_buffer_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164540,7 +164540,7 @@
         },
         "storage_buffer_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164567,7 +164567,7 @@
         },
         "texture_buffer_create": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "RID",
           "arguments": [
             {
@@ -164655,7 +164655,7 @@
         },
         "buffer_update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -164704,7 +164704,7 @@
         },
         "buffer_get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -164921,7 +164921,7 @@
         },
         "draw_list_begin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -165147,7 +165147,7 @@
         },
         "draw_list_set_push_constant": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -165268,7 +165268,7 @@
         },
         "draw_list_switch_to_next_pass_split": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -165309,7 +165309,7 @@
         },
         "compute_list_set_push_constant": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -165915,7 +165915,7 @@
         },
         "get_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         }
@@ -166263,7 +166263,7 @@
         },
         "get_changed_settings": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -173164,7 +173164,7 @@
         },
         "cast_motion": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [
             {
@@ -173258,7 +173258,7 @@
         },
         "cast_motion": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": [
             {
@@ -175390,7 +175390,7 @@
         },
         "get_custom_monitor_types": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         }
@@ -176257,7 +176257,7 @@
         },
         "get_supported_swapchain_formats": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -176414,7 +176414,7 @@
       "methods": {
         "get_entropy": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -176432,7 +176432,7 @@
         },
         "get_connected_midi_inputs": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -176545,7 +176545,7 @@
         },
         "get_system_fonts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -176578,7 +176578,7 @@
         },
         "get_system_font_path_for_text": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -176638,7 +176638,7 @@
         },
         "read_buffer_from_stdin": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -176722,7 +176722,7 @@
         },
         "create_process": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -176744,7 +176744,7 @@
         },
         "create_instance": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -176756,7 +176756,7 @@
         },
         "open_with_program": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -176921,25 +176921,25 @@
         },
         "get_cmdline_args": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_cmdline_user_args": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_video_adapter_driver_info": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_restart_on_exit": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -176962,7 +176962,7 @@
         },
         "get_restart_on_exit_arguments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -177219,7 +177219,7 @@
         },
         "get_granted_permissions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -180165,7 +180165,7 @@
         },
         "map_get_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -181936,7 +181936,7 @@
         },
         "obstacle_set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -181953,7 +181953,7 @@
         },
         "obstacle_get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -182100,7 +182100,7 @@
         },
         "simplify_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -182389,7 +182389,7 @@
         },
         "map_get_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -183939,7 +183939,7 @@
         },
         "obstacle_set_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -183956,7 +183956,7 @@
         },
         "obstacle_get_vertices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -184103,7 +184103,7 @@
         },
         "simplify_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -185777,7 +185777,7 @@
         },
         "get_peers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -185866,7 +185866,7 @@
       "methods": {
         "set_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -185878,7 +185878,7 @@
         },
         "get_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -186190,7 +186190,7 @@
       "properties": {
         "points": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [],
           "getter": "get_points",
@@ -186361,7 +186361,7 @@
         },
         "js_buffer_to_packed_byte_array": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -186385,7 +186385,7 @@
         },
         "download_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -186977,7 +186977,7 @@
         },
         "get_selected_items": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -188798,7 +188798,7 @@
         },
         "get_surface_lod_indices": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -189087,7 +189087,7 @@
         },
         "resolve_hostname_addresses": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -189169,7 +189169,7 @@
         },
         "get_local_addresses": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -189200,7 +189200,7 @@
       "methods": {
         "request": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -189227,7 +189227,7 @@
         },
         "request_raw": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -189510,7 +189510,7 @@
       "signals": {
         "request_completed": {
           "kind": "signal",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -190869,7 +190869,7 @@
         },
         "get_closest_points_between_segments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -191031,7 +191031,7 @@
         },
         "segment_intersects_sphere": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -191058,7 +191058,7 @@
         },
         "segment_intersects_cylinder": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -191107,7 +191107,7 @@
         },
         "clip_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -191124,7 +191124,7 @@
         },
         "tetrahedralize_delaunay": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -191246,7 +191246,7 @@
         },
         "get_closest_points_between_segments": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -191344,7 +191344,7 @@
         },
         "is_polygon_clockwise": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -191356,7 +191356,7 @@
         },
         "is_point_in_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -191373,7 +191373,7 @@
         },
         "triangulate_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -191385,7 +191385,7 @@
         },
         "triangulate_delaunay": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": [
             {
@@ -191397,7 +191397,7 @@
         },
         "convex_hull": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -191743,7 +191743,7 @@
         },
         "append_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -191819,7 +191819,7 @@
         },
         "generate_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -191921,7 +191921,7 @@
         },
         "get_supported_gltf_extensions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         }
@@ -192762,7 +192762,7 @@
         },
         "set_filters": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -192774,7 +192774,7 @@
         },
         "get_filters": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -192816,7 +192816,7 @@
         },
         "get_option_values": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -192857,7 +192857,7 @@
         },
         "set_option_values": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -192909,7 +192909,7 @@
         },
         "add_option": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -193164,7 +193164,7 @@
         },
         "set_favorite_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -193176,13 +193176,13 @@
         },
         "get_favorite_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "set_recent_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -193194,7 +193194,7 @@
         },
         "get_recent_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -193278,7 +193278,7 @@
         },
         "filters": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [],
           "getter": "get_filters",
@@ -193428,7 +193428,7 @@
         },
         "files_selected": {
           "kind": "signal",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -193469,7 +193469,7 @@
       "methods": {
         "parse": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -194127,7 +194127,7 @@
         },
         "broadcast": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -194232,7 +194232,7 @@
         },
         "socket_send": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195426,7 +195426,7 @@
         },
         "tts_get_voices_for_language": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -195856,7 +195856,7 @@
         },
         "get_window_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -195960,7 +195960,7 @@
         },
         "window_set_mouse_passthrough": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -198807,19 +198807,19 @@
         },
         "get_baked_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
         "get_baked_tilts": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedFloat32Array",
           "arguments": []
         },
         "get_baked_up_vectors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -198849,7 +198849,7 @@
         },
         "tessellate": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -198866,7 +198866,7 @@
         },
         "tessellate_even_length": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -199160,7 +199160,7 @@
         },
         "get_baked_points": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": []
         },
@@ -199190,7 +199190,7 @@
         },
         "tessellate": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -199207,7 +199207,7 @@
         },
         "tessellate_even_length": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -202293,7 +202293,7 @@
         },
         "get_breakpointed_lines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -202334,7 +202334,7 @@
         },
         "get_bookmarked_lines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -202375,7 +202375,7 @@
         },
         "get_executing_lines": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt32Array",
           "arguments": []
         },
@@ -203688,7 +203688,7 @@
         },
         "draw_polyline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -203715,7 +203715,7 @@
         },
         "draw_polyline_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -203841,7 +203841,7 @@
         },
         "draw_multiline": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -203868,7 +203868,7 @@
         },
         "draw_multiline_colors": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -204183,7 +204183,7 @@
         },
         "draw_primitive": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -204210,7 +204210,7 @@
         },
         "draw_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -204237,7 +204237,7 @@
         },
         "draw_colored_polygon": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -206257,7 +206257,7 @@
         },
         "get_output_device_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -206299,7 +206299,7 @@
         },
         "get_input_device_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -206347,7 +206347,7 @@
         },
         "get_input_frames": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -206632,7 +206632,7 @@
         },
         "surface_update_vertex_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -206654,7 +206654,7 @@
         },
         "surface_update_attribute_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -206676,7 +206676,7 @@
         },
         "surface_update_skin_region": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -210743,7 +210743,7 @@
         },
         "get_marker_names": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -212105,7 +212105,7 @@
         },
         "get_loaded_extensions": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -212443,7 +212443,7 @@
         },
         "rand_weighted": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -212878,7 +212878,7 @@
         },
         "get_point_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -213163,7 +213163,7 @@
         },
         "get_point_connections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -213175,7 +213175,7 @@
         },
         "get_point_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -213353,7 +213353,7 @@
         },
         "get_point_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector2Array",
           "arguments": [
             {
@@ -213375,7 +213375,7 @@
         },
         "get_id_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -213574,7 +213574,7 @@
         },
         "get_point_connections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -213586,7 +213586,7 @@
         },
         "get_point_ids": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": []
         },
@@ -213764,7 +213764,7 @@
         },
         "get_point_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": [
             {
@@ -213786,7 +213786,7 @@
         },
         "get_id_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedInt64Array",
           "arguments": [
             {
@@ -213977,13 +213977,13 @@
         },
         "get_sections": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_section_keys": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -214066,7 +214066,7 @@
         },
         "load_encrypted": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -214100,7 +214100,7 @@
         },
         "save_encrypted": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -214427,7 +214427,7 @@
         },
         "open_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -214698,13 +214698,13 @@
         },
         "get_files": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_files_at": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -214716,13 +214716,13 @@
         },
         "get_directories": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_directories_at": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -215139,7 +215139,7 @@
         },
         "open_encrypted": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "FileAccess",
           "arguments": [
             {
@@ -215243,7 +215243,7 @@
         },
         "get_file_as_bytes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -215393,7 +215393,7 @@
         },
         "get_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -215411,7 +215411,7 @@
         },
         "get_csv_line": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -215585,7 +215585,7 @@
         },
         "store_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -215609,7 +215609,7 @@
         },
         "store_csv_line": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -215814,7 +215814,7 @@
         },
         "get_extended_attribute": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -215848,7 +215848,7 @@
         },
         "set_extended_attribute": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -215909,7 +215909,7 @@
         },
         "get_extended_attributes_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": [
             {
@@ -215937,7 +215937,7 @@
       "methods": {
         "create_from_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -215949,7 +215949,7 @@
         },
         "get_faces": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedVector3Array",
           "arguments": []
         },
@@ -216792,7 +216792,7 @@
         },
         "add_plural_message": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -216875,13 +216875,13 @@
         },
         "get_message_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
         "get_translated_message_list": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -217152,7 +217152,7 @@
       "methods": {
         "generate_random_bytes": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -217203,7 +217203,7 @@
         },
         "sign": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -217225,7 +217225,7 @@
         },
         "verify": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -217252,7 +217252,7 @@
         },
         "encrypt": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -217269,7 +217269,7 @@
         },
         "decrypt": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -217286,7 +217286,7 @@
         },
         "hmac_digest": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -217308,7 +217308,7 @@
         },
         "constant_time_compare": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -217332,7 +217332,7 @@
       "methods": {
         "start": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -217349,7 +217349,7 @@
         },
         "update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -217361,7 +217361,7 @@
         },
         "finish": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         }
@@ -217588,7 +217588,7 @@
       "methods": {
         "start": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -217610,7 +217610,7 @@
         },
         "update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -217622,7 +217622,7 @@
         },
         "get_iv_state": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -217653,7 +217653,7 @@
         },
         "update": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -217665,7 +217665,7 @@
         },
         "finish": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         }
@@ -217718,7 +217718,7 @@
         },
         "request_raw": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -217745,7 +217745,7 @@
         },
         "request": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -217796,7 +217796,7 @@
         },
         "get_response_headers": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedStringArray",
           "arguments": []
         },
@@ -217814,7 +217814,7 @@
         },
         "read_response_body_chunk": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -218485,13 +218485,13 @@
         },
         "get_packet": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
         "put_packet": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -218807,7 +218807,7 @@
         },
         "set_data_array": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -218819,7 +218819,7 @@
         },
         "get_data_array": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -218839,7 +218839,7 @@
       "properties": {
         "data_array": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [],
           "getter": "get_data_array",
@@ -219010,7 +219010,7 @@
       "methods": {
         "put_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -221422,7 +221422,7 @@
         },
         "get_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -221610,7 +221610,7 @@
         },
         "create_from_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Image",
           "arguments": [
             {
@@ -221642,7 +221642,7 @@
         },
         "set_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -221716,7 +221716,7 @@
         },
         "save_png_to_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -221739,7 +221739,7 @@
         },
         "save_jpg_to_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -221768,7 +221768,7 @@
         },
         "save_exr_to_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -221792,7 +221792,7 @@
         },
         "save_dds_to_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": []
         },
@@ -221820,7 +221820,7 @@
         },
         "save_webp_to_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PackedByteArray",
           "arguments": [
             {
@@ -222247,7 +222247,7 @@
         },
         "load_png_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222259,7 +222259,7 @@
         },
         "load_jpg_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222271,7 +222271,7 @@
         },
         "load_webp_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222283,7 +222283,7 @@
         },
         "load_tga_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222295,7 +222295,7 @@
         },
         "load_bmp_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222307,7 +222307,7 @@
         },
         "load_ktx_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222319,7 +222319,7 @@
         },
         "load_dds_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222331,7 +222331,7 @@
         },
         "load_exr_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -222343,7 +222343,7 @@
         },
         "load_svg_from_buffer": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {

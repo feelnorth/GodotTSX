@@ -15,6 +15,8 @@ const script = read("godot-js-bridge-demo/tests/headless_utility_packed_rid_vali
 const runner = read("tests/run-godot-utility-packed-rid-validation.cjs");
 const analyzerTest = read("tests/godot-typed-fast-path-analyzer-regression.cjs");
 const ptrcallTest = read("tests/godot-ptrcall-bindings-regression.cjs");
+const ptrcallGenerator = read("tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs");
+const generatedPtrcallBindings = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
 for (const marker of [
@@ -40,8 +42,12 @@ for (const utilityName of [
 }
 
 assert.match(script, /typed\.utility\.call/);
+assert.match(script, /_has_failed/);
 assert.match(script, /utility_packed_rid_validation_passed/);
 assert.match(runner, /headless_utility_packed_rid_validation\.gd/);
+assert.match(runner, /failed\|type\|size\|value\|godot_type\|id\|valid/);
+assert.match(ptrcallGenerator, /JsBradgeTypedValueCodec::decode_packed_byte_array/);
+assert.match(generatedPtrcallBindings, /JsBradgeTypedValueCodec::decode_packed_byte_array/);
 assert.ok(packageJson.scripts?.["test:godot-utility-packed-rid"]);
 assert.match(packageJson.scripts["test:full-commercial-framework-v2"], /test:godot-utility-packed-rid/);
 

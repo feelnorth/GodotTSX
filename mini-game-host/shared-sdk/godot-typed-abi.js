@@ -9,12 +9,16 @@ const COMPLEX_VARIANT_KIND = Object.freeze({
   CALLABLE: 102,
   SIGNAL: 103,
   RID: 104,
+  PACKED_BYTE_ARRAY: 109,
   PACKED_FLOAT32_ARRAY: 110,
   PACKED_FLOAT64_ARRAY: 111,
   PACKED_INT32_ARRAY: 112,
   PACKED_VECTOR2_ARRAY: 113,
   PACKED_VECTOR3_ARRAY: 114,
   PACKED_COLOR_ARRAY: 115,
+  PACKED_INT64_ARRAY: 116,
+  PACKED_STRING_ARRAY: 117,
+  PACKED_VECTOR4_ARRAY: 118,
   QUATERNION: 120,
   BASIS: 121,
   TRANSFORM3D: 122,
@@ -63,6 +67,9 @@ function detectComplexVariantKind(value) {
   if (Array.isArray(value)) {
     return COMPLEX_VARIANT_KIND.ARRAY;
   }
+  if (value instanceof Uint8Array) {
+    return COMPLEX_VARIANT_KIND.PACKED_BYTE_ARRAY;
+  }
   if (value instanceof Float32Array) {
     return COMPLEX_VARIANT_KIND.PACKED_FLOAT32_ARRAY;
   }
@@ -71,6 +78,9 @@ function detectComplexVariantKind(value) {
   }
   if (value instanceof Int32Array) {
     return COMPLEX_VARIANT_KIND.PACKED_INT32_ARRAY;
+  }
+  if (typeof BigInt64Array !== "undefined" && value instanceof BigInt64Array) {
+    return COMPLEX_VARIANT_KIND.PACKED_INT64_ARRAY;
   }
   if (!value || typeof value !== "object") {
     return 0;
@@ -87,8 +97,35 @@ function detectComplexVariantKind(value) {
   if (value.__godotType === "RID") {
     return COMPLEX_VARIANT_KIND.RID;
   }
+  if (value.__godotType === "PackedByteArray") {
+    return COMPLEX_VARIANT_KIND.PACKED_BYTE_ARRAY;
+  }
+  if (value.__godotType === "PackedInt32Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_INT32_ARRAY;
+  }
+  if (value.__godotType === "PackedInt64Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_INT64_ARRAY;
+  }
+  if (value.__godotType === "PackedFloat32Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_FLOAT32_ARRAY;
+  }
+  if (value.__godotType === "PackedFloat64Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_FLOAT64_ARRAY;
+  }
+  if (value.__godotType === "PackedStringArray") {
+    return COMPLEX_VARIANT_KIND.PACKED_STRING_ARRAY;
+  }
+  if (value.__godotType === "PackedVector2Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_VECTOR2_ARRAY;
+  }
   if (value.__godotType === "PackedVector3Array") {
     return COMPLEX_VARIANT_KIND.PACKED_VECTOR3_ARRAY;
+  }
+  if (value.__godotType === "PackedVector4Array") {
+    return COMPLEX_VARIANT_KIND.PACKED_VECTOR4_ARRAY;
+  }
+  if (value.__godotType === "PackedColorArray") {
+    return COMPLEX_VARIANT_KIND.PACKED_COLOR_ARRAY;
   }
   if (value.__godotType === "Transform3D") {
     return COMPLEX_VARIANT_KIND.TRANSFORM3D;

@@ -138,8 +138,8 @@ struct BuiltinCallValueStorage {
   PackedStringArray packed_string_array_value;
   PackedVector2Array packed_vector2_array_value;
   PackedVector3Array packed_vector3_array_value;
-  PackedColorArray packed_color_array_value;
   PackedVector4Array packed_vector4_array_value;
+  PackedColorArray packed_color_array_value;
   Vector2 vector2_value;
   Vector2i vector2i_value;
   Rect2 rect2_value;
@@ -717,6 +717,7 @@ struct PtrcallArgSlot {
   PackedStringArray packed_string_array_value;
   PackedVector2Array packed_vector2_array_value;
   PackedVector3Array packed_vector3_array_value;
+  PackedVector4Array packed_vector4_array_value;
   PackedColorArray packed_color_array_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionConstTypePtr ptr = nullptr;
@@ -758,6 +759,7 @@ struct PtrcallReturnSlot {
   PackedStringArray packed_string_array_value;
   PackedVector2Array packed_vector2_array_value;
   PackedVector3Array packed_vector3_array_value;
+  PackedVector4Array packed_vector4_array_value;
   PackedColorArray packed_color_array_value;
   GDExtensionObjectPtr object_value = nullptr;
   GDExtensionTypePtr ptr = nullptr;
@@ -828,6 +830,7 @@ bool is_ptrcall_packed_array_type(const String &type) {
       type == "PackedStringArray" ||
       type == "PackedVector2Array" ||
       type == "PackedVector3Array" ||
+      type == "PackedVector4Array" ||
       type == "PackedColorArray";
 }
 
@@ -1011,78 +1014,73 @@ bool decode_ptrcall_variant_container_arg(
 }
 
 bool decode_ptrcall_packed_array_arg(const JsBradgeTypedValue &value, const String &type, PtrcallArgSlot &slot) {
-  if (value.kind != JsBradgeTypedValueKind::VARIANT) {
-    return false;
-  }
   if (type == "PackedByteArray") {
-    if (value.variant_value.get_type() != Variant::PACKED_BYTE_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_byte_array(value, slot.packed_byte_array_value)) {
       return false;
     }
-    slot.packed_byte_array_value = PackedByteArray(value.variant_value);
     slot.ptr = &slot.packed_byte_array_value;
     return true;
   }
   if (type == "PackedInt32Array") {
-    if (value.variant_value.get_type() != Variant::PACKED_INT32_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_int32_array(value, slot.packed_int32_array_value)) {
       return false;
     }
-    slot.packed_int32_array_value = PackedInt32Array(value.variant_value);
     slot.ptr = &slot.packed_int32_array_value;
     return true;
   }
   if (type == "PackedInt64Array") {
-    if (value.variant_value.get_type() != Variant::PACKED_INT64_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_int64_array(value, slot.packed_int64_array_value)) {
       return false;
     }
-    slot.packed_int64_array_value = PackedInt64Array(value.variant_value);
     slot.ptr = &slot.packed_int64_array_value;
     return true;
   }
   if (type == "PackedFloat32Array") {
-    if (value.variant_value.get_type() != Variant::PACKED_FLOAT32_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_float32_array(value, slot.packed_float32_array_value)) {
       return false;
     }
-    slot.packed_float32_array_value = PackedFloat32Array(value.variant_value);
     slot.ptr = &slot.packed_float32_array_value;
     return true;
   }
   if (type == "PackedFloat64Array") {
-    if (value.variant_value.get_type() != Variant::PACKED_FLOAT64_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_float64_array(value, slot.packed_float64_array_value)) {
       return false;
     }
-    slot.packed_float64_array_value = PackedFloat64Array(value.variant_value);
     slot.ptr = &slot.packed_float64_array_value;
     return true;
   }
   if (type == "PackedStringArray") {
-    if (value.variant_value.get_type() != Variant::PACKED_STRING_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_string_array(value, slot.packed_string_array_value)) {
       return false;
     }
-    slot.packed_string_array_value = PackedStringArray(value.variant_value);
     slot.ptr = &slot.packed_string_array_value;
     return true;
   }
   if (type == "PackedVector2Array") {
-    if (value.variant_value.get_type() != Variant::PACKED_VECTOR2_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_vector2_array(value, slot.packed_vector2_array_value)) {
       return false;
     }
-    slot.packed_vector2_array_value = PackedVector2Array(value.variant_value);
     slot.ptr = &slot.packed_vector2_array_value;
     return true;
   }
   if (type == "PackedVector3Array") {
-    if (value.variant_value.get_type() != Variant::PACKED_VECTOR3_ARRAY) {
+    if (!JsBradgeTypedValueCodec::decode_packed_vector3_array(value, slot.packed_vector3_array_value)) {
       return false;
     }
-    slot.packed_vector3_array_value = PackedVector3Array(value.variant_value);
     slot.ptr = &slot.packed_vector3_array_value;
     return true;
   }
-  if (type == "PackedColorArray") {
-    if (value.variant_value.get_type() != Variant::PACKED_COLOR_ARRAY) {
+  if (type == "PackedVector4Array") {
+    if (!JsBradgeTypedValueCodec::decode_packed_vector4_array(value, slot.packed_vector4_array_value)) {
       return false;
     }
-    slot.packed_color_array_value = PackedColorArray(value.variant_value);
+    slot.ptr = &slot.packed_vector4_array_value;
+    return true;
+  }
+  if (type == "PackedColorArray") {
+    if (!JsBradgeTypedValueCodec::decode_packed_color_array(value, slot.packed_color_array_value)) {
+      return false;
+    }
     slot.ptr = &slot.packed_color_array_value;
     return true;
   }
@@ -1355,6 +1353,11 @@ bool prepare_ptrcall_return_slot(const String &type, uint32_t return_class_id, P
     slot.ptr = &slot.packed_vector3_array_value;
     return true;
   }
+  if (type == "PackedVector4Array") {
+    slot.packed_vector4_array_value = PackedVector4Array();
+    slot.ptr = &slot.packed_vector4_array_value;
+    return true;
+  }
   if (type == "PackedColorArray") {
     slot.packed_color_array_value = PackedColorArray();
     slot.ptr = &slot.packed_color_array_value;
@@ -1523,41 +1526,54 @@ bool encode_ptrcall_variant_container_return(const String &type, const PtrcallRe
 }
 
 bool encode_ptrcall_packed_array_return(const String &type, const PtrcallReturnSlot &slot, JsBradgeTypedReturnValue &out_return) {
-  out_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;
   if (type == "PackedByteArray") {
-    out_return.variant_slow_path = Variant(slot.packed_byte_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_byte_array(slot.packed_byte_array_value);
     return true;
   }
   if (type == "PackedInt32Array") {
-    out_return.variant_slow_path = Variant(slot.packed_int32_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_INT32_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_int32_array(slot.packed_int32_array_value);
     return true;
   }
   if (type == "PackedInt64Array") {
-    out_return.variant_slow_path = Variant(slot.packed_int64_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_INT64_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_int64_array(slot.packed_int64_array_value);
     return true;
   }
   if (type == "PackedFloat32Array") {
-    out_return.variant_slow_path = Variant(slot.packed_float32_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_float32_array(slot.packed_float32_array_value);
     return true;
   }
   if (type == "PackedFloat64Array") {
-    out_return.variant_slow_path = Variant(slot.packed_float64_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_float64_array(slot.packed_float64_array_value);
     return true;
   }
   if (type == "PackedStringArray") {
-    out_return.variant_slow_path = Variant(slot.packed_string_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_STRING_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_string_array(slot.packed_string_array_value);
     return true;
   }
   if (type == "PackedVector2Array") {
-    out_return.variant_slow_path = Variant(slot.packed_vector2_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_vector2_array(slot.packed_vector2_array_value);
     return true;
   }
   if (type == "PackedVector3Array") {
-    out_return.variant_slow_path = Variant(slot.packed_vector3_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_vector3_array(slot.packed_vector3_array_value);
+    return true;
+  }
+  if (type == "PackedVector4Array") {
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_vector4_array(slot.packed_vector4_array_value);
     return true;
   }
   if (type == "PackedColorArray") {
-    out_return.variant_slow_path = Variant(slot.packed_color_array_value);
+    out_return.kind = JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY;
+    out_return.typed = JsBradgeTypedValueCodec::encode_packed_color_array(slot.packed_color_array_value);
     return true;
   }
   return false;

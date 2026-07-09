@@ -244,6 +244,21 @@ bool read_jsc_vector3i_object(JSContextRef context, JSObjectRef object, Vector3i
   return true;
 }
 
+bool read_jsc_color_object(JSContextRef context, JSObjectRef object, Color &out_value) {
+  double r = 0.0;
+  double g = 0.0;
+  double b = 0.0;
+  double a = 1.0;
+  if (!read_jsc_number(context, object, "r", r) ||
+      !read_jsc_number(context, object, "g", g) ||
+      !read_jsc_number(context, object, "b", b)) {
+    return false;
+  }
+  read_jsc_number(context, object, "a", a);
+  out_value = Color(real_t(r), real_t(g), real_t(b), real_t(a));
+  return true;
+}
+
 bool read_jsc_vector4_object(JSContextRef context, JSObjectRef object, Vector4 &out_value) {
   double x = 0.0;
   double y = 0.0;
@@ -417,6 +432,228 @@ bool read_jsc_projection_object(JSContextRef context, JSObjectRef object, Projec
   return true;
 }
 
+bool read_jsc_array_length(JSContextRef context, JSObjectRef object, uint32_t &out_length) {
+  JSStringRef length_name = JSStringCreateWithUTF8CString("length");
+  JSValueRef length_value = JSObjectGetProperty(context, object, length_name, nullptr);
+  JSStringRelease(length_name);
+  if (length_value == nullptr || !JSValueIsNumber(context, length_value)) {
+    return false;
+  }
+  const double length = JSValueToNumber(context, length_value, nullptr);
+  if (length < 0.0) {
+    return false;
+  }
+  out_length = uint32_t(length);
+  return true;
+}
+
+bool read_jsc_values_array_property(JSContextRef context, JSObjectRef object, JSObjectRef &out_values, uint32_t &out_length) {
+  if (!read_jsc_object_property(context, object, "values", out_values)) {
+    return false;
+  }
+  return read_jsc_array_length(context, out_values, out_length);
+}
+
+bool read_jsc_packed_byte_array_object(JSContextRef context, JSObjectRef object, PackedByteArray &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedByteArray array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsNumber(context, item)) {
+      return false;
+    }
+    array.push_back(uint8_t(JSValueToNumber(context, item, nullptr)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_int32_array_object(JSContextRef context, JSObjectRef object, PackedInt32Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedInt32Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsNumber(context, item)) {
+      return false;
+    }
+    array.push_back(int32_t(JSValueToNumber(context, item, nullptr)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_int64_array_object(JSContextRef context, JSObjectRef object, PackedInt64Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedInt64Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsNumber(context, item)) {
+      return false;
+    }
+    array.push_back(int64_t(JSValueToNumber(context, item, nullptr)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_float32_array_object(JSContextRef context, JSObjectRef object, PackedFloat32Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedFloat32Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsNumber(context, item)) {
+      return false;
+    }
+    array.push_back(float(JSValueToNumber(context, item, nullptr)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_float64_array_object(JSContextRef context, JSObjectRef object, PackedFloat64Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedFloat64Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsNumber(context, item)) {
+      return false;
+    }
+    array.push_back(JSValueToNumber(context, item, nullptr));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_string_array_object(JSContextRef context, JSObjectRef object, PackedStringArray &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedStringArray array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsString(context, item)) {
+      return false;
+    }
+    array.push_back(js_value_to_string(context, item));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_vector2_array_object(JSContextRef context, JSObjectRef object, PackedVector2Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedVector2Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsObject(context, item)) {
+      return false;
+    }
+    JSObjectRef item_object = JSValueToObject(context, item, nullptr);
+    Vector2 vector;
+    if (item_object == nullptr || !read_jsc_vector2_object(context, item_object, vector)) {
+      return false;
+    }
+    array.push_back(vector);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_vector3_array_object(JSContextRef context, JSObjectRef object, PackedVector3Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedVector3Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsObject(context, item)) {
+      return false;
+    }
+    JSObjectRef item_object = JSValueToObject(context, item, nullptr);
+    Vector3 vector;
+    if (item_object == nullptr || !read_jsc_vector3_object(context, item_object, vector)) {
+      return false;
+    }
+    array.push_back(vector);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_vector4_array_object(JSContextRef context, JSObjectRef object, PackedVector4Array &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedVector4Array array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsObject(context, item)) {
+      return false;
+    }
+    JSObjectRef item_object = JSValueToObject(context, item, nullptr);
+    Vector4 vector;
+    if (item_object == nullptr || !read_jsc_vector4_object(context, item_object, vector)) {
+      return false;
+    }
+    array.push_back(vector);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_jsc_packed_color_array_object(JSContextRef context, JSObjectRef object, PackedColorArray &out_value) {
+  JSObjectRef values = nullptr;
+  uint32_t length = 0;
+  if (!read_jsc_values_array_property(context, object, values, length)) {
+    return false;
+  }
+  PackedColorArray array;
+  for (uint32_t index = 0; index < length; index += 1) {
+    JSValueRef item = JSObjectGetPropertyAtIndex(context, values, index, nullptr);
+    if (item == nullptr || !JSValueIsObject(context, item)) {
+      return false;
+    }
+    JSObjectRef item_object = JSValueToObject(context, item, nullptr);
+    Color color;
+    if (item_object == nullptr || !read_jsc_color_object(context, item_object, color)) {
+      return false;
+    }
+    array.push_back(color);
+  }
+  out_value = array;
+  return true;
+}
+
 bool jsc_builtin_object_to_typed_value(JSContextRef context, JSObjectRef object, const String &godot_type, JsBradgeTypedValue &out_value) {
   if (godot_type == "Vector2i") {
     Vector2i value;
@@ -520,6 +757,86 @@ bool jsc_builtin_object_to_typed_value(JSContextRef context, JSObjectRef object,
       return false;
     }
     out_value = JsBradgeTypedValueCodec::encode_projection(value);
+    return true;
+  }
+  if (godot_type == "PackedByteArray") {
+    PackedByteArray value;
+    if (!read_jsc_packed_byte_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt32Array") {
+    PackedInt32Array value;
+    if (!read_jsc_packed_int32_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt64Array") {
+    PackedInt64Array value;
+    if (!read_jsc_packed_int64_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat32Array") {
+    PackedFloat32Array value;
+    if (!read_jsc_packed_float32_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat64Array") {
+    PackedFloat64Array value;
+    if (!read_jsc_packed_float64_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedStringArray") {
+    PackedStringArray value;
+    if (!read_jsc_packed_string_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_string_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector2Array") {
+    PackedVector2Array value;
+    if (!read_jsc_packed_vector2_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector2_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector3Array") {
+    PackedVector3Array value;
+    if (!read_jsc_packed_vector3_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector3_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector4Array") {
+    PackedVector4Array value;
+    if (!read_jsc_packed_vector4_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector4_array(value);
+    return true;
+  }
+  if (godot_type == "PackedColorArray") {
+    PackedColorArray value;
+    if (!read_jsc_packed_color_array_object(context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_color_array(value);
     return true;
   }
   return false;
@@ -739,6 +1056,122 @@ JSObjectRef make_jsc_projection_object(JSContextRef context, const JsBradgeTyped
   return object;
 }
 
+JSObjectRef make_jsc_packed_byte_array_object(JSContextRef context, const PackedByteArray &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedByteArray");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    JSObjectSetPropertyAtIndex(context, values, index, JSValueMakeNumber(context, double(array[index])), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_int32_array_object(JSContextRef context, const PackedInt32Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedInt32Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    JSObjectSetPropertyAtIndex(context, values, index, JSValueMakeNumber(context, double(array[index])), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_int64_array_object(JSContextRef context, const PackedInt64Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedInt64Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    JSObjectSetPropertyAtIndex(context, values, index, JSValueMakeNumber(context, double(array[index])), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_float32_array_object(JSContextRef context, const PackedFloat32Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedFloat32Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    JSObjectSetPropertyAtIndex(context, values, index, JSValueMakeNumber(context, double(array[index])), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_float64_array_object(JSContextRef context, const PackedFloat64Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedFloat64Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    JSObjectSetPropertyAtIndex(context, values, index, JSValueMakeNumber(context, double(array[index])), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_string_array_object(JSContextRef context, const PackedStringArray &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedStringArray");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    JSStringRef text = make_js_string(String(array[index]));
+    JSObjectSetPropertyAtIndex(context, values, index, JSValueMakeString(context, text), nullptr);
+    JSStringRelease(text);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_vector2_array_object(JSContextRef context, const PackedVector2Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedVector2Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    const Vector2 value = array[index];
+    JSObjectSetPropertyAtIndex(context, values, index, make_jsc_vector2_object(context, value.x, value.y), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_vector3_array_object(JSContextRef context, const PackedVector3Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedVector3Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    const Vector3 value = array[index];
+    JSObjectSetPropertyAtIndex(context, values, index, make_jsc_vector3_object(context, value.x, value.y, value.z), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_vector4_array_object(JSContextRef context, const PackedVector4Array &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedVector4Array");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    const Vector4 value = array[index];
+    JSObjectSetPropertyAtIndex(context, values, index, make_jsc_vector4_object(context, value.x, value.y, value.z, value.w), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
+JSObjectRef make_jsc_packed_color_array_object(JSContextRef context, const PackedColorArray &array) {
+  JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+  JSObjectRef values = JSObjectMakeArray(context, 0, nullptr, nullptr);
+  set_jsc_godot_type(context, object, "PackedColorArray");
+  for (uint32_t index = 0; index < uint32_t(array.size()); index += 1) {
+    const Color value = array[index];
+    JSObjectSetPropertyAtIndex(context, values, index, make_jsc_color_object(context, value.r, value.g, value.b, value.a), nullptr);
+  }
+  set_jsc_property_value(context, object, "values", values);
+  return object;
+}
+
 JSObjectRef make_jsc_typed_rid_object(JSContextRef context, const RID &rid) {
   JavaScriptCoreTypedRidPrivate *private_data = new JavaScriptCoreTypedRidPrivate;
   private_data->rid = rid;
@@ -832,6 +1265,26 @@ JSValueRef variant_to_jsc_value(JSContextRef context, JsBradgeTypedBindingRegist
     case Variant::RID: {
       return make_jsc_typed_rid_object(context, RID(value));
     }
+    case Variant::PACKED_BYTE_ARRAY:
+      return make_jsc_packed_byte_array_object(context, PackedByteArray(value));
+    case Variant::PACKED_INT32_ARRAY:
+      return make_jsc_packed_int32_array_object(context, PackedInt32Array(value));
+    case Variant::PACKED_INT64_ARRAY:
+      return make_jsc_packed_int64_array_object(context, PackedInt64Array(value));
+    case Variant::PACKED_FLOAT32_ARRAY:
+      return make_jsc_packed_float32_array_object(context, PackedFloat32Array(value));
+    case Variant::PACKED_FLOAT64_ARRAY:
+      return make_jsc_packed_float64_array_object(context, PackedFloat64Array(value));
+    case Variant::PACKED_STRING_ARRAY:
+      return make_jsc_packed_string_array_object(context, PackedStringArray(value));
+    case Variant::PACKED_VECTOR2_ARRAY:
+      return make_jsc_packed_vector2_array_object(context, PackedVector2Array(value));
+    case Variant::PACKED_VECTOR3_ARRAY:
+      return make_jsc_packed_vector3_array_object(context, PackedVector3Array(value));
+    case Variant::PACKED_VECTOR4_ARRAY:
+      return make_jsc_packed_vector4_array_object(context, PackedVector4Array(value));
+    case Variant::PACKED_COLOR_ARRAY:
+      return make_jsc_packed_color_array_object(context, PackedColorArray(value));
     case Variant::OBJECT: {
       Object *object = value;
       if (object == nullptr || registry == nullptr) {
@@ -916,6 +1369,26 @@ JSValueRef typed_return_to_jsc_value(
     }
     case JsBradgeTypedReturnKind::RID:
       return make_jsc_typed_rid_object(context, typed.rid_value);
+    case JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY:
+      return make_jsc_packed_byte_array_object(context, typed.packed_byte_array_value);
+    case JsBradgeTypedReturnKind::PACKED_INT32_ARRAY:
+      return make_jsc_packed_int32_array_object(context, typed.packed_int32_array_value);
+    case JsBradgeTypedReturnKind::PACKED_INT64_ARRAY:
+      return make_jsc_packed_int64_array_object(context, typed.packed_int64_array_value);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY:
+      return make_jsc_packed_float32_array_object(context, typed.packed_float32_array_value);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY:
+      return make_jsc_packed_float64_array_object(context, typed.packed_float64_array_value);
+    case JsBradgeTypedReturnKind::PACKED_STRING_ARRAY:
+      return make_jsc_packed_string_array_object(context, typed.packed_string_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY:
+      return make_jsc_packed_vector2_array_object(context, typed.packed_vector2_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY:
+      return make_jsc_packed_vector3_array_object(context, typed.packed_vector3_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY:
+      return make_jsc_packed_vector4_array_object(context, typed.packed_vector4_array_value);
+    case JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY:
+      return make_jsc_packed_color_array_object(context, typed.packed_color_array_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:

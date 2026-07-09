@@ -5,6 +5,16 @@
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/packed_vector4_array.hpp>
 #include <godot_cpp/variant/plane.hpp>
 #include <godot_cpp/variant/projection.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
@@ -47,6 +57,16 @@ enum class JsBradgeTypedValueKind {
   COLOR,
   PROJECTION,
   RID,
+  PACKED_BYTE_ARRAY,
+  PACKED_INT32_ARRAY,
+  PACKED_INT64_ARRAY,
+  PACKED_FLOAT32_ARRAY,
+  PACKED_FLOAT64_ARRAY,
+  PACKED_STRING_ARRAY,
+  PACKED_VECTOR2_ARRAY,
+  PACKED_VECTOR3_ARRAY,
+  PACKED_VECTOR4_ARRAY,
+  PACKED_COLOR_ARRAY,
   OBJECT,
   VARIANT,
 };
@@ -168,6 +188,16 @@ struct JsBradgeTypedValue {
   JsBradgeTypedColor color;
   JsBradgeTypedProjection projection;
   RID rid_value;
+  PackedByteArray packed_byte_array_value;
+  PackedInt32Array packed_int32_array_value;
+  PackedInt64Array packed_int64_array_value;
+  PackedFloat32Array packed_float32_array_value;
+  PackedFloat64Array packed_float64_array_value;
+  PackedStringArray packed_string_array_value;
+  PackedVector2Array packed_vector2_array_value;
+  PackedVector3Array packed_vector3_array_value;
+  PackedVector4Array packed_vector4_array_value;
+  PackedColorArray packed_color_array_value;
   uint32_t object_class_id = 0;
   uint64_t object_handle = 0;
   Variant variant_value;
@@ -196,6 +226,16 @@ public:
   static JsBradgeTypedValue encode_color(const Color &value);
   static JsBradgeTypedValue encode_projection(const Projection &value);
   static JsBradgeTypedValue encode_rid(const RID &value);
+  static JsBradgeTypedValue encode_packed_byte_array(const PackedByteArray &value);
+  static JsBradgeTypedValue encode_packed_int32_array(const PackedInt32Array &value);
+  static JsBradgeTypedValue encode_packed_int64_array(const PackedInt64Array &value);
+  static JsBradgeTypedValue encode_packed_float32_array(const PackedFloat32Array &value);
+  static JsBradgeTypedValue encode_packed_float64_array(const PackedFloat64Array &value);
+  static JsBradgeTypedValue encode_packed_string_array(const PackedStringArray &value);
+  static JsBradgeTypedValue encode_packed_vector2_array(const PackedVector2Array &value);
+  static JsBradgeTypedValue encode_packed_vector3_array(const PackedVector3Array &value);
+  static JsBradgeTypedValue encode_packed_vector4_array(const PackedVector4Array &value);
+  static JsBradgeTypedValue encode_packed_color_array(const PackedColorArray &value);
   static JsBradgeTypedValue encode_object(uint32_t class_id, uint64_t object_handle);
   static JsBradgeTypedValue encode_variant(const Variant &value);
   static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value);
@@ -219,6 +259,16 @@ public:
   static bool decode_color(const JsBradgeTypedValue &value, Color &out_value);
   static bool decode_projection(const JsBradgeTypedValue &value, Projection &out_value);
   static bool decode_rid(const JsBradgeTypedValue &value, RID &out_value);
+  static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value);
+  static bool decode_packed_int32_array(const JsBradgeTypedValue &value, PackedInt32Array &out_value);
+  static bool decode_packed_int64_array(const JsBradgeTypedValue &value, PackedInt64Array &out_value);
+  static bool decode_packed_float32_array(const JsBradgeTypedValue &value, PackedFloat32Array &out_value);
+  static bool decode_packed_float64_array(const JsBradgeTypedValue &value, PackedFloat64Array &out_value);
+  static bool decode_packed_string_array(const JsBradgeTypedValue &value, PackedStringArray &out_value);
+  static bool decode_packed_vector2_array(const JsBradgeTypedValue &value, PackedVector2Array &out_value);
+  static bool decode_packed_vector3_array(const JsBradgeTypedValue &value, PackedVector3Array &out_value);
+  static bool decode_packed_vector4_array(const JsBradgeTypedValue &value, PackedVector4Array &out_value);
+  static bool decode_packed_color_array(const JsBradgeTypedValue &value, PackedColorArray &out_value);
   static Variant to_variant(const JsBradgeTypedValue &value);
   static bool from_variant(const Variant &value, JsBradgeTypedValue &out_value);
 };

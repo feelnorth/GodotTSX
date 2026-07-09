@@ -31,7 +31,7 @@ autoEvidenceClosed=true
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
 - totalMembers=20108
-- typedFastPathMembers=17186
+- typedFastPathMembers=17780
 - unsupportedMembers=0
 - 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
 
@@ -48,15 +48,16 @@ autoEvidenceClosed=true
 - Signal payload 自动转换：signalPayloadNormalizerEvidence=true；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。
 - Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=true；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color、Rect2、Quaternion、Basis、Transform3D、Vector4 和携带 typedClassId 的 TypedObjectRef。
 - Native complex Variant slot：nativeComplexVariantSlotEvidence=true，typed ABI 已提供 `VARIANT` 参数槽，复杂参数不再降级为 nil。
+- PackedArray typed value family：packedArrayTypedValueFamilyEvidence=true，覆盖 PackedByteArray、PackedInt32Array、PackedInt64Array、PackedFloat32Array、PackedFloat64Array、PackedStringArray、PackedVector2Array、PackedVector3Array、PackedVector4Array、PackedColorArray；native typed codec、typed return、QuickJS/V8/JSC direct wrapper 与小游戏 typed ABI 均按真实 Godot Packed*Array 值编码，PackedVector4Array 已纳入完整类型族。
 - V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=true，JS Function 通过 `V8JsFunctionCallable` 转 Godot `CallableCustom`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 `v8_builtin_object_to_typed_value` 进入 typed ABI slot，并通过 typed return builder 返回带 `__godotType` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。
 - QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=true，JS Function 通过 `QuickJsFunctionCallable` 转 Godot `CallableCustom`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 `quickjs_builtin_object_to_typed_value` 进入 typed ABI slot，并通过 typed return builder 返回带 `__godotType` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。
 - 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。Builtin value method 已有 generated facade 与 methodId 查 generated native table 后的 native ptrcall 样本闭环；更多 API 专属 Dictionary schema、复杂 utility、更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
-- nativeDirectCallMembers=13103，nativeDirectPropertyMembers=3682，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
+- nativeDirectCallMembers=13617，nativeDirectPropertyMembers=3758，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
-- methodBindPtrcallHotspots=16905，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
+- methodBindPtrcallHotspots=16981，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
 - methodBindRuntimeValidationScript=true
 - methodBindDispatchEntrypoint=true
@@ -94,7 +95,7 @@ autoEvidenceClosed=true
 - methodBindPackedArraySignatureFamilyExpansion=true
 - methodBindPackedArraySignatureFamilyCandidates=480
 - methodBindPackedArraySignatureFamilyMembers=Gradient.set_offsets, Gradient.get_offsets, Gradient.set_colors, Gradient.get_colors, Polygon2D.set_polygon, Polygon2D.get_polygon, NavigationObstacle3D.set_vertices, NavigationObstacle3D.get_vertices, VisualShaderNodeFrame.set_attached_nodes, VisualShaderNodeFrame.get_attached_nodes, VisualShaderNodeIntParameter.set_enum_names, VisualShaderNodeIntParameter.get_enum_names, GLTFAccessor.set_min, GLTFAccessor.get_min, OggPacketSequence.set_packet_granule_positions, OggPacketSequence.get_packet_granule_positions, AudioStreamWAV.set_data, AudioStreamWAV.get_data
-- methodBindPackedArraySignatureFamilyBoundary=当前 PackedArray 签名族覆盖 MethodBind::ptrcall 的 Packed*Array 参数和返回值；PackedArray 使用真实 Godot Packed*Array Variant 值，不伪装成 JSON 或普通 Array。
+- methodBindPackedArraySignatureFamilyBoundary=当前 PackedArray 签名族覆盖 MethodBind::ptrcall 的 Packed*Array 参数和返回值；PackedArray 使用真实 Godot Packed*Array typed codec 与 typed return 编码，不伪装成 JSON、普通 Array 或 Variant slow path 主路径。
 - methodBindCallableSignatureFamilyDispatch=true
 - methodBindCallableSignatureFamilyExpansion=true
 - methodBindCallableSignatureFamilyCandidates=104
@@ -129,8 +130,8 @@ autoEvidenceClosed=true
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`
 - sourceRegistry.classCount=944
-- typedAbi.memberCount=17186
-- genericVariantAbi.memberCount=2922
+- typedAbi.memberCount=17780
+- genericVariantAbi.memberCount=2328
 - 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。
 
 ## 多样例商业回归

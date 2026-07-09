@@ -706,6 +706,25 @@ bool read_v8_vector3i_object(
   return true;
 }
 
+bool read_v8_color_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    Color &out_value) {
+  double r = 0.0;
+  double g = 0.0;
+  double b = 0.0;
+  double a = 1.0;
+  if (!read_v8_number_property(isolate, context, object, "r", r) ||
+      !read_v8_number_property(isolate, context, object, "g", g) ||
+      !read_v8_number_property(isolate, context, object, "b", b)) {
+    return false;
+  }
+  read_v8_number_property(isolate, context, object, "a", a);
+  out_value = Color(real_t(r), real_t(g), real_t(b), real_t(a));
+  return true;
+}
+
 bool read_v8_vector4_object(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -929,6 +948,248 @@ bool read_v8_projection_object(
   return true;
 }
 
+bool read_v8_values_array_property(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    v8::Local<v8::Array> &out_values) {
+  v8::Local<v8::Value> values;
+  if (!object->Get(context, make_v8_ascii_string(isolate, "values")).ToLocal(&values) ||
+      !values->IsArray()) {
+    return false;
+  }
+  out_values = values.As<v8::Array>();
+  return true;
+}
+
+bool read_v8_packed_byte_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedByteArray &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedByteArray array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item)) {
+      return false;
+    }
+    array.push_back(uint8_t(item->IntegerValue(context).FromMaybe(0)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_int32_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedInt32Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedInt32Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item)) {
+      return false;
+    }
+    array.push_back(int32_t(item->IntegerValue(context).FromMaybe(0)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_int64_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedInt64Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedInt64Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item)) {
+      return false;
+    }
+    array.push_back(int64_t(item->IntegerValue(context).FromMaybe(0)));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_float32_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedFloat32Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedFloat32Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    double number = 0.0;
+    if (!values->Get(context, index).ToLocal(&item) || !read_v8_number(context, item, number)) {
+      return false;
+    }
+    array.push_back(float(number));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_float64_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedFloat64Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedFloat64Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    double number = 0.0;
+    if (!values->Get(context, index).ToLocal(&item) || !read_v8_number(context, item, number)) {
+      return false;
+    }
+    array.push_back(number);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_string_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedStringArray &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedStringArray array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item) || !item->IsString()) {
+      return false;
+    }
+    array.push_back(v8_value_to_godot(isolate, item));
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_vector2_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedVector2Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedVector2Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item) || !item->IsObject()) {
+      return false;
+    }
+    Vector2 vector;
+    if (!read_v8_vector2_object(isolate, context, item.As<v8::Object>(), vector)) {
+      return false;
+    }
+    array.push_back(vector);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_vector3_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedVector3Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedVector3Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item) || !item->IsObject()) {
+      return false;
+    }
+    Vector3 vector;
+    if (!read_v8_vector3_object(isolate, context, item.As<v8::Object>(), vector)) {
+      return false;
+    }
+    array.push_back(vector);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_vector4_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedVector4Array &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedVector4Array array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item) || !item->IsObject()) {
+      return false;
+    }
+    Vector4 vector;
+    if (!read_v8_vector4_object(isolate, context, item.As<v8::Object>(), vector)) {
+      return false;
+    }
+    array.push_back(vector);
+  }
+  out_value = array;
+  return true;
+}
+
+bool read_v8_packed_color_array_object(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    PackedColorArray &out_value) {
+  v8::Local<v8::Array> values;
+  if (!read_v8_values_array_property(isolate, context, object, values)) {
+    return false;
+  }
+  PackedColorArray array;
+  for (uint32_t index = 0; index < values->Length(); index += 1) {
+    v8::Local<v8::Value> item;
+    if (!values->Get(context, index).ToLocal(&item) || !item->IsObject()) {
+      return false;
+    }
+    Color color;
+    if (!read_v8_color_object(isolate, context, item.As<v8::Object>(), color)) {
+      return false;
+    }
+    array.push_back(color);
+  }
+  out_value = array;
+  return true;
+}
+
 bool v8_builtin_object_to_typed_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -1037,6 +1298,86 @@ bool v8_builtin_object_to_typed_value(
       return false;
     }
     out_value = JsBradgeTypedValueCodec::encode_projection(value);
+    return true;
+  }
+  if (godot_type == "PackedByteArray") {
+    PackedByteArray value;
+    if (!read_v8_packed_byte_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt32Array") {
+    PackedInt32Array value;
+    if (!read_v8_packed_int32_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt64Array") {
+    PackedInt64Array value;
+    if (!read_v8_packed_int64_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat32Array") {
+    PackedFloat32Array value;
+    if (!read_v8_packed_float32_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat64Array") {
+    PackedFloat64Array value;
+    if (!read_v8_packed_float64_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedStringArray") {
+    PackedStringArray value;
+    if (!read_v8_packed_string_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_string_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector2Array") {
+    PackedVector2Array value;
+    if (!read_v8_packed_vector2_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector2_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector3Array") {
+    PackedVector3Array value;
+    if (!read_v8_packed_vector3_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector3_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector4Array") {
+    PackedVector4Array value;
+    if (!read_v8_packed_vector4_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector4_array(value);
+    return true;
+  }
+  if (godot_type == "PackedColorArray") {
+    PackedColorArray value;
+    if (!read_v8_packed_color_array_object(isolate, context, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_color_array(value);
     return true;
   }
   return false;
@@ -1899,6 +2240,120 @@ v8::Local<v8::Object> make_v8_projection_object(v8::Isolate *isolate, v8::Local<
   return object;
 }
 
+v8::Local<v8::Object> make_v8_packed_byte_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedByteArray &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedByteArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    values->Set(context, uint32_t(index), v8::Integer::New(isolate, int32_t(array[index]))).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_int32_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedInt32Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedInt32Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    values->Set(context, uint32_t(index), v8::Integer::New(isolate, int32_t(array[index]))).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_int64_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedInt64Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedInt64Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    values->Set(context, uint32_t(index), v8::Number::New(isolate, double(array[index]))).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_float32_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedFloat32Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedFloat32Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    values->Set(context, uint32_t(index), v8::Number::New(isolate, double(array[index]))).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_float64_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedFloat64Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedFloat64Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    values->Set(context, uint32_t(index), v8::Number::New(isolate, double(array[index]))).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_string_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedStringArray &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedStringArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    values->Set(context, uint32_t(index), make_v8_string(isolate, String(array[index]))).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_vector2_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedVector2Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedVector2Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector2 value = array[index];
+    values->Set(context, uint32_t(index), make_v8_vector2_object(isolate, context, value.x, value.y)).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_vector3_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedVector3Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedVector3Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector3 value = array[index];
+    values->Set(context, uint32_t(index), make_v8_vector3_object(isolate, context, value.x, value.y, value.z)).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_vector4_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedVector4Array &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedVector4Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector4 value = array[index];
+    values->Set(context, uint32_t(index), make_v8_vector4_object(isolate, context, value.x, value.y, value.z, value.w)).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
+v8::Local<v8::Object> make_v8_packed_color_array_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const PackedColorArray &array) {
+  v8::Local<v8::Object> object = v8::Object::New(isolate);
+  v8::Local<v8::Array> values = v8::Array::New(isolate, int(array.size()));
+  set_v8_godot_type(isolate, context, object, "PackedColorArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Color value = array[index];
+    values->Set(context, uint32_t(index), make_v8_color_object(isolate, context, value.r, value.g, value.b, value.a)).Check();
+  }
+  object->Set(context, make_v8_ascii_string(isolate, "values"), values).Check();
+  return object;
+}
+
 v8::Local<v8::Value> variant_to_v8_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -1982,6 +2437,26 @@ v8::Local<v8::Value> variant_to_v8_value(
     case Variant::RID: {
       return make_v8_typed_rid_object(isolate, context, RID(value));
     }
+    case Variant::PACKED_BYTE_ARRAY:
+      return make_v8_packed_byte_array_object(isolate, context, PackedByteArray(value));
+    case Variant::PACKED_INT32_ARRAY:
+      return make_v8_packed_int32_array_object(isolate, context, PackedInt32Array(value));
+    case Variant::PACKED_INT64_ARRAY:
+      return make_v8_packed_int64_array_object(isolate, context, PackedInt64Array(value));
+    case Variant::PACKED_FLOAT32_ARRAY:
+      return make_v8_packed_float32_array_object(isolate, context, PackedFloat32Array(value));
+    case Variant::PACKED_FLOAT64_ARRAY:
+      return make_v8_packed_float64_array_object(isolate, context, PackedFloat64Array(value));
+    case Variant::PACKED_STRING_ARRAY:
+      return make_v8_packed_string_array_object(isolate, context, PackedStringArray(value));
+    case Variant::PACKED_VECTOR2_ARRAY:
+      return make_v8_packed_vector2_array_object(isolate, context, PackedVector2Array(value));
+    case Variant::PACKED_VECTOR3_ARRAY:
+      return make_v8_packed_vector3_array_object(isolate, context, PackedVector3Array(value));
+    case Variant::PACKED_VECTOR4_ARRAY:
+      return make_v8_packed_vector4_array_object(isolate, context, PackedVector4Array(value));
+    case Variant::PACKED_COLOR_ARRAY:
+      return make_v8_packed_color_array_object(isolate, context, PackedColorArray(value));
     case Variant::OBJECT: {
       Object *object = value;
       if (object == nullptr || registry == nullptr) {
@@ -2063,6 +2538,26 @@ v8::Local<v8::Value> typed_return_to_v8_value(
     }
     case JsBradgeTypedReturnKind::RID:
       return make_v8_typed_rid_object(isolate, context, typed.rid_value);
+    case JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY:
+      return make_v8_packed_byte_array_object(isolate, context, typed.packed_byte_array_value);
+    case JsBradgeTypedReturnKind::PACKED_INT32_ARRAY:
+      return make_v8_packed_int32_array_object(isolate, context, typed.packed_int32_array_value);
+    case JsBradgeTypedReturnKind::PACKED_INT64_ARRAY:
+      return make_v8_packed_int64_array_object(isolate, context, typed.packed_int64_array_value);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY:
+      return make_v8_packed_float32_array_object(isolate, context, typed.packed_float32_array_value);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY:
+      return make_v8_packed_float64_array_object(isolate, context, typed.packed_float64_array_value);
+    case JsBradgeTypedReturnKind::PACKED_STRING_ARRAY:
+      return make_v8_packed_string_array_object(isolate, context, typed.packed_string_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY:
+      return make_v8_packed_vector2_array_object(isolate, context, typed.packed_vector2_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY:
+      return make_v8_packed_vector3_array_object(isolate, context, typed.packed_vector3_array_value);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY:
+      return make_v8_packed_vector4_array_object(isolate, context, typed.packed_vector4_array_value);
+    case JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY:
+      return make_v8_packed_color_array_object(isolate, context, typed.packed_color_array_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_v8_typed_godot_object(isolate, context, registry, typed.object_class_id, typed.object_handle, true);
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:

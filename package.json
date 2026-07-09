@@ -47,6 +47,7 @@
     "test:native-typed-call-frame": "node tests/native-typed-call-frame-regression.cjs",
     "test:native-typed-return-abi": "node tests/native-typed-return-abi-regression.cjs",
     "test:native-complex-builtin-typed-value": "node tests/native-complex-builtin-typed-value-regression.cjs",
+    "test:godot-packed-array-typed-value": "npm run generate:godot-typed-bindings && node tests/godot-packed-array-typed-value-regression.cjs",
     "test:native-typed-object-lifetime": "node tests/native-typed-object-lifetime-regression.cjs",
     "test:native-typed-object-model": "node tests/native-typed-object-model-regression.cjs",
     "test:native-js-engine-typed-callbacks": "node tests/native-js-engine-typed-callbacks-regression.cjs",

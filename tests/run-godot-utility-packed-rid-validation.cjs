@@ -45,4 +45,5 @@ assert.equal(result.status, 0, result.stderr || result.stdout);
 const output = result.stdout + result.stderr;
 assert.match(output, /utility_packed_rid_validation_passed/);
 assert.doesNotMatch(output, /\b(?:ERROR|SCRIPT ERROR):/);
+assert.doesNotMatch(output, /\b[a-z0-9_]+_(?:failed|type|size|value|godot_type|id|valid):/i);
 console.log("Godot utility Packed/RID runtime validation passed.");

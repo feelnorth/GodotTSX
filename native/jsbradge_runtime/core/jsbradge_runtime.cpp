@@ -738,6 +738,16 @@ Variant encode_typed_return_value(NativeGodotObjectStore &object_store, const Js
     case JsBradgeTypedReturnKind::INT:
     case JsBradgeTypedReturnKind::FLOAT:
     case JsBradgeTypedReturnKind::STRING:
+    case JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_INT32_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_INT64_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_STRING_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY:
+    case JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY:
       return JsBradgeTypedValueCodec::to_variant(value.typed);
     case JsBradgeTypedReturnKind::VECTOR2: {
       Dictionary vector;

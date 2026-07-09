@@ -26,6 +26,7 @@ tags: ["project", "api", "overview"]
 - `js-core/generated/godot.typed.ids.ts`：生成 Godot class/method/signal id，避免运行时字符串 op 分发。
 - `native/jsbradge_runtime/generated/godot_typed_bindings.cpp`：生成原生 typed binding 注册表，连接 Godot `MethodBind` 与 JS typed 参数。
 - `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`：生成 MethodBind::ptrcall hotspot metadata；当前固定容量签名族支持 0-14 参数槽，`TextEdit.search(String,int,int,int): Vector2i` 与 `GraphNode.set_slot` 10 参数调用已作为真实 Godot headless 验证样本。
+- PackedArray typed value family 已纳入生成器、native codec、typed return、QuickJS/V8/JSC direct wrapper 和小游戏 typed ABI；覆盖 `PackedByteArray`、`PackedInt32Array`、`PackedInt64Array`、`PackedFloat32Array`、`PackedFloat64Array`、`PackedStringArray`、`PackedVector2Array`、`PackedVector3Array`、`PackedVector4Array`、`PackedColorArray`。MethodBind::ptrcall 的 PackedArray 参数/返回主路径使用 typed codec 与 typed return，不以 Variant slow path 作为高性能主路径。
 - `tools/godot-structured-dictionary-schema/structured-dictionary-schema.json`：结构化 Dictionary schema 的单一来源。项目组新增 API 专属 Dictionary 时，先在 `js-core/godot-variant-types.ts` 增加可证明的类型别名，再在该 schema 中登记 property、method return、method argument 或 signal argument 映射；两个生成器会同步消费同一份 schema，避免 Full API 与 typed API 漏改一边。
 - 生成类会展开 Godot 继承链，例如 UI、节点、输入、资源等 API 可以通过 typed facade 逐步暴露。
 - 属性统一生成 `setXProperty(value)`；当不与手写便捷 API 冲突时，也生成 `setX(value)` 这种更适合业务代码的 setter。
@@ -63,12 +64,23 @@ tags: ["project", "api", "overview"]
 - `Transform2D(x, y, origin)`
 - `Transform3D(basis, origin)`
 - `Projection(x, y, z, w)`
+- `PackedByteArray(values)`
+- `PackedInt32Array(values)`
+- `PackedInt64Array(values)`
+- `PackedFloat32Array(values)`
+- `PackedFloat64Array(values)`
+- `PackedStringArray(values)`
+- `PackedVector2Array(values)`
+- `PackedVector3Array(values)`
+- `PackedVector4Array(values)`
+- `PackedColorArray(values)`
 - `RID(id, valid)`
 - `CallableVariant(target, method)`
 - `SignalVariant(target, signalName)`
 - `ObjectRef.toVariant()`
 - `toGodotVariant(value)`
 - 数组和字典会递归规范化；typed binding 热路径优先使用 `JsBradgeTypedValue`，返回值边界仍可复用 Godot `Variant` 包装层。
+- 小游戏 complex variant kind 与 native 保持一致：`PACKED_BYTE_ARRAY=109`、`PACKED_FLOAT32_ARRAY=110`、`PACKED_FLOAT64_ARRAY=111`、`PACKED_INT32_ARRAY=112`、`PACKED_VECTOR2_ARRAY=113`、`PACKED_VECTOR3_ARRAY=114`、`PACKED_COLOR_ARRAY=115`、`PACKED_INT64_ARRAY=116`、`PACKED_STRING_ARRAY=117`、`PACKED_VECTOR4_ARRAY=118`。这些编号是跨微信/抖音 typed ABI 的兼容边界，后续新增 kind 只能追加，不能重排。
 - `RID` 在跨 VM 场景中作为 opaque 描述/内部 handle 往返，不从裸 id 伪造真实引擎 RID；`Callable` / `Signal` 后续通过 typed callback 与 signal binding 产品化。
 
 ## Typed bridge 命令

@@ -9,11 +9,15 @@ bool JsBradgeComplexVariantCodec::is_complex_variant(const Variant &value) {
     case Variant::CALLABLE:
     case Variant::SIGNAL:
     case Variant::RID:
+    case Variant::PACKED_BYTE_ARRAY:
     case Variant::PACKED_FLOAT32_ARRAY:
     case Variant::PACKED_FLOAT64_ARRAY:
     case Variant::PACKED_INT32_ARRAY:
+    case Variant::PACKED_INT64_ARRAY:
+    case Variant::PACKED_STRING_ARRAY:
     case Variant::PACKED_VECTOR2_ARRAY:
     case Variant::PACKED_VECTOR3_ARRAY:
+    case Variant::PACKED_VECTOR4_ARRAY:
     case Variant::PACKED_COLOR_ARRAY:
     case Variant::QUATERNION:
     case Variant::BASIS:
@@ -36,16 +40,24 @@ JsBradgeComplexVariantKind JsBradgeComplexVariantCodec::kind_from_variant(const 
       return JsBradgeComplexVariantKind::SIGNAL;
     case Variant::RID:
       return JsBradgeComplexVariantKind::RID;
+    case Variant::PACKED_BYTE_ARRAY:
+      return JsBradgeComplexVariantKind::PACKED_BYTE_ARRAY;
     case Variant::PACKED_FLOAT32_ARRAY:
       return JsBradgeComplexVariantKind::PACKED_FLOAT32_ARRAY;
     case Variant::PACKED_FLOAT64_ARRAY:
       return JsBradgeComplexVariantKind::PACKED_FLOAT64_ARRAY;
     case Variant::PACKED_INT32_ARRAY:
       return JsBradgeComplexVariantKind::PACKED_INT32_ARRAY;
+    case Variant::PACKED_INT64_ARRAY:
+      return JsBradgeComplexVariantKind::PACKED_INT64_ARRAY;
+    case Variant::PACKED_STRING_ARRAY:
+      return JsBradgeComplexVariantKind::PACKED_STRING_ARRAY;
     case Variant::PACKED_VECTOR2_ARRAY:
       return JsBradgeComplexVariantKind::PACKED_VECTOR2_ARRAY;
     case Variant::PACKED_VECTOR3_ARRAY:
       return JsBradgeComplexVariantKind::PACKED_VECTOR3_ARRAY;
+    case Variant::PACKED_VECTOR4_ARRAY:
+      return JsBradgeComplexVariantKind::PACKED_VECTOR4_ARRAY;
     case Variant::PACKED_COLOR_ARRAY:
       return JsBradgeComplexVariantKind::PACKED_COLOR_ARRAY;
     case Variant::QUATERNION:
@@ -71,16 +83,24 @@ const char *JsBradgeComplexVariantCodec::kind_name(JsBradgeComplexVariantKind ki
       return "SIGNAL";
     case JsBradgeComplexVariantKind::RID:
       return "RID";
+    case JsBradgeComplexVariantKind::PACKED_BYTE_ARRAY:
+      return "PACKED_BYTE_ARRAY";
     case JsBradgeComplexVariantKind::PACKED_FLOAT32_ARRAY:
       return "PACKED_FLOAT32_ARRAY";
     case JsBradgeComplexVariantKind::PACKED_FLOAT64_ARRAY:
       return "PACKED_FLOAT64_ARRAY";
     case JsBradgeComplexVariantKind::PACKED_INT32_ARRAY:
       return "PACKED_INT32_ARRAY";
+    case JsBradgeComplexVariantKind::PACKED_INT64_ARRAY:
+      return "PACKED_INT64_ARRAY";
+    case JsBradgeComplexVariantKind::PACKED_STRING_ARRAY:
+      return "PACKED_STRING_ARRAY";
     case JsBradgeComplexVariantKind::PACKED_VECTOR2_ARRAY:
       return "PACKED_VECTOR2_ARRAY";
     case JsBradgeComplexVariantKind::PACKED_VECTOR3_ARRAY:
       return "PACKED_VECTOR3_ARRAY";
+    case JsBradgeComplexVariantKind::PACKED_VECTOR4_ARRAY:
+      return "PACKED_VECTOR4_ARRAY";
     case JsBradgeComplexVariantKind::PACKED_COLOR_ARRAY:
       return "PACKED_COLOR_ARRAY";
     case JsBradgeComplexVariantKind::QUATERNION:

@@ -8,8 +8,11 @@ const UTILITY_VAR_TO_BYTES_WITH_OBJECTS := 720105
 const UTILITY_BYTES_TO_VAR_WITH_OBJECTS := 720106
 const UTILITY_RID_FROM_INT64 := 720112
 
+var _has_failed := false
+
 
 func _fail(code: String, payload: Variant = {}) -> void:
+	_has_failed = true
 	printerr("%s:%s" % [code, JSON.stringify(payload)])
 	quit(1)
 
@@ -90,6 +93,9 @@ func _init() -> void:
 	var rid_result := _call_utility(runtime, UTILITY_RID_FROM_INT64, [0])
 	_expect_ok("rid_from_int64_failed", rid_result)
 	_expect_rid_payload("rid_from_int64_value", rid_result.get("value"), rid_from_int64(0))
+
+	if _has_failed:
+		return
 
 	print("utility_packed_rid_validation_passed rand=%s bytes=%s rid=%s" % [
 		str(rand_result.get("value")),

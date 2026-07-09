@@ -77,6 +77,8 @@ const checks = {
   typedValueCodecCpp: readText("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp"),
   v8TypedBindings: readText("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
   quickjsTypedBindings: readText("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp"),
+  javascriptCoreTypedBindings: readText("native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"),
+  minigameTypedAbiSdk: readText("mini-game-host/shared-sdk/godot-typed-abi.js"),
   minigameFullAbi: readJson("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json"),
   benchmark: readJson(".generated/godot-commercial-benchmark/comparison.json"),
   commercialJsBradgeRunner: readText("tools/godot-commercial-benchmark/run-jsbradge-benchmark.cjs"),
@@ -219,6 +221,7 @@ const packedArrayTypes = new Set([
   "PackedStringArray",
   "PackedVector2Array",
   "PackedVector3Array",
+  "PackedVector4Array",
   "PackedColorArray",
 ]);
 const methodBindPackedArraySignatureFamilyCandidates = methodBindSignatureFamilyCandidates.filter((item) =>
@@ -780,6 +783,23 @@ const nativeQuickJsComplexArgumentEvidence = [
   "make_quickjs_transform3d_object",
   "JsBradgeTypedValueCodec::encode_variant",
 ].every((token) => checks.quickjsTypedBindings.value.includes(token));
+const packedArrayTypedValueFamily = Array.from(packedArrayTypes);
+const packedArrayTypedValueFamilyEvidence = packedArrayTypedValueFamily.every((type) => {
+  const enumName = type.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
+  const snake = type.replace(/^Packed/, "packed_").replace(/Array$/, "_array").replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+  const godotTypeLiteral = `godot_type == "${type}"`;
+  const godotTypeObjectLiteral = `__godotType === "${type}"`;
+  return (
+    checks.typedValueCodec.value.includes(enumName) &&
+    checks.typedValueCodecCpp.value.includes(`encode_${snake}`) &&
+    checks.typedValueCodecCpp.value.includes(`decode_${snake}`) &&
+    checks.runtimeCpp.value.includes(`JsBradgeTypedReturnKind::${enumName}`) &&
+    checks.v8TypedBindings.value.includes(godotTypeLiteral) &&
+    checks.quickjsTypedBindings.value.includes(godotTypeLiteral) &&
+    checks.javascriptCoreTypedBindings.value.includes(godotTypeLiteral) &&
+    checks.minigameTypedAbiSdk.value.includes(godotTypeObjectLiteral)
+  );
+});
 
 const lines = [
   "# JsBradge 全量 Godot API 与高性能 typed binding 最终审计",
@@ -832,6 +852,7 @@ const lines = [
   `- Signal payload 自动转换：signalPayloadNormalizerEvidence=${signalPayloadNormalizerEvidence}；signal payload 自动转换：对象引用、Vector2、Vector3、Color 已接入 Full API generated facade。`,
   `- Signal payload 递归容器转换：recursiveSignalPayloadNormalizerEvidence=${recursiveSignalPayloadNormalizerEvidence}；Array/Dictionary/Variant signal payload 已支持递归转换 Vector2、Vector3、Color、Rect2、Quaternion、Basis、Transform3D、Vector4 和携带 typedClassId 的 TypedObjectRef。`,
   `- Native complex Variant slot：nativeComplexVariantSlotEvidence=${nativeComplexVariantSlotEvidence}，typed ABI 已提供 \`VARIANT\` 参数槽，复杂参数不再降级为 nil。`,
+  `- PackedArray typed value family：packedArrayTypedValueFamilyEvidence=${packedArrayTypedValueFamilyEvidence}，覆盖 ${packedArrayTypedValueFamily.join("、")}；native typed codec、typed return、QuickJS/V8/JSC direct wrapper 与小游戏 typed ABI 均按真实 Godot Packed*Array 值编码，PackedVector4Array 已纳入完整类型族。`,
   `- V8 direct native wrapper 复杂参数：nativeV8ComplexArgumentEvidence=${nativeV8ComplexArgumentEvidence}，JS Function 通过 \`V8JsFunctionCallable\` 转 Godot \`CallableCustom\`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 \`v8_builtin_object_to_typed_value\` 进入 typed ABI slot，并通过 typed return builder 返回带 \`__godotType\` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
   `- QuickJS direct native wrapper 复杂参数：nativeQuickJsComplexArgumentEvidence=${nativeQuickJsComplexArgumentEvidence}，JS Function 通过 \`QuickJsFunctionCallable\` 转 Godot \`CallableCustom\`；Array/Dictionary/TypedObjectRef/Callable target+method 仍进入 Godot Variant slow path；Vector4/Quaternion/Basis/Transform3D/Rect2 builtin value 已通过 \`quickjs_builtin_object_to_typed_value\` 进入 typed ABI slot，并通过 typed return builder 返回带 \`__godotType\` 的 JS 对象，避免 Vector4 被 x/y/z 形状误判为 Vector3。`,
   "- 运行时边界：信号 handler 函数对象自动注册到 callbackId 的运行时闭环：已完成；signal connect 的 native/mini-game 事件链路仍以 callbackId 作为跨帧注册标识。Callable 方法参数：TS 函数、CallableVariant、V8/QuickJS raw JS Function 已分别接入 native/web 字典调度和 direct native wrapper 闭环。Builtin value method 已有 generated facade 与 methodId 查 generated native table 后的 native ptrcall 样本闭环；更多 API 专属 Dictionary schema、复杂 utility、更多 class ptrcall 性能化、JSC/Node.js 运行目标仍是后续深化边界。",
@@ -878,7 +899,7 @@ const lines = [
   `- methodBindPackedArraySignatureFamilyExpansion=${methodBindPackedArraySignatureFamilyCandidates.length > 0 && methodBindPackedArraySignatureFamilyDispatch}`,
   `- methodBindPackedArraySignatureFamilyCandidates=${methodBindPackedArraySignatureFamilyCandidates.length}`,
   `- methodBindPackedArraySignatureFamilyMembers=${methodBindPackedArraySignatureFamilyMembers.join(", ")}`,
-  "- methodBindPackedArraySignatureFamilyBoundary=当前 PackedArray 签名族覆盖 MethodBind::ptrcall 的 Packed*Array 参数和返回值；PackedArray 使用真实 Godot Packed*Array Variant 值，不伪装成 JSON 或普通 Array。",
+  "- methodBindPackedArraySignatureFamilyBoundary=当前 PackedArray 签名族覆盖 MethodBind::ptrcall 的 Packed*Array 参数和返回值；PackedArray 使用真实 Godot Packed*Array typed codec 与 typed return 编码，不伪装成 JSON、普通 Array 或 Variant slow path 主路径。",
   `- methodBindCallableSignatureFamilyDispatch=${methodBindCallableSignatureFamilyDispatch}`,
   `- methodBindCallableSignatureFamilyExpansion=${methodBindCallableSignatureFamilyCandidates.length > 0 && methodBindCallableSignatureFamilyDispatch}`,
   `- methodBindCallableSignatureFamilyCandidates=${methodBindCallableSignatureFamilyCandidates.length}`,
