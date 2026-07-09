@@ -77,6 +77,44 @@ function mergeMethodBindCandidates(...candidateGroups) {
   return merged;
 }
 
+function isStringLikeAbiType(type) {
+  return type === "String" || type === "StringName" || type === "NodePath";
+}
+
+function isSafeAccessorMethod(method) {
+  return (
+    method &&
+    !String(method.name || "").startsWith("_") &&
+    !method.isVararg &&
+    !method.is_vararg &&
+    !method.isVirtual &&
+    !method.is_virtual
+  );
+}
+
+function effectivePropertyAccessorAbiType(property, getter, setter) {
+  const propertyType = property?.type || "Variant";
+  const getterArgs = getter?.arguments || [];
+  const setterArgs = setter?.arguments || [];
+  const getterReturnType = getter?.returnType || propertyType;
+  const setterValueType = setterArgs.length === 1 ? setterArgs[0].type || propertyType : propertyType;
+  if (
+    isSafeAccessorMethod(getter) &&
+    isSafeAccessorMethod(setter) &&
+    getterArgs.length === 0 &&
+    setterArgs.length === 1 &&
+    getterReturnType !== propertyType &&
+    getterReturnType === setterValueType &&
+    isStringLikeAbiType(getterReturnType) &&
+    isStringLikeAbiType(setterValueType) &&
+    isStringLikeAbiType(propertyType) &&
+    (setter.returnType === "void" || setter.returnType === "Nil")
+  ) {
+    return getterReturnType;
+  }
+  return propertyType;
+}
+
 function utilityThunkName(fn) {
   return `jsb_utility_call_${cppIdentifier(fn.name)}`;
 }
@@ -126,7 +164,11 @@ function methodBindHotspotMetadata(candidate) {
     return null;
   }
   const argumentCount = method ? (method.arguments || []).length : 0;
-  const returnKind = method ? method.returnType || "void" : property ? property.type || "Variant" : "Variant";
+  const returnKind = method
+    ? method.returnType || "void"
+    : property
+      ? effectivePropertyAccessorAbiType(property, getter, setter)
+      : "Variant";
   const argumentTypes = method ? (method.arguments || []).map((arg) => arg.type || "Variant") : [];
   const signatureKey = method
     ? `method:${returnKind}(${argumentTypes.join(",")})`

@@ -47,6 +47,8 @@ const checks = {
   methodBindCallableSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_callable_signature_family_validation.gd"),
   methodBindIndexedPropertyRunner: readText("tests/run-godot-methodbind-ptrcall-indexed-property-validation.cjs"),
   methodBindIndexedPropertyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_indexed_property_validation.gd"),
+  compatiblePropertyAccessorRunner: readText("tests/run-godot-compatible-property-accessor-validation.cjs"),
+  compatiblePropertyAccessorScript: readText("godot-js-bridge-demo/tests/headless_compatible_property_accessor_validation.gd"),
   methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
   methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
   utilityVariantQueryRunner: readText("tests/run-godot-utility-variant-query-validation.cjs"),
@@ -268,6 +270,30 @@ const indexedPropertyPtrcallEvidence =
   indexedPropertyPtrcallMembers.every((member) => {
     const [className, memberName] = member.split(".");
     return nativeDirectIndexedPropertyMemberSet.has(member) &&
+      checks.ptrcall.value.includes(`"${className}"`) &&
+      checks.ptrcall.value.includes(`"${memberName}"`);
+  });
+const compatiblePropertyAccessorMembers = [
+  "TouchScreenButton.action",
+  "XRNode3D.tracker",
+  "NavigationMesh.geometry_source_group_name",
+  "BoneAttachment3D.bone_name",
+];
+const nativeDirectCompatiblePropertyMemberSet = new Set(
+  (fastPath.nativeDirectPropertyMembers || [])
+    .filter((item) => item.reason === "native-direct-compatible-property-accessor-proof")
+    .map((item) => item.member),
+);
+const compatiblePropertyAccessorEvidence =
+  checks.compatiblePropertyAccessorRunner.exists &&
+  checks.compatiblePropertyAccessorScript.exists &&
+  checks.compatiblePropertyAccessorScript.value.includes("compatible_property_accessor_validation_passed") &&
+  checks.compatiblePropertyAccessorScript.value.includes("compatiblePropertyAccessorEvidence=true") &&
+  checks.ptrcall.value.includes("property:String") &&
+  checks.ptrcall.value.includes("property:StringName") &&
+  compatiblePropertyAccessorMembers.every((member) => {
+    const [className, memberName] = member.split(".");
+    return nativeDirectCompatiblePropertyMemberSet.has(member) &&
       checks.ptrcall.value.includes(`"${className}"`) &&
       checks.ptrcall.value.includes(`"${memberName}"`);
   });
@@ -779,6 +805,8 @@ const lines = [
   `- fullTypedMethodBindPtrcallDefault=${fullTypedMethodBindPtrcallDefault}；ABI-safe typed method/property 默认先尝试 MethodBind::ptrcall 签名族，命中失败才回到 generated typed native thunk 或 generic Variant path；Node.get_child_count 与 Label.text 已作为非 profile 方法/非 Vector3 属性运行时样本闭合。`,
   `- indexedPropertyPtrcallEvidence=${indexedPropertyPtrcallEvidence}`,
   `- indexedPropertyPtrcallMembers=${indexedPropertyPtrcallMembers.join(", ")}`,
+  `- compatiblePropertyAccessorEvidence=${compatiblePropertyAccessorEvidence}`,
+  `- compatiblePropertyAccessorMembers=${compatiblePropertyAccessorMembers.join(", ")}`,
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",

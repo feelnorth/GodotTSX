@@ -350,6 +350,17 @@ function isIntegerAbiCompatibleType(a, b) {
   return (a === "int" && isIntegerLikeGodotFlagType(b)) || (isIntegerLikeGodotFlagType(a) && b === "int");
 }
 
+function isStringLikeAbiType(type) {
+  return type === "String" || type === "StringName" || type === "NodePath";
+}
+
+function isAccessorAbiCompatibleType(actual, expected) {
+  if (isIntegerAbiCompatibleType(actual, expected)) {
+    return true;
+  }
+  return isStringLikeAbiType(actual) && isStringLikeAbiType(expected);
+}
+
 function hasNativeDirectPropertyAccessorProof(cls, property) {
   if (!isNativeDirectPropertyType(property.type)) {
     return false;
@@ -367,6 +378,34 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
     isIntegerAbiCompatibleType((setter.arguments || [])[0].type, property.type) &&
     (setter.returnType === "void" || setter.returnType === "Nil");
   return getterOk && setterOk;
+}
+
+function hasNativeDirectCompatiblePropertyAccessorProof(cls, property) {
+  if (!isNativeDirectPropertyType(property.type)) {
+    return false;
+  }
+  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
+  const getter = methodsByName.get(propertyGetterName(property));
+  const setter = methodsByName.get(propertySetterName(property));
+  const setterArgs = setter?.arguments || [];
+  if (!isSafeAccessorMethod(getter) || !isSafeAccessorMethod(setter) || setterArgs.length !== 1) {
+    return false;
+  }
+  const getterReturnType = getter.returnType;
+  const setterValueType = setterArgs[0].type;
+  if (getterReturnType === property.type && setterValueType === property.type) {
+    return false;
+  }
+  return (
+    (getter.arguments || []).length === 0 &&
+    getterReturnType === setterValueType &&
+    isStringLikeAbiType(getterReturnType) &&
+    isStringLikeAbiType(setterValueType) &&
+    isStringLikeAbiType(property.type) &&
+    isAccessorAbiCompatibleType(getterReturnType, property.type) &&
+    isAccessorAbiCompatibleType(setterValueType, property.type) &&
+    (setter.returnType === "void" || setter.returnType === "Nil")
+  );
 }
 
 function isIndexedAccessorIndexType(type) {
@@ -605,16 +644,19 @@ for (const cls of registry.classes) {
     const member = `${cls.name}.${property.name}`;
     const accessorProof = hasNativeDirectPropertyAccessorProof(cls, property);
     const indexedAccessorProof = hasNativeDirectIndexedPropertyAccessorProof(cls, property);
-    if (nativeDirectPropertyAllowlist.has(member) || accessorProof || indexedAccessorProof) {
+    const compatibleAccessorProof = hasNativeDirectCompatiblePropertyAccessorProof(cls, property);
+    if (nativeDirectPropertyAllowlist.has(member) || accessorProof || indexedAccessorProof || compatibleAccessorProof) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
       nativeDirectPropertyMembers.push({
         member,
         kind: "property",
         reason: indexedAccessorProof
           ? "native-direct-indexed-property-accessor-proof"
-          : accessorProof
-            ? "native-direct-property-accessor-proof"
-            : "native-direct-property-accessor",
+          : compatibleAccessorProof
+            ? "native-direct-compatible-property-accessor-proof"
+            : accessorProof
+              ? "native-direct-property-accessor-proof"
+              : "native-direct-property-accessor",
       });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
     } else {

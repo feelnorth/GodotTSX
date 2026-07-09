@@ -1245,6 +1245,18 @@ function isIntegerAbiCompatibleType(a, b) {
   return (left === "int" && isIntegerLikeGodotFlagType(right)) || (isIntegerLikeGodotFlagType(left) && right === "int");
 }
 
+function isStringLikeAbiType(type) {
+  const normalized = normalizeType(type);
+  return normalized === "String" || normalized === "StringName" || normalized === "NodePath";
+}
+
+function isAccessorAbiCompatibleType(actual, expected) {
+  if (isIntegerAbiCompatibleType(actual, expected)) {
+    return true;
+  }
+  return isStringLikeAbiType(actual) && isStringLikeAbiType(expected);
+}
+
 function hasNativeDirectPropertyAccessorProof(cls, property) {
   const propertyType = normalizeType(property.type);
   if (!isSupportedNativeDirectPropertyType(propertyType)) {
@@ -1262,6 +1274,37 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
     isIntegerAbiCompatibleType(normalizeType(getArguments(setter)[0].type), propertyType) &&
     (getReturnType(setter) === "void" || getReturnType(setter) === "Nil");
   return getterOk && setterOk;
+}
+
+function hasNativeDirectCompatiblePropertyAccessorProof(cls, property) {
+  const propertyType = normalizeType(property.type);
+  if (!isSupportedNativeDirectPropertyType(propertyType)) {
+    return false;
+  }
+  const getter = findClassMethod(cls, propertyGetterName(property));
+  const setter = findClassMethod(cls, propertySetterName(property));
+  if (!isSafeAccessorMethod(getter) || !isSafeAccessorMethod(setter)) {
+    return false;
+  }
+  const setterArgs = getArguments(setter);
+  if (setterArgs.length !== 1) {
+    return false;
+  }
+  const getterReturnType = getReturnType(getter);
+  const setterValueType = normalizeType(setterArgs[0].type);
+  if (getterReturnType === propertyType && setterValueType === propertyType) {
+    return false;
+  }
+  return (
+    getArguments(getter).length === 0 &&
+    getterReturnType === setterValueType &&
+    isStringLikeAbiType(getterReturnType) &&
+    isStringLikeAbiType(setterValueType) &&
+    isStringLikeAbiType(propertyType) &&
+    isAccessorAbiCompatibleType(getterReturnType, propertyType) &&
+    isAccessorAbiCompatibleType(setterValueType, propertyType) &&
+    (getReturnType(setter) === "void" || getReturnType(setter) === "Nil")
+  );
 }
 
 function hasIndexedPropertyAccessor(property) {
@@ -1289,6 +1332,14 @@ function effectivePropertyTypedType(cls, property) {
   return propertyType;
 }
 
+function effectivePropertyAccessorAbiType(cls, property) {
+  if (hasNativeDirectCompatiblePropertyAccessorProof(cls, property)) {
+    const getter = findClassMethod(cls, propertyGetterName(property));
+    return getReturnType(getter);
+  }
+  return effectivePropertyTypedType(cls, property);
+}
+
 function isNativeDirectMethod(cls, method, exposedClassNames) {
   const key = memberKey(cls, method);
   if (key === "WeakRef.get_ref") {
@@ -1312,7 +1363,11 @@ function isNativeDirectMethod(cls, method, exposedClassNames) {
 }
 
 function isNativeDirectProperty(cls, property) {
-  return NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property)) || hasNativeDirectPropertyAccessorProof(cls, property);
+  return (
+    NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property)) ||
+    hasNativeDirectPropertyAccessorProof(cls, property) ||
+    hasNativeDirectCompatiblePropertyAccessorProof(cls, property)
+  );
 }
 
 function memberKey(cls, member) {
@@ -2367,7 +2422,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     }
 
     for (const property of cls.properties) {
-      const propertyType = effectivePropertyTypedType(cls, property);
+      const propertyType = effectivePropertyAccessorAbiType(cls, property);
       const path = propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers);
       const usePropertyFallback = path === "variant-slow-path" || hasIndexedPropertyAccessor(property);
 
@@ -2602,7 +2657,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
       lines.push("  // No exposed typed members.");
     }
     for (const property of cls.properties) {
-      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames, {
+      const propertyType = tsType(effectivePropertyAccessorAbiType(cls, property), exposedClassNames, {
         kind: "property",
         className: cls.name,
         memberName: property.name,
@@ -2750,7 +2805,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
       lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
     }
     for (const property of cls.properties) {
-      const propertyType = tsType(effectivePropertyTypedType(cls, property), exposedClassNames, {
+      const propertyType = tsType(effectivePropertyAccessorAbiType(cls, property), exposedClassNames, {
         kind: "property",
         className: cls.name,
         memberName: property.name,
@@ -2829,7 +2884,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
       };
     }
     for (const property of cls.properties) {
-      const propertyType = effectivePropertyTypedType(cls, property);
+      const propertyType = effectivePropertyAccessorAbiType(cls, property);
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),
@@ -2917,7 +2972,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
       };
     }
     for (const property of cls.properties) {
-      const propertyType = effectivePropertyTypedType(cls, property);
+      const propertyType = effectivePropertyAccessorAbiType(cls, property);
       manifestClasses[cls.name].properties[property.name] = {
         propertyId: property.propertyId,
         path: propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers),

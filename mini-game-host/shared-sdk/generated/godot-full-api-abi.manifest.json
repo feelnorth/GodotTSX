@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 17111
+    "memberCount": 17131
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2997
+    "memberCount": 2977
   },
   "classes": {
     "AnimationRootNode": {
@@ -19284,7 +19284,7 @@
         },
         "action": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_action",
@@ -29047,7 +29047,7 @@
       "properties": {
         "varying_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_varying_name",
@@ -30407,7 +30407,7 @@
       "properties": {
         "parameter_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_parameter_name",
@@ -30485,7 +30485,7 @@
       "properties": {
         "parameter_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_parameter_name",
@@ -32680,7 +32680,7 @@
       "properties": {
         "input_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_input_name",
@@ -35868,7 +35868,7 @@
         },
         "geometry_source_group_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_source_group_name",
@@ -42055,7 +42055,7 @@
       "properties": {
         "bone_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_bone_name",
@@ -44298,7 +44298,7 @@
       "properties": {
         "face_tracker": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_face_tracker",
@@ -44358,7 +44358,7 @@
       "properties": {
         "hand_tracker": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_hand_tracker",
@@ -44436,7 +44436,7 @@
       "properties": {
         "body_tracker": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_body_tracker",
@@ -44783,7 +44783,7 @@
       "properties": {
         "tracker": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_tracker",
@@ -44791,7 +44791,7 @@
         },
         "pose": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_pose_name",
@@ -48204,7 +48204,7 @@
       "properties": {
         "bone_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_bone_name",
@@ -73380,7 +73380,7 @@
         },
         "source_geometry_group_name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_source_geometry_group_name",
@@ -103751,7 +103751,7 @@
         },
         "name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_name",
@@ -104216,7 +104216,7 @@
         },
         "name": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_tracker_name",
@@ -129945,7 +129945,7 @@
         },
         "theme_type_variation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_theme_type_variation",
@@ -201879,7 +201879,7 @@
         },
         "theme_type_variation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_theme_type_variation",
@@ -211146,7 +211146,7 @@
         },
         "autoplay": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_autoplay",
@@ -211488,7 +211488,7 @@
         },
         "autoplay": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "StringName",
           "arguments": [],
           "getter": "get_autoplay",

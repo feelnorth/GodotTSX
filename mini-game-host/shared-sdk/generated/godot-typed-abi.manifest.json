@@ -131,6 +131,7 @@
     "AnimatedSprite2D.animation_changed",
     "AnimatedSprite2D.animation_finished",
     "AnimatedSprite2D.animation_looped",
+    "AnimatedSprite2D.autoplay",
     "AnimatedSprite2D.centered",
     "AnimatedSprite2D.flip_h",
     "AnimatedSprite2D.flip_v",
@@ -172,6 +173,7 @@
     "AnimatedSprite3D.animation_changed",
     "AnimatedSprite3D.animation_finished",
     "AnimatedSprite3D.animation_looped",
+    "AnimatedSprite3D.autoplay",
     "AnimatedSprite3D.frame",
     "AnimatedSprite3D.frame_changed",
     "AnimatedSprite3D.frame_progress",
@@ -1895,6 +1897,7 @@
     "Bone2D.set_length",
     "Bone2D.set_rest",
     "BoneAttachment3D.bone_idx",
+    "BoneAttachment3D.bone_name",
     "BoneAttachment3D.external_skeleton",
     "BoneAttachment3D.get_bone_idx",
     "BoneAttachment3D.get_bone_name",
@@ -3717,6 +3720,7 @@
     "Control.size_flags_vertical",
     "Control.theme",
     "Control.theme_changed",
+    "Control.theme_type_variation",
     "Control.tooltip_auto_translate_mode",
     "Control.tooltip_text",
     "Control.update_minimum_size",
@@ -8117,6 +8121,7 @@
     "NavigationMesh.geometry_collision_mask",
     "NavigationMesh.geometry_parsed_geometry_type",
     "NavigationMesh.geometry_source_geometry_mode",
+    "NavigationMesh.geometry_source_group_name",
     "NavigationMesh.get_agent_height",
     "NavigationMesh.get_agent_max_climb",
     "NavigationMesh.get_agent_max_slope",
@@ -8361,6 +8366,7 @@
     "NavigationPolygon.set_sample_partition_type",
     "NavigationPolygon.set_source_geometry_group_name",
     "NavigationPolygon.set_source_geometry_mode",
+    "NavigationPolygon.source_geometry_group_name",
     "NavigationPolygon.source_geometry_mode",
     "NavigationRegion2D.bake_finished",
     "NavigationRegion2D.bake_navigation_polygon",
@@ -13427,6 +13433,7 @@
     "SpringArm3D.shape",
     "SpringArm3D.spring_length",
     "SpringBoneCollision3D.bone",
+    "SpringBoneCollision3D.bone_name",
     "SpringBoneCollision3D.get_bone",
     "SpringBoneCollision3D.get_bone_name",
     "SpringBoneCollision3D.get_position_offset",
@@ -15368,6 +15375,7 @@
     "TorusMesh.set_outer_radius",
     "TorusMesh.set_ring_segments",
     "TorusMesh.set_rings",
+    "TouchScreenButton.action",
     "TouchScreenButton.bitmask",
     "TouchScreenButton.get_action",
     "TouchScreenButton.get_bitmask",
@@ -16341,6 +16349,7 @@
     "VisualShaderNodeGroupBase.set_outputs",
     "VisualShaderNodeInput.get_input_name",
     "VisualShaderNodeInput.get_input_real_name",
+    "VisualShaderNodeInput.input_name",
     "VisualShaderNodeInput.input_type_changed",
     "VisualShaderNodeInput.set_input_name",
     "VisualShaderNodeIntConstant.constant",
@@ -16383,11 +16392,13 @@
     "VisualShaderNodeParameter.get_parameter_name",
     "VisualShaderNodeParameter.get_qualifier",
     "VisualShaderNodeParameter.instance_index",
+    "VisualShaderNodeParameter.parameter_name",
     "VisualShaderNodeParameter.qualifier",
     "VisualShaderNodeParameter.set_instance_index",
     "VisualShaderNodeParameter.set_parameter_name",
     "VisualShaderNodeParameter.set_qualifier",
     "VisualShaderNodeParameterRef.get_parameter_name",
+    "VisualShaderNodeParameterRef.parameter_name",
     "VisualShaderNodeParameterRef.set_parameter_name",
     "VisualShaderNodeParticleAccelerator.get_mode",
     "VisualShaderNodeParticleAccelerator.mode",
@@ -16501,6 +16512,7 @@
     "VisualShaderNodeVarying.get_varying_type",
     "VisualShaderNodeVarying.set_varying_name",
     "VisualShaderNodeVarying.set_varying_type",
+    "VisualShaderNodeVarying.varying_name",
     "VisualShaderNodeVarying.varying_type",
     "VisualShaderNodeVec2Constant.constant",
     "VisualShaderNodeVec2Constant.get_constant",
@@ -16850,6 +16862,7 @@
     "Window.start_resize",
     "Window.theme",
     "Window.theme_changed",
+    "Window.theme_type_variation",
     "Window.title",
     "Window.title_changed",
     "Window.titlebar_changed",
@@ -16924,6 +16937,7 @@
     "XMLParser.skip_section",
     "XRAnchor3D.get_plane",
     "XRAnchor3D.get_size",
+    "XRBodyModifier3D.body_tracker",
     "XRBodyModifier3D.body_update",
     "XRBodyModifier3D.bone_update",
     "XRBodyModifier3D.get_body_tracker",
@@ -16951,6 +16965,7 @@
     "XRController3D.input_vector2_changed",
     "XRController3D.is_button_pressed",
     "XRController3D.profile_changed",
+    "XRFaceModifier3D.face_tracker",
     "XRFaceModifier3D.get_face_tracker",
     "XRFaceModifier3D.get_target",
     "XRFaceModifier3D.set_face_tracker",
@@ -16961,6 +16976,7 @@
     "XRHandModifier3D.bone_update",
     "XRHandModifier3D.get_bone_update",
     "XRHandModifier3D.get_hand_tracker",
+    "XRHandModifier3D.hand_tracker",
     "XRHandModifier3D.set_bone_update",
     "XRHandModifier3D.set_hand_tracker",
     "XRHandTracker.get_hand_joint_angular_velocity",
@@ -17018,10 +17034,12 @@
     "XRNode3D.get_pose_name",
     "XRNode3D.get_show_when_tracked",
     "XRNode3D.get_tracker",
+    "XRNode3D.pose",
     "XRNode3D.set_pose_name",
     "XRNode3D.set_show_when_tracked",
     "XRNode3D.set_tracker",
     "XRNode3D.show_when_tracked",
+    "XRNode3D.tracker",
     "XRNode3D.tracking_changed",
     "XRNode3D.trigger_haptic_pulse",
     "XROrigin3D.current",
@@ -17038,6 +17056,7 @@
     "XRPose.get_tracking_confidence",
     "XRPose.get_transform",
     "XRPose.has_tracking_data",
+    "XRPose.name",
     "XRPose.set_angular_velocity",
     "XRPose.set_has_tracking_data",
     "XRPose.set_linear_velocity",
@@ -17094,6 +17113,7 @@
     "XRTracker.get_tracker_desc",
     "XRTracker.get_tracker_name",
     "XRTracker.get_tracker_type",
+    "XRTracker.name",
     "XRTracker.set_tracker_desc",
     "XRTracker.set_tracker_name",
     "XRTracker.set_tracker_type",
@@ -17143,8 +17163,6 @@
     "AStarGrid2D.get_point_data_in_region",
     "AStarGrid2D.get_point_path",
     "AimModifier3D.setting_count",
-    "AnimatedSprite2D.autoplay",
-    "AnimatedSprite3D.autoplay",
     "Animation.capture_included",
     "Animation.get_marker_names",
     "Animation.method_track_get_params",
@@ -17248,7 +17266,6 @@
     "BaseButton._toggled",
     "BitMap.data",
     "BitMap.opaque_to_polygons",
-    "BoneAttachment3D.bone_name",
     "ButtonGroup.get_buttons",
     "CPUParticles2D.emission_colors",
     "CPUParticles2D.emission_normals",
@@ -17432,7 +17449,6 @@
     "Control.set_drag_forwarding",
     "Control.shortcut_context",
     "Control.size",
-    "Control.theme_type_variation",
     "ConvertTransformModifier3D.setting_count",
     "ConvexPolygonShape2D.get_points",
     "ConvexPolygonShape2D.points",
@@ -18102,7 +18118,6 @@
     "NavigationAgent3D.link_reached",
     "NavigationAgent3D.waypoint_reached",
     "NavigationMesh.add_polygon",
-    "NavigationMesh.geometry_source_group_name",
     "NavigationMesh.get_polygon",
     "NavigationMesh.get_vertices",
     "NavigationMesh.polygons",
@@ -18189,7 +18204,6 @@
     "NavigationPolygon.polygons",
     "NavigationPolygon.set_outline",
     "NavigationPolygon.set_vertices",
-    "NavigationPolygon.source_geometry_group_name",
     "NavigationPolygon.vertices",
     "NavigationServer2D.agent_set_avoidance_callback",
     "NavigationServer2D.bake_from_source_geometry_data",
@@ -19421,7 +19435,6 @@
     "SpotLight3D.spot_angle_attenuation",
     "SpotLight3D.spot_attenuation",
     "SpotLight3D.spot_range",
-    "SpringBoneCollision3D.bone_name",
     "SpriteFrames.animations",
     "SpriteFrames.get_animation_names",
     "StreamPeer.get_data",
@@ -19875,7 +19888,6 @@
     "Time.get_time_zone_from_system",
     "Time.get_unix_time_from_datetime_dict",
     "Timer.time_left",
-    "TouchScreenButton.action",
     "Translation._get_message",
     "Translation._get_plural_message",
     "Translation.add_plural_message",
@@ -19967,16 +19979,12 @@
     "VisualShaderNodeFrame.attached_nodes",
     "VisualShaderNodeFrame.get_attached_nodes",
     "VisualShaderNodeFrame.set_attached_nodes",
-    "VisualShaderNodeInput.input_name",
     "VisualShaderNodeIntParameter.enum_names",
     "VisualShaderNodeIntParameter.get_enum_names",
     "VisualShaderNodeIntParameter.set_enum_names",
-    "VisualShaderNodeParameter.parameter_name",
     "VisualShaderNodeParameterRef.param_type",
-    "VisualShaderNodeParameterRef.parameter_name",
     "VisualShaderNodeReroute.port_type",
     "VisualShaderNodeTexture2DArray.texture_array",
-    "VisualShaderNodeVarying.varying_name",
     "VisualShaderNodeVec4Constant.constant_v4",
     "VoxelGI.camera_attributes",
     "VoxelGIData.allocate",
@@ -20042,7 +20050,6 @@
     "Window.get_mouse_passthrough_polygon",
     "Window.mouse_passthrough_polygon",
     "Window.set_mouse_passthrough_polygon",
-    "Window.theme_type_variation",
     "WorkerThreadPool.add_group_task",
     "WorkerThreadPool.add_task",
     "World2D.canvas",
@@ -20056,13 +20063,10 @@
     "World3D.space",
     "WorldEnvironment.camera_attributes",
     "XMLParser.open_buffer",
-    "XRBodyModifier3D.body_tracker",
     "XRController3D.get_input",
-    "XRFaceModifier3D.face_tracker",
     "XRFaceTracker.blend_shapes",
     "XRFaceTracker.get_blend_shapes",
     "XRFaceTracker.set_blend_shapes",
-    "XRHandModifier3D.hand_tracker",
     "XRInterface.environment_blend_mode",
     "XRInterface.get_play_area",
     "XRInterface.get_supported_environment_blend_modes",
@@ -20100,11 +20104,8 @@
     "XRInterfaceExtension._supports_play_area_mode",
     "XRInterfaceExtension._trigger_haptic_pulse",
     "XRInterfaceExtension._uninitialize",
-    "XRNode3D.pose",
-    "XRNode3D.tracker",
     "XRPose.angular_velocity",
     "XRPose.linear_velocity",
-    "XRPose.name",
     "XRPose.transform",
     "XRPositionalTracker.get_input",
     "XRPositionalTracker.set_input",
@@ -20112,7 +20113,6 @@
     "XRServer.get_trackers",
     "XRServer.primary_interface",
     "XRServer.world_origin",
-    "XRTracker.name",
     "XRVRS.make_vrs_texture",
     "ZIPPacker.write_file",
     "ZIPReader.get_files",
@@ -28589,7 +28589,7 @@
         },
         "theme_type_variation": {
           "propertyId": 303768,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         }
@@ -37748,7 +37748,7 @@
         },
         "theme_type_variation": {
           "propertyId": 303263,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         }
@@ -52036,7 +52036,7 @@
         },
         "action": {
           "propertyId": 300452,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -61815,7 +61815,7 @@
       "properties": {
         "varying_name": {
           "propertyId": 300761,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -62611,7 +62611,7 @@
       "properties": {
         "parameter_name": {
           "propertyId": 300807,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -63615,7 +63615,7 @@
       "properties": {
         "parameter_name": {
           "propertyId": 300805,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -65562,7 +65562,7 @@
       "properties": {
         "input_name": {
           "propertyId": 300867,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         }
@@ -69703,7 +69703,7 @@
         },
         "geometry_source_group_name": {
           "propertyId": 300931,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -78296,7 +78296,7 @@
       "properties": {
         "bone_name": {
           "propertyId": 301121,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -80345,7 +80345,7 @@
       "properties": {
         "face_tracker": {
           "propertyId": 301170,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -80406,7 +80406,7 @@
       "properties": {
         "hand_tracker": {
           "propertyId": 301172,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -80487,7 +80487,7 @@
       "properties": {
         "body_tracker": {
           "propertyId": 301174,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -80689,13 +80689,13 @@
       "properties": {
         "tracker": {
           "propertyId": 301179,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "pose": {
           "propertyId": 301180,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -84932,7 +84932,7 @@
       "properties": {
         "bone_name": {
           "propertyId": 301205,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -109787,7 +109787,7 @@
         },
         "source_geometry_group_name": {
           "propertyId": 301964,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -133315,7 +133315,7 @@
         },
         "name": {
           "propertyId": 302917,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -151026,7 +151026,7 @@
         },
         "name": {
           "propertyId": 302906,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -240075,7 +240075,7 @@
         },
         "autoplay": {
           "propertyId": 303855,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -240428,7 +240428,7 @@
         },
         "autoplay": {
           "propertyId": 303861,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },

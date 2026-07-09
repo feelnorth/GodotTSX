@@ -21957,8 +21957,13 @@ JsBradgeTypedCallResult jsb_typed_get_Control_theme_type_variation(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("theme_type_variation"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_theme_type_variation();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Control_theme_type_variation(
@@ -21978,7 +21983,11 @@ JsBradgeTypedCallResult jsb_typed_set_Control_theme_type_variation(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("theme_type_variation"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_theme_type_variation(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -51023,8 +51032,13 @@ JsBradgeTypedCallResult jsb_typed_get_Window_theme_type_variation(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("theme_type_variation"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_theme_type_variation();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_Window_theme_type_variation(
@@ -51044,7 +51058,11 @@ JsBradgeTypedCallResult jsb_typed_set_Window_theme_type_variation(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("theme_type_variation"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_theme_type_variation(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -94175,8 +94193,13 @@ JsBradgeTypedCallResult jsb_typed_get_TouchScreenButton_action(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("action"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_action();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_TouchScreenButton_action(
@@ -94196,7 +94219,11 @@ JsBradgeTypedCallResult jsb_typed_set_TouchScreenButton_action(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("action"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_action(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -127809,8 +127836,13 @@ JsBradgeTypedCallResult jsb_typed_get_VisualShaderNodeVarying_varying_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("varying_name"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_varying_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeVarying_varying_name(
@@ -127830,7 +127862,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeVarying_varying_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("varying_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_varying_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -129992,8 +130028,13 @@ JsBradgeTypedCallResult jsb_typed_get_VisualShaderNodeParameter_parameter_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("parameter_name"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_parameter_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeParameter_parameter_name(
@@ -130013,7 +130054,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeParameter_parameter_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("parameter_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_parameter_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -133630,8 +133675,13 @@ JsBradgeTypedCallResult jsb_typed_get_VisualShaderNodeParameterRef_parameter_nam
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("parameter_name"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_parameter_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeParameterRef_parameter_name(
@@ -133651,7 +133701,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeParameterRef_parameter_nam
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("parameter_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_parameter_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -140080,8 +140134,13 @@ JsBradgeTypedCallResult jsb_typed_get_VisualShaderNodeInput_input_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("input_name"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_input_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeInput_input_name(
@@ -140101,7 +140160,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeInput_input_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("input_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_input_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -152302,8 +152365,13 @@ JsBradgeTypedCallResult jsb_typed_get_NavigationMesh_geometry_source_group_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("geometry_source_group_name"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_source_group_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_NavigationMesh_geometry_source_group_name(
@@ -152323,7 +152391,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationMesh_geometry_source_group_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("geometry_source_group_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_source_group_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -180957,8 +181029,13 @@ JsBradgeTypedCallResult jsb_typed_get_BoneAttachment3D_bone_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("bone_name"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_bone_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_BoneAttachment3D_bone_name(
@@ -180978,7 +181055,11 @@ JsBradgeTypedCallResult jsb_typed_set_BoneAttachment3D_bone_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("bone_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_bone_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -187667,8 +187748,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRFaceModifier3D_face_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("face_tracker"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_face_tracker();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRFaceModifier3D_face_tracker(
@@ -187688,7 +187774,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRFaceModifier3D_face_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("face_tracker"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_face_tracker(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -187875,8 +187965,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRHandModifier3D_hand_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("hand_tracker"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_hand_tracker();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRHandModifier3D_hand_tracker(
@@ -187896,7 +187991,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRHandModifier3D_hand_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("hand_tracker"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_hand_tracker(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -188137,8 +188236,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRBodyModifier3D_body_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("body_tracker"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_body_tracker();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRBodyModifier3D_body_tracker(
@@ -188158,7 +188262,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRBodyModifier3D_body_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("body_tracker"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_body_tracker(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -188782,8 +188890,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRNode3D_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("tracker"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_tracker();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRNode3D_tracker(
@@ -188803,7 +188916,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRNode3D_tracker(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("tracker"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_tracker(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -188824,8 +188941,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRNode3D_pose(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("pose"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_pose_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRNode3D_pose(
@@ -188845,7 +188967,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRNode3D_pose(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("pose"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_pose_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -198443,8 +198569,13 @@ JsBradgeTypedCallResult jsb_typed_get_SpringBoneCollision3D_bone_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("bone_name"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_bone_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_SpringBoneCollision3D_bone_name(
@@ -198464,7 +198595,11 @@ JsBradgeTypedCallResult jsb_typed_set_SpringBoneCollision3D_bone_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("bone_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_bone_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -281647,8 +281782,13 @@ JsBradgeTypedCallResult jsb_typed_get_NavigationPolygon_source_geometry_group_na
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("source_geometry_group_name"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_source_geometry_group_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_NavigationPolygon_source_geometry_group_name(
@@ -281668,7 +281808,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPolygon_source_geometry_group_na
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("source_geometry_group_name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_source_geometry_group_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -357525,8 +357669,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRTracker_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("name"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_tracker_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRTracker_name(
@@ -357546,7 +357695,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRTracker_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_tracker_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -397747,8 +397900,13 @@ JsBradgeTypedCallResult jsb_typed_get_XRPose_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("name"));
-  return make_variant_slow_path_result(ret);
+  StringName ret = target->get_name();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(ret));
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_XRPose_name(
@@ -397768,7 +397926,11 @@ JsBradgeTypedCallResult jsb_typed_set_XRPose_name(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("name"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  StringName arg0_value;
+  if (!decode_string_name(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_name(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -586757,8 +586919,13 @@ JsBradgeTypedCallResult jsb_typed_get_AnimatedSprite3D_autoplay(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("autoplay"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_autoplay();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_AnimatedSprite3D_autoplay(
@@ -586778,7 +586945,11 @@ JsBradgeTypedCallResult jsb_typed_set_AnimatedSprite3D_autoplay(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("autoplay"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_autoplay(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
@@ -587758,8 +587929,13 @@ JsBradgeTypedCallResult jsb_typed_get_AnimatedSprite2D_autoplay(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  Variant ret = target->get(StringName("autoplay"));
-  return make_variant_slow_path_result(ret);
+  String ret = target->get_autoplay();
+  JsBradgeTypedReturnValue typed_return;
+  typed_return.kind = JsBradgeTypedReturnKind::STRING;
+  typed_return.typed = JsBradgeTypedValueCodec::encode_string(ret);
+  JsBradgeTypedCallResult result;
+  result.value = typed_return;
+  return result;
 }
 
 JsBradgeTypedCallResult jsb_typed_set_AnimatedSprite2D_autoplay(
@@ -587779,7 +587955,11 @@ JsBradgeTypedCallResult jsb_typed_set_AnimatedSprite2D_autoplay(
   if (target == nullptr) {
     return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
   }
-  target->set(StringName("autoplay"), JsBradgeTypedValueCodec::to_variant(args[0]));
+  String arg0_value;
+  if (!decode_string(args[0], arg0_value)) {
+    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  }
+  target->set_autoplay(arg0_value);
   return JsBradgeTypedCallResult();
 }
 
