@@ -1816,7 +1816,11 @@ bool dispatch_property_getter_methodbind_ptrcall(
     return false;
   }
 
-  const String signature_key = String("method:") + stable_text(hotspot.return_kind) + "()";
+  JsBradgeTypedValue indexed_property_args[1];
+  const bool indexed_property = hotspot.has_property_index;
+  const String signature_key = indexed_property
+      ? String("method:") + stable_text(hotspot.return_kind) + "(int)"
+      : String("method:") + stable_text(hotspot.return_kind) + "()";
   const CharString signature_key_utf8 = signature_key.utf8();
   JsBradgeMethodBindPtrcallHotspot getter_hotspot = hotspot;
   getter_hotspot.kind = "method";
@@ -1824,8 +1828,18 @@ bool dispatch_property_getter_methodbind_ptrcall(
   getter_hotspot.method_bind = hotspot.getter_method_bind;
   getter_hotspot.method_bind_name = hotspot.getter_name;
   getter_hotspot.method_bind_hash = hotspot.getter_hash;
-  getter_hotspot.argument_count = 0;
-  return dispatch_signature_family_methodbind_ptrcall(getter_hotspot, handle_store, target, nullptr, 0, out_result);
+  getter_hotspot.argument_count = indexed_property ? 1 : 0;
+  if (indexed_property) {
+    indexed_property_args[0] = JsBradgeTypedValueCodec::encode_int(hotspot.property_index);
+    getter_hotspot.argument_class_ids[0] = 0;
+  }
+  return dispatch_signature_family_methodbind_ptrcall(
+      getter_hotspot,
+      handle_store,
+      target,
+      indexed_property ? indexed_property_args : nullptr,
+      indexed_property ? 1 : 0,
+      out_result);
 }
 
 bool dispatch_property_setter_methodbind_ptrcall(
@@ -1840,7 +1854,15 @@ bool dispatch_property_setter_methodbind_ptrcall(
   }
 
   const String property_type = stable_text(hotspot.return_kind);
-  const String signature_key = String("method:void(") + property_type + ")";
+  JsBradgeTypedValue indexed_property_args[2];
+  const bool indexed_property = hotspot.has_property_index;
+  if (indexed_property && (arg_count != 1 || args == nullptr)) {
+    out_result = make_ptrcall_type_mismatch();
+    return true;
+  }
+  const String signature_key = indexed_property
+      ? String("method:void(int,") + property_type + ")"
+      : String("method:void(") + property_type + ")";
   const CharString signature_key_utf8 = signature_key.utf8();
   JsBradgeMethodBindPtrcallHotspot setter_hotspot = hotspot;
   setter_hotspot.kind = "method";
@@ -1850,9 +1872,22 @@ bool dispatch_property_setter_methodbind_ptrcall(
   setter_hotspot.method_bind_hash = hotspot.setter_hash;
   setter_hotspot.return_kind = "void";
   setter_hotspot.return_class_id = 0;
-  setter_hotspot.argument_count = 1;
-  setter_hotspot.argument_class_ids[0] = hotspot.return_class_id;
-  return dispatch_signature_family_methodbind_ptrcall(setter_hotspot, handle_store, target, args, arg_count, out_result);
+  setter_hotspot.argument_count = indexed_property ? 2 : 1;
+  if (indexed_property) {
+    indexed_property_args[0] = JsBradgeTypedValueCodec::encode_int(hotspot.property_index);
+    indexed_property_args[1] = args[0];
+    setter_hotspot.argument_class_ids[0] = 0;
+    setter_hotspot.argument_class_ids[1] = hotspot.return_class_id;
+  } else {
+    setter_hotspot.argument_class_ids[0] = hotspot.return_class_id;
+  }
+  return dispatch_signature_family_methodbind_ptrcall(
+      setter_hotspot,
+      handle_store,
+      target,
+      indexed_property ? indexed_property_args : args,
+      indexed_property ? 2 : arg_count,
+      out_result);
 }
 
 bool is_methodbind_variant_call_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
@@ -2120,6 +2155,8 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
     entry["setterName"] = stable_text(hotspot.setter_name);
     entry["setterHash"] = int64_t(hotspot.setter_hash);
     entry["setterResolved"] = hotspot.setter_method_bind != nullptr;
+    entry["hasPropertyIndex"] = hotspot.has_property_index;
+    entry["propertyIndex"] = int64_t(hotspot.property_index);
     entry["variantCall"] = hotspot.variant_call;
     entry["dispatchReady"] = dispatch_ready;
     entry["dispatchCount"] = int64_t(hotspot.dispatch_count);

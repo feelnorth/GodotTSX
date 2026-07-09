@@ -92,6 +92,7 @@ function normalizeClass(cls) {
       type: normalizeType(property.type),
       getter: property.getter || property.getter_name || null,
       setter: property.setter || property.setter_name || null,
+      index: Number.isInteger(property.index) ? property.index : null,
       usage: property.usage || null,
     })),
     signals: (cls.signals || []).map((signal) => ({

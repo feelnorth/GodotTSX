@@ -110,11 +110,12 @@ function methodBindHotspotMetadata(candidate) {
   }
 
   const method = (cls.methods || []).find((item) => item.name === memberName);
-  const propertyIndex = (cls.properties || []).findIndex((item) => item.name === memberName);
-  const property = propertyIndex >= 0 ? cls.properties[propertyIndex] : null;
+  const propertyListIndex = (cls.properties || []).findIndex((item) => item.name === memberName);
+  const property = propertyListIndex >= 0 ? cls.properties[propertyListIndex] : null;
   const getter = property?.getter ? (cls.methods || []).find((item) => item.name === property.getter) : null;
   const setter = property?.setter ? (cls.methods || []).find((item) => item.name === property.setter) : null;
   const kind = method ? "method" : property ? "property" : String(candidate.kind || "member");
+  const hasPropertyIndex = property != null && Number.isInteger(property.index);
   const typedClass = typedAbiClasses[className] || {};
   const memberId = method
     ? Number(typedClass.methods?.[memberName]?.methodId || 0)
@@ -151,6 +152,8 @@ function methodBindHotspotMetadata(candidate) {
     getterHash: Number(getter?.hash || 0),
     setterName: setter?.name || "",
     setterHash: Number(setter?.hash || 0),
+    hasPropertyIndex,
+    propertyIndex: hasPropertyIndex ? Number(property.index) : 0,
     variantCall: candidate.variantCall === true || candidate.reason === "methodbind-variant-call-vararg",
   };
 }
@@ -556,6 +559,8 @@ function emitMethodBindHotspotInitializer(hotspot) {
     "      nullptr,",
     "      nullptr,",
     "      0,",
+    `      ${hotspot.hasPropertyIndex ? "true" : "false"}, // has_property_index`,
+    `      ${hotspot.propertyIndex}, // property_index`,
     `      ${hotspot.variantCall ? "true" : "false"}, // variant_call`,
     "  },",
   ].join("\n");

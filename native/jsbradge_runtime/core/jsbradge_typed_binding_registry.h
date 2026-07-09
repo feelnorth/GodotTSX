@@ -57,6 +57,8 @@ struct JsBradgeMethodBindPtrcallHotspot {
   GDExtensionMethodBindPtr setter_method_bind = nullptr;
   const char *resolution_error = nullptr;
   uint64_t dispatch_count = 0;
+  bool has_property_index = false;
+  int64_t property_index = 0;
   bool variant_call = false;
 };
 

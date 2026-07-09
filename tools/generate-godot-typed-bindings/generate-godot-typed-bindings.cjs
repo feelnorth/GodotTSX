@@ -1264,6 +1264,10 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
   return getterOk && setterOk;
 }
 
+function hasIndexedPropertyAccessor(property) {
+  return Number.isInteger(property && property.index);
+}
+
 function effectivePropertyTypedType(cls, property) {
   const propertyType = normalizeType(property.type);
   const getter = findClassMethod(cls, propertyGetterName(property));
@@ -2365,6 +2369,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
     for (const property of cls.properties) {
       const propertyType = effectivePropertyTypedType(cls, property);
       const path = propertyPath(cls, property, exposedClassNames, slowPathMembers, typedPathMembers);
+      const usePropertyFallback = path === "variant-slow-path" || hasIndexedPropertyAccessor(property);
 
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
@@ -2379,7 +2384,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       lines.push("  if (target == nullptr) {");
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
-      if (path === "variant-slow-path") {
+      if (usePropertyFallback) {
         lines.push(`  Variant ret = target->get(StringName(${JSON.stringify(property.name)}));`);
         lines.push("  return make_variant_slow_path_result(ret);");
         lines.push("}");
@@ -2403,7 +2408,7 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
       lines.push("  if (target == nullptr) {");
       lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
-      if (path === "variant-slow-path") {
+      if (usePropertyFallback) {
         lines.push(`  target->set(StringName(${JSON.stringify(property.name)}), JsBradgeTypedValueCodec::to_variant(args[0]));`);
         lines.push("  return JsBradgeTypedCallResult();");
         lines.push("}");

@@ -142,6 +142,8 @@ assert.match(audit, /AnimationPlayer\.is_playing/);
 assert.match(audit, /Object\.get_class/);
 assert.match(audit, /Object\.has_signal/);
 assert.match(audit, /fullTypedMethodBindPtrcallDefault=true/);
+assert.match(audit, /indexedPropertyPtrcallEvidence=true/);
+assert.match(audit, /indexedPropertyPtrcallMembers=TextureProgressBar\.stretch_margin_left, NinePatchRect\.patch_margin_left, Camera2D\.limit_left/);
 assert.match(audit, /ABI-safe typed method\/property 默认先尝试 MethodBind::ptrcall 签名族/);
 assert.match(audit, /Node\.get_child_count 与 Label\.text 已作为非 profile 方法\/非 Vector3 属性运行时样本闭合/);
 assert.doesNotMatch(audit, /非 profile typed API 仍走 generated typed native thunk 或 generic Variant path/);

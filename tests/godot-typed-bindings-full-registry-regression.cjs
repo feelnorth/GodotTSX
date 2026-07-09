@@ -49,6 +49,37 @@ assert.doesNotMatch(generated, /ClassDB \*target = ClassDB::get_singleton\(\);/)
 assert.match(generated, /ClassDBSingleton::APIType ret = target->class_get_api_type\(class_\);/);
 assert.doesNotMatch(generated, /ClassDB::APIType ret = target->class_get_api_type\(class_\);/);
 
+function generatedFunctionBlock(functionName) {
+  const marker = `JsBradgeTypedCallResult ${functionName}(`;
+  const start = generated.indexOf(marker);
+  assert.notEqual(start, -1, `missing generated function ${functionName}`);
+  const next = generated.indexOf("\nJsBradgeTypedCallResult ", start + marker.length);
+  return generated.slice(start, next === -1 ? generated.length : next);
+}
+
+function assertIndexedPropertyUsesVariantFallback(className, propertyName, getterAccessor, setterAccessor) {
+  const propertyLiteral = JSON.stringify(propertyName);
+  const getterBlock = generatedFunctionBlock(`jsb_typed_get_${className}_${propertyName}`);
+  const setterBlock = generatedFunctionBlock(`jsb_typed_set_${className}_${propertyName}`);
+  assert.match(
+    getterBlock,
+    new RegExp(`target->get\\(StringName\\(${propertyLiteral}\\)\\)`),
+    `${className}.${propertyName} indexed getter must use Godot property fallback instead of a no-index C++ accessor`
+  );
+  assert.match(
+    setterBlock,
+    new RegExp(`target->set\\(StringName\\(${propertyLiteral}\\), JsBradgeTypedValueCodec::to_variant\\(args\\[0\\]\\)\\)`),
+    `${className}.${propertyName} indexed setter must use Godot property fallback instead of a no-index C++ accessor`
+  );
+  assert.doesNotMatch(getterBlock, new RegExp(`target->${getterAccessor}\\(\\)`));
+  assert.doesNotMatch(setterBlock, new RegExp(`target->${setterAccessor}\\([^,)]*\\)`));
+}
+
+assertIndexedPropertyUsesVariantFallback("Control", "offset_left", "get_offset", "set_offset");
+assertIndexedPropertyUsesVariantFallback("TextureProgressBar", "stretch_margin_left", "get_stretch_margin", "set_stretch_margin");
+assertIndexedPropertyUsesVariantFallback("NinePatchRect", "patch_margin_left", "get_patch_margin", "set_patch_margin");
+assertIndexedPropertyUsesVariantFallback("Camera2D", "limit_left", "get_limit", "set_limit");
+
 function methodManifest(className, methodName) {
   const method = manifest.classes?.[className]?.methods?.[methodName];
   assert.ok(method, `missing manifest method ${className}.${methodName}`);

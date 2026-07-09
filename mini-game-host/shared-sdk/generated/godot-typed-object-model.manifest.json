@@ -1426,6 +1426,70 @@
     "AudioStreamPlaylist.set_shuffle",
     "AudioStreamPlaylist.set_stream_count",
     "AudioStreamPlaylist.shuffle",
+    "AudioStreamPlaylist.stream_0",
+    "AudioStreamPlaylist.stream_1",
+    "AudioStreamPlaylist.stream_10",
+    "AudioStreamPlaylist.stream_11",
+    "AudioStreamPlaylist.stream_12",
+    "AudioStreamPlaylist.stream_13",
+    "AudioStreamPlaylist.stream_14",
+    "AudioStreamPlaylist.stream_15",
+    "AudioStreamPlaylist.stream_16",
+    "AudioStreamPlaylist.stream_17",
+    "AudioStreamPlaylist.stream_18",
+    "AudioStreamPlaylist.stream_19",
+    "AudioStreamPlaylist.stream_2",
+    "AudioStreamPlaylist.stream_20",
+    "AudioStreamPlaylist.stream_21",
+    "AudioStreamPlaylist.stream_22",
+    "AudioStreamPlaylist.stream_23",
+    "AudioStreamPlaylist.stream_24",
+    "AudioStreamPlaylist.stream_25",
+    "AudioStreamPlaylist.stream_26",
+    "AudioStreamPlaylist.stream_27",
+    "AudioStreamPlaylist.stream_28",
+    "AudioStreamPlaylist.stream_29",
+    "AudioStreamPlaylist.stream_3",
+    "AudioStreamPlaylist.stream_30",
+    "AudioStreamPlaylist.stream_31",
+    "AudioStreamPlaylist.stream_32",
+    "AudioStreamPlaylist.stream_33",
+    "AudioStreamPlaylist.stream_34",
+    "AudioStreamPlaylist.stream_35",
+    "AudioStreamPlaylist.stream_36",
+    "AudioStreamPlaylist.stream_37",
+    "AudioStreamPlaylist.stream_38",
+    "AudioStreamPlaylist.stream_39",
+    "AudioStreamPlaylist.stream_4",
+    "AudioStreamPlaylist.stream_40",
+    "AudioStreamPlaylist.stream_41",
+    "AudioStreamPlaylist.stream_42",
+    "AudioStreamPlaylist.stream_43",
+    "AudioStreamPlaylist.stream_44",
+    "AudioStreamPlaylist.stream_45",
+    "AudioStreamPlaylist.stream_46",
+    "AudioStreamPlaylist.stream_47",
+    "AudioStreamPlaylist.stream_48",
+    "AudioStreamPlaylist.stream_49",
+    "AudioStreamPlaylist.stream_5",
+    "AudioStreamPlaylist.stream_50",
+    "AudioStreamPlaylist.stream_51",
+    "AudioStreamPlaylist.stream_52",
+    "AudioStreamPlaylist.stream_53",
+    "AudioStreamPlaylist.stream_54",
+    "AudioStreamPlaylist.stream_55",
+    "AudioStreamPlaylist.stream_56",
+    "AudioStreamPlaylist.stream_57",
+    "AudioStreamPlaylist.stream_58",
+    "AudioStreamPlaylist.stream_59",
+    "AudioStreamPlaylist.stream_6",
+    "AudioStreamPlaylist.stream_60",
+    "AudioStreamPlaylist.stream_61",
+    "AudioStreamPlaylist.stream_62",
+    "AudioStreamPlaylist.stream_63",
+    "AudioStreamPlaylist.stream_7",
+    "AudioStreamPlaylist.stream_8",
+    "AudioStreamPlaylist.stream_9",
     "AudioStreamPlaylist.stream_count",
     "AudioStreamPolyphonic.get_polyphony",
     "AudioStreamPolyphonic.polyphony",
@@ -1522,31 +1586,58 @@
     "BaseButton.toggle_mode",
     "BaseButton.toggled",
     "BaseMaterial3D.albedo_color",
+    "BaseMaterial3D.albedo_texture",
+    "BaseMaterial3D.albedo_texture_force_srgb",
+    "BaseMaterial3D.albedo_texture_msdf",
     "BaseMaterial3D.alpha_antialiasing_edge",
     "BaseMaterial3D.alpha_antialiasing_mode",
     "BaseMaterial3D.alpha_hash_scale",
     "BaseMaterial3D.alpha_scissor_threshold",
     "BaseMaterial3D.anisotropy",
+    "BaseMaterial3D.anisotropy_enabled",
+    "BaseMaterial3D.anisotropy_flowmap",
+    "BaseMaterial3D.ao_enabled",
     "BaseMaterial3D.ao_light_affect",
+    "BaseMaterial3D.ao_on_uv2",
+    "BaseMaterial3D.ao_texture",
     "BaseMaterial3D.ao_texture_channel",
     "BaseMaterial3D.backlight",
+    "BaseMaterial3D.backlight_enabled",
+    "BaseMaterial3D.backlight_texture",
+    "BaseMaterial3D.bent_normal_enabled",
+    "BaseMaterial3D.bent_normal_texture",
+    "BaseMaterial3D.billboard_keep_scale",
     "BaseMaterial3D.billboard_mode",
     "BaseMaterial3D.blend_mode",
     "BaseMaterial3D.clearcoat",
+    "BaseMaterial3D.clearcoat_enabled",
     "BaseMaterial3D.clearcoat_roughness",
+    "BaseMaterial3D.clearcoat_texture",
     "BaseMaterial3D.cull_mode",
     "BaseMaterial3D.depth_draw_mode",
     "BaseMaterial3D.depth_test",
+    "BaseMaterial3D.detail_albedo",
     "BaseMaterial3D.detail_blend_mode",
+    "BaseMaterial3D.detail_enabled",
+    "BaseMaterial3D.detail_mask",
+    "BaseMaterial3D.detail_normal",
     "BaseMaterial3D.detail_uv_layer",
     "BaseMaterial3D.diffuse_mode",
+    "BaseMaterial3D.disable_ambient_light",
+    "BaseMaterial3D.disable_fog",
+    "BaseMaterial3D.disable_receive_shadows",
+    "BaseMaterial3D.disable_specular_occlusion",
     "BaseMaterial3D.distance_fade_max_distance",
     "BaseMaterial3D.distance_fade_min_distance",
     "BaseMaterial3D.distance_fade_mode",
     "BaseMaterial3D.emission",
+    "BaseMaterial3D.emission_enabled",
     "BaseMaterial3D.emission_energy_multiplier",
     "BaseMaterial3D.emission_intensity",
+    "BaseMaterial3D.emission_on_uv2",
     "BaseMaterial3D.emission_operator",
+    "BaseMaterial3D.emission_texture",
+    "BaseMaterial3D.fixed_size",
     "BaseMaterial3D.fov_override",
     "BaseMaterial3D.get_albedo",
     "BaseMaterial3D.get_alpha_antialiasing",
@@ -1625,31 +1716,44 @@
     "BaseMaterial3D.grow",
     "BaseMaterial3D.grow_amount",
     "BaseMaterial3D.heightmap_deep_parallax",
+    "BaseMaterial3D.heightmap_enabled",
     "BaseMaterial3D.heightmap_flip_binormal",
     "BaseMaterial3D.heightmap_flip_tangent",
+    "BaseMaterial3D.heightmap_flip_texture",
     "BaseMaterial3D.heightmap_max_layers",
     "BaseMaterial3D.heightmap_min_layers",
     "BaseMaterial3D.heightmap_scale",
+    "BaseMaterial3D.heightmap_texture",
     "BaseMaterial3D.is_grow_enabled",
     "BaseMaterial3D.is_heightmap_deep_parallax_enabled",
     "BaseMaterial3D.is_proximity_fade_enabled",
     "BaseMaterial3D.metallic",
     "BaseMaterial3D.metallic_specular",
+    "BaseMaterial3D.metallic_texture",
     "BaseMaterial3D.metallic_texture_channel",
     "BaseMaterial3D.msdf_outline_size",
     "BaseMaterial3D.msdf_pixel_range",
+    "BaseMaterial3D.no_depth_test",
+    "BaseMaterial3D.normal_enabled",
     "BaseMaterial3D.normal_scale",
+    "BaseMaterial3D.normal_texture",
+    "BaseMaterial3D.orm_texture",
     "BaseMaterial3D.particles_anim_h_frames",
     "BaseMaterial3D.particles_anim_loop",
     "BaseMaterial3D.particles_anim_v_frames",
     "BaseMaterial3D.point_size",
     "BaseMaterial3D.proximity_fade_distance",
     "BaseMaterial3D.proximity_fade_enabled",
+    "BaseMaterial3D.refraction_enabled",
     "BaseMaterial3D.refraction_scale",
+    "BaseMaterial3D.refraction_texture",
     "BaseMaterial3D.refraction_texture_channel",
     "BaseMaterial3D.rim",
+    "BaseMaterial3D.rim_enabled",
+    "BaseMaterial3D.rim_texture",
     "BaseMaterial3D.rim_tint",
     "BaseMaterial3D.roughness",
+    "BaseMaterial3D.roughness_texture",
     "BaseMaterial3D.roughness_texture_channel",
     "BaseMaterial3D.set_albedo",
     "BaseMaterial3D.set_alpha_antialiasing",
@@ -1729,6 +1833,7 @@
     "BaseMaterial3D.set_uv2_triplanar_blend_sharpness",
     "BaseMaterial3D.set_z_clip_scale",
     "BaseMaterial3D.shading_mode",
+    "BaseMaterial3D.shadow_to_opacity",
     "BaseMaterial3D.specular_mode",
     "BaseMaterial3D.stencil_color",
     "BaseMaterial3D.stencil_compare",
@@ -1736,18 +1841,34 @@
     "BaseMaterial3D.stencil_mode",
     "BaseMaterial3D.stencil_outline_thickness",
     "BaseMaterial3D.stencil_reference",
+    "BaseMaterial3D.subsurf_scatter_enabled",
+    "BaseMaterial3D.subsurf_scatter_skin_mode",
     "BaseMaterial3D.subsurf_scatter_strength",
+    "BaseMaterial3D.subsurf_scatter_texture",
     "BaseMaterial3D.subsurf_scatter_transmittance_boost",
     "BaseMaterial3D.subsurf_scatter_transmittance_color",
     "BaseMaterial3D.subsurf_scatter_transmittance_depth",
+    "BaseMaterial3D.subsurf_scatter_transmittance_enabled",
+    "BaseMaterial3D.subsurf_scatter_transmittance_texture",
     "BaseMaterial3D.texture_filter",
+    "BaseMaterial3D.texture_repeat",
     "BaseMaterial3D.transparency",
+    "BaseMaterial3D.use_fov_override",
+    "BaseMaterial3D.use_particle_trails",
+    "BaseMaterial3D.use_point_size",
+    "BaseMaterial3D.use_z_clip_scale",
     "BaseMaterial3D.uv1_offset",
     "BaseMaterial3D.uv1_scale",
+    "BaseMaterial3D.uv1_triplanar",
     "BaseMaterial3D.uv1_triplanar_sharpness",
+    "BaseMaterial3D.uv1_world_triplanar",
     "BaseMaterial3D.uv2_offset",
     "BaseMaterial3D.uv2_scale",
+    "BaseMaterial3D.uv2_triplanar",
     "BaseMaterial3D.uv2_triplanar_sharpness",
+    "BaseMaterial3D.uv2_world_triplanar",
+    "BaseMaterial3D.vertex_color_is_srgb",
+    "BaseMaterial3D.vertex_color_use_as_albedo",
     "BaseMaterial3D.z_clip_scale",
     "BitMap.convert_to_image",
     "BitMap.create",
@@ -1922,10 +2043,25 @@
     "ButtonGroup.pressed",
     "ButtonGroup.set_allow_unpress",
     "CPUParticles2D.amount",
+    "CPUParticles2D.angle_curve",
+    "CPUParticles2D.angle_max",
+    "CPUParticles2D.angle_min",
+    "CPUParticles2D.angular_velocity_curve",
+    "CPUParticles2D.angular_velocity_max",
+    "CPUParticles2D.angular_velocity_min",
+    "CPUParticles2D.anim_offset_curve",
+    "CPUParticles2D.anim_offset_max",
+    "CPUParticles2D.anim_offset_min",
+    "CPUParticles2D.anim_speed_curve",
+    "CPUParticles2D.anim_speed_max",
+    "CPUParticles2D.anim_speed_min",
     "CPUParticles2D.color",
     "CPUParticles2D.color_initial_ramp",
     "CPUParticles2D.color_ramp",
     "CPUParticles2D.convert_from_particles",
+    "CPUParticles2D.damping_curve",
+    "CPUParticles2D.damping_max",
+    "CPUParticles2D.damping_min",
     "CPUParticles2D.direction",
     "CPUParticles2D.draw_order",
     "CPUParticles2D.emission_rect_extents",
@@ -1972,15 +2108,33 @@
     "CPUParticles2D.get_use_fixed_seed",
     "CPUParticles2D.get_use_local_coordinates",
     "CPUParticles2D.gravity",
+    "CPUParticles2D.hue_variation_curve",
+    "CPUParticles2D.hue_variation_max",
+    "CPUParticles2D.hue_variation_min",
+    "CPUParticles2D.initial_velocity_max",
+    "CPUParticles2D.initial_velocity_min",
     "CPUParticles2D.is_emitting",
     "CPUParticles2D.lifetime",
     "CPUParticles2D.lifetime_randomness",
+    "CPUParticles2D.linear_accel_curve",
+    "CPUParticles2D.linear_accel_max",
+    "CPUParticles2D.linear_accel_min",
     "CPUParticles2D.local_coords",
     "CPUParticles2D.one_shot",
+    "CPUParticles2D.orbit_velocity_curve",
+    "CPUParticles2D.orbit_velocity_max",
+    "CPUParticles2D.orbit_velocity_min",
+    "CPUParticles2D.particle_flag_align_y",
     "CPUParticles2D.preprocess",
+    "CPUParticles2D.radial_accel_curve",
+    "CPUParticles2D.radial_accel_max",
+    "CPUParticles2D.radial_accel_min",
     "CPUParticles2D.randomness",
     "CPUParticles2D.request_particles_process",
     "CPUParticles2D.restart",
+    "CPUParticles2D.scale_amount_curve",
+    "CPUParticles2D.scale_amount_max",
+    "CPUParticles2D.scale_amount_min",
     "CPUParticles2D.scale_curve_x",
     "CPUParticles2D.scale_curve_y",
     "CPUParticles2D.seed",
@@ -2021,14 +2175,32 @@
     "CPUParticles2D.speed_scale",
     "CPUParticles2D.split_scale",
     "CPUParticles2D.spread",
+    "CPUParticles2D.tangential_accel_curve",
+    "CPUParticles2D.tangential_accel_max",
+    "CPUParticles2D.tangential_accel_min",
     "CPUParticles2D.texture",
     "CPUParticles2D.use_fixed_seed",
     "CPUParticles3D.amount",
+    "CPUParticles3D.angle_curve",
+    "CPUParticles3D.angle_max",
+    "CPUParticles3D.angle_min",
+    "CPUParticles3D.angular_velocity_curve",
+    "CPUParticles3D.angular_velocity_max",
+    "CPUParticles3D.angular_velocity_min",
+    "CPUParticles3D.anim_offset_curve",
+    "CPUParticles3D.anim_offset_max",
+    "CPUParticles3D.anim_offset_min",
+    "CPUParticles3D.anim_speed_curve",
+    "CPUParticles3D.anim_speed_max",
+    "CPUParticles3D.anim_speed_min",
     "CPUParticles3D.capture_aabb",
     "CPUParticles3D.color",
     "CPUParticles3D.color_initial_ramp",
     "CPUParticles3D.color_ramp",
     "CPUParticles3D.convert_from_particles",
+    "CPUParticles3D.damping_curve",
+    "CPUParticles3D.damping_max",
+    "CPUParticles3D.damping_min",
     "CPUParticles3D.direction",
     "CPUParticles3D.draw_order",
     "CPUParticles3D.emission_box_extents",
@@ -2085,16 +2257,36 @@
     "CPUParticles3D.get_use_local_coordinates",
     "CPUParticles3D.get_visibility_aabb",
     "CPUParticles3D.gravity",
+    "CPUParticles3D.hue_variation_curve",
+    "CPUParticles3D.hue_variation_max",
+    "CPUParticles3D.hue_variation_min",
+    "CPUParticles3D.initial_velocity_max",
+    "CPUParticles3D.initial_velocity_min",
     "CPUParticles3D.is_emitting",
     "CPUParticles3D.lifetime",
     "CPUParticles3D.lifetime_randomness",
+    "CPUParticles3D.linear_accel_curve",
+    "CPUParticles3D.linear_accel_max",
+    "CPUParticles3D.linear_accel_min",
     "CPUParticles3D.local_coords",
     "CPUParticles3D.mesh",
     "CPUParticles3D.one_shot",
+    "CPUParticles3D.orbit_velocity_curve",
+    "CPUParticles3D.orbit_velocity_max",
+    "CPUParticles3D.orbit_velocity_min",
+    "CPUParticles3D.particle_flag_align_y",
+    "CPUParticles3D.particle_flag_disable_z",
+    "CPUParticles3D.particle_flag_rotate_y",
     "CPUParticles3D.preprocess",
+    "CPUParticles3D.radial_accel_curve",
+    "CPUParticles3D.radial_accel_max",
+    "CPUParticles3D.radial_accel_min",
     "CPUParticles3D.randomness",
     "CPUParticles3D.request_particles_process",
     "CPUParticles3D.restart",
+    "CPUParticles3D.scale_amount_curve",
+    "CPUParticles3D.scale_amount_max",
+    "CPUParticles3D.scale_amount_min",
     "CPUParticles3D.scale_curve_x",
     "CPUParticles3D.scale_curve_y",
     "CPUParticles3D.scale_curve_z",
@@ -2142,6 +2334,9 @@
     "CPUParticles3D.speed_scale",
     "CPUParticles3D.split_scale",
     "CPUParticles3D.spread",
+    "CPUParticles3D.tangential_accel_curve",
+    "CPUParticles3D.tangential_accel_max",
+    "CPUParticles3D.tangential_accel_min",
     "CPUParticles3D.use_fixed_seed",
     "CPUParticles3D.visibility_aabb",
     "CSGBox3D.get_material",
@@ -2281,8 +2476,12 @@
     "CallbackTweener.set_delay",
     "Camera2D.align",
     "Camera2D.anchor_mode",
+    "Camera2D.drag_bottom_margin",
     "Camera2D.drag_horizontal_enabled",
     "Camera2D.drag_horizontal_offset",
+    "Camera2D.drag_left_margin",
+    "Camera2D.drag_right_margin",
+    "Camera2D.drag_top_margin",
     "Camera2D.drag_vertical_enabled",
     "Camera2D.drag_vertical_offset",
     "Camera2D.editor_draw_drag_margin",
@@ -2317,8 +2516,12 @@
     "Camera2D.is_position_smoothing_enabled",
     "Camera2D.is_rotation_smoothing_enabled",
     "Camera2D.is_screen_drawing_enabled",
+    "Camera2D.limit_bottom",
     "Camera2D.limit_enabled",
+    "Camera2D.limit_left",
+    "Camera2D.limit_right",
     "Camera2D.limit_smoothed",
+    "Camera2D.limit_top",
     "Camera2D.make_current",
     "Camera2D.offset",
     "Camera2D.position_smoothing_enabled",
@@ -3301,8 +3504,13 @@
     "ConcavePolygonShape3D.backface_collision",
     "ConcavePolygonShape3D.is_backface_collision_enabled",
     "ConcavePolygonShape3D.set_backface_collision_enabled",
+    "ConeTwistJoint3D.bias",
     "ConeTwistJoint3D.get_param",
+    "ConeTwistJoint3D.relaxation",
     "ConeTwistJoint3D.set_param",
+    "ConeTwistJoint3D.softness",
+    "ConeTwistJoint3D.swing_span",
+    "ConeTwistJoint3D.twist_span",
     "ConfigFile.clear",
     "ConfigFile.encode_to_text",
     "ConfigFile.erase_section",
@@ -3346,6 +3554,10 @@
     "Control.focus_entered",
     "Control.focus_exited",
     "Control.focus_mode",
+    "Control.focus_neighbor_bottom",
+    "Control.focus_neighbor_left",
+    "Control.focus_neighbor_right",
+    "Control.focus_neighbor_top",
     "Control.focus_next",
     "Control.focus_previous",
     "Control.get_accessibility_description",
@@ -3437,6 +3649,10 @@
     "Control.mouse_exited",
     "Control.mouse_filter",
     "Control.mouse_force_pass_scroll_events",
+    "Control.offset_bottom",
+    "Control.offset_left",
+    "Control.offset_right",
+    "Control.offset_top",
     "Control.pivot_offset",
     "Control.pivot_offset_ratio",
     "Control.release_focus",
@@ -4551,13 +4767,18 @@
     "FileDialog.current_dir",
     "FileDialog.current_file",
     "FileDialog.current_path",
+    "FileDialog.deleting_enabled",
     "FileDialog.deselect_all",
     "FileDialog.dir_selected",
     "FileDialog.display_mode",
+    "FileDialog.favorites_enabled",
+    "FileDialog.file_filter_toggle_enabled",
     "FileDialog.file_mode",
     "FileDialog.file_selected",
+    "FileDialog.file_sort_options_enabled",
     "FileDialog.filename_filter",
     "FileDialog.filename_filter_changed",
+    "FileDialog.folder_creation_enabled",
     "FileDialog.get_access",
     "FileDialog.get_current_dir",
     "FileDialog.get_current_file",
@@ -4572,13 +4793,17 @@
     "FileDialog.get_root_subfolder",
     "FileDialog.get_use_native_dialog",
     "FileDialog.get_vbox",
+    "FileDialog.hidden_files_toggle_enabled",
     "FileDialog.invalidate",
     "FileDialog.is_customization_flag_enabled",
     "FileDialog.is_mode_overriding_title",
     "FileDialog.is_showing_hidden_files",
+    "FileDialog.layout_toggle_enabled",
     "FileDialog.mode_overrides_title",
     "FileDialog.option_count",
+    "FileDialog.overwrite_warning_enabled",
     "FileDialog.popup_file_dialog",
+    "FileDialog.recent_list_enabled",
     "FileDialog.root_subfolder",
     "FileDialog.set_access",
     "FileDialog.set_current_dir",
@@ -5245,6 +5470,10 @@
     "GPUParticles3D.collision_base_size",
     "GPUParticles3D.convert_from_particles",
     "GPUParticles3D.draw_order",
+    "GPUParticles3D.draw_pass_1",
+    "GPUParticles3D.draw_pass_2",
+    "GPUParticles3D.draw_pass_3",
+    "GPUParticles3D.draw_pass_4",
     "GPUParticles3D.draw_passes",
     "GPUParticles3D.draw_skin",
     "GPUParticles3D.emit_particle",
@@ -6515,6 +6744,8 @@
     "Label3D.autowrap_mode",
     "Label3D.autowrap_trim_flags",
     "Label3D.billboard",
+    "Label3D.double_sided",
+    "Label3D.fixed_size",
     "Label3D.font",
     "Label3D.font_size",
     "Label3D.generate_triangle_mesh",
@@ -6552,6 +6783,7 @@
     "Label3D.language",
     "Label3D.line_spacing",
     "Label3D.modulate",
+    "Label3D.no_depth_test",
     "Label3D.offset",
     "Label3D.outline_modulate",
     "Label3D.outline_render_priority",
@@ -6587,6 +6819,7 @@
     "Label3D.set_uppercase",
     "Label3D.set_vertical_alignment",
     "Label3D.set_width",
+    "Label3D.shaded",
     "Label3D.structured_text_bidi_override",
     "Label3D.text",
     "Label3D.text_direction",
@@ -6714,11 +6947,19 @@
     "Light3D.is_distance_fade_enabled",
     "Light3D.is_editor_only",
     "Light3D.is_negative",
+    "Light3D.light_angular_distance",
     "Light3D.light_bake_mode",
     "Light3D.light_color",
     "Light3D.light_cull_mask",
+    "Light3D.light_energy",
+    "Light3D.light_indirect_energy",
+    "Light3D.light_intensity_lumens",
+    "Light3D.light_intensity_lux",
     "Light3D.light_negative",
+    "Light3D.light_size",
+    "Light3D.light_specular",
     "Light3D.light_temperature",
+    "Light3D.light_volumetric_fog_energy",
     "Light3D.set_bake_mode",
     "Light3D.set_color",
     "Light3D.set_cull_mask",
@@ -6734,9 +6975,14 @@
     "Light3D.set_shadow_caster_mask",
     "Light3D.set_shadow_reverse_cull_face",
     "Light3D.set_temperature",
+    "Light3D.shadow_bias",
+    "Light3D.shadow_blur",
     "Light3D.shadow_caster_mask",
     "Light3D.shadow_enabled",
+    "Light3D.shadow_normal_bias",
+    "Light3D.shadow_opacity",
     "Light3D.shadow_reverse_cull_face",
+    "Light3D.shadow_transmittance_bias",
     "LightOccluder2D.get_occluder_light_mask",
     "LightOccluder2D.get_occluder_polygon",
     "LightOccluder2D.is_set_as_sdf_collision",
@@ -8452,6 +8698,10 @@
     "NinePatchRect.get_texture",
     "NinePatchRect.get_v_axis_stretch_mode",
     "NinePatchRect.is_draw_center_enabled",
+    "NinePatchRect.patch_margin_bottom",
+    "NinePatchRect.patch_margin_left",
+    "NinePatchRect.patch_margin_right",
+    "NinePatchRect.patch_margin_top",
     "NinePatchRect.region_rect",
     "NinePatchRect.set_draw_center",
     "NinePatchRect.set_h_axis_stretch_mode",
@@ -9479,13 +9729,31 @@
     "ParallaxLayer.set_mirroring",
     "ParallaxLayer.set_motion_offset",
     "ParallaxLayer.set_motion_scale",
+    "ParticleProcessMaterial.angle",
+    "ParticleProcessMaterial.angle_max",
+    "ParticleProcessMaterial.angle_min",
+    "ParticleProcessMaterial.angular_velocity",
+    "ParticleProcessMaterial.angular_velocity_max",
+    "ParticleProcessMaterial.angular_velocity_min",
+    "ParticleProcessMaterial.anim_offset",
+    "ParticleProcessMaterial.anim_offset_max",
+    "ParticleProcessMaterial.anim_offset_min",
+    "ParticleProcessMaterial.anim_speed",
+    "ParticleProcessMaterial.anim_speed_max",
+    "ParticleProcessMaterial.anim_speed_min",
     "ParticleProcessMaterial.attractor_interaction_enabled",
     "ParticleProcessMaterial.collision_bounce",
     "ParticleProcessMaterial.collision_friction",
     "ParticleProcessMaterial.collision_mode",
     "ParticleProcessMaterial.collision_use_scale",
     "ParticleProcessMaterial.color",
+    "ParticleProcessMaterial.damping",
+    "ParticleProcessMaterial.damping_max",
+    "ParticleProcessMaterial.damping_min",
     "ParticleProcessMaterial.direction",
+    "ParticleProcessMaterial.directional_velocity",
+    "ParticleProcessMaterial.directional_velocity_max",
+    "ParticleProcessMaterial.directional_velocity_min",
     "ParticleProcessMaterial.emission_box_extents",
     "ParticleProcessMaterial.emission_color_texture",
     "ParticleProcessMaterial.emission_normal_texture",
@@ -9549,10 +9817,38 @@
     "ParticleProcessMaterial.get_velocity_limit_curve",
     "ParticleProcessMaterial.get_velocity_pivot",
     "ParticleProcessMaterial.gravity",
+    "ParticleProcessMaterial.hue_variation",
+    "ParticleProcessMaterial.hue_variation_max",
+    "ParticleProcessMaterial.hue_variation_min",
     "ParticleProcessMaterial.inherit_velocity_ratio",
+    "ParticleProcessMaterial.initial_velocity",
+    "ParticleProcessMaterial.initial_velocity_max",
+    "ParticleProcessMaterial.initial_velocity_min",
     "ParticleProcessMaterial.is_attractor_interaction_enabled",
     "ParticleProcessMaterial.is_collision_using_scale",
     "ParticleProcessMaterial.lifetime_randomness",
+    "ParticleProcessMaterial.linear_accel",
+    "ParticleProcessMaterial.linear_accel_max",
+    "ParticleProcessMaterial.linear_accel_min",
+    "ParticleProcessMaterial.orbit_velocity",
+    "ParticleProcessMaterial.orbit_velocity_max",
+    "ParticleProcessMaterial.orbit_velocity_min",
+    "ParticleProcessMaterial.particle_flag_align_y",
+    "ParticleProcessMaterial.particle_flag_damping_as_friction",
+    "ParticleProcessMaterial.particle_flag_disable_z",
+    "ParticleProcessMaterial.particle_flag_rotate_y",
+    "ParticleProcessMaterial.radial_accel",
+    "ParticleProcessMaterial.radial_accel_max",
+    "ParticleProcessMaterial.radial_accel_min",
+    "ParticleProcessMaterial.radial_velocity",
+    "ParticleProcessMaterial.radial_velocity_max",
+    "ParticleProcessMaterial.radial_velocity_min",
+    "ParticleProcessMaterial.scale",
+    "ParticleProcessMaterial.scale_max",
+    "ParticleProcessMaterial.scale_min",
+    "ParticleProcessMaterial.scale_over_velocity",
+    "ParticleProcessMaterial.scale_over_velocity_max",
+    "ParticleProcessMaterial.scale_over_velocity_min",
     "ParticleProcessMaterial.set_alpha_curve",
     "ParticleProcessMaterial.set_attractor_interaction_enabled",
     "ParticleProcessMaterial.set_collision_bounce",
@@ -9608,7 +9904,16 @@
     "ParticleProcessMaterial.sub_emitter_frequency",
     "ParticleProcessMaterial.sub_emitter_keep_velocity",
     "ParticleProcessMaterial.sub_emitter_mode",
+    "ParticleProcessMaterial.tangential_accel",
+    "ParticleProcessMaterial.tangential_accel_max",
+    "ParticleProcessMaterial.tangential_accel_min",
     "ParticleProcessMaterial.turbulence_enabled",
+    "ParticleProcessMaterial.turbulence_influence",
+    "ParticleProcessMaterial.turbulence_influence_max",
+    "ParticleProcessMaterial.turbulence_influence_min",
+    "ParticleProcessMaterial.turbulence_initial_displacement",
+    "ParticleProcessMaterial.turbulence_initial_displacement_max",
+    "ParticleProcessMaterial.turbulence_initial_displacement_min",
     "ParticleProcessMaterial.turbulence_noise_scale",
     "ParticleProcessMaterial.turbulence_noise_speed",
     "ParticleProcessMaterial.turbulence_noise_speed_random",
@@ -9791,6 +10096,12 @@
     "PhysicsBody2D.remove_collision_exception_with",
     "PhysicsBody2D.test_move",
     "PhysicsBody3D.add_collision_exception_with",
+    "PhysicsBody3D.axis_lock_angular_x",
+    "PhysicsBody3D.axis_lock_angular_y",
+    "PhysicsBody3D.axis_lock_angular_z",
+    "PhysicsBody3D.axis_lock_linear_x",
+    "PhysicsBody3D.axis_lock_linear_y",
+    "PhysicsBody3D.axis_lock_linear_z",
     "PhysicsBody3D.get_axis_lock",
     "PhysicsBody3D.get_gravity",
     "PhysicsBody3D.move_and_collide",
@@ -10908,6 +11219,11 @@
     "RDShaderFile.get_spirv",
     "RDShaderFile.set_base_error",
     "RDShaderFile.set_bytecode",
+    "RDShaderSPIRV.compile_error_compute",
+    "RDShaderSPIRV.compile_error_fragment",
+    "RDShaderSPIRV.compile_error_tesselation_control",
+    "RDShaderSPIRV.compile_error_tesselation_evaluation",
+    "RDShaderSPIRV.compile_error_vertex",
     "RDShaderSPIRV.get_stage_compile_error",
     "RDShaderSPIRV.set_stage_compile_error",
     "RDShaderSource.get_language",
@@ -10915,6 +11231,11 @@
     "RDShaderSource.language",
     "RDShaderSource.set_language",
     "RDShaderSource.set_stage_source",
+    "RDShaderSource.source_compute",
+    "RDShaderSource.source_fragment",
+    "RDShaderSource.source_tesselation_control",
+    "RDShaderSource.source_tesselation_evaluation",
+    "RDShaderSource.source_vertex",
     "RDTextureFormat.add_shareable_format",
     "RDTextureFormat.array_layers",
     "RDTextureFormat.depth",
@@ -13292,6 +13613,8 @@
     "SpriteBase3D.axis",
     "SpriteBase3D.billboard",
     "SpriteBase3D.centered",
+    "SpriteBase3D.double_sided",
+    "SpriteBase3D.fixed_size",
     "SpriteBase3D.flip_h",
     "SpriteBase3D.flip_v",
     "SpriteBase3D.generate_triangle_mesh",
@@ -13313,6 +13636,7 @@
     "SpriteBase3D.is_flipped_h",
     "SpriteBase3D.is_flipped_v",
     "SpriteBase3D.modulate",
+    "SpriteBase3D.no_depth_test",
     "SpriteBase3D.offset",
     "SpriteBase3D.pixel_size",
     "SpriteBase3D.render_priority",
@@ -13332,7 +13656,9 @@
     "SpriteBase3D.set_pixel_size",
     "SpriteBase3D.set_render_priority",
     "SpriteBase3D.set_texture_filter",
+    "SpriteBase3D.shaded",
     "SpriteBase3D.texture_filter",
+    "SpriteBase3D.transparent",
     "SpriteFrames.add_animation",
     "SpriteFrames.add_frame",
     "SpriteFrames.clear",
@@ -13441,6 +13767,10 @@
     "StreamPeerUDS.bind",
     "StreamPeerUDS.connect_to_host",
     "StreamPeerUDS.get_connected_path",
+    "StyleBox.content_margin_bottom",
+    "StyleBox.content_margin_left",
+    "StyleBox.content_margin_right",
+    "StyleBox.content_margin_top",
     "StyleBox.draw",
     "StyleBox.get_content_margin",
     "StyleBox.get_current_item_drawn",
@@ -13455,8 +13785,20 @@
     "StyleBoxFlat.bg_color",
     "StyleBoxFlat.border_blend",
     "StyleBoxFlat.border_color",
+    "StyleBoxFlat.border_width_bottom",
+    "StyleBoxFlat.border_width_left",
+    "StyleBoxFlat.border_width_right",
+    "StyleBoxFlat.border_width_top",
     "StyleBoxFlat.corner_detail",
+    "StyleBoxFlat.corner_radius_bottom_left",
+    "StyleBoxFlat.corner_radius_bottom_right",
+    "StyleBoxFlat.corner_radius_top_left",
+    "StyleBoxFlat.corner_radius_top_right",
     "StyleBoxFlat.draw_center",
+    "StyleBoxFlat.expand_margin_bottom",
+    "StyleBoxFlat.expand_margin_left",
+    "StyleBoxFlat.expand_margin_right",
+    "StyleBoxFlat.expand_margin_top",
     "StyleBoxFlat.get_aa_size",
     "StyleBoxFlat.get_bg_color",
     "StyleBoxFlat.get_border_blend",
@@ -13511,6 +13853,10 @@
     "StyleBoxTexture.axis_stretch_horizontal",
     "StyleBoxTexture.axis_stretch_vertical",
     "StyleBoxTexture.draw_center",
+    "StyleBoxTexture.expand_margin_bottom",
+    "StyleBoxTexture.expand_margin_left",
+    "StyleBoxTexture.expand_margin_right",
+    "StyleBoxTexture.expand_margin_top",
     "StyleBoxTexture.get_expand_margin",
     "StyleBoxTexture.get_h_axis_stretch_mode",
     "StyleBoxTexture.get_modulate",
@@ -13532,6 +13878,10 @@
     "StyleBoxTexture.set_texture_margin_all",
     "StyleBoxTexture.set_v_axis_stretch_mode",
     "StyleBoxTexture.texture",
+    "StyleBoxTexture.texture_margin_bottom",
+    "StyleBoxTexture.texture_margin_left",
+    "StyleBoxTexture.texture_margin_right",
+    "StyleBoxTexture.texture_margin_top",
     "SubViewport.get_clear_mode",
     "SubViewport.get_size",
     "SubViewport.get_size_2d_override",
@@ -14530,6 +14880,10 @@
     "TextureProgressBar.set_tint_progress",
     "TextureProgressBar.set_tint_under",
     "TextureProgressBar.set_under_texture",
+    "TextureProgressBar.stretch_margin_bottom",
+    "TextureProgressBar.stretch_margin_left",
+    "TextureProgressBar.stretch_margin_right",
+    "TextureProgressBar.stretch_margin_top",
     "TextureProgressBar.texture_over",
     "TextureProgressBar.texture_progress",
     "TextureProgressBar.texture_progress_offset",
@@ -15699,6 +16053,10 @@
     "Viewport.physics_object_picking_first_only",
     "Viewport.physics_object_picking_sort",
     "Viewport.positional_shadow_atlas_16_bits",
+    "Viewport.positional_shadow_atlas_quad_0",
+    "Viewport.positional_shadow_atlas_quad_1",
+    "Viewport.positional_shadow_atlas_quad_2",
+    "Viewport.positional_shadow_atlas_quad_3",
     "Viewport.positional_shadow_atlas_size",
     "Viewport.push_input",
     "Viewport.push_text_input",
@@ -16335,8 +16693,10 @@
     "Window.add_theme_font_size_override",
     "Window.add_theme_icon_override",
     "Window.add_theme_stylebox_override",
+    "Window.always_on_top",
     "Window.auto_translate",
     "Window.begin_bulk_theme_override",
+    "Window.borderless",
     "Window.can_draw",
     "Window.child_controls_changed",
     "Window.close_requested",
@@ -16348,7 +16708,9 @@
     "Window.current_screen",
     "Window.dpi_changed",
     "Window.end_bulk_theme_override",
+    "Window.exclude_from_capture",
     "Window.exclusive",
+    "Window.extend_to_title",
     "Window.focus_entered",
     "Window.focus_exited",
     "Window.force_native",
@@ -16417,10 +16779,13 @@
     "Window.is_wrapping_controls",
     "Window.keep_title_visible",
     "Window.max_size",
+    "Window.maximize_disabled",
     "Window.min_size",
+    "Window.minimize_disabled",
     "Window.mode",
     "Window.mouse_entered",
     "Window.mouse_exited",
+    "Window.mouse_passthrough",
     "Window.move_to_center",
     "Window.move_to_foreground",
     "Window.nonclient_area",
@@ -16435,6 +16800,8 @@
     "Window.popup_exclusive_centered_ratio",
     "Window.popup_exclusive_on_parent",
     "Window.popup_on_parent",
+    "Window.popup_window",
+    "Window.popup_wm_hint",
     "Window.position",
     "Window.remove_theme_color_override",
     "Window.remove_theme_constant_override",
@@ -16476,6 +16843,7 @@
     "Window.set_use_font_oversampling",
     "Window.set_visible",
     "Window.set_wrap_controls",
+    "Window.sharp_corners",
     "Window.show",
     "Window.size",
     "Window.start_drag",
@@ -16487,6 +16855,9 @@
     "Window.titlebar_changed",
     "Window.transient",
     "Window.transient_to_focused",
+    "Window.transparent",
+    "Window.unfocusable",
+    "Window.unresizable",
     "Window.visibility_changed",
     "Window.visible",
     "Window.window_input",
@@ -16865,70 +17236,6 @@
     "AudioStreamPlayback.mix_audio",
     "AudioStreamPlaybackResampled._get_stream_sampling_rate",
     "AudioStreamPlaybackResampled._mix_resampled",
-    "AudioStreamPlaylist.stream_0",
-    "AudioStreamPlaylist.stream_1",
-    "AudioStreamPlaylist.stream_10",
-    "AudioStreamPlaylist.stream_11",
-    "AudioStreamPlaylist.stream_12",
-    "AudioStreamPlaylist.stream_13",
-    "AudioStreamPlaylist.stream_14",
-    "AudioStreamPlaylist.stream_15",
-    "AudioStreamPlaylist.stream_16",
-    "AudioStreamPlaylist.stream_17",
-    "AudioStreamPlaylist.stream_18",
-    "AudioStreamPlaylist.stream_19",
-    "AudioStreamPlaylist.stream_2",
-    "AudioStreamPlaylist.stream_20",
-    "AudioStreamPlaylist.stream_21",
-    "AudioStreamPlaylist.stream_22",
-    "AudioStreamPlaylist.stream_23",
-    "AudioStreamPlaylist.stream_24",
-    "AudioStreamPlaylist.stream_25",
-    "AudioStreamPlaylist.stream_26",
-    "AudioStreamPlaylist.stream_27",
-    "AudioStreamPlaylist.stream_28",
-    "AudioStreamPlaylist.stream_29",
-    "AudioStreamPlaylist.stream_3",
-    "AudioStreamPlaylist.stream_30",
-    "AudioStreamPlaylist.stream_31",
-    "AudioStreamPlaylist.stream_32",
-    "AudioStreamPlaylist.stream_33",
-    "AudioStreamPlaylist.stream_34",
-    "AudioStreamPlaylist.stream_35",
-    "AudioStreamPlaylist.stream_36",
-    "AudioStreamPlaylist.stream_37",
-    "AudioStreamPlaylist.stream_38",
-    "AudioStreamPlaylist.stream_39",
-    "AudioStreamPlaylist.stream_4",
-    "AudioStreamPlaylist.stream_40",
-    "AudioStreamPlaylist.stream_41",
-    "AudioStreamPlaylist.stream_42",
-    "AudioStreamPlaylist.stream_43",
-    "AudioStreamPlaylist.stream_44",
-    "AudioStreamPlaylist.stream_45",
-    "AudioStreamPlaylist.stream_46",
-    "AudioStreamPlaylist.stream_47",
-    "AudioStreamPlaylist.stream_48",
-    "AudioStreamPlaylist.stream_49",
-    "AudioStreamPlaylist.stream_5",
-    "AudioStreamPlaylist.stream_50",
-    "AudioStreamPlaylist.stream_51",
-    "AudioStreamPlaylist.stream_52",
-    "AudioStreamPlaylist.stream_53",
-    "AudioStreamPlaylist.stream_54",
-    "AudioStreamPlaylist.stream_55",
-    "AudioStreamPlaylist.stream_56",
-    "AudioStreamPlaylist.stream_57",
-    "AudioStreamPlaylist.stream_58",
-    "AudioStreamPlaylist.stream_59",
-    "AudioStreamPlaylist.stream_6",
-    "AudioStreamPlaylist.stream_60",
-    "AudioStreamPlaylist.stream_61",
-    "AudioStreamPlaylist.stream_62",
-    "AudioStreamPlaylist.stream_63",
-    "AudioStreamPlaylist.stream_7",
-    "AudioStreamPlaylist.stream_8",
-    "AudioStreamPlaylist.stream_9",
     "AudioStreamWAV.data",
     "AudioStreamWAV.get_data",
     "AudioStreamWAV.get_tags",
@@ -16939,159 +17246,28 @@
     "AudioStreamWAV.tags",
     "BaseButton._pressed",
     "BaseButton._toggled",
-    "BaseMaterial3D.albedo_texture",
-    "BaseMaterial3D.albedo_texture_force_srgb",
-    "BaseMaterial3D.albedo_texture_msdf",
-    "BaseMaterial3D.anisotropy_enabled",
-    "BaseMaterial3D.anisotropy_flowmap",
-    "BaseMaterial3D.ao_enabled",
-    "BaseMaterial3D.ao_on_uv2",
-    "BaseMaterial3D.ao_texture",
-    "BaseMaterial3D.backlight_enabled",
-    "BaseMaterial3D.backlight_texture",
-    "BaseMaterial3D.bent_normal_enabled",
-    "BaseMaterial3D.bent_normal_texture",
-    "BaseMaterial3D.billboard_keep_scale",
-    "BaseMaterial3D.clearcoat_enabled",
-    "BaseMaterial3D.clearcoat_texture",
-    "BaseMaterial3D.detail_albedo",
-    "BaseMaterial3D.detail_enabled",
-    "BaseMaterial3D.detail_mask",
-    "BaseMaterial3D.detail_normal",
-    "BaseMaterial3D.disable_ambient_light",
-    "BaseMaterial3D.disable_fog",
-    "BaseMaterial3D.disable_receive_shadows",
-    "BaseMaterial3D.disable_specular_occlusion",
-    "BaseMaterial3D.emission_enabled",
-    "BaseMaterial3D.emission_on_uv2",
-    "BaseMaterial3D.emission_texture",
-    "BaseMaterial3D.fixed_size",
-    "BaseMaterial3D.heightmap_enabled",
-    "BaseMaterial3D.heightmap_flip_texture",
-    "BaseMaterial3D.heightmap_texture",
-    "BaseMaterial3D.metallic_texture",
-    "BaseMaterial3D.no_depth_test",
-    "BaseMaterial3D.normal_enabled",
-    "BaseMaterial3D.normal_texture",
-    "BaseMaterial3D.orm_texture",
-    "BaseMaterial3D.refraction_enabled",
-    "BaseMaterial3D.refraction_texture",
-    "BaseMaterial3D.rim_enabled",
-    "BaseMaterial3D.rim_texture",
-    "BaseMaterial3D.roughness_texture",
-    "BaseMaterial3D.shadow_to_opacity",
-    "BaseMaterial3D.subsurf_scatter_enabled",
-    "BaseMaterial3D.subsurf_scatter_skin_mode",
-    "BaseMaterial3D.subsurf_scatter_texture",
-    "BaseMaterial3D.subsurf_scatter_transmittance_enabled",
-    "BaseMaterial3D.subsurf_scatter_transmittance_texture",
-    "BaseMaterial3D.texture_repeat",
-    "BaseMaterial3D.use_fov_override",
-    "BaseMaterial3D.use_particle_trails",
-    "BaseMaterial3D.use_point_size",
-    "BaseMaterial3D.use_z_clip_scale",
-    "BaseMaterial3D.uv1_triplanar",
-    "BaseMaterial3D.uv1_world_triplanar",
-    "BaseMaterial3D.uv2_triplanar",
-    "BaseMaterial3D.uv2_world_triplanar",
-    "BaseMaterial3D.vertex_color_is_srgb",
-    "BaseMaterial3D.vertex_color_use_as_albedo",
     "BitMap.data",
     "BitMap.opaque_to_polygons",
     "BoneAttachment3D.bone_name",
     "ButtonGroup.get_buttons",
-    "CPUParticles2D.angle_curve",
-    "CPUParticles2D.angle_max",
-    "CPUParticles2D.angle_min",
-    "CPUParticles2D.angular_velocity_curve",
-    "CPUParticles2D.angular_velocity_max",
-    "CPUParticles2D.angular_velocity_min",
-    "CPUParticles2D.anim_offset_curve",
-    "CPUParticles2D.anim_offset_max",
-    "CPUParticles2D.anim_offset_min",
-    "CPUParticles2D.anim_speed_curve",
-    "CPUParticles2D.anim_speed_max",
-    "CPUParticles2D.anim_speed_min",
-    "CPUParticles2D.damping_curve",
-    "CPUParticles2D.damping_max",
-    "CPUParticles2D.damping_min",
     "CPUParticles2D.emission_colors",
     "CPUParticles2D.emission_normals",
     "CPUParticles2D.emission_points",
     "CPUParticles2D.get_emission_colors",
     "CPUParticles2D.get_emission_normals",
     "CPUParticles2D.get_emission_points",
-    "CPUParticles2D.hue_variation_curve",
-    "CPUParticles2D.hue_variation_max",
-    "CPUParticles2D.hue_variation_min",
-    "CPUParticles2D.initial_velocity_max",
-    "CPUParticles2D.initial_velocity_min",
-    "CPUParticles2D.linear_accel_curve",
-    "CPUParticles2D.linear_accel_max",
-    "CPUParticles2D.linear_accel_min",
-    "CPUParticles2D.orbit_velocity_curve",
-    "CPUParticles2D.orbit_velocity_max",
-    "CPUParticles2D.orbit_velocity_min",
-    "CPUParticles2D.particle_flag_align_y",
-    "CPUParticles2D.radial_accel_curve",
-    "CPUParticles2D.radial_accel_max",
-    "CPUParticles2D.radial_accel_min",
-    "CPUParticles2D.scale_amount_curve",
-    "CPUParticles2D.scale_amount_max",
-    "CPUParticles2D.scale_amount_min",
     "CPUParticles2D.set_emission_colors",
     "CPUParticles2D.set_emission_normals",
     "CPUParticles2D.set_emission_points",
-    "CPUParticles2D.tangential_accel_curve",
-    "CPUParticles2D.tangential_accel_max",
-    "CPUParticles2D.tangential_accel_min",
-    "CPUParticles3D.angle_curve",
-    "CPUParticles3D.angle_max",
-    "CPUParticles3D.angle_min",
-    "CPUParticles3D.angular_velocity_curve",
-    "CPUParticles3D.angular_velocity_max",
-    "CPUParticles3D.angular_velocity_min",
-    "CPUParticles3D.anim_offset_curve",
-    "CPUParticles3D.anim_offset_max",
-    "CPUParticles3D.anim_offset_min",
-    "CPUParticles3D.anim_speed_curve",
-    "CPUParticles3D.anim_speed_max",
-    "CPUParticles3D.anim_speed_min",
-    "CPUParticles3D.damping_curve",
-    "CPUParticles3D.damping_max",
-    "CPUParticles3D.damping_min",
     "CPUParticles3D.emission_colors",
     "CPUParticles3D.emission_normals",
     "CPUParticles3D.emission_points",
     "CPUParticles3D.get_emission_colors",
     "CPUParticles3D.get_emission_normals",
     "CPUParticles3D.get_emission_points",
-    "CPUParticles3D.hue_variation_curve",
-    "CPUParticles3D.hue_variation_max",
-    "CPUParticles3D.hue_variation_min",
-    "CPUParticles3D.initial_velocity_max",
-    "CPUParticles3D.initial_velocity_min",
-    "CPUParticles3D.linear_accel_curve",
-    "CPUParticles3D.linear_accel_max",
-    "CPUParticles3D.linear_accel_min",
-    "CPUParticles3D.orbit_velocity_curve",
-    "CPUParticles3D.orbit_velocity_max",
-    "CPUParticles3D.orbit_velocity_min",
-    "CPUParticles3D.particle_flag_align_y",
-    "CPUParticles3D.particle_flag_disable_z",
-    "CPUParticles3D.particle_flag_rotate_y",
-    "CPUParticles3D.radial_accel_curve",
-    "CPUParticles3D.radial_accel_max",
-    "CPUParticles3D.radial_accel_min",
-    "CPUParticles3D.scale_amount_curve",
-    "CPUParticles3D.scale_amount_max",
-    "CPUParticles3D.scale_amount_min",
     "CPUParticles3D.set_emission_colors",
     "CPUParticles3D.set_emission_normals",
     "CPUParticles3D.set_emission_points",
-    "CPUParticles3D.tangential_accel_curve",
-    "CPUParticles3D.tangential_accel_max",
-    "CPUParticles3D.tangential_accel_min",
     "CSGBox3D.material",
     "CSGCylinder3D.material",
     "CSGMesh3D.material",
@@ -17105,14 +17281,6 @@
     "CSGSphere3D.material",
     "CSGTorus3D.material",
     "Camera2D.custom_viewport",
-    "Camera2D.drag_bottom_margin",
-    "Camera2D.drag_left_margin",
-    "Camera2D.drag_right_margin",
-    "Camera2D.drag_top_margin",
-    "Camera2D.limit_bottom",
-    "Camera2D.limit_left",
-    "Camera2D.limit_right",
-    "Camera2D.limit_top",
     "Camera3D.attributes",
     "Camera3D.get_frustum",
     "CameraFeed._activate_feed",
@@ -17221,11 +17389,6 @@
     "ConcavePolygonShape3D.data",
     "ConcavePolygonShape3D.get_faces",
     "ConcavePolygonShape3D.set_faces",
-    "ConeTwistJoint3D.bias",
-    "ConeTwistJoint3D.relaxation",
-    "ConeTwistJoint3D.softness",
-    "ConeTwistJoint3D.swing_span",
-    "ConeTwistJoint3D.twist_span",
     "ConfigFile.get_section_keys",
     "ConfigFile.get_sections",
     "ConfigFile.get_value",
@@ -17254,10 +17417,6 @@
     "Control.anchor_right",
     "Control.anchor_top",
     "Control.anchors_preset",
-    "Control.focus_neighbor_bottom",
-    "Control.focus_neighbor_left",
-    "Control.focus_neighbor_right",
-    "Control.focus_neighbor_top",
     "Control.force_drag",
     "Control.get_accessibility_controls_nodes",
     "Control.get_accessibility_described_by_nodes",
@@ -17265,10 +17424,6 @@
     "Control.get_accessibility_labeled_by_nodes",
     "Control.global_position",
     "Control.layout_mode",
-    "Control.offset_bottom",
-    "Control.offset_left",
-    "Control.offset_right",
-    "Control.offset_top",
     "Control.position",
     "Control.set_accessibility_controls_nodes",
     "Control.set_accessibility_described_by_nodes",
@@ -17401,22 +17556,13 @@
     "FileAccess.store_csv_line",
     "FileAccess.store_var",
     "FileDialog.add_option",
-    "FileDialog.deleting_enabled",
-    "FileDialog.favorites_enabled",
-    "FileDialog.file_filter_toggle_enabled",
-    "FileDialog.file_sort_options_enabled",
     "FileDialog.files_selected",
     "FileDialog.filters",
-    "FileDialog.folder_creation_enabled",
     "FileDialog.get_favorite_list",
     "FileDialog.get_filters",
     "FileDialog.get_option_values",
     "FileDialog.get_recent_list",
     "FileDialog.get_selected_options",
-    "FileDialog.hidden_files_toggle_enabled",
-    "FileDialog.layout_toggle_enabled",
-    "FileDialog.overwrite_warning_enabled",
-    "FileDialog.recent_list_enabled",
     "FileDialog.set_favorite_list",
     "FileDialog.set_filters",
     "FileDialog.set_get_icon_callback",
@@ -17632,10 +17778,6 @@
     "GLTFState.unique_animation_names",
     "GLTFState.unique_names",
     "GPUParticles2D.process_material",
-    "GPUParticles3D.draw_pass_1",
-    "GPUParticles3D.draw_pass_2",
-    "GPUParticles3D.draw_pass_3",
-    "GPUParticles3D.draw_pass_4",
     "GPUParticles3D.process_material",
     "Geometry2D.bresenham_line",
     "Geometry2D.clip_polygons",
@@ -17802,27 +17944,10 @@
     "Label.set_tab_stops",
     "Label.structured_text_bidi_override_options",
     "Label.tab_stops",
-    "Label3D.double_sided",
-    "Label3D.fixed_size",
     "Label3D.get_structured_text_bidi_override_options",
-    "Label3D.no_depth_test",
     "Label3D.set_structured_text_bidi_override_options",
-    "Label3D.shaded",
     "Label3D.structured_text_bidi_override_options",
-    "Light3D.light_angular_distance",
-    "Light3D.light_energy",
-    "Light3D.light_indirect_energy",
-    "Light3D.light_intensity_lumens",
-    "Light3D.light_intensity_lux",
     "Light3D.light_projector",
-    "Light3D.light_size",
-    "Light3D.light_specular",
-    "Light3D.light_volumetric_fog_energy",
-    "Light3D.shadow_bias",
-    "Light3D.shadow_blur",
-    "Light3D.shadow_normal_bias",
-    "Light3D.shadow_opacity",
-    "Light3D.shadow_transmittance_bias",
     "LightmapGI.camera_attributes",
     "LightmapGIData.get_lightmap_textures",
     "LightmapGIData.get_shadowmask_textures",
@@ -18098,10 +18223,6 @@
     "NavigationServer3D.simplify_path",
     "NavigationServer3D.source_geometry_parser_set_callback",
     "NavigationServer3DManager.register_server",
-    "NinePatchRect.patch_margin_bottom",
-    "NinePatchRect.patch_margin_left",
-    "NinePatchRect.patch_margin_right",
-    "NinePatchRect.patch_margin_top",
     "Node._enter_tree",
     "Node._exit_tree",
     "Node._get_accessibility_configuration_warnings",
@@ -18323,79 +18444,24 @@
     "PacketPeerExtension._get_packet",
     "PacketPeerExtension._put_packet",
     "ParticleProcessMaterial.alpha_curve",
-    "ParticleProcessMaterial.angle",
     "ParticleProcessMaterial.angle_curve",
-    "ParticleProcessMaterial.angle_max",
-    "ParticleProcessMaterial.angle_min",
-    "ParticleProcessMaterial.angular_velocity",
     "ParticleProcessMaterial.angular_velocity_curve",
-    "ParticleProcessMaterial.angular_velocity_max",
-    "ParticleProcessMaterial.angular_velocity_min",
-    "ParticleProcessMaterial.anim_offset",
     "ParticleProcessMaterial.anim_offset_curve",
-    "ParticleProcessMaterial.anim_offset_max",
-    "ParticleProcessMaterial.anim_offset_min",
-    "ParticleProcessMaterial.anim_speed",
     "ParticleProcessMaterial.anim_speed_curve",
-    "ParticleProcessMaterial.anim_speed_max",
-    "ParticleProcessMaterial.anim_speed_min",
     "ParticleProcessMaterial.color_initial_ramp",
     "ParticleProcessMaterial.color_ramp",
-    "ParticleProcessMaterial.damping",
     "ParticleProcessMaterial.damping_curve",
-    "ParticleProcessMaterial.damping_max",
-    "ParticleProcessMaterial.damping_min",
-    "ParticleProcessMaterial.directional_velocity",
     "ParticleProcessMaterial.directional_velocity_curve",
-    "ParticleProcessMaterial.directional_velocity_max",
-    "ParticleProcessMaterial.directional_velocity_min",
     "ParticleProcessMaterial.emission_curve",
-    "ParticleProcessMaterial.hue_variation",
     "ParticleProcessMaterial.hue_variation_curve",
-    "ParticleProcessMaterial.hue_variation_max",
-    "ParticleProcessMaterial.hue_variation_min",
-    "ParticleProcessMaterial.initial_velocity",
-    "ParticleProcessMaterial.initial_velocity_max",
-    "ParticleProcessMaterial.initial_velocity_min",
-    "ParticleProcessMaterial.linear_accel",
     "ParticleProcessMaterial.linear_accel_curve",
-    "ParticleProcessMaterial.linear_accel_max",
-    "ParticleProcessMaterial.linear_accel_min",
-    "ParticleProcessMaterial.orbit_velocity",
     "ParticleProcessMaterial.orbit_velocity_curve",
-    "ParticleProcessMaterial.orbit_velocity_max",
-    "ParticleProcessMaterial.orbit_velocity_min",
-    "ParticleProcessMaterial.particle_flag_align_y",
-    "ParticleProcessMaterial.particle_flag_damping_as_friction",
-    "ParticleProcessMaterial.particle_flag_disable_z",
-    "ParticleProcessMaterial.particle_flag_rotate_y",
-    "ParticleProcessMaterial.radial_accel",
     "ParticleProcessMaterial.radial_accel_curve",
-    "ParticleProcessMaterial.radial_accel_max",
-    "ParticleProcessMaterial.radial_accel_min",
-    "ParticleProcessMaterial.radial_velocity",
     "ParticleProcessMaterial.radial_velocity_curve",
-    "ParticleProcessMaterial.radial_velocity_max",
-    "ParticleProcessMaterial.radial_velocity_min",
-    "ParticleProcessMaterial.scale",
     "ParticleProcessMaterial.scale_curve",
-    "ParticleProcessMaterial.scale_max",
-    "ParticleProcessMaterial.scale_min",
-    "ParticleProcessMaterial.scale_over_velocity",
     "ParticleProcessMaterial.scale_over_velocity_curve",
-    "ParticleProcessMaterial.scale_over_velocity_max",
-    "ParticleProcessMaterial.scale_over_velocity_min",
-    "ParticleProcessMaterial.tangential_accel",
     "ParticleProcessMaterial.tangential_accel_curve",
-    "ParticleProcessMaterial.tangential_accel_max",
-    "ParticleProcessMaterial.tangential_accel_min",
-    "ParticleProcessMaterial.turbulence_influence",
-    "ParticleProcessMaterial.turbulence_influence_max",
-    "ParticleProcessMaterial.turbulence_influence_min",
     "ParticleProcessMaterial.turbulence_influence_over_life",
-    "ParticleProcessMaterial.turbulence_initial_displacement",
-    "ParticleProcessMaterial.turbulence_initial_displacement_max",
-    "ParticleProcessMaterial.turbulence_initial_displacement_min",
     "ParticleProcessMaterial.velocity_limit_curve",
     "Performance.add_custom_monitor",
     "Performance.get_custom_monitor",
@@ -18404,12 +18470,6 @@
     "PhysicalBone3D._integrate_forces",
     "PhysicalBoneSimulator3D.physical_bones_start_simulation",
     "PhysicsBody2D.get_collision_exceptions",
-    "PhysicsBody3D.axis_lock_angular_x",
-    "PhysicsBody3D.axis_lock_angular_y",
-    "PhysicsBody3D.axis_lock_angular_z",
-    "PhysicsBody3D.axis_lock_linear_x",
-    "PhysicsBody3D.axis_lock_linear_y",
-    "PhysicsBody3D.axis_lock_linear_z",
     "PhysicsBody3D.get_collision_exceptions",
     "PhysicsDirectBodyState2D.center_of_mass",
     "PhysicsDirectBodyState2D.center_of_mass_local",
@@ -19019,18 +19079,8 @@
     "RDShaderSPIRV.bytecode_tesselation_control",
     "RDShaderSPIRV.bytecode_tesselation_evaluation",
     "RDShaderSPIRV.bytecode_vertex",
-    "RDShaderSPIRV.compile_error_compute",
-    "RDShaderSPIRV.compile_error_fragment",
-    "RDShaderSPIRV.compile_error_tesselation_control",
-    "RDShaderSPIRV.compile_error_tesselation_evaluation",
-    "RDShaderSPIRV.compile_error_vertex",
     "RDShaderSPIRV.get_stage_bytecode",
     "RDShaderSPIRV.set_stage_bytecode",
-    "RDShaderSource.source_compute",
-    "RDShaderSource.source_fragment",
-    "RDShaderSource.source_tesselation_control",
-    "RDShaderSource.source_tesselation_evaluation",
-    "RDShaderSource.source_vertex",
     "RDUniform.get_ids",
     "RandomNumberGenerator.rand_weighted",
     "Range._value_changed",
@@ -19372,11 +19422,6 @@
     "SpotLight3D.spot_attenuation",
     "SpotLight3D.spot_range",
     "SpringBoneCollision3D.bone_name",
-    "SpriteBase3D.double_sided",
-    "SpriteBase3D.fixed_size",
-    "SpriteBase3D.no_depth_test",
-    "SpriteBase3D.shaded",
-    "SpriteBase3D.transparent",
     "SpriteFrames.animations",
     "SpriteFrames.get_animation_names",
     "StreamPeer.get_data",
@@ -19397,30 +19442,6 @@
     "StyleBox._get_draw_rect",
     "StyleBox._get_minimum_size",
     "StyleBox._test_mask",
-    "StyleBox.content_margin_bottom",
-    "StyleBox.content_margin_left",
-    "StyleBox.content_margin_right",
-    "StyleBox.content_margin_top",
-    "StyleBoxFlat.border_width_bottom",
-    "StyleBoxFlat.border_width_left",
-    "StyleBoxFlat.border_width_right",
-    "StyleBoxFlat.border_width_top",
-    "StyleBoxFlat.corner_radius_bottom_left",
-    "StyleBoxFlat.corner_radius_bottom_right",
-    "StyleBoxFlat.corner_radius_top_left",
-    "StyleBoxFlat.corner_radius_top_right",
-    "StyleBoxFlat.expand_margin_bottom",
-    "StyleBoxFlat.expand_margin_left",
-    "StyleBoxFlat.expand_margin_right",
-    "StyleBoxFlat.expand_margin_top",
-    "StyleBoxTexture.expand_margin_bottom",
-    "StyleBoxTexture.expand_margin_left",
-    "StyleBoxTexture.expand_margin_right",
-    "StyleBoxTexture.expand_margin_top",
-    "StyleBoxTexture.texture_margin_bottom",
-    "StyleBoxTexture.texture_margin_left",
-    "StyleBoxTexture.texture_margin_right",
-    "StyleBoxTexture.texture_margin_top",
     "SubViewportContainer._propagate_input_event",
     "SurfaceTool.add_triangle_fan",
     "SurfaceTool.commit",
@@ -19788,10 +19809,6 @@
     "TextureLayered._get_layers",
     "TextureLayered._get_width",
     "TextureLayered._has_mipmaps",
-    "TextureProgressBar.stretch_margin_bottom",
-    "TextureProgressBar.stretch_margin_left",
-    "TextureProgressBar.stretch_margin_right",
-    "TextureProgressBar.stretch_margin_top",
     "Theme.get_color_list",
     "Theme.get_color_type_list",
     "Theme.get_constant_list",
@@ -19913,10 +19930,6 @@
     "VideoStreamPlayback.mix_audio",
     "Viewport.get_embedded_subwindows",
     "Viewport.gui_get_drag_data",
-    "Viewport.positional_shadow_atlas_quad_0",
-    "Viewport.positional_shadow_atlas_quad_1",
-    "Viewport.positional_shadow_atlas_quad_2",
-    "Viewport.positional_shadow_atlas_quad_3",
     "VisibleOnScreenNotifier3D.aabb",
     "VisualInstance3D._get_aabb",
     "VisualShader.get_node_connections",
@@ -20025,24 +20038,11 @@
     "WebXRInterface.reference_space_type",
     "WebXRInterface.visibility_state",
     "Window._get_contents_minimum_size",
-    "Window.always_on_top",
-    "Window.borderless",
-    "Window.exclude_from_capture",
-    "Window.extend_to_title",
     "Window.files_dropped",
     "Window.get_mouse_passthrough_polygon",
-    "Window.maximize_disabled",
-    "Window.minimize_disabled",
-    "Window.mouse_passthrough",
     "Window.mouse_passthrough_polygon",
-    "Window.popup_window",
-    "Window.popup_wm_hint",
     "Window.set_mouse_passthrough_polygon",
-    "Window.sharp_corners",
     "Window.theme_type_variation",
-    "Window.transparent",
-    "Window.unfocusable",
-    "Window.unresizable",
     "WorkerThreadPool.add_group_task",
     "WorkerThreadPool.add_task",
     "World2D.canvas",
@@ -28371,25 +28371,25 @@
         },
         "offset_left": {
           "propertyId": 303728,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "offset_top": {
           "propertyId": 303729,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "offset_right": {
           "propertyId": 303730,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "offset_bottom": {
           "propertyId": 303731,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -28497,25 +28497,25 @@
         },
         "focus_neighbor_left": {
           "propertyId": 303747,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "focus_neighbor_top": {
           "propertyId": 303748,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "focus_neighbor_right": {
           "propertyId": 303749,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "focus_neighbor_bottom": {
           "propertyId": 303750,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -36035,25 +36035,25 @@
         },
         "positional_shadow_atlas_quad_0": {
           "propertyId": 302872,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "positional_shadow_atlas_quad_1": {
           "propertyId": 302873,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "positional_shadow_atlas_quad_2": {
           "propertyId": 302874,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "positional_shadow_atlas_quad_3": {
           "propertyId": 302875,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -37678,79 +37678,79 @@
         },
         "unresizable": {
           "propertyId": 303237,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "borderless": {
           "propertyId": 303238,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "always_on_top": {
           "propertyId": 303239,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "transparent": {
           "propertyId": 303240,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "unfocusable": {
           "propertyId": 303241,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "popup_window": {
           "propertyId": 303242,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "extend_to_title": {
           "propertyId": 303243,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "mouse_passthrough": {
           "propertyId": 303244,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "sharp_corners": {
           "propertyId": 303245,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "exclude_from_capture": {
           "propertyId": 303246,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "popup_wm_hint": {
           "propertyId": 303247,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "minimize_disabled": {
           "propertyId": 303248,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "maximize_disabled": {
           "propertyId": 303249,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -40163,25 +40163,25 @@
         },
         "stretch_margin_left": {
           "propertyId": 300179,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "stretch_margin_top": {
           "propertyId": 300180,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "stretch_margin_right": {
           "propertyId": 300181,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "stretch_margin_bottom": {
           "propertyId": 300182,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -43115,25 +43115,25 @@
         },
         "patch_margin_left": {
           "propertyId": 300255,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "patch_margin_top": {
           "propertyId": 300256,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "patch_margin_right": {
           "propertyId": 300257,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "patch_margin_bottom": {
           "propertyId": 300258,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -53364,25 +53364,25 @@
         },
         "limit_left": {
           "propertyId": 300478,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "limit_top": {
           "propertyId": 300479,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "limit_right": {
           "propertyId": 300480,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "limit_bottom": {
           "propertyId": 300481,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -53442,25 +53442,25 @@
         },
         "drag_left_margin": {
           "propertyId": 300491,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "drag_top_margin": {
           "propertyId": 300492,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "drag_right_margin": {
           "propertyId": 300493,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "drag_bottom_margin": {
           "propertyId": 300494,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -60655,7 +60655,7 @@
         },
         "particle_flag_align_y": {
           "propertyId": 300681,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -60679,157 +60679,157 @@
         },
         "initial_velocity_min": {
           "propertyId": 300685,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "initial_velocity_max": {
           "propertyId": 300686,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_min": {
           "propertyId": 300687,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_max": {
           "propertyId": 300688,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_curve": {
           "propertyId": 300689,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "orbit_velocity_min": {
           "propertyId": 300690,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "orbit_velocity_max": {
           "propertyId": 300691,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "orbit_velocity_curve": {
           "propertyId": 300692,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "linear_accel_min": {
           "propertyId": 300693,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "linear_accel_max": {
           "propertyId": 300694,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "linear_accel_curve": {
           "propertyId": 300695,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "radial_accel_min": {
           "propertyId": 300696,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "radial_accel_max": {
           "propertyId": 300697,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "radial_accel_curve": {
           "propertyId": 300698,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "tangential_accel_min": {
           "propertyId": 300699,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "tangential_accel_max": {
           "propertyId": 300700,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "tangential_accel_curve": {
           "propertyId": 300701,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "damping_min": {
           "propertyId": 300702,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "damping_max": {
           "propertyId": 300703,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "damping_curve": {
           "propertyId": 300704,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "angle_min": {
           "propertyId": 300705,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angle_max": {
           "propertyId": 300706,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angle_curve": {
           "propertyId": 300707,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "scale_amount_min": {
           "propertyId": 300708,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "scale_amount_max": {
           "propertyId": 300709,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "scale_amount_curve": {
           "propertyId": 300710,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
@@ -60871,55 +60871,55 @@
         },
         "hue_variation_min": {
           "propertyId": 300717,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "hue_variation_max": {
           "propertyId": 300718,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "hue_variation_curve": {
           "propertyId": 300719,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "anim_speed_min": {
           "propertyId": 300720,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_speed_max": {
           "propertyId": 300721,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_speed_curve": {
           "propertyId": 300722,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "anim_offset_min": {
           "propertyId": 300723,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_offset_max": {
           "propertyId": 300724,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_offset_curve": {
           "propertyId": 300725,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         }
@@ -71235,31 +71235,31 @@
       "properties": {
         "swing_span": {
           "propertyId": 300960,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "twist_span": {
           "propertyId": 300961,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "bias": {
           "propertyId": 300962,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "softness": {
           "propertyId": 300963,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "relaxation": {
           "propertyId": 300964,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         }
@@ -76560,37 +76560,37 @@
       "properties": {
         "axis_lock_linear_x": {
           "propertyId": 303560,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "axis_lock_linear_y": {
           "propertyId": 303561,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "axis_lock_linear_z": {
           "propertyId": 303562,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "axis_lock_angular_x": {
           "propertyId": 303563,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "axis_lock_angular_y": {
           "propertyId": 303564,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "axis_lock_angular_z": {
           "propertyId": 303565,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         }
@@ -89426,19 +89426,19 @@
         },
         "particle_flag_align_y": {
           "propertyId": 301262,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "particle_flag_rotate_y": {
           "propertyId": 301263,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "particle_flag_disable_z": {
           "propertyId": 301264,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -89468,157 +89468,157 @@
         },
         "initial_velocity_min": {
           "propertyId": 301269,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "initial_velocity_max": {
           "propertyId": 301270,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_min": {
           "propertyId": 301271,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_max": {
           "propertyId": 301272,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_curve": {
           "propertyId": 301273,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "orbit_velocity_min": {
           "propertyId": 301274,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "orbit_velocity_max": {
           "propertyId": 301275,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "orbit_velocity_curve": {
           "propertyId": 301276,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "linear_accel_min": {
           "propertyId": 301277,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "linear_accel_max": {
           "propertyId": 301278,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "linear_accel_curve": {
           "propertyId": 301279,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "radial_accel_min": {
           "propertyId": 301280,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "radial_accel_max": {
           "propertyId": 301281,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "radial_accel_curve": {
           "propertyId": 301282,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "tangential_accel_min": {
           "propertyId": 301283,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "tangential_accel_max": {
           "propertyId": 301284,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "tangential_accel_curve": {
           "propertyId": 301285,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "damping_min": {
           "propertyId": 301286,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "damping_max": {
           "propertyId": 301287,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "damping_curve": {
           "propertyId": 301288,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "angle_min": {
           "propertyId": 301289,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angle_max": {
           "propertyId": 301290,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angle_curve": {
           "propertyId": 301291,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "scale_amount_min": {
           "propertyId": 301292,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "scale_amount_max": {
           "propertyId": 301293,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "scale_amount_curve": {
           "propertyId": 301294,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
@@ -89666,55 +89666,55 @@
         },
         "hue_variation_min": {
           "propertyId": 301302,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "hue_variation_max": {
           "propertyId": 301303,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "hue_variation_curve": {
           "propertyId": 301304,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "anim_speed_min": {
           "propertyId": 301305,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_speed_max": {
           "propertyId": 301306,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_speed_curve": {
           "propertyId": 301307,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         },
         "anim_offset_min": {
           "propertyId": 301308,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_offset_max": {
           "propertyId": 301309,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_offset_curve": {
           "propertyId": 301310,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Curve",
           "tag": "class:Curve"
         }
@@ -91325,25 +91325,25 @@
         },
         "draw_pass_1": {
           "propertyId": 301357,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Mesh",
           "tag": "class:Mesh"
         },
         "draw_pass_2": {
           "propertyId": 301358,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Mesh",
           "tag": "class:Mesh"
         },
         "draw_pass_3": {
           "propertyId": 301359,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Mesh",
           "tag": "class:Mesh"
         },
         "draw_pass_4": {
           "propertyId": 301360,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Mesh",
           "tag": "class:Mesh"
         },
@@ -93859,13 +93859,13 @@
       "properties": {
         "light_intensity_lumens": {
           "propertyId": 301451,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "light_intensity_lux": {
           "propertyId": 301452,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -93883,19 +93883,19 @@
         },
         "light_energy": {
           "propertyId": 301455,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "light_indirect_energy": {
           "propertyId": 301456,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "light_volumetric_fog_energy": {
           "propertyId": 301457,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -93907,13 +93907,13 @@
         },
         "light_size": {
           "propertyId": 301459,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "light_angular_distance": {
           "propertyId": 301460,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -93925,7 +93925,7 @@
         },
         "light_specular": {
           "propertyId": 301462,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -93949,13 +93949,13 @@
         },
         "shadow_bias": {
           "propertyId": 301466,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "shadow_normal_bias": {
           "propertyId": 301467,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -93967,19 +93967,19 @@
         },
         "shadow_transmittance_bias": {
           "propertyId": 301469,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "shadow_opacity": {
           "propertyId": 301470,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "shadow_blur": {
           "propertyId": 301471,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -94876,25 +94876,25 @@
         },
         "shaded": {
           "propertyId": 301481,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "double_sided": {
           "propertyId": 301482,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "no_depth_test": {
           "propertyId": 301483,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "fixed_size": {
           "propertyId": 301484,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -95460,31 +95460,31 @@
         },
         "transparent": {
           "propertyId": 301526,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "shaded": {
           "propertyId": 301527,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "double_sided": {
           "propertyId": 301528,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "no_depth_test": {
           "propertyId": 301529,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "fixed_size": {
           "propertyId": 301530,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -113155,25 +113155,25 @@
       "properties": {
         "content_margin_left": {
           "propertyId": 302887,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "content_margin_top": {
           "propertyId": 302888,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "content_margin_right": {
           "propertyId": 302889,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "content_margin_bottom": {
           "propertyId": 302890,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         }
@@ -113708,25 +113708,25 @@
         },
         "border_width_left": {
           "propertyId": 302035,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "border_width_top": {
           "propertyId": 302036,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "border_width_right": {
           "propertyId": 302037,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "border_width_bottom": {
           "propertyId": 302038,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -113744,25 +113744,25 @@
         },
         "corner_radius_top_left": {
           "propertyId": 302041,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "corner_radius_top_right": {
           "propertyId": 302042,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "corner_radius_bottom_right": {
           "propertyId": 302043,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
         "corner_radius_bottom_left": {
           "propertyId": 302044,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "int"
         },
@@ -113774,25 +113774,25 @@
         },
         "expand_margin_left": {
           "propertyId": 302046,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_top": {
           "propertyId": 302047,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_right": {
           "propertyId": 302048,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_bottom": {
           "propertyId": 302049,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -114053,49 +114053,49 @@
         },
         "texture_margin_left": {
           "propertyId": 302056,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "texture_margin_top": {
           "propertyId": 302057,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "texture_margin_right": {
           "propertyId": 302058,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "texture_margin_bottom": {
           "propertyId": 302059,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_left": {
           "propertyId": 302060,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_top": {
           "propertyId": 302061,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_right": {
           "propertyId": 302062,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "expand_margin_bottom": {
           "propertyId": 302063,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -123143,7 +123143,7 @@
         },
         "no_depth_test": {
           "propertyId": 302232,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123173,31 +123173,31 @@
         },
         "disable_ambient_light": {
           "propertyId": 302237,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "disable_fog": {
           "propertyId": 302238,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "disable_specular_occlusion": {
           "propertyId": 302239,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "vertex_color_use_as_albedo": {
           "propertyId": 302240,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "vertex_color_is_srgb": {
           "propertyId": 302241,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123209,25 +123209,25 @@
         },
         "albedo_texture": {
           "propertyId": 302243,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "albedo_texture_force_srgb": {
           "propertyId": 302244,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "albedo_texture_msdf": {
           "propertyId": 302245,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "orm_texture": {
           "propertyId": 302246,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123245,7 +123245,7 @@
         },
         "metallic_texture": {
           "propertyId": 302249,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123263,7 +123263,7 @@
         },
         "roughness_texture": {
           "propertyId": 302252,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123275,7 +123275,7 @@
         },
         "emission_enabled": {
           "propertyId": 302254,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123305,19 +123305,19 @@
         },
         "emission_on_uv2": {
           "propertyId": 302259,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "emission_texture": {
           "propertyId": 302260,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "normal_enabled": {
           "propertyId": 302261,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123329,25 +123329,25 @@
         },
         "normal_texture": {
           "propertyId": 302263,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "bent_normal_enabled": {
           "propertyId": 302264,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "bent_normal_texture": {
           "propertyId": 302265,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "rim_enabled": {
           "propertyId": 302266,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123365,13 +123365,13 @@
         },
         "rim_texture": {
           "propertyId": 302269,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "clearcoat_enabled": {
           "propertyId": 302270,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123389,13 +123389,13 @@
         },
         "clearcoat_texture": {
           "propertyId": 302273,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "anisotropy_enabled": {
           "propertyId": 302274,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123407,13 +123407,13 @@
         },
         "anisotropy_flowmap": {
           "propertyId": 302276,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "ao_enabled": {
           "propertyId": 302277,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123425,13 +123425,13 @@
         },
         "ao_texture": {
           "propertyId": 302279,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "ao_on_uv2": {
           "propertyId": 302280,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123443,7 +123443,7 @@
         },
         "heightmap_enabled": {
           "propertyId": 302282,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123485,19 +123485,19 @@
         },
         "heightmap_texture": {
           "propertyId": 302289,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "heightmap_flip_texture": {
           "propertyId": 302290,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "subsurf_scatter_enabled": {
           "propertyId": 302291,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123509,19 +123509,19 @@
         },
         "subsurf_scatter_skin_mode": {
           "propertyId": 302293,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "subsurf_scatter_texture": {
           "propertyId": 302294,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "subsurf_scatter_transmittance_enabled": {
           "propertyId": 302295,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123533,7 +123533,7 @@
         },
         "subsurf_scatter_transmittance_texture": {
           "propertyId": 302297,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123551,7 +123551,7 @@
         },
         "backlight_enabled": {
           "propertyId": 302300,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123563,13 +123563,13 @@
         },
         "backlight_texture": {
           "propertyId": 302302,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "refraction_enabled": {
           "propertyId": 302303,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123581,7 +123581,7 @@
         },
         "refraction_texture": {
           "propertyId": 302305,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123593,13 +123593,13 @@
         },
         "detail_enabled": {
           "propertyId": 302307,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "detail_mask": {
           "propertyId": 302308,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123617,13 +123617,13 @@
         },
         "detail_albedo": {
           "propertyId": 302311,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
         "detail_normal": {
           "propertyId": 302312,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Texture2D",
           "tag": "class:Texture2D"
         },
@@ -123641,7 +123641,7 @@
         },
         "uv1_triplanar": {
           "propertyId": 302315,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123653,7 +123653,7 @@
         },
         "uv1_world_triplanar": {
           "propertyId": 302317,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123671,7 +123671,7 @@
         },
         "uv2_triplanar": {
           "propertyId": 302320,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123683,7 +123683,7 @@
         },
         "uv2_world_triplanar": {
           "propertyId": 302322,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123695,19 +123695,19 @@
         },
         "texture_repeat": {
           "propertyId": 302324,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "disable_receive_shadows": {
           "propertyId": 302325,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "shadow_to_opacity": {
           "propertyId": 302326,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123719,7 +123719,7 @@
         },
         "billboard_keep_scale": {
           "propertyId": 302328,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123755,13 +123755,13 @@
         },
         "fixed_size": {
           "propertyId": 302334,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "use_point_size": {
           "propertyId": 302335,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123773,13 +123773,13 @@
         },
         "use_particle_trails": {
           "propertyId": 302337,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "use_z_clip_scale": {
           "propertyId": 302338,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -123791,7 +123791,7 @@
         },
         "use_fov_override": {
           "propertyId": 302340,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -128596,25 +128596,25 @@
         },
         "particle_flag_align_y": {
           "propertyId": 302466,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "particle_flag_rotate_y": {
           "propertyId": 302467,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "particle_flag_disable_z": {
           "propertyId": 302468,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "particle_flag_damping_as_friction": {
           "propertyId": 302469,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
@@ -128704,19 +128704,19 @@
         },
         "angle": {
           "propertyId": 302484,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "angle_min": {
           "propertyId": 302485,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angle_max": {
           "propertyId": 302486,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128758,37 +128758,37 @@
         },
         "initial_velocity": {
           "propertyId": 302493,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "initial_velocity_min": {
           "propertyId": 302494,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "initial_velocity_max": {
           "propertyId": 302495,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity": {
           "propertyId": 302496,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "angular_velocity_min": {
           "propertyId": 302497,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "angular_velocity_max": {
           "propertyId": 302498,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128800,19 +128800,19 @@
         },
         "directional_velocity": {
           "propertyId": 302500,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "directional_velocity_min": {
           "propertyId": 302501,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "directional_velocity_max": {
           "propertyId": 302502,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128824,19 +128824,19 @@
         },
         "orbit_velocity": {
           "propertyId": 302504,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "orbit_velocity_min": {
           "propertyId": 302505,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "orbit_velocity_max": {
           "propertyId": 302506,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128848,19 +128848,19 @@
         },
         "radial_velocity": {
           "propertyId": 302508,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "radial_velocity_min": {
           "propertyId": 302509,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "radial_velocity_max": {
           "propertyId": 302510,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128884,19 +128884,19 @@
         },
         "linear_accel": {
           "propertyId": 302514,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "linear_accel_min": {
           "propertyId": 302515,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "linear_accel_max": {
           "propertyId": 302516,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128908,19 +128908,19 @@
         },
         "radial_accel": {
           "propertyId": 302518,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "radial_accel_min": {
           "propertyId": 302519,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "radial_accel_max": {
           "propertyId": 302520,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128932,19 +128932,19 @@
         },
         "tangential_accel": {
           "propertyId": 302522,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "tangential_accel_min": {
           "propertyId": 302523,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "tangential_accel_max": {
           "propertyId": 302524,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128956,19 +128956,19 @@
         },
         "damping": {
           "propertyId": 302526,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "damping_min": {
           "propertyId": 302527,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "damping_max": {
           "propertyId": 302528,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -128986,19 +128986,19 @@
         },
         "scale": {
           "propertyId": 302531,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "scale_min": {
           "propertyId": 302532,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "scale_max": {
           "propertyId": 302533,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -129010,19 +129010,19 @@
         },
         "scale_over_velocity": {
           "propertyId": 302535,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "scale_over_velocity_min": {
           "propertyId": 302536,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "scale_over_velocity_max": {
           "propertyId": 302537,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -129064,19 +129064,19 @@
         },
         "hue_variation": {
           "propertyId": 302544,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "hue_variation_min": {
           "propertyId": 302545,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "hue_variation_max": {
           "propertyId": 302546,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -129088,19 +129088,19 @@
         },
         "anim_speed": {
           "propertyId": 302548,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "anim_speed_min": {
           "propertyId": 302549,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_speed_max": {
           "propertyId": 302550,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -129112,19 +129112,19 @@
         },
         "anim_offset": {
           "propertyId": 302552,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "anim_offset_min": {
           "propertyId": 302553,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "anim_offset_max": {
           "propertyId": 302554,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -129166,37 +129166,37 @@
         },
         "turbulence_influence": {
           "propertyId": 302561,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "turbulence_influence_min": {
           "propertyId": 302562,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "turbulence_influence_max": {
           "propertyId": 302563,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "turbulence_initial_displacement": {
           "propertyId": 302564,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "Vector2",
           "tag": "vector2"
         },
         "turbulence_initial_displacement_min": {
           "propertyId": 302565,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
         "turbulence_initial_displacement_max": {
           "propertyId": 302566,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "number",
           "tag": "float"
         },
@@ -140884,385 +140884,385 @@
         },
         "stream_0": {
           "propertyId": 302744,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_1": {
           "propertyId": 302745,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_2": {
           "propertyId": 302746,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_3": {
           "propertyId": 302747,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_4": {
           "propertyId": 302748,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_5": {
           "propertyId": 302749,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_6": {
           "propertyId": 302750,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_7": {
           "propertyId": 302751,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_8": {
           "propertyId": 302752,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_9": {
           "propertyId": 302753,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_10": {
           "propertyId": 302754,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_11": {
           "propertyId": 302755,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_12": {
           "propertyId": 302756,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_13": {
           "propertyId": 302757,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_14": {
           "propertyId": 302758,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_15": {
           "propertyId": 302759,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_16": {
           "propertyId": 302760,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_17": {
           "propertyId": 302761,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_18": {
           "propertyId": 302762,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_19": {
           "propertyId": 302763,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_20": {
           "propertyId": 302764,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_21": {
           "propertyId": 302765,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_22": {
           "propertyId": 302766,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_23": {
           "propertyId": 302767,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_24": {
           "propertyId": 302768,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_25": {
           "propertyId": 302769,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_26": {
           "propertyId": 302770,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_27": {
           "propertyId": 302771,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_28": {
           "propertyId": 302772,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_29": {
           "propertyId": 302773,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_30": {
           "propertyId": 302774,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_31": {
           "propertyId": 302775,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_32": {
           "propertyId": 302776,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_33": {
           "propertyId": 302777,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_34": {
           "propertyId": 302778,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_35": {
           "propertyId": 302779,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_36": {
           "propertyId": 302780,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_37": {
           "propertyId": 302781,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_38": {
           "propertyId": 302782,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_39": {
           "propertyId": 302783,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_40": {
           "propertyId": 302784,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_41": {
           "propertyId": 302785,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_42": {
           "propertyId": 302786,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_43": {
           "propertyId": 302787,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_44": {
           "propertyId": 302788,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_45": {
           "propertyId": 302789,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_46": {
           "propertyId": 302790,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_47": {
           "propertyId": 302791,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_48": {
           "propertyId": 302792,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_49": {
           "propertyId": 302793,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_50": {
           "propertyId": 302794,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_51": {
           "propertyId": 302795,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_52": {
           "propertyId": 302796,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_53": {
           "propertyId": 302797,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_54": {
           "propertyId": 302798,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_55": {
           "propertyId": 302799,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_56": {
           "propertyId": 302800,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_57": {
           "propertyId": 302801,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_58": {
           "propertyId": 302802,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_59": {
           "propertyId": 302803,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_60": {
           "propertyId": 302804,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_61": {
           "propertyId": 302805,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_62": {
           "propertyId": 302806,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         },
         "stream_63": {
           "propertyId": 302807,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "AudioStream",
           "tag": "class:AudioStream"
         }
@@ -170707,31 +170707,31 @@
         },
         "compile_error_vertex": {
           "propertyId": 303028,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "compile_error_fragment": {
           "propertyId": 303029,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "compile_error_tesselation_control": {
           "propertyId": 303030,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "compile_error_tesselation_evaluation": {
           "propertyId": 303031,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "compile_error_compute": {
           "propertyId": 303032,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         }
@@ -170799,31 +170799,31 @@
       "properties": {
         "source_vertex": {
           "propertyId": 303033,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "source_fragment": {
           "propertyId": 303034,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "source_tesselation_control": {
           "propertyId": 303035,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "source_tesselation_evaluation": {
           "propertyId": 303036,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
         "source_compute": {
           "propertyId": 303037,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "string",
           "tag": "string"
         },
@@ -227704,55 +227704,55 @@
         },
         "hidden_files_toggle_enabled": {
           "propertyId": 303694,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "file_filter_toggle_enabled": {
           "propertyId": 303695,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "file_sort_options_enabled": {
           "propertyId": 303696,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "folder_creation_enabled": {
           "propertyId": 303697,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "favorites_enabled": {
           "propertyId": 303698,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "recent_list_enabled": {
           "propertyId": 303699,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "layout_toggle_enabled": {
           "propertyId": 303700,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "overwrite_warning_enabled": {
           "propertyId": 303701,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },
         "deleting_enabled": {
           "propertyId": 303702,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "boolean",
           "tag": "bool"
         },

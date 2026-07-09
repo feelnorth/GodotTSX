@@ -45,6 +45,8 @@ const checks = {
   methodBindPackedArraySignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_packed_array_signature_family_validation.gd"),
   methodBindCallableSignatureFamilyRunner: readText("tests/run-godot-methodbind-ptrcall-callable-signature-family-validation.cjs"),
   methodBindCallableSignatureFamilyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_callable_signature_family_validation.gd"),
+  methodBindIndexedPropertyRunner: readText("tests/run-godot-methodbind-ptrcall-indexed-property-validation.cjs"),
+  methodBindIndexedPropertyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_indexed_property_validation.gd"),
   methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
   methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
   utilityVariantQueryRunner: readText("tests/run-godot-utility-variant-query-validation.cjs"),
@@ -242,6 +244,33 @@ const fullTypedMethodBindPtrcallDefault =
   checks.ptrcall.value.includes("\"Label\",\n      \"text\"") &&
   !checks.typedRegistryCpp.value.includes("if (!is_profile_method_hotspot") &&
   !checks.typedRegistryCpp.value.includes("is_vector3_property_hotspot(*hotspot)");
+const indexedPropertyPtrcallMembers = [
+  "TextureProgressBar.stretch_margin_left",
+  "NinePatchRect.patch_margin_left",
+  "Camera2D.limit_left",
+];
+const nativeDirectIndexedPropertyMemberSet = new Set(
+  (fastPath.nativeDirectPropertyMembers || [])
+    .filter((item) => item.reason === "native-direct-indexed-property-accessor-proof")
+    .map((item) => item.member),
+);
+const indexedPropertyPtrcallEvidence =
+  checks.methodBindIndexedPropertyRunner.exists &&
+  checks.methodBindIndexedPropertyScript.exists &&
+  checks.methodBindIndexedPropertyScript.value.includes("methodbind_ptrcall_indexed_property_validation_passed") &&
+  checks.methodBindIndexedPropertyScript.value.includes("indexedPropertyPtrcallEvidence=true") &&
+  checks.ptrcall.value.includes("has_property_index") &&
+  checks.ptrcall.value.includes("property_index") &&
+  checks.typedRegistryHeader.value.includes("has_property_index") &&
+  checks.typedRegistryHeader.value.includes("property_index") &&
+  checks.typedRegistryCpp.value.includes("indexed_property") &&
+  checks.typedRegistryCpp.value.includes("hasPropertyIndex") &&
+  indexedPropertyPtrcallMembers.every((member) => {
+    const [className, memberName] = member.split(".");
+    return nativeDirectIndexedPropertyMemberSet.has(member) &&
+      checks.ptrcall.value.includes(`"${className}"`) &&
+      checks.ptrcall.value.includes(`"${memberName}"`);
+  });
 const methodBindVariantCallCandidates = Array.isArray(fastPath.methodBindVariantCallCandidates)
   ? fastPath.methodBindVariantCallCandidates
   : [];
@@ -748,6 +777,8 @@ const lines = [
   "- methodBindMultiArgSignatureFamilyBoundary=当前多参数 MethodBind::ptrcall 覆盖 ABI 安全值类型、Object handle、RID、Variant 容器、PackedArray、Callable 的 2-14 参数方法；vararg 已用 MethodBind Variant call 单独覆盖，Signal 没有 MethodBind 签名样本。",
   "- methodBindSignatureFamilyBoundary=methodBindSignatureFamilyCandidates 是 ABI 安全签名族候选；profile/hot member 仍是性能优先列表；本阶段不把未进入 ABI-safe 签名族的复杂/虚方法伪装成 ptrcall。",
   `- fullTypedMethodBindPtrcallDefault=${fullTypedMethodBindPtrcallDefault}；ABI-safe typed method/property 默认先尝试 MethodBind::ptrcall 签名族，命中失败才回到 generated typed native thunk 或 generic Variant path；Node.get_child_count 与 Label.text 已作为非 profile 方法/非 Vector3 属性运行时样本闭合。`,
+  `- indexedPropertyPtrcallEvidence=${indexedPropertyPtrcallEvidence}`,
+  `- indexedPropertyPtrcallMembers=${indexedPropertyPtrcallMembers.join(", ")}`,
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",

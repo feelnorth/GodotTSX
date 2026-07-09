@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 16740
+    "memberCount": 17111
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 3368
+    "memberCount": 2997
   },
   "classes": {
     "AnimationRootNode": {
@@ -7712,7 +7712,7 @@
         },
         "stretch_margin_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_stretch_margin",
@@ -7720,7 +7720,7 @@
         },
         "stretch_margin_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_stretch_margin",
@@ -7728,7 +7728,7 @@
         },
         "stretch_margin_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_stretch_margin",
@@ -7736,7 +7736,7 @@
         },
         "stretch_margin_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_stretch_margin",
@@ -10658,7 +10658,7 @@
         },
         "patch_margin_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_patch_margin",
@@ -10666,7 +10666,7 @@
         },
         "patch_margin_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_patch_margin",
@@ -10674,7 +10674,7 @@
         },
         "patch_margin_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_patch_margin",
@@ -10682,7 +10682,7 @@
         },
         "patch_margin_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_patch_margin",
@@ -20330,7 +20330,7 @@
         },
         "limit_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_limit",
@@ -20338,7 +20338,7 @@
         },
         "limit_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_limit",
@@ -20346,7 +20346,7 @@
         },
         "limit_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_limit",
@@ -20354,7 +20354,7 @@
         },
         "limit_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_limit",
@@ -20434,7 +20434,7 @@
         },
         "drag_left_margin": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_drag_margin",
@@ -20442,7 +20442,7 @@
         },
         "drag_top_margin": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_drag_margin",
@@ -20450,7 +20450,7 @@
         },
         "drag_right_margin": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_drag_margin",
@@ -20458,7 +20458,7 @@
         },
         "drag_bottom_margin": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_drag_margin",
@@ -27333,7 +27333,7 @@
         },
         "particle_flag_align_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -27365,7 +27365,7 @@
         },
         "initial_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27373,7 +27373,7 @@
         },
         "initial_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27381,7 +27381,7 @@
         },
         "angular_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27389,7 +27389,7 @@
         },
         "angular_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27397,7 +27397,7 @@
         },
         "angular_velocity_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27405,7 +27405,7 @@
         },
         "orbit_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27413,7 +27413,7 @@
         },
         "orbit_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27421,7 +27421,7 @@
         },
         "orbit_velocity_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27429,7 +27429,7 @@
         },
         "linear_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27437,7 +27437,7 @@
         },
         "linear_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27445,7 +27445,7 @@
         },
         "linear_accel_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27453,7 +27453,7 @@
         },
         "radial_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27461,7 +27461,7 @@
         },
         "radial_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27469,7 +27469,7 @@
         },
         "radial_accel_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27477,7 +27477,7 @@
         },
         "tangential_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27485,7 +27485,7 @@
         },
         "tangential_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27493,7 +27493,7 @@
         },
         "tangential_accel_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27501,7 +27501,7 @@
         },
         "damping_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27509,7 +27509,7 @@
         },
         "damping_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27517,7 +27517,7 @@
         },
         "damping_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27525,7 +27525,7 @@
         },
         "angle_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27533,7 +27533,7 @@
         },
         "angle_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27541,7 +27541,7 @@
         },
         "angle_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27549,7 +27549,7 @@
         },
         "scale_amount_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27557,7 +27557,7 @@
         },
         "scale_amount_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27565,7 +27565,7 @@
         },
         "scale_amount_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27621,7 +27621,7 @@
         },
         "hue_variation_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27629,7 +27629,7 @@
         },
         "hue_variation_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27637,7 +27637,7 @@
         },
         "hue_variation_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27645,7 +27645,7 @@
         },
         "anim_speed_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27653,7 +27653,7 @@
         },
         "anim_speed_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27661,7 +27661,7 @@
         },
         "anim_speed_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -27669,7 +27669,7 @@
         },
         "anim_offset_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -27677,7 +27677,7 @@
         },
         "anim_offset_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -27685,7 +27685,7 @@
         },
         "anim_offset_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -36723,7 +36723,7 @@
       "properties": {
         "swing_span": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -36731,7 +36731,7 @@
         },
         "twist_span": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -36739,7 +36739,7 @@
         },
         "bias": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -36747,7 +36747,7 @@
         },
         "softness": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -36755,7 +36755,7 @@
         },
         "relaxation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -51771,7 +51771,7 @@
         },
         "particle_flag_align_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -51779,7 +51779,7 @@
         },
         "particle_flag_rotate_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -51787,7 +51787,7 @@
         },
         "particle_flag_disable_z": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -51827,7 +51827,7 @@
         },
         "initial_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51835,7 +51835,7 @@
         },
         "initial_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51843,7 +51843,7 @@
         },
         "angular_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51851,7 +51851,7 @@
         },
         "angular_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51859,7 +51859,7 @@
         },
         "angular_velocity_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -51867,7 +51867,7 @@
         },
         "orbit_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51875,7 +51875,7 @@
         },
         "orbit_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51883,7 +51883,7 @@
         },
         "orbit_velocity_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -51891,7 +51891,7 @@
         },
         "linear_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51899,7 +51899,7 @@
         },
         "linear_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51907,7 +51907,7 @@
         },
         "linear_accel_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -51915,7 +51915,7 @@
         },
         "radial_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51923,7 +51923,7 @@
         },
         "radial_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51931,7 +51931,7 @@
         },
         "radial_accel_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -51939,7 +51939,7 @@
         },
         "tangential_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51947,7 +51947,7 @@
         },
         "tangential_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51955,7 +51955,7 @@
         },
         "tangential_accel_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -51963,7 +51963,7 @@
         },
         "damping_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51971,7 +51971,7 @@
         },
         "damping_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -51979,7 +51979,7 @@
         },
         "damping_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -51987,7 +51987,7 @@
         },
         "angle_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -51995,7 +51995,7 @@
         },
         "angle_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -52003,7 +52003,7 @@
         },
         "angle_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -52011,7 +52011,7 @@
         },
         "scale_amount_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -52019,7 +52019,7 @@
         },
         "scale_amount_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -52027,7 +52027,7 @@
         },
         "scale_amount_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -52091,7 +52091,7 @@
         },
         "hue_variation_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -52099,7 +52099,7 @@
         },
         "hue_variation_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -52107,7 +52107,7 @@
         },
         "hue_variation_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -52115,7 +52115,7 @@
         },
         "anim_speed_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -52123,7 +52123,7 @@
         },
         "anim_speed_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -52131,7 +52131,7 @@
         },
         "anim_speed_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -52139,7 +52139,7 @@
         },
         "anim_offset_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -52147,7 +52147,7 @@
         },
         "anim_offset_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -52155,7 +52155,7 @@
         },
         "anim_offset_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Curve",
           "arguments": [],
           "getter": "get_param_curve",
@@ -53710,7 +53710,7 @@
         },
         "draw_pass_1": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Mesh",
           "arguments": [],
           "getter": "get_draw_pass_mesh",
@@ -53718,7 +53718,7 @@
         },
         "draw_pass_2": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Mesh",
           "arguments": [],
           "getter": "get_draw_pass_mesh",
@@ -53726,7 +53726,7 @@
         },
         "draw_pass_3": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Mesh",
           "arguments": [],
           "getter": "get_draw_pass_mesh",
@@ -53734,7 +53734,7 @@
         },
         "draw_pass_4": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Mesh",
           "arguments": [],
           "getter": "get_draw_pass_mesh",
@@ -56399,7 +56399,7 @@
       "properties": {
         "light_intensity_lumens": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56407,7 +56407,7 @@
         },
         "light_intensity_lux": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56431,7 +56431,7 @@
         },
         "light_energy": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56439,7 +56439,7 @@
         },
         "light_indirect_energy": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56447,7 +56447,7 @@
         },
         "light_volumetric_fog_energy": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56463,7 +56463,7 @@
         },
         "light_size": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56471,7 +56471,7 @@
         },
         "light_angular_distance": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56487,7 +56487,7 @@
         },
         "light_specular": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56519,7 +56519,7 @@
         },
         "shadow_bias": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56527,7 +56527,7 @@
         },
         "shadow_normal_bias": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56543,7 +56543,7 @@
         },
         "shadow_transmittance_bias": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56551,7 +56551,7 @@
         },
         "shadow_opacity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -56559,7 +56559,7 @@
         },
         "shadow_blur": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param",
@@ -57204,7 +57204,7 @@
         },
         "shaded": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -57212,7 +57212,7 @@
         },
         "double_sided": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -57220,7 +57220,7 @@
         },
         "no_depth_test": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -57228,7 +57228,7 @@
         },
         "fixed_size": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -58030,7 +58030,7 @@
         },
         "transparent": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -58038,7 +58038,7 @@
         },
         "shaded": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -58046,7 +58046,7 @@
         },
         "double_sided": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -58054,7 +58054,7 @@
         },
         "no_depth_test": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -58062,7 +58062,7 @@
         },
         "fixed_size": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_draw_flag",
@@ -75916,7 +75916,7 @@
         },
         "border_width_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_border_width",
@@ -75924,7 +75924,7 @@
         },
         "border_width_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_border_width",
@@ -75932,7 +75932,7 @@
         },
         "border_width_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_border_width",
@@ -75940,7 +75940,7 @@
         },
         "border_width_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_border_width",
@@ -75964,7 +75964,7 @@
         },
         "corner_radius_top_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_corner_radius",
@@ -75972,7 +75972,7 @@
         },
         "corner_radius_top_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_corner_radius",
@@ -75980,7 +75980,7 @@
         },
         "corner_radius_bottom_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_corner_radius",
@@ -75988,7 +75988,7 @@
         },
         "corner_radius_bottom_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_corner_radius",
@@ -76004,7 +76004,7 @@
         },
         "expand_margin_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76012,7 +76012,7 @@
         },
         "expand_margin_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76020,7 +76020,7 @@
         },
         "expand_margin_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76028,7 +76028,7 @@
         },
         "expand_margin_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76282,7 +76282,7 @@
         },
         "texture_margin_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_texture_margin",
@@ -76290,7 +76290,7 @@
         },
         "texture_margin_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_texture_margin",
@@ -76298,7 +76298,7 @@
         },
         "texture_margin_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_texture_margin",
@@ -76306,7 +76306,7 @@
         },
         "texture_margin_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_texture_margin",
@@ -76314,7 +76314,7 @@
         },
         "expand_margin_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76322,7 +76322,7 @@
         },
         "expand_margin_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76330,7 +76330,7 @@
         },
         "expand_margin_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -76338,7 +76338,7 @@
         },
         "expand_margin_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_expand_margin",
@@ -84155,7 +84155,7 @@
         },
         "no_depth_test": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84195,7 +84195,7 @@
         },
         "disable_ambient_light": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84203,7 +84203,7 @@
         },
         "disable_fog": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84211,7 +84211,7 @@
         },
         "disable_specular_occlusion": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84219,7 +84219,7 @@
         },
         "vertex_color_use_as_albedo": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84227,7 +84227,7 @@
         },
         "vertex_color_is_srgb": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84243,7 +84243,7 @@
         },
         "albedo_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84251,7 +84251,7 @@
         },
         "albedo_texture_force_srgb": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84259,7 +84259,7 @@
         },
         "albedo_texture_msdf": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84267,7 +84267,7 @@
         },
         "orm_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84291,7 +84291,7 @@
         },
         "metallic_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84315,7 +84315,7 @@
         },
         "roughness_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84331,7 +84331,7 @@
         },
         "emission_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84371,7 +84371,7 @@
         },
         "emission_on_uv2": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84379,7 +84379,7 @@
         },
         "emission_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84387,7 +84387,7 @@
         },
         "normal_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84403,7 +84403,7 @@
         },
         "normal_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84411,7 +84411,7 @@
         },
         "bent_normal_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84419,7 +84419,7 @@
         },
         "bent_normal_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84427,7 +84427,7 @@
         },
         "rim_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84451,7 +84451,7 @@
         },
         "rim_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84459,7 +84459,7 @@
         },
         "clearcoat_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84483,7 +84483,7 @@
         },
         "clearcoat_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84491,7 +84491,7 @@
         },
         "anisotropy_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84507,7 +84507,7 @@
         },
         "anisotropy_flowmap": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84515,7 +84515,7 @@
         },
         "ao_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84531,7 +84531,7 @@
         },
         "ao_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84539,7 +84539,7 @@
         },
         "ao_on_uv2": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84555,7 +84555,7 @@
         },
         "heightmap_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84611,7 +84611,7 @@
         },
         "heightmap_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84619,7 +84619,7 @@
         },
         "heightmap_flip_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84627,7 +84627,7 @@
         },
         "subsurf_scatter_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84643,7 +84643,7 @@
         },
         "subsurf_scatter_skin_mode": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84651,7 +84651,7 @@
         },
         "subsurf_scatter_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84659,7 +84659,7 @@
         },
         "subsurf_scatter_transmittance_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84675,7 +84675,7 @@
         },
         "subsurf_scatter_transmittance_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84699,7 +84699,7 @@
         },
         "backlight_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84715,7 +84715,7 @@
         },
         "backlight_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84723,7 +84723,7 @@
         },
         "refraction_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84739,7 +84739,7 @@
         },
         "refraction_texture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84755,7 +84755,7 @@
         },
         "detail_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_feature",
@@ -84763,7 +84763,7 @@
         },
         "detail_mask": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84787,7 +84787,7 @@
         },
         "detail_albedo": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84795,7 +84795,7 @@
         },
         "detail_normal": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_texture",
@@ -84819,7 +84819,7 @@
         },
         "uv1_triplanar": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84835,7 +84835,7 @@
         },
         "uv1_world_triplanar": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84859,7 +84859,7 @@
         },
         "uv2_triplanar": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84875,7 +84875,7 @@
         },
         "uv2_world_triplanar": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84891,7 +84891,7 @@
         },
         "texture_repeat": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84899,7 +84899,7 @@
         },
         "disable_receive_shadows": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84907,7 +84907,7 @@
         },
         "shadow_to_opacity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84923,7 +84923,7 @@
         },
         "billboard_keep_scale": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84971,7 +84971,7 @@
         },
         "fixed_size": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84979,7 +84979,7 @@
         },
         "use_point_size": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -84995,7 +84995,7 @@
         },
         "use_particle_trails": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -85003,7 +85003,7 @@
         },
         "use_z_clip_scale": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -85019,7 +85019,7 @@
         },
         "use_fov_override": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -89634,7 +89634,7 @@
         },
         "particle_flag_align_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -89642,7 +89642,7 @@
         },
         "particle_flag_rotate_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -89650,7 +89650,7 @@
         },
         "particle_flag_disable_z": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -89658,7 +89658,7 @@
         },
         "particle_flag_damping_as_friction": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_particle_flag",
@@ -89778,7 +89778,7 @@
         },
         "angle": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -89786,7 +89786,7 @@
         },
         "angle_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -89794,7 +89794,7 @@
         },
         "angle_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -89850,7 +89850,7 @@
         },
         "initial_velocity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -89858,7 +89858,7 @@
         },
         "initial_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -89866,7 +89866,7 @@
         },
         "initial_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -89874,7 +89874,7 @@
         },
         "angular_velocity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -89882,7 +89882,7 @@
         },
         "angular_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -89890,7 +89890,7 @@
         },
         "angular_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -89906,7 +89906,7 @@
         },
         "directional_velocity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -89914,7 +89914,7 @@
         },
         "directional_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -89922,7 +89922,7 @@
         },
         "directional_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -89938,7 +89938,7 @@
         },
         "orbit_velocity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -89946,7 +89946,7 @@
         },
         "orbit_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -89954,7 +89954,7 @@
         },
         "orbit_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -89970,7 +89970,7 @@
         },
         "radial_velocity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -89978,7 +89978,7 @@
         },
         "radial_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -89986,7 +89986,7 @@
         },
         "radial_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90018,7 +90018,7 @@
         },
         "linear_accel": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90026,7 +90026,7 @@
         },
         "linear_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90034,7 +90034,7 @@
         },
         "linear_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90050,7 +90050,7 @@
         },
         "radial_accel": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90058,7 +90058,7 @@
         },
         "radial_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90066,7 +90066,7 @@
         },
         "radial_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90082,7 +90082,7 @@
         },
         "tangential_accel": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90090,7 +90090,7 @@
         },
         "tangential_accel_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90098,7 +90098,7 @@
         },
         "tangential_accel_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90114,7 +90114,7 @@
         },
         "damping": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90122,7 +90122,7 @@
         },
         "damping_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90130,7 +90130,7 @@
         },
         "damping_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90154,7 +90154,7 @@
         },
         "scale": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90162,7 +90162,7 @@
         },
         "scale_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90170,7 +90170,7 @@
         },
         "scale_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90186,7 +90186,7 @@
         },
         "scale_over_velocity": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90194,7 +90194,7 @@
         },
         "scale_over_velocity_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90202,7 +90202,7 @@
         },
         "scale_over_velocity_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90258,7 +90258,7 @@
         },
         "hue_variation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90266,7 +90266,7 @@
         },
         "hue_variation_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90274,7 +90274,7 @@
         },
         "hue_variation_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90290,7 +90290,7 @@
         },
         "anim_speed": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90298,7 +90298,7 @@
         },
         "anim_speed_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90306,7 +90306,7 @@
         },
         "anim_speed_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90322,7 +90322,7 @@
         },
         "anim_offset": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90330,7 +90330,7 @@
         },
         "anim_offset_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90338,7 +90338,7 @@
         },
         "anim_offset_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90394,7 +90394,7 @@
         },
         "turbulence_influence": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90402,7 +90402,7 @@
         },
         "turbulence_influence_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90410,7 +90410,7 @@
         },
         "turbulence_influence_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -90418,7 +90418,7 @@
         },
         "turbulence_initial_displacement": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Vector2",
           "arguments": [],
           "getter": "get_param",
@@ -90426,7 +90426,7 @@
         },
         "turbulence_initial_displacement_min": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_min",
@@ -90434,7 +90434,7 @@
         },
         "turbulence_initial_displacement_max": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_param_max",
@@ -99128,7 +99128,7 @@
         },
         "stream_0": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99136,7 +99136,7 @@
         },
         "stream_1": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99144,7 +99144,7 @@
         },
         "stream_2": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99152,7 +99152,7 @@
         },
         "stream_3": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99160,7 +99160,7 @@
         },
         "stream_4": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99168,7 +99168,7 @@
         },
         "stream_5": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99176,7 +99176,7 @@
         },
         "stream_6": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99184,7 +99184,7 @@
         },
         "stream_7": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99192,7 +99192,7 @@
         },
         "stream_8": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99200,7 +99200,7 @@
         },
         "stream_9": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99208,7 +99208,7 @@
         },
         "stream_10": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99216,7 +99216,7 @@
         },
         "stream_11": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99224,7 +99224,7 @@
         },
         "stream_12": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99232,7 +99232,7 @@
         },
         "stream_13": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99240,7 +99240,7 @@
         },
         "stream_14": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99248,7 +99248,7 @@
         },
         "stream_15": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99256,7 +99256,7 @@
         },
         "stream_16": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99264,7 +99264,7 @@
         },
         "stream_17": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99272,7 +99272,7 @@
         },
         "stream_18": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99280,7 +99280,7 @@
         },
         "stream_19": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99288,7 +99288,7 @@
         },
         "stream_20": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99296,7 +99296,7 @@
         },
         "stream_21": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99304,7 +99304,7 @@
         },
         "stream_22": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99312,7 +99312,7 @@
         },
         "stream_23": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99320,7 +99320,7 @@
         },
         "stream_24": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99328,7 +99328,7 @@
         },
         "stream_25": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99336,7 +99336,7 @@
         },
         "stream_26": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99344,7 +99344,7 @@
         },
         "stream_27": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99352,7 +99352,7 @@
         },
         "stream_28": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99360,7 +99360,7 @@
         },
         "stream_29": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99368,7 +99368,7 @@
         },
         "stream_30": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99376,7 +99376,7 @@
         },
         "stream_31": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99384,7 +99384,7 @@
         },
         "stream_32": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99392,7 +99392,7 @@
         },
         "stream_33": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99400,7 +99400,7 @@
         },
         "stream_34": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99408,7 +99408,7 @@
         },
         "stream_35": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99416,7 +99416,7 @@
         },
         "stream_36": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99424,7 +99424,7 @@
         },
         "stream_37": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99432,7 +99432,7 @@
         },
         "stream_38": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99440,7 +99440,7 @@
         },
         "stream_39": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99448,7 +99448,7 @@
         },
         "stream_40": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99456,7 +99456,7 @@
         },
         "stream_41": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99464,7 +99464,7 @@
         },
         "stream_42": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99472,7 +99472,7 @@
         },
         "stream_43": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99480,7 +99480,7 @@
         },
         "stream_44": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99488,7 +99488,7 @@
         },
         "stream_45": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99496,7 +99496,7 @@
         },
         "stream_46": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99504,7 +99504,7 @@
         },
         "stream_47": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99512,7 +99512,7 @@
         },
         "stream_48": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99520,7 +99520,7 @@
         },
         "stream_49": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99528,7 +99528,7 @@
         },
         "stream_50": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99536,7 +99536,7 @@
         },
         "stream_51": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99544,7 +99544,7 @@
         },
         "stream_52": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99552,7 +99552,7 @@
         },
         "stream_53": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99560,7 +99560,7 @@
         },
         "stream_54": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99568,7 +99568,7 @@
         },
         "stream_55": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99576,7 +99576,7 @@
         },
         "stream_56": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99584,7 +99584,7 @@
         },
         "stream_57": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99592,7 +99592,7 @@
         },
         "stream_58": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99600,7 +99600,7 @@
         },
         "stream_59": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99608,7 +99608,7 @@
         },
         "stream_60": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99616,7 +99616,7 @@
         },
         "stream_61": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99624,7 +99624,7 @@
         },
         "stream_62": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -99632,7 +99632,7 @@
         },
         "stream_63": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "AudioStream",
           "arguments": [],
           "getter": "get_list_stream",
@@ -101771,7 +101771,7 @@
         },
         "positional_shadow_atlas_quad_0": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_positional_shadow_atlas_quadrant_subdiv",
@@ -101779,7 +101779,7 @@
         },
         "positional_shadow_atlas_quad_1": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_positional_shadow_atlas_quadrant_subdiv",
@@ -101787,7 +101787,7 @@
         },
         "positional_shadow_atlas_quad_2": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_positional_shadow_atlas_quadrant_subdiv",
@@ -101795,7 +101795,7 @@
         },
         "positional_shadow_atlas_quad_3": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [],
           "getter": "get_positional_shadow_atlas_quadrant_subdiv",
@@ -102289,7 +102289,7 @@
       "properties": {
         "content_margin_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_content_margin",
@@ -102297,7 +102297,7 @@
         },
         "content_margin_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_content_margin",
@@ -102305,7 +102305,7 @@
         },
         "content_margin_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_content_margin",
@@ -102313,7 +102313,7 @@
         },
         "content_margin_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_content_margin",
@@ -115832,7 +115832,7 @@
         },
         "compile_error_vertex": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_compile_error",
@@ -115840,7 +115840,7 @@
         },
         "compile_error_fragment": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_compile_error",
@@ -115848,7 +115848,7 @@
         },
         "compile_error_tesselation_control": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_compile_error",
@@ -115856,7 +115856,7 @@
         },
         "compile_error_tesselation_evaluation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_compile_error",
@@ -115864,7 +115864,7 @@
         },
         "compile_error_compute": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_compile_error",
@@ -115927,7 +115927,7 @@
       "properties": {
         "source_vertex": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_source",
@@ -115935,7 +115935,7 @@
         },
         "source_fragment": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_source",
@@ -115943,7 +115943,7 @@
         },
         "source_tesselation_control": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_source",
@@ -115951,7 +115951,7 @@
         },
         "source_tesselation_evaluation": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_source",
@@ -115959,7 +115959,7 @@
         },
         "source_compute": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "String",
           "arguments": [],
           "getter": "get_stage_source",
@@ -129737,7 +129737,7 @@
         },
         "unresizable": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129745,7 +129745,7 @@
         },
         "borderless": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129753,7 +129753,7 @@
         },
         "always_on_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129761,7 +129761,7 @@
         },
         "transparent": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129769,7 +129769,7 @@
         },
         "unfocusable": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129777,7 +129777,7 @@
         },
         "popup_window": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129785,7 +129785,7 @@
         },
         "extend_to_title": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129793,7 +129793,7 @@
         },
         "mouse_passthrough": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129801,7 +129801,7 @@
         },
         "sharp_corners": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129809,7 +129809,7 @@
         },
         "exclude_from_capture": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129817,7 +129817,7 @@
         },
         "popup_wm_hint": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129825,7 +129825,7 @@
         },
         "minimize_disabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -129833,7 +129833,7 @@
         },
         "maximize_disabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_flag",
@@ -174664,7 +174664,7 @@
       "properties": {
         "axis_lock_linear_x": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_axis_lock",
@@ -174672,7 +174672,7 @@
         },
         "axis_lock_linear_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_axis_lock",
@@ -174680,7 +174680,7 @@
         },
         "axis_lock_linear_z": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_axis_lock",
@@ -174688,7 +174688,7 @@
         },
         "axis_lock_angular_x": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_axis_lock",
@@ -174696,7 +174696,7 @@
         },
         "axis_lock_angular_y": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_axis_lock",
@@ -174704,7 +174704,7 @@
         },
         "axis_lock_angular_z": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "get_axis_lock",
@@ -193318,7 +193318,7 @@
         },
         "hidden_files_toggle_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193326,7 +193326,7 @@
         },
         "file_filter_toggle_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193334,7 +193334,7 @@
         },
         "file_sort_options_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193342,7 +193342,7 @@
         },
         "folder_creation_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193350,7 +193350,7 @@
         },
         "favorites_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193358,7 +193358,7 @@
         },
         "recent_list_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193366,7 +193366,7 @@
         },
         "layout_toggle_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193374,7 +193374,7 @@
         },
         "overwrite_warning_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -193382,7 +193382,7 @@
         },
         "deleting_enabled": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [],
           "getter": "is_customization_flag_enabled",
@@ -201543,7 +201543,7 @@
         },
         "offset_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_offset",
@@ -201551,7 +201551,7 @@
         },
         "offset_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_offset",
@@ -201559,7 +201559,7 @@
         },
         "offset_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_offset",
@@ -201567,7 +201567,7 @@
         },
         "offset_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "float",
           "arguments": [],
           "getter": "get_offset",
@@ -201711,7 +201711,7 @@
         },
         "focus_neighbor_left": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "NodePath",
           "arguments": [],
           "getter": "get_focus_neighbor",
@@ -201719,7 +201719,7 @@
         },
         "focus_neighbor_top": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "NodePath",
           "arguments": [],
           "getter": "get_focus_neighbor",
@@ -201727,7 +201727,7 @@
         },
         "focus_neighbor_right": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "NodePath",
           "arguments": [],
           "getter": "get_focus_neighbor",
@@ -201735,7 +201735,7 @@
         },
         "focus_neighbor_bottom": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "NodePath",
           "arguments": [],
           "getter": "get_focus_neighbor",

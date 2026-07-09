@@ -369,6 +369,33 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
   return getterOk && setterOk;
 }
 
+function isIndexedAccessorIndexType(type) {
+  return type === "int" || isIntegerLikeGodotFlagType(type);
+}
+
+function hasNativeDirectIndexedPropertyAccessorProof(cls, property) {
+  if (!isNativeDirectPropertyType(property.type) || !Number.isInteger(property.index)) {
+    return false;
+  }
+  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
+  const getter = methodsByName.get(propertyGetterName(property));
+  const setter = methodsByName.get(propertySetterName(property));
+  const getterArgs = getter?.arguments || [];
+  const setterArgs = setter?.arguments || [];
+  const getterOk =
+    isSafeAccessorMethod(getter) &&
+    getterArgs.length === 1 &&
+    isIndexedAccessorIndexType(getterArgs[0].type) &&
+    isIntegerAbiCompatibleType(getter.returnType, property.type);
+  const setterOk =
+    isSafeAccessorMethod(setter) &&
+    setterArgs.length === 2 &&
+    isIndexedAccessorIndexType(setterArgs[0].type) &&
+    isIntegerAbiCompatibleType(setterArgs[1].type, property.type) &&
+    (setter.returnType === "void" || setter.returnType === "Nil");
+  return getterOk && setterOk;
+}
+
 function isNativeUtilityType(type) {
   const normalized = String(type || "void");
   return nativeUtilityValueTypes.has(normalized) && !isUnsafeNativeDirectType(normalized);
@@ -577,12 +604,17 @@ for (const cls of registry.classes) {
   for (const property of cls.properties) {
     const member = `${cls.name}.${property.name}`;
     const accessorProof = hasNativeDirectPropertyAccessorProof(cls, property);
-    if (nativeDirectPropertyAllowlist.has(member) || accessorProof) {
+    const indexedAccessorProof = hasNativeDirectIndexedPropertyAccessorProof(cls, property);
+    if (nativeDirectPropertyAllowlist.has(member) || accessorProof || indexedAccessorProof) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
       nativeDirectPropertyMembers.push({
         member,
         kind: "property",
-        reason: accessorProof ? "native-direct-property-accessor-proof" : "native-direct-property-accessor",
+        reason: indexedAccessorProof
+          ? "native-direct-indexed-property-accessor-proof"
+          : accessorProof
+            ? "native-direct-property-accessor-proof"
+            : "native-direct-property-accessor",
       });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
     } else {
