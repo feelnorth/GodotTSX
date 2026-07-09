@@ -832,6 +832,7 @@
     "ArrayMesh.set_blend_shape_mode",
     "ArrayMesh.set_blend_shape_name",
     "ArrayMesh.set_custom_aabb",
+    "ArrayMesh.shadow_mesh",
     "ArrayMesh.surface_find_by_name",
     "ArrayMesh.surface_get_array_index_len",
     "ArrayMesh.surface_get_array_len",
@@ -1229,6 +1230,7 @@
     "AudioStreamOggVorbis.load_from_file",
     "AudioStreamOggVorbis.loop",
     "AudioStreamOggVorbis.loop_offset",
+    "AudioStreamOggVorbis.packet_sequence",
     "AudioStreamOggVorbis.set_bar_beats",
     "AudioStreamOggVorbis.set_beat_count",
     "AudioStreamOggVorbis.set_bpm",
@@ -2479,6 +2481,7 @@
     "CallbackTweener.set_delay",
     "Camera2D.align",
     "Camera2D.anchor_mode",
+    "Camera2D.custom_viewport",
     "Camera2D.drag_bottom_margin",
     "Camera2D.drag_horizontal_enabled",
     "Camera2D.drag_horizontal_offset",
@@ -2850,6 +2853,7 @@
     "CanvasItemMaterial.set_particles_anim_loop",
     "CanvasItemMaterial.set_particles_anim_v_frames",
     "CanvasItemMaterial.set_particles_animation",
+    "CanvasLayer.custom_viewport",
     "CanvasLayer.follow_viewport_enabled",
     "CanvasLayer.follow_viewport_scale",
     "CanvasLayer.get_canvas",
@@ -3714,6 +3718,7 @@
     "Control.set_tooltip_text",
     "Control.set_v_grow_direction",
     "Control.set_v_size_flags",
+    "Control.shortcut_context",
     "Control.size_flags_changed",
     "Control.size_flags_horizontal",
     "Control.size_flags_stretch_ratio",
@@ -4472,6 +4477,7 @@
     "Environment.glow_hdr_scale",
     "Environment.glow_hdr_threshold",
     "Environment.glow_intensity",
+    "Environment.glow_map",
     "Environment.glow_map_strength",
     "Environment.glow_mix",
     "Environment.glow_normalized",
@@ -5187,6 +5193,7 @@
     "GLTFLight.to_node",
     "GLTFMesh.get_mesh",
     "GLTFMesh.get_original_name",
+    "GLTFMesh.mesh",
     "GLTFMesh.original_name",
     "GLTFMesh.set_mesh",
     "GLTFMesh.set_original_name",
@@ -5313,6 +5320,7 @@
     "GLTFSkin.skeleton",
     "GLTFSkin.skin_root",
     "GLTFSpecGloss.diffuse_factor",
+    "GLTFSpecGloss.diffuse_img",
     "GLTFSpecGloss.get_diffuse_factor",
     "GLTFSpecGloss.get_diffuse_img",
     "GLTFSpecGloss.get_gloss_factor",
@@ -5324,6 +5332,7 @@
     "GLTFSpecGloss.set_gloss_factor",
     "GLTFSpecGloss.set_spec_gloss_img",
     "GLTFSpecGloss.set_specular_factor",
+    "GLTFSpecGloss.spec_gloss_img",
     "GLTFSpecGloss.specular_factor",
     "GLTFState.add_used_extension",
     "GLTFState.append_gltf_node",
@@ -9270,6 +9279,7 @@
     "OpenXRCompositionLayer.intersects_ray",
     "OpenXRCompositionLayer.is_natively_supported",
     "OpenXRCompositionLayer.is_protected_content",
+    "OpenXRCompositionLayer.layer_viewport",
     "OpenXRCompositionLayer.protected_content",
     "OpenXRCompositionLayer.set_alpha_blend",
     "OpenXRCompositionLayer.set_alpha_swizzle",
@@ -9735,6 +9745,7 @@
     "ParallaxLayer.set_mirroring",
     "ParallaxLayer.set_motion_offset",
     "ParallaxLayer.set_motion_scale",
+    "ParticleProcessMaterial.alpha_curve",
     "ParticleProcessMaterial.angle",
     "ParticleProcessMaterial.angle_max",
     "ParticleProcessMaterial.angle_min",
@@ -9753,6 +9764,8 @@
     "ParticleProcessMaterial.collision_mode",
     "ParticleProcessMaterial.collision_use_scale",
     "ParticleProcessMaterial.color",
+    "ParticleProcessMaterial.color_initial_ramp",
+    "ParticleProcessMaterial.color_ramp",
     "ParticleProcessMaterial.damping",
     "ParticleProcessMaterial.damping_max",
     "ParticleProcessMaterial.damping_min",
@@ -9762,6 +9775,7 @@
     "ParticleProcessMaterial.directional_velocity_min",
     "ParticleProcessMaterial.emission_box_extents",
     "ParticleProcessMaterial.emission_color_texture",
+    "ParticleProcessMaterial.emission_curve",
     "ParticleProcessMaterial.emission_normal_texture",
     "ParticleProcessMaterial.emission_point_count",
     "ParticleProcessMaterial.emission_point_texture",
@@ -9924,6 +9938,7 @@
     "ParticleProcessMaterial.turbulence_noise_speed",
     "ParticleProcessMaterial.turbulence_noise_speed_random",
     "ParticleProcessMaterial.turbulence_noise_strength",
+    "ParticleProcessMaterial.velocity_limit_curve",
     "ParticleProcessMaterial.velocity_pivot",
     "Path2D.curve",
     "Path2D.get_curve",
@@ -10602,6 +10617,7 @@
     "PhysicsShapeQueryParameters2D.set_shape",
     "PhysicsShapeQueryParameters2D.set_shape_rid",
     "PhysicsShapeQueryParameters2D.set_transform",
+    "PhysicsShapeQueryParameters2D.shape",
     "PhysicsShapeQueryParameters2D.shape_rid",
     "PhysicsShapeQueryParameters2D.transform",
     "PhysicsShapeQueryParameters3D.collide_with_areas",
@@ -10625,6 +10641,7 @@
     "PhysicsShapeQueryParameters3D.set_shape",
     "PhysicsShapeQueryParameters3D.set_shape_rid",
     "PhysicsShapeQueryParameters3D.set_transform",
+    "PhysicsShapeQueryParameters3D.shape",
     "PhysicsShapeQueryParameters3D.shape_rid",
     "PhysicsShapeQueryParameters3D.transform",
     "PhysicsTestMotionParameters2D.collide_separation_ray",
@@ -17098,6 +17115,7 @@
     "XRServer.interface_added",
     "XRServer.interface_removed",
     "XRServer.is_camera_locked_to_origin",
+    "XRServer.primary_interface",
     "XRServer.reference_frame_changed",
     "XRServer.remove_interface",
     "XRServer.remove_tracker",
@@ -17203,7 +17221,6 @@
     "ArrayMesh.add_surface_from_arrays",
     "ArrayMesh.get_shadow_mesh",
     "ArrayMesh.set_shadow_mesh",
-    "ArrayMesh.shadow_mesh",
     "ArrayMesh.surface_update_attribute_region",
     "ArrayMesh.surface_update_skin_region",
     "ArrayMesh.surface_update_vertex_region",
@@ -17238,7 +17255,6 @@
     "AudioStreamMP3.set_data",
     "AudioStreamOggVorbis.get_tags",
     "AudioStreamOggVorbis.load_from_buffer",
-    "AudioStreamOggVorbis.packet_sequence",
     "AudioStreamOggVorbis.set_tags",
     "AudioStreamOggVorbis.tags",
     "AudioStreamPlayback._get_loop_count",
@@ -17297,7 +17313,6 @@
     "CSGShape3D.get_meshes",
     "CSGSphere3D.material",
     "CSGTorus3D.material",
-    "Camera2D.custom_viewport",
     "Camera3D.attributes",
     "Camera3D.get_frustum",
     "CameraFeed._activate_feed",
@@ -17317,7 +17332,6 @@
     "CanvasItem.get_instance_shader_parameter",
     "CanvasItem.material",
     "CanvasItem.set_instance_shader_parameter",
-    "CanvasLayer.custom_viewport",
     "CharFXTransform.env",
     "CharFXTransform.get_environment",
     "CharFXTransform.set_environment",
@@ -17447,7 +17461,6 @@
     "Control.set_accessibility_flow_to_nodes",
     "Control.set_accessibility_labeled_by_nodes",
     "Control.set_drag_forwarding",
-    "Control.shortcut_context",
     "Control.size",
     "ConvertTransformModifier3D.setting_count",
     "ConvexPolygonShape2D.get_points",
@@ -17556,7 +17569,6 @@
     "EngineProfiler._tick",
     "EngineProfiler._toggle",
     "Environment.adjustment_color_correction",
-    "Environment.glow_map",
     "Expression.execute",
     "Expression.parse",
     "ExternalTexture.size",
@@ -17679,7 +17691,6 @@
     "GLTFMesh.get_blend_weights",
     "GLTFMesh.get_instance_materials",
     "GLTFMesh.instance_materials",
-    "GLTFMesh.mesh",
     "GLTFMesh.set_additional_data",
     "GLTFMesh.set_blend_weights",
     "GLTFMesh.set_instance_materials",
@@ -17731,8 +17742,6 @@
     "GLTFSkin.set_joints_original",
     "GLTFSkin.set_non_joints",
     "GLTFSkin.set_roots",
-    "GLTFSpecGloss.diffuse_img",
-    "GLTFSpecGloss.spec_gloss_img",
     "GLTFState.accessors",
     "GLTFState.animations",
     "GLTFState.append_data_to_buffers",
@@ -18346,7 +18355,6 @@
     "OpenXRActionSet.set_actions",
     "OpenXRBindingModifier._get_description",
     "OpenXRBindingModifier._get_ip_modification",
-    "OpenXRCompositionLayer.layer_viewport",
     "OpenXRExtensionWrapper._get_composition_layer",
     "OpenXRExtensionWrapper._get_composition_layer_count",
     "OpenXRExtensionWrapper._get_composition_layer_order",
@@ -18457,16 +18465,12 @@
     "PacketPeerExtension._get_max_packet_size",
     "PacketPeerExtension._get_packet",
     "PacketPeerExtension._put_packet",
-    "ParticleProcessMaterial.alpha_curve",
     "ParticleProcessMaterial.angle_curve",
     "ParticleProcessMaterial.angular_velocity_curve",
     "ParticleProcessMaterial.anim_offset_curve",
     "ParticleProcessMaterial.anim_speed_curve",
-    "ParticleProcessMaterial.color_initial_ramp",
-    "ParticleProcessMaterial.color_ramp",
     "ParticleProcessMaterial.damping_curve",
     "ParticleProcessMaterial.directional_velocity_curve",
-    "ParticleProcessMaterial.emission_curve",
     "ParticleProcessMaterial.hue_variation_curve",
     "ParticleProcessMaterial.linear_accel_curve",
     "ParticleProcessMaterial.orbit_velocity_curve",
@@ -18476,7 +18480,6 @@
     "ParticleProcessMaterial.scale_over_velocity_curve",
     "ParticleProcessMaterial.tangential_accel_curve",
     "ParticleProcessMaterial.turbulence_influence_over_life",
-    "ParticleProcessMaterial.velocity_limit_curve",
     "Performance.add_custom_monitor",
     "Performance.get_custom_monitor",
     "Performance.get_custom_monitor_names",
@@ -19006,11 +19009,9 @@
     "PhysicsShapeQueryParameters2D.exclude",
     "PhysicsShapeQueryParameters2D.get_exclude",
     "PhysicsShapeQueryParameters2D.set_exclude",
-    "PhysicsShapeQueryParameters2D.shape",
     "PhysicsShapeQueryParameters3D.exclude",
     "PhysicsShapeQueryParameters3D.get_exclude",
     "PhysicsShapeQueryParameters3D.set_exclude",
-    "PhysicsShapeQueryParameters3D.shape",
     "PhysicsTestMotionParameters2D.exclude_bodies",
     "PhysicsTestMotionParameters2D.exclude_objects",
     "PhysicsTestMotionParameters2D.get_exclude_bodies",
@@ -20111,7 +20112,6 @@
     "XRPositionalTracker.set_input",
     "XRServer.get_interfaces",
     "XRServer.get_trackers",
-    "XRServer.primary_interface",
     "XRServer.world_origin",
     "XRVRS.make_vrs_texture",
     "ZIPPacker.write_file",
@@ -28535,9 +28535,9 @@
         },
         "shortcut_context": {
           "propertyId": 303759,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "Node",
+          "tag": "class:Node"
         },
         "accessibility_name": {
           "propertyId": 303760,
@@ -46689,9 +46689,9 @@
         },
         "custom_viewport": {
           "propertyId": 300365,
-          "path": "variant-slow-path",
-          "type": "Viewport",
-          "tag": "class:Viewport"
+          "path": "typed-fast-path",
+          "type": "Node",
+          "tag": "class:Node"
         },
         "follow_viewport_enabled": {
           "propertyId": 300366,
@@ -53104,9 +53104,9 @@
         },
         "custom_viewport": {
           "propertyId": 300475,
-          "path": "variant-slow-path",
-          "type": "Viewport",
-          "tag": "class:Viewport"
+          "path": "typed-fast-path",
+          "type": "Node",
+          "tag": "class:Node"
         },
         "process_callback": {
           "propertyId": 300476,
@@ -98016,9 +98016,9 @@
         },
         "glow_map": {
           "propertyId": 301613,
-          "path": "variant-slow-path",
-          "type": "Texture2D",
-          "tag": "class:Texture2D"
+          "path": "typed-fast-path",
+          "type": "Texture",
+          "tag": "class:Texture"
         },
         "fog_enabled": {
           "propertyId": 301614,
@@ -100433,9 +100433,9 @@
         },
         "mesh": {
           "propertyId": 301737,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "ImporterMesh",
+          "tag": "class:ImporterMesh"
         },
         "blend_weights": {
           "propertyId": 301738,
@@ -104776,9 +104776,9 @@
       "properties": {
         "packet_sequence": {
           "propertyId": 301831,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "OggPacketSequence",
+          "tag": "class:OggPacketSequence"
         },
         "bpm": {
           "propertyId": 301832,
@@ -127764,9 +127764,9 @@
         },
         "velocity_limit_curve": {
           "propertyId": 302512,
-          "path": "variant-slow-path",
-          "type": "CurveTexture",
-          "tag": "class:CurveTexture"
+          "path": "typed-fast-path",
+          "type": "Texture2D",
+          "tag": "class:Texture2D"
         },
         "gravity": {
           "propertyId": 302513,
@@ -127932,27 +127932,27 @@
         },
         "color_ramp": {
           "propertyId": 302540,
-          "path": "variant-slow-path",
-          "type": "GradientTexture1D",
-          "tag": "class:GradientTexture1D"
+          "path": "typed-fast-path",
+          "type": "Texture2D",
+          "tag": "class:Texture2D"
         },
         "color_initial_ramp": {
           "propertyId": 302541,
-          "path": "variant-slow-path",
-          "type": "GradientTexture1D",
-          "tag": "class:GradientTexture1D"
+          "path": "typed-fast-path",
+          "type": "Texture2D",
+          "tag": "class:Texture2D"
         },
         "alpha_curve": {
           "propertyId": 302542,
-          "path": "variant-slow-path",
-          "type": "CurveTexture",
-          "tag": "class:CurveTexture"
+          "path": "typed-fast-path",
+          "type": "Texture2D",
+          "tag": "class:Texture2D"
         },
         "emission_curve": {
           "propertyId": 302543,
-          "path": "variant-slow-path",
-          "type": "CurveTexture",
-          "tag": "class:CurveTexture"
+          "path": "typed-fast-path",
+          "type": "Texture2D",
+          "tag": "class:Texture2D"
         },
         "hue_variation": {
           "propertyId": 302544,
@@ -135086,9 +135086,9 @@
       "properties": {
         "layer_viewport": {
           "propertyId": 302636,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "SubViewport",
+          "tag": "class:SubViewport"
         },
         "use_android_surface": {
           "propertyId": 302637,
@@ -140196,9 +140196,9 @@
       "properties": {
         "diffuse_img": {
           "propertyId": 302812,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "Image",
+          "tag": "class:Image"
         },
         "diffuse_factor": {
           "propertyId": 302813,
@@ -140220,9 +140220,9 @@
         },
         "spec_gloss_img": {
           "propertyId": 302816,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "Image",
+          "tag": "class:Image"
         }
       },
       "signals": {}
@@ -149957,9 +149957,9 @@
         },
         "primary_interface": {
           "propertyId": 302899,
-          "path": "variant-slow-path",
-          "type": "Object",
-          "tag": "class:Object"
+          "path": "typed-fast-path",
+          "type": "XRInterface",
+          "tag": "class:XRInterface"
         }
       },
       "signals": {
@@ -151751,9 +151751,9 @@
         },
         "shape": {
           "propertyId": 302937,
-          "path": "variant-slow-path",
-          "type": "Shape3D",
-          "tag": "class:Shape3D"
+          "path": "typed-fast-path",
+          "type": "Resource",
+          "tag": "class:Resource"
         },
         "shape_rid": {
           "propertyId": 302938,
@@ -161041,9 +161041,9 @@
         },
         "shape": {
           "propertyId": 302979,
-          "path": "variant-slow-path",
-          "type": "Shape2D",
-          "tag": "class:Shape2D"
+          "path": "typed-fast-path",
+          "type": "Resource",
+          "tag": "class:Resource"
         },
         "shape_rid": {
           "propertyId": 302980,
@@ -236057,7 +236057,7 @@
         },
         "shadow_mesh": {
           "propertyId": 303816,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "type": "ArrayMesh",
           "tag": "class:ArrayMesh"
         }

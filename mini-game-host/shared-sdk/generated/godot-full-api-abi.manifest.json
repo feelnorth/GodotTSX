@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 17131
+    "memberCount": 17149
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2977
+    "memberCount": 2959
   },
   "classes": {
     "AnimationRootNode": {
@@ -15333,7 +15333,7 @@
         },
         "custom_viewport": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Viewport",
           "arguments": [],
           "getter": "get_custom_viewport",
@@ -20306,7 +20306,7 @@
         },
         "custom_viewport": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Viewport",
           "arguments": [],
           "getter": "get_custom_viewport",
@@ -61315,7 +61315,7 @@
         },
         "glow_map": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Texture2D",
           "arguments": [],
           "getter": "get_glow_map",
@@ -64975,7 +64975,7 @@
         },
         "mesh": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_mesh",
@@ -68703,7 +68703,7 @@
       "properties": {
         "packet_sequence": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_packet_sequence",
@@ -90002,7 +90002,7 @@
         },
         "velocity_limit_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "CurveTexture",
           "arguments": [],
           "getter": "get_velocity_limit_curve",
@@ -90226,7 +90226,7 @@
         },
         "color_ramp": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "GradientTexture1D",
           "arguments": [],
           "getter": "get_color_ramp",
@@ -90234,7 +90234,7 @@
         },
         "color_initial_ramp": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "GradientTexture1D",
           "arguments": [],
           "getter": "get_color_initial_ramp",
@@ -90242,7 +90242,7 @@
         },
         "alpha_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "CurveTexture",
           "arguments": [],
           "getter": "get_alpha_curve",
@@ -90250,7 +90250,7 @@
         },
         "emission_curve": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "CurveTexture",
           "arguments": [],
           "getter": "get_emission_curve",
@@ -94983,7 +94983,7 @@
       "properties": {
         "layer_viewport": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_layer_viewport",
@@ -99850,7 +99850,7 @@
       "properties": {
         "diffuse_img": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_diffuse_img",
@@ -99882,7 +99882,7 @@
         },
         "spec_gloss_img": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_spec_gloss_img",
@@ -102744,7 +102744,7 @@
         },
         "primary_interface": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_primary_interface",
@@ -105175,7 +105175,7 @@
         },
         "shape": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Shape3D",
           "arguments": [],
           "getter": "get_shape",
@@ -110593,7 +110593,7 @@
         },
         "shape": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Shape2D",
           "arguments": [],
           "getter": "get_shape",
@@ -201807,7 +201807,7 @@
         },
         "shortcut_context": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Object",
           "arguments": [],
           "getter": "get_shortcut_context",
@@ -206864,7 +206864,7 @@
         },
         "shadow_mesh": {
           "kind": "property",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "ArrayMesh",
           "arguments": [],
           "getter": "get_shadow_mesh",

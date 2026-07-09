@@ -81,6 +81,31 @@ function isStringLikeAbiType(type) {
   return type === "String" || type === "StringName" || type === "NodePath";
 }
 
+function classInheritsFrom(className, ancestorName) {
+  let current = classByName.get(className)?.inherits || null;
+  const seen = new Set([className]);
+  while (current && !seen.has(current)) {
+    if (current === ancestorName) {
+      return true;
+    }
+    seen.add(current);
+    current = classByName.get(current)?.inherits || null;
+  }
+  return false;
+}
+
+function isObjectClassType(type) {
+  return classByName.has(String(type || ""));
+}
+
+function isClassInheritanceCompatible(actual, declared) {
+  return (
+    actual === declared ||
+    classInheritsFrom(actual, declared) ||
+    classInheritsFrom(declared, actual)
+  );
+}
+
 function isSafeAccessorMethod(method) {
   return (
     method &&
@@ -108,6 +133,22 @@ function effectivePropertyAccessorAbiType(property, getter, setter) {
     isStringLikeAbiType(getterReturnType) &&
     isStringLikeAbiType(setterValueType) &&
     isStringLikeAbiType(propertyType) &&
+    (setter.returnType === "void" || setter.returnType === "Nil")
+  ) {
+    return getterReturnType;
+  }
+  if (
+    property &&
+    !Number.isInteger(property.index) &&
+    isSafeAccessorMethod(getter) &&
+    isSafeAccessorMethod(setter) &&
+    getterArgs.length === 0 &&
+    setterArgs.length === 1 &&
+    getterReturnType === setterValueType &&
+    isObjectClassType(propertyType) &&
+    isObjectClassType(getterReturnType) &&
+    isObjectClassType(setterValueType) &&
+    isClassInheritanceCompatible(getterReturnType, propertyType) &&
     (setter.returnType === "void" || setter.returnType === "Nil")
   ) {
     return getterReturnType;

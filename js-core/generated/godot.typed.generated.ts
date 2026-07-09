@@ -6578,14 +6578,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.mouse_default_cursor_shape"], value);
   }
-  get shortcutContext(): Object {
+  get shortcutContext(): Node {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shortcutContext" in nativeObject) {
-      return nativeObject.shortcutContext as Object;
+      return nativeObject.shortcutContext as Node;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.shortcut_context"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.shortcut_context"]) as Node;
   }
-  set shortcutContext(value: Object) {
+  set shortcutContext(value: Node) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shortcutContext" in nativeObject) {
       nativeObject.shortcutContext = value;
@@ -6593,14 +6593,14 @@ export class Control extends CanvasItem {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.shortcut_context"], value);
   }
-  getShortcutContext(): Object {
+  getShortcutContext(): Node {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getShortcutContext === "function") {
-      return nativeObject.getShortcutContext() as Object;
+      return nativeObject.getShortcutContext() as Node;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.shortcut_context"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Control.shortcut_context"]) as Node;
   }
-  setShortcutContext(value: Object): void {
+  setShortcutContext(value: Node): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setShortcutContext === "function") {
       nativeObject.setShortcutContext(value);
@@ -33901,14 +33901,14 @@ export class CanvasLayer extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.transform"], value);
   }
-  get customViewport(): Viewport {
+  get customViewport(): Node {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customViewport" in nativeObject) {
-      return nativeObject.customViewport as Viewport;
+      return nativeObject.customViewport as Node;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.custom_viewport"]) as Viewport;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.custom_viewport"]) as Node;
   }
-  set customViewport(value: Viewport) {
+  set customViewport(value: Node) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customViewport" in nativeObject) {
       nativeObject.customViewport = value;
@@ -33916,14 +33916,14 @@ export class CanvasLayer extends Node {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.custom_viewport"], value);
   }
-  getCustomViewport(): Viewport {
+  getCustomViewport(): Node {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomViewport === "function") {
-      return nativeObject.getCustomViewport() as Viewport;
+      return nativeObject.getCustomViewport() as Node;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.custom_viewport"]) as Viewport;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["CanvasLayer.custom_viewport"]) as Node;
   }
-  setCustomViewport(value: Viewport): void {
+  setCustomViewport(value: Node): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomViewport === "function") {
       nativeObject.setCustomViewport(value);
@@ -42003,14 +42003,14 @@ export class Camera2D extends Node2D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Camera2D.zoom"], value);
   }
-  get customViewport(): Viewport {
+  get customViewport(): Node {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customViewport" in nativeObject) {
-      return nativeObject.customViewport as Viewport;
+      return nativeObject.customViewport as Node;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Camera2D.custom_viewport"]) as Viewport;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Camera2D.custom_viewport"]) as Node;
   }
-  set customViewport(value: Viewport) {
+  set customViewport(value: Node) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "customViewport" in nativeObject) {
       nativeObject.customViewport = value;
@@ -42018,14 +42018,14 @@ export class Camera2D extends Node2D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Camera2D.custom_viewport"], value);
   }
-  getCustomViewport(): Viewport {
+  getCustomViewport(): Node {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getCustomViewport === "function") {
-      return nativeObject.getCustomViewport() as Viewport;
+      return nativeObject.getCustomViewport() as Node;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Camera2D.custom_viewport"]) as Viewport;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Camera2D.custom_viewport"]) as Node;
   }
-  setCustomViewport(value: Viewport): void {
+  setCustomViewport(value: Node): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setCustomViewport === "function") {
       nativeObject.setCustomViewport(value);
@@ -108306,14 +108306,14 @@ export class Environment extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Environment.glow_map_strength"], value);
   }
-  get glowMap(): Texture2D {
+  get glowMap(): Texture {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "glowMap" in nativeObject) {
-      return nativeObject.glowMap as Texture2D;
+      return nativeObject.glowMap as Texture;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Environment.glow_map"]) as Texture2D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Environment.glow_map"]) as Texture;
   }
-  set glowMap(value: Texture2D) {
+  set glowMap(value: Texture) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "glowMap" in nativeObject) {
       nativeObject.glowMap = value;
@@ -108321,14 +108321,14 @@ export class Environment extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["Environment.glow_map"], value);
   }
-  getGlowMap(): Texture2D {
+  getGlowMap(): Texture {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getGlowMap === "function") {
-      return nativeObject.getGlowMap() as Texture2D;
+      return nativeObject.getGlowMap() as Texture;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Environment.glow_map"]) as Texture2D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["Environment.glow_map"]) as Texture;
   }
-  setGlowMap(value: Texture2D): void {
+  setGlowMap(value: Texture): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setGlowMap === "function") {
       nativeObject.setGlowMap(value);
@@ -114216,14 +114216,14 @@ export class GLTFMesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFMesh.original_name"], value);
   }
-  get mesh(): Object {
+  get mesh(): ImporterMesh {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "mesh" in nativeObject) {
-      return nativeObject.mesh as Object;
+      return nativeObject.mesh as ImporterMesh;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFMesh.mesh"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFMesh.mesh"]) as ImporterMesh;
   }
-  set mesh(value: Object) {
+  set mesh(value: ImporterMesh) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "mesh" in nativeObject) {
       nativeObject.mesh = value;
@@ -114231,14 +114231,14 @@ export class GLTFMesh extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFMesh.mesh"], value);
   }
-  getMesh(): Object {
+  getMesh(): ImporterMesh {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getMesh === "function") {
-      return nativeObject.getMesh() as Object;
+      return nativeObject.getMesh() as ImporterMesh;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFMesh.mesh"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFMesh.mesh"]) as ImporterMesh;
   }
-  setMesh(value: Object): void {
+  setMesh(value: ImporterMesh): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setMesh === "function") {
       nativeObject.setMesh(value);
@@ -120072,14 +120072,14 @@ export class AudioStreamOggVorbis extends AudioStream {
     }
     super(nativeObject, classId);
   }
-  get packetSequence(): Object {
+  get packetSequence(): OggPacketSequence {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "packetSequence" in nativeObject) {
-      return nativeObject.packetSequence as Object;
+      return nativeObject.packetSequence as OggPacketSequence;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.packet_sequence"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.packet_sequence"]) as OggPacketSequence;
   }
-  set packetSequence(value: Object) {
+  set packetSequence(value: OggPacketSequence) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "packetSequence" in nativeObject) {
       nativeObject.packetSequence = value;
@@ -120087,14 +120087,14 @@ export class AudioStreamOggVorbis extends AudioStream {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.packet_sequence"], value);
   }
-  getPacketSequence(): Object {
+  getPacketSequence(): OggPacketSequence {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPacketSequence === "function") {
-      return nativeObject.getPacketSequence() as Object;
+      return nativeObject.getPacketSequence() as OggPacketSequence;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.packet_sequence"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["AudioStreamOggVorbis.packet_sequence"]) as OggPacketSequence;
   }
-  setPacketSequence(value: Object): void {
+  setPacketSequence(value: OggPacketSequence): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPacketSequence === "function") {
       nativeObject.setPacketSequence(value);
@@ -155124,14 +155124,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.radial_velocity_curve"], value);
   }
-  get velocityLimitCurve(): CurveTexture {
+  get velocityLimitCurve(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "velocityLimitCurve" in nativeObject) {
-      return nativeObject.velocityLimitCurve as CurveTexture;
+      return nativeObject.velocityLimitCurve as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.velocity_limit_curve"]) as CurveTexture;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.velocity_limit_curve"]) as Texture2D;
   }
-  set velocityLimitCurve(value: CurveTexture) {
+  set velocityLimitCurve(value: Texture2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "velocityLimitCurve" in nativeObject) {
       nativeObject.velocityLimitCurve = value;
@@ -155139,14 +155139,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.velocity_limit_curve"], value);
   }
-  getVelocityLimitCurve(): CurveTexture {
+  getVelocityLimitCurve(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getVelocityLimitCurve === "function") {
-      return nativeObject.getVelocityLimitCurve() as CurveTexture;
+      return nativeObject.getVelocityLimitCurve() as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.velocity_limit_curve"]) as CurveTexture;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.velocity_limit_curve"]) as Texture2D;
   }
-  setVelocityLimitCurve(value: CurveTexture): void {
+  setVelocityLimitCurve(value: Texture2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setVelocityLimitCurve === "function") {
       nativeObject.setVelocityLimitCurve(value);
@@ -155964,14 +155964,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color"], value);
   }
-  get colorRamp(): GradientTexture1D {
+  get colorRamp(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "colorRamp" in nativeObject) {
-      return nativeObject.colorRamp as GradientTexture1D;
+      return nativeObject.colorRamp as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_ramp"]) as GradientTexture1D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_ramp"]) as Texture2D;
   }
-  set colorRamp(value: GradientTexture1D) {
+  set colorRamp(value: Texture2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "colorRamp" in nativeObject) {
       nativeObject.colorRamp = value;
@@ -155979,14 +155979,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_ramp"], value);
   }
-  getColorRamp(): GradientTexture1D {
+  getColorRamp(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getColorRamp === "function") {
-      return nativeObject.getColorRamp() as GradientTexture1D;
+      return nativeObject.getColorRamp() as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_ramp"]) as GradientTexture1D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_ramp"]) as Texture2D;
   }
-  setColorRamp(value: GradientTexture1D): void {
+  setColorRamp(value: Texture2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setColorRamp === "function") {
       nativeObject.setColorRamp(value);
@@ -155994,14 +155994,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_ramp"], value);
   }
-  get colorInitialRamp(): GradientTexture1D {
+  get colorInitialRamp(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "colorInitialRamp" in nativeObject) {
-      return nativeObject.colorInitialRamp as GradientTexture1D;
+      return nativeObject.colorInitialRamp as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_initial_ramp"]) as GradientTexture1D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_initial_ramp"]) as Texture2D;
   }
-  set colorInitialRamp(value: GradientTexture1D) {
+  set colorInitialRamp(value: Texture2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "colorInitialRamp" in nativeObject) {
       nativeObject.colorInitialRamp = value;
@@ -156009,14 +156009,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_initial_ramp"], value);
   }
-  getColorInitialRamp(): GradientTexture1D {
+  getColorInitialRamp(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getColorInitialRamp === "function") {
-      return nativeObject.getColorInitialRamp() as GradientTexture1D;
+      return nativeObject.getColorInitialRamp() as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_initial_ramp"]) as GradientTexture1D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_initial_ramp"]) as Texture2D;
   }
-  setColorInitialRamp(value: GradientTexture1D): void {
+  setColorInitialRamp(value: Texture2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setColorInitialRamp === "function") {
       nativeObject.setColorInitialRamp(value);
@@ -156024,14 +156024,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.color_initial_ramp"], value);
   }
-  get alphaCurve(): CurveTexture {
+  get alphaCurve(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "alphaCurve" in nativeObject) {
-      return nativeObject.alphaCurve as CurveTexture;
+      return nativeObject.alphaCurve as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.alpha_curve"]) as CurveTexture;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.alpha_curve"]) as Texture2D;
   }
-  set alphaCurve(value: CurveTexture) {
+  set alphaCurve(value: Texture2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "alphaCurve" in nativeObject) {
       nativeObject.alphaCurve = value;
@@ -156039,14 +156039,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.alpha_curve"], value);
   }
-  getAlphaCurve(): CurveTexture {
+  getAlphaCurve(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getAlphaCurve === "function") {
-      return nativeObject.getAlphaCurve() as CurveTexture;
+      return nativeObject.getAlphaCurve() as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.alpha_curve"]) as CurveTexture;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.alpha_curve"]) as Texture2D;
   }
-  setAlphaCurve(value: CurveTexture): void {
+  setAlphaCurve(value: Texture2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setAlphaCurve === "function") {
       nativeObject.setAlphaCurve(value);
@@ -156054,14 +156054,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.alpha_curve"], value);
   }
-  get emissionCurve(): CurveTexture {
+  get emissionCurve(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "emissionCurve" in nativeObject) {
-      return nativeObject.emissionCurve as CurveTexture;
+      return nativeObject.emissionCurve as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.emission_curve"]) as CurveTexture;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.emission_curve"]) as Texture2D;
   }
-  set emissionCurve(value: CurveTexture) {
+  set emissionCurve(value: Texture2D) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "emissionCurve" in nativeObject) {
       nativeObject.emissionCurve = value;
@@ -156069,14 +156069,14 @@ export class ParticleProcessMaterial extends Material {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.emission_curve"], value);
   }
-  getEmissionCurve(): CurveTexture {
+  getEmissionCurve(): Texture2D {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getEmissionCurve === "function") {
-      return nativeObject.getEmissionCurve() as CurveTexture;
+      return nativeObject.getEmissionCurve() as Texture2D;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.emission_curve"]) as CurveTexture;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["ParticleProcessMaterial.emission_curve"]) as Texture2D;
   }
-  setEmissionCurve(value: CurveTexture): void {
+  setEmissionCurve(value: Texture2D): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setEmissionCurve === "function") {
       nativeObject.setEmissionCurve(value);
@@ -165227,14 +165227,14 @@ export class OpenXRCompositionLayer extends Node3D {
     }
     super(nativeObject, classId);
   }
-  get layerViewport(): Object {
+  get layerViewport(): SubViewport {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "layerViewport" in nativeObject) {
-      return nativeObject.layerViewport as Object;
+      return nativeObject.layerViewport as SubViewport;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.layer_viewport"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.layer_viewport"]) as SubViewport;
   }
-  set layerViewport(value: Object) {
+  set layerViewport(value: SubViewport) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "layerViewport" in nativeObject) {
       nativeObject.layerViewport = value;
@@ -165242,14 +165242,14 @@ export class OpenXRCompositionLayer extends Node3D {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.layer_viewport"], value);
   }
-  getLayerViewport(): Object {
+  getLayerViewport(): SubViewport {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getLayerViewport === "function") {
-      return nativeObject.getLayerViewport() as Object;
+      return nativeObject.getLayerViewport() as SubViewport;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.layer_viewport"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["OpenXRCompositionLayer.layer_viewport"]) as SubViewport;
   }
-  setLayerViewport(value: Object): void {
+  setLayerViewport(value: SubViewport): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setLayerViewport === "function") {
       nativeObject.setLayerViewport(value);
@@ -174227,14 +174227,14 @@ export class GLTFSpecGloss extends Resource {
     }
     super(nativeObject, classId);
   }
-  get diffuseImg(): Object {
+  get diffuseImg(): Image {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "diffuseImg" in nativeObject) {
-      return nativeObject.diffuseImg as Object;
+      return nativeObject.diffuseImg as Image;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.diffuse_img"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.diffuse_img"]) as Image;
   }
-  set diffuseImg(value: Object) {
+  set diffuseImg(value: Image) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "diffuseImg" in nativeObject) {
       nativeObject.diffuseImg = value;
@@ -174242,14 +174242,14 @@ export class GLTFSpecGloss extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.diffuse_img"], value);
   }
-  getDiffuseImg(): Object {
+  getDiffuseImg(): Image {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getDiffuseImg === "function") {
-      return nativeObject.getDiffuseImg() as Object;
+      return nativeObject.getDiffuseImg() as Image;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.diffuse_img"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.diffuse_img"]) as Image;
   }
-  setDiffuseImg(value: Object): void {
+  setDiffuseImg(value: Image): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setDiffuseImg === "function") {
       nativeObject.setDiffuseImg(value);
@@ -174347,14 +174347,14 @@ export class GLTFSpecGloss extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.specular_factor"], value);
   }
-  get specGlossImg(): Object {
+  get specGlossImg(): Image {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "specGlossImg" in nativeObject) {
-      return nativeObject.specGlossImg as Object;
+      return nativeObject.specGlossImg as Image;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.spec_gloss_img"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.spec_gloss_img"]) as Image;
   }
-  set specGlossImg(value: Object) {
+  set specGlossImg(value: Image) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "specGlossImg" in nativeObject) {
       nativeObject.specGlossImg = value;
@@ -174362,14 +174362,14 @@ export class GLTFSpecGloss extends Resource {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.spec_gloss_img"], value);
   }
-  getSpecGlossImg(): Object {
+  getSpecGlossImg(): Image {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getSpecGlossImg === "function") {
-      return nativeObject.getSpecGlossImg() as Object;
+      return nativeObject.getSpecGlossImg() as Image;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.spec_gloss_img"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["GLTFSpecGloss.spec_gloss_img"]) as Image;
   }
-  setSpecGlossImg(value: Object): void {
+  setSpecGlossImg(value: Image): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setSpecGlossImg === "function") {
       nativeObject.setSpecGlossImg(value);
@@ -179972,14 +179972,14 @@ export class XRServer extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.camera_locked_to_origin"], value);
   }
-  get primaryInterface(): Object {
+  get primaryInterface(): XRInterface {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "primaryInterface" in nativeObject) {
-      return nativeObject.primaryInterface as Object;
+      return nativeObject.primaryInterface as XRInterface;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.primary_interface"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.primary_interface"]) as XRInterface;
   }
-  set primaryInterface(value: Object) {
+  set primaryInterface(value: XRInterface) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "primaryInterface" in nativeObject) {
       nativeObject.primaryInterface = value;
@@ -179987,14 +179987,14 @@ export class XRServer extends Object {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.primary_interface"], value);
   }
-  getPrimaryInterface(): Object {
+  getPrimaryInterface(): XRInterface {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getPrimaryInterface === "function") {
-      return nativeObject.getPrimaryInterface() as Object;
+      return nativeObject.getPrimaryInterface() as XRInterface;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.primary_interface"]) as Object;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["XRServer.primary_interface"]) as XRInterface;
   }
-  setPrimaryInterface(value: Object): void {
+  setPrimaryInterface(value: XRInterface): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setPrimaryInterface === "function") {
       nativeObject.setPrimaryInterface(value);
@@ -181962,14 +181962,14 @@ export class PhysicsShapeQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.motion"], value);
   }
-  get shape(): Shape3D {
+  get shape(): Resource {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shape" in nativeObject) {
-      return nativeObject.shape as Shape3D;
+      return nativeObject.shape as Resource;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.shape"]) as Shape3D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.shape"]) as Resource;
   }
-  set shape(value: Shape3D) {
+  set shape(value: Resource) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shape" in nativeObject) {
       nativeObject.shape = value;
@@ -181977,14 +181977,14 @@ export class PhysicsShapeQueryParameters3D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.shape"], value);
   }
-  getShape(): Shape3D {
+  getShape(): Resource {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getShape === "function") {
-      return nativeObject.getShape() as Shape3D;
+      return nativeObject.getShape() as Resource;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.shape"]) as Shape3D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters3D.shape"]) as Resource;
   }
-  setShape(value: Shape3D): void {
+  setShape(value: Resource): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setShape === "function") {
       nativeObject.setShape(value);
@@ -187882,14 +187882,14 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.motion"], value);
   }
-  get shape(): Shape2D {
+  get shape(): Resource {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shape" in nativeObject) {
-      return nativeObject.shape as Shape2D;
+      return nativeObject.shape as Resource;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape"]) as Shape2D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape"]) as Resource;
   }
-  set shape(value: Shape2D) {
+  set shape(value: Resource) {
     const nativeObject = this.getDirectNativeObject();
     if (nativeObject && "shape" in nativeObject) {
       nativeObject.shape = value;
@@ -187897,14 +187897,14 @@ export class PhysicsShapeQueryParameters2D extends RefCounted {
     }
     this.setTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape"], value);
   }
-  getShape(): Shape2D {
+  getShape(): Resource {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.getShape === "function") {
-      return nativeObject.getShape() as Shape2D;
+      return nativeObject.getShape() as Resource;
     }
-    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape"]) as Shape2D;
+    return this.getTypedProperty(GODOT_TYPED_PROPERTY_IDS["PhysicsShapeQueryParameters2D.shape"]) as Resource;
   }
-  setShape(value: Shape2D): void {
+  setShape(value: Resource): void {
     const nativeObject = this.getDirectNativeObject();
     if (typeof nativeObject?.setShape === "function") {
       nativeObject.setShape(value);

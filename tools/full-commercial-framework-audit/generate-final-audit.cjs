@@ -49,6 +49,8 @@ const checks = {
   methodBindIndexedPropertyScript: readText("godot-js-bridge-demo/tests/headless_methodbind_ptrcall_indexed_property_validation.gd"),
   compatiblePropertyAccessorRunner: readText("tests/run-godot-compatible-property-accessor-validation.cjs"),
   compatiblePropertyAccessorScript: readText("godot-js-bridge-demo/tests/headless_compatible_property_accessor_validation.gd"),
+  objectCovariantPropertyAccessorRunner: readText("tests/run-godot-object-covariant-property-accessor-validation.cjs"),
+  objectCovariantPropertyAccessorScript: readText("godot-js-bridge-demo/tests/headless_object_covariant_property_accessor_validation.gd"),
   methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
   methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
   utilityVariantQueryRunner: readText("tests/run-godot-utility-variant-query-validation.cjs"),
@@ -294,6 +296,32 @@ const compatiblePropertyAccessorEvidence =
   compatiblePropertyAccessorMembers.every((member) => {
     const [className, memberName] = member.split(".");
     return nativeDirectCompatiblePropertyMemberSet.has(member) &&
+      checks.ptrcall.value.includes(`"${className}"`) &&
+      checks.ptrcall.value.includes(`"${memberName}"`);
+  });
+const objectCovariantPropertyAccessorMembers = [
+  "Control.shortcut_context",
+  "GLTFMesh.mesh",
+  "AudioStreamOggVorbis.packet_sequence",
+  "XRServer.primary_interface",
+];
+const nativeDirectObjectCovariantPropertyMembers = (fastPath.nativeDirectPropertyMembers || [])
+  .filter((item) => item.reason === "native-direct-object-covariant-property-accessor-proof");
+const nativeDirectObjectCovariantPropertyMemberSet = new Set(
+  nativeDirectObjectCovariantPropertyMembers.map((item) => item.member),
+);
+const objectCovariantPropertyAccessorEvidence =
+  checks.objectCovariantPropertyAccessorRunner.exists &&
+  checks.objectCovariantPropertyAccessorScript.exists &&
+  checks.objectCovariantPropertyAccessorScript.value.includes("object_covariant_property_accessor_validation_passed") &&
+  checks.objectCovariantPropertyAccessorScript.value.includes("objectCovariantPropertyAccessorEvidence=true") &&
+  checks.ptrcall.value.includes("property:Node") &&
+  checks.ptrcall.value.includes("property:ImporterMesh") &&
+  checks.ptrcall.value.includes("property:OggPacketSequence") &&
+  checks.ptrcall.value.includes("property:XRInterface") &&
+  objectCovariantPropertyAccessorMembers.every((member) => {
+    const [className, memberName] = member.split(".");
+    return nativeDirectObjectCovariantPropertyMemberSet.has(member) &&
       checks.ptrcall.value.includes(`"${className}"`) &&
       checks.ptrcall.value.includes(`"${memberName}"`);
   });
@@ -807,6 +835,9 @@ const lines = [
   `- indexedPropertyPtrcallMembers=${indexedPropertyPtrcallMembers.join(", ")}`,
   `- compatiblePropertyAccessorEvidence=${compatiblePropertyAccessorEvidence}`,
   `- compatiblePropertyAccessorMembers=${compatiblePropertyAccessorMembers.join(", ")}`,
+  `- objectCovariantPropertyAccessorEvidence=${objectCovariantPropertyAccessorEvidence}`,
+  `- objectCovariantPropertyAccessorCount=${nativeDirectObjectCovariantPropertyMembers.length}`,
+  `- objectCovariantPropertyAccessorMembers=${objectCovariantPropertyAccessorMembers.join(", ")}`,
   "- methodBindSignatureFamilyMembers=Object.get_class, Object.has_signal, AnimationPlayer.is_playing",
   `- profilePtrcallDispatchClosed=${profilePtrcallDispatchClosed}`,
   "- MethodBind resolver 已接入真实 GDExtension `classdb_get_method_bind`；Godot headless 验证脚本读取 `get_methodbind_ptrcall_report()` 作为运行时 resolved 证据。",

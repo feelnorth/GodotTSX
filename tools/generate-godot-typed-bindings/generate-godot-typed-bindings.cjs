@@ -1250,6 +1250,20 @@ function isStringLikeAbiType(type) {
   return normalized === "String" || normalized === "StringName" || normalized === "NodePath";
 }
 
+function isObjectClassType(type) {
+  return activeInheritsByClassName.has(normalizeType(type));
+}
+
+function isClassInheritanceCompatible(actual, declared) {
+  const actualType = normalizeType(actual);
+  const declaredType = normalizeType(declared);
+  return (
+    actualType === declaredType ||
+    isClassOrDescendant(actualType, declaredType, activeInheritsByClassName) ||
+    isClassOrDescendant(declaredType, actualType, activeInheritsByClassName)
+  );
+}
+
 function isAccessorAbiCompatibleType(actual, expected) {
   if (isIntegerAbiCompatibleType(actual, expected)) {
     return true;
@@ -1307,6 +1321,32 @@ function hasNativeDirectCompatiblePropertyAccessorProof(cls, property) {
   );
 }
 
+function hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property) {
+  const propertyType = normalizeType(property.type);
+  if (hasIndexedPropertyAccessor(property) || !isObjectClassType(propertyType)) {
+    return false;
+  }
+  const getter = findClassMethod(cls, propertyGetterName(property));
+  const setter = findClassMethod(cls, propertySetterName(property));
+  if (!isSafeAccessorMethod(getter) || !isSafeAccessorMethod(setter)) {
+    return false;
+  }
+  const setterArgs = getArguments(setter);
+  if (setterArgs.length !== 1) {
+    return false;
+  }
+  const getterReturnType = getReturnType(getter);
+  const setterValueType = normalizeType(setterArgs[0].type);
+  return (
+    getArguments(getter).length === 0 &&
+    getterReturnType === setterValueType &&
+    isObjectClassType(getterReturnType) &&
+    isObjectClassType(setterValueType) &&
+    isClassInheritanceCompatible(getterReturnType, propertyType) &&
+    (getReturnType(setter) === "void" || getReturnType(setter) === "Nil")
+  );
+}
+
 function hasIndexedPropertyAccessor(property) {
   return Number.isInteger(property && property.index);
 }
@@ -1333,7 +1373,10 @@ function effectivePropertyTypedType(cls, property) {
 }
 
 function effectivePropertyAccessorAbiType(cls, property) {
-  if (hasNativeDirectCompatiblePropertyAccessorProof(cls, property)) {
+  if (
+    hasNativeDirectCompatiblePropertyAccessorProof(cls, property) ||
+    hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property)
+  ) {
     const getter = findClassMethod(cls, propertyGetterName(property));
     return getReturnType(getter);
   }
@@ -1366,7 +1409,8 @@ function isNativeDirectProperty(cls, property) {
   return (
     NATIVE_DIRECT_PROPERTY_ALLOWLIST.has(memberKey(cls, property)) ||
     hasNativeDirectPropertyAccessorProof(cls, property) ||
-    hasNativeDirectCompatiblePropertyAccessorProof(cls, property)
+    hasNativeDirectCompatiblePropertyAccessorProof(cls, property) ||
+    hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property)
   );
 }
 
