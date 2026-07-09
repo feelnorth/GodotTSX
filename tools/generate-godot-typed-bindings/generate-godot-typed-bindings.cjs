@@ -486,7 +486,12 @@ function isSingletonClass(cls, singletonNames) {
 }
 
 function isConstructibleClass(cls, singletonNames, nonConstructibleNames = new Set()) {
-  return !isSingletonClass(cls, singletonNames) && !nonConstructibleNames.has(cls.name);
+  return (
+    cls.isInstantiable !== false &&
+    cls.isAbstract !== true &&
+    !isSingletonClass(cls, singletonNames) &&
+    !nonConstructibleNames.has(cls.name)
+  );
 }
 
 function assertExposure(exposure) {
@@ -941,6 +946,10 @@ function buildExposedClasses(api, exposure) {
     return {
       name: className,
       inherits: apiClass.inherits,
+      apiType: apiClass.apiType || null,
+      isAbstract: apiClass.isAbstract === true,
+      isInstantiable: apiClass.isInstantiable !== false,
+      isRefcounted: apiClass.isRefcounted === true,
       classId: exposure.classIds[className],
       methods: exposedMethods.map((methodName) => {
         const overloads = findMethodOverloadsInClassChain(apiClasses, inheritsByClassName, className, methodName);
@@ -2698,10 +2707,11 @@ function emitCpp(classes, exposedClassNames, inheritsByClassName, singletonNames
 
 function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
+  const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const variantTypeImports = STRUCTURED_DICTIONARY_TYPE_IMPORTS.join(", ");
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, wrapTypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
     `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
@@ -2716,7 +2726,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
   for (const cls of classes) {
     const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
     const parent = parentClassName ? ` extends ${parentClassName}` : "";
-    const singleton = isSingletonClass(cls, singletonNames);
+    const constructible = isConstructibleClass(cls, singletonNames, nonConstructibleNames);
     const declaredMethodNames = new Set(cls.methods.map((method) => camel(method.name)));
     const inheritedMemberNames = collectInheritedTsMemberNames(cls.name, classesByName, inheritsByClassName);
     const reservedNonMethodNames = new Set(inheritedMemberNames);
@@ -2724,14 +2734,22 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
     const emittedMethodNames = new Set();
     lines.push(`export class ${cls.name}${parent || " extends TypedGodotObject"} {`);
     lines.push(`  static readonly typedClassId: number = GODOT_TYPED_CLASS_IDS.${cls.name};`);
-    const constructorPrefix = singleton ? "protected " : "";
+    const constructorPrefix = constructible ? "" : "protected ";
+    const constructorOptionalMarker = constructible ? "?" : "";
     lines.push(
-      `  ${constructorPrefix}constructor(objectHandle${singleton ? "" : "?"}: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS.` +
+      `  ${constructorPrefix}constructor(objectHandle${constructorOptionalMarker}: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_TYPED_CLASS_IDS.` +
         cls.name +
         ") {"
     );
     lines.push("    const bridge = getGodotRuntimeBridge();");
-    lines.push(`    let nativeObject: TypedObjectHandle | NativeTypedGodotObject = objectHandle ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)});`);
+    if (constructible) {
+      lines.push(`    let nativeObject: TypedObjectHandle | NativeTypedGodotObject = objectHandle ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)});`);
+    } else {
+      lines.push("    if (objectHandle === undefined || objectHandle === null) {");
+      lines.push(`      throw new Error(${JSON.stringify(`Godot class ${cls.name} is not constructible; wrap an engine-owned handle instead.`)});`);
+      lines.push("    }");
+      lines.push("    let nativeObject: TypedObjectHandle | NativeTypedGodotObject = objectHandle;");
+    }
     lines.push("    if (bridge.directNativeObjectInstances === true) {");
     lines.push("      if (typeof objectHandle === \"number\" || typeof objectHandle === \"string\") {");
     lines.push("        nativeObject = bridge.wrapTypedObject(classId, objectHandle);");
@@ -2811,6 +2829,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
     }
     for (const method of cls.methods) {
       const args = tsArgumentList(method, exposedClassNames, false, cls.name);
+      const singleton = isSingletonClass(cls, singletonNames);
       const methodPrefix = singleton ? "static " : "";
       const reservedMethodNames = new Set([...inheritedMemberNames, ...emittedNonMethodNames]);
       const publicMethodName = makeUniqueMemberName(camel(method.name), emittedMethodNames, reservedMethodNames);
@@ -2855,7 +2874,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
         lines.push(`    ${callExpression};`);
       } else if (exposedClassNames.has(returnType)) {
         if (singleton) {
-          lines.push(`    return new ${returnType}(${callExpression} as TypedObjectHandle | NativeTypedGodotObject);`);
+          lines.push(`    return wrapTypedGodotObject(${returnType}, ${callExpression});`);
         } else {
           lines.push(`    return this.wrapTypedObject(${returnType}, ${callExpression});`);
         }
@@ -2873,6 +2892,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
 
 function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exposure) {
   const singletonNames = singletonNameSet(exposure);
+  const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const variantTypeImports = STRUCTURED_DICTIONARY_TYPE_IMPORTS.join(", ");
   const lines = [
@@ -2884,7 +2904,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
   for (const cls of classes) {
     const parentClassName = nearestExposedAncestor(cls.name, inheritsByClassName, exposedClassNames);
     const parent = parentClassName ? ` extends ${parentClassName}` : " extends TypedGodotObject";
-    const singleton = isSingletonClass(cls, singletonNames);
+    const constructible = isConstructibleClass(cls, singletonNames, nonConstructibleNames);
     const declaredMethodNames = new Set(cls.methods.map((method) => camel(method.name)));
     const inheritedMemberNames = collectInheritedTsMemberNames(cls.name, classesByName, inheritsByClassName);
     const reservedNonMethodNames = new Set(inheritedMemberNames);
@@ -2892,11 +2912,11 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
     const emittedMethodNames = new Set();
     lines.push(`export declare class ${cls.name}${parent} {`);
     lines.push("  static readonly typedClassId: number;");
-    if (singleton) {
-      lines.push("  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
-    } else {
+    if (constructible) {
       lines.push("  constructor();");
       lines.push("  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+    } else {
+      lines.push("  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
     }
     for (const property of cls.properties) {
       const propertyType = tsType(effectivePropertyAccessorAbiType(cls, property), exposedClassNames, {
@@ -2927,6 +2947,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
     }
     for (const method of cls.methods) {
       const args = tsArgumentList(method, exposedClassNames, true, cls.name);
+      const singleton = isSingletonClass(cls, singletonNames);
       const methodPrefix = singleton ? "static " : "";
       const reservedMethodNames = new Set([...inheritedMemberNames, ...emittedNonMethodNames]);
       const publicMethodName = makeUniqueMemberName(camel(method.name), emittedMethodNames, reservedMethodNames);

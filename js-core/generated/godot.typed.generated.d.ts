@@ -356,8 +356,7 @@ export declare class Node extends Object {
 
 export declare class AnimationMixer extends Node {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   active: boolean;
   getActive(): boolean;
   setActive(value: boolean): void;
@@ -466,8 +465,7 @@ export declare class AnimationTree extends AnimationMixer {
 
 export declare class Tweener extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
   connectFinished(callback: TypedSignalCallback | string): void;
 }
@@ -552,8 +550,7 @@ export declare class Tween extends RefCounted {
 
 export declare class CanvasItem extends Node {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   visible: boolean;
   getVisible(): boolean;
   setVisible(value: boolean): void;
@@ -2076,8 +2073,7 @@ export declare class CodeHighlighter extends SyntaxHighlighter {
 
 export declare class Viewport extends Node {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   disable3d: boolean;
   getDisable3d(): boolean;
   setDisable3d(value: boolean): void;
@@ -3273,8 +3269,7 @@ export declare class TextureButton extends BaseButton {
 
 export declare class Separator extends Control {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class VSeparator extends Separator {
@@ -3728,8 +3723,7 @@ export declare class PopupPanel extends Popup {
 
 export declare class Slider extends Range {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   editable: boolean;
   getEditable(): boolean;
   setEditable(value: boolean): void;
@@ -3800,8 +3794,7 @@ export declare class ProgressBar extends Range {
 
 export declare class ScrollBar extends Range {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   customStep: number;
   getCustomStep(): number;
   setCustomStep(value: number): void;
@@ -4272,8 +4265,7 @@ export declare class Timer extends Node {
 
 export declare class MultiplayerAPI extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   multiplayerPeer: MultiplayerPeer;
   getMultiplayerPeer(): MultiplayerPeer;
   setMultiplayerPeer(value: MultiplayerPeer): void;
@@ -4316,8 +4308,7 @@ export declare class MultiplayerAPIExtension extends MultiplayerAPI {
 
 export declare class PacketPeer extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   encodeBufferMaxSize: number;
   getEncodeBufferMaxSize(): number;
   setEncodeBufferMaxSize(value: number): void;
@@ -4333,8 +4324,7 @@ export declare class PacketPeer extends RefCounted {
 
 export declare class MultiplayerPeer extends PacketPeer {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   refuseNewConnections: boolean;
   getRefuseNewConnections(): boolean;
   setRefuseNewConnections(value: boolean): void;
@@ -5018,8 +5008,7 @@ export declare class TileData extends Object {
 
 export declare class TileSetSource extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getTilesCount(): number;
   getTileId(index: number): Vector2i;
   hasTile(atlasCoords: Vector2i): boolean;
@@ -5085,8 +5074,7 @@ export declare class TouchScreenButton extends Node2D {
 
 export declare class Joint2D extends Node2D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   nodeA: string;
   getNodeA(): string;
   setNodeA(value: string): void;
@@ -5410,8 +5398,7 @@ export declare class LightOccluder2D extends Node2D {
 
 export declare class Light2D extends Node2D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   enabled: boolean;
   getEnabled(): boolean;
   setEnabled(value: boolean): void;
@@ -5879,8 +5866,7 @@ export declare class CollisionShape2D extends Node2D {
 
 export declare class CollisionObject2D extends Node2D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   disableMode: number;
   getDisableMode(): number;
   setDisableMode(value: number): void;
@@ -6060,8 +6046,7 @@ export declare class KinematicCollision2D extends RefCounted {
 
 export declare class PhysicsBody2D extends CollisionObject2D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   moveAndCollide(motion: Vector2, testOnly?: boolean, safeMargin?: number, recoveryAsCollision?: boolean): KinematicCollision2D;
   testMove(from: Transform2D, motion: Vector2, collision: KinematicCollision2D, safeMargin?: number, recoveryAsCollision?: boolean): boolean;
   getGravity(): Vector2;
@@ -6889,8 +6874,7 @@ export declare class ShaderMaterial extends Material {
 
 export declare class VisualShaderNode extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   outputPortForPreview: number;
   getOutputPortForPreview(): number;
   setOutputPortForPreview(value: number): void;
@@ -6968,8 +6952,7 @@ export declare class VisualShaderNodeParticleMultiplyByAxisAngle extends VisualS
 
 export declare class VisualShaderNodeParticleEmitter extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   mode2d: boolean;
   getMode2d(): boolean;
   setMode2d(value: boolean): void;
@@ -7018,8 +7001,7 @@ export declare class VisualShaderNodeParticleSphereEmitter extends VisualShaderN
 
 export declare class VisualShaderNodeOutput extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class VisualShaderNodeParticleOutput extends VisualShaderNodeOutput {
@@ -7070,8 +7052,7 @@ export declare class VisualShaderNodeReroute extends VisualShaderNode {
 
 export declare class VisualShaderNodeVarying extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   varyingName: string;
   getVaryingName(): string;
   setVaryingName(value: string): void;
@@ -7192,8 +7173,7 @@ export declare class VisualShaderNodeIs extends VisualShaderNode {
 
 export declare class VisualShaderNodeResizableBase extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   size: Vector2;
   getSize(): Vector2;
   setSize(value: Vector2): void;
@@ -7203,8 +7183,7 @@ export declare class VisualShaderNodeResizableBase extends VisualShaderNode {
 
 export declare class VisualShaderNodeGroupBase extends VisualShaderNodeResizableBase {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   setInputs(inputs: string): void;
   getInputs(): string;
   setOutputs(outputs: string): void;
@@ -7288,8 +7267,7 @@ export declare class VisualShaderNodeLinearSceneDepth extends VisualShaderNode {
 
 export declare class VisualShaderNodeParameter extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   parameterName: string;
   getParameterName(): string;
   setParameterName(value: string): void;
@@ -7309,8 +7287,7 @@ export declare class VisualShaderNodeParameter extends VisualShaderNode {
 
 export declare class VisualShaderNodeTextureParameter extends VisualShaderNodeParameter {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   textureType: number;
   getTextureType(): number;
   setTextureType(value: number): void;
@@ -7594,8 +7571,7 @@ export declare class VisualShaderNodeCubemap extends VisualShaderNode {
 
 export declare class VisualShaderNodeSample3D extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   source: number;
   getSource(): number;
   setSource(value: number): void;
@@ -7719,8 +7695,7 @@ export declare class VisualShaderNodeTransformDecompose extends VisualShaderNode
 
 export declare class VisualShaderNodeVectorBase extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   opType: number;
   getOpType(): number;
   setOpType(value: number): void;
@@ -8015,8 +7990,7 @@ export declare class VisualShaderNodeFloatOp extends VisualShaderNode {
 
 export declare class VisualShaderNodeConstant extends VisualShaderNode {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class VisualShaderNodeTransformConstant extends VisualShaderNodeConstant {
@@ -8928,8 +8902,7 @@ export declare class NavigationMeshSourceGeometryData3D extends Resource {
 
 export declare class Joint3D extends Node3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   nodeA: string;
   getNodeA(): string;
   setNodeA(value: string): void;
@@ -9646,8 +9619,7 @@ export declare class CollisionShape3D extends Node3D {
 
 export declare class CollisionObject3D extends Node3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   disableMode: number;
   getDisableMode(): number;
   setDisableMode(value: number): void;
@@ -9922,8 +9894,7 @@ export declare class VehicleWheel3D extends Node3D {
 
 export declare class PhysicsBody3D extends CollisionObject3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   axisLockLinearX: boolean;
   getAxisLockLinearX(): boolean;
   setAxisLockLinearX(value: boolean): void;
@@ -11033,8 +11004,7 @@ export declare class LimitAngularVelocityModifier3D extends SkeletonModifier3D {
 
 export declare class IKModifier3D extends SkeletonModifier3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   mutableBoneAxes: boolean;
   getMutableBoneAxes(): boolean;
   setMutableBoneAxes(value: boolean): void;
@@ -11048,8 +11018,7 @@ export declare class IKModifier3D extends SkeletonModifier3D {
 
 export declare class ChainIK3D extends IKModifier3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   setRootBoneName(index: number, boneName: string): void;
   getRootBoneName(index: number): string;
   setRootBone(index: number, bone: number): void;
@@ -11071,8 +11040,7 @@ export declare class ChainIK3D extends IKModifier3D {
 
 export declare class IterateIK3D extends ChainIK3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   maxIterations: number;
   getMaxIterations(): number;
   setMaxIterations(value: number): void;
@@ -11970,8 +11938,7 @@ export declare class CPUParticles3D extends GeometryInstance3D {
 
 export declare class GPUParticlesAttractor3D extends VisualInstance3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   strength: number;
   getStrength(): number;
   setStrength(value: number): void;
@@ -12034,8 +12001,7 @@ export declare class GPUParticlesAttractorBox3D extends GPUParticlesAttractor3D 
 
 export declare class GPUParticlesCollision3D extends VisualInstance3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   cullMask: number;
   getCullMask(): number;
   setCullMask(value: number): void;
@@ -12309,8 +12275,7 @@ export declare class GPUParticles3D extends GeometryInstance3D {
 
 export declare class Lightmapper extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class LightmapProbe extends Node3D {
@@ -12749,8 +12714,7 @@ export declare class ReflectionProbe extends VisualInstance3D {
 
 export declare class Light3D extends VisualInstance3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   lightIntensityLumens: number;
   getLightIntensityLumens(): number;
   setLightIntensityLumens(value: number): void;
@@ -13107,8 +13071,7 @@ export declare class Label3D extends GeometryInstance3D {
 
 export declare class SpriteBase3D extends GeometryInstance3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   centered: boolean;
   getCentered(): boolean;
   setCentered(value: boolean): void;
@@ -13251,8 +13214,7 @@ export declare class Sprite3D extends SpriteBase3D {
 
 export declare class Occluder3D extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getVertices(): GodotVariant;
   getIndices(): GodotVariant;
 }
@@ -13931,8 +13893,7 @@ export declare class ImporterMeshInstance3D extends Node3D {
 
 export declare class SkinReference extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getSkeleton(): RidVariant;
   getSkin(): Skin;
 }
@@ -13956,8 +13917,7 @@ export declare class Skin extends Resource {
 
 export declare class Node3DGizmo extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class ShaderGlobalsOverride extends Node {
@@ -14975,8 +14935,7 @@ export declare class FBXDocument extends GLTFDocument {
 
 export declare class ENetPacketPeer extends PacketPeer {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   peerDisconnect(data?: number): void;
   peerDisconnectLater(data?: number): void;
   peerDisconnectNow(data?: number): void;
@@ -15082,8 +15041,7 @@ export declare class AudioStreamOggVorbis extends AudioStream {
 
 export declare class CSGShape3D extends GeometryInstance3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   operation: number;
   getOperation(): number;
   setOperation(value: number): void;
@@ -15131,8 +15089,7 @@ export declare class CSGShape3D extends GeometryInstance3D {
 
 export declare class CSGPrimitive3D extends CSGShape3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   flipFaces: boolean;
   getFlipFaces(): boolean;
   setFlipFaces(value: boolean): void;
@@ -15374,8 +15331,7 @@ export declare class CSGBox3D extends CSGPrimitive3D {
 
 export declare class Noise extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getNoise1d(x: number): number;
   getNoise2d(x: number, y: number): number;
   getNoise2dv(v: Vector2): number;
@@ -15500,8 +15456,7 @@ export declare class FastNoiseLite extends Noise {
 
 export declare class SceneTreeTimer extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   timeLeft: number;
   getTimeLeft(): number;
   setTimeLeft(value: number): void;
@@ -15523,8 +15478,7 @@ export declare class PackedScene extends Resource {
 
 export declare class SceneState extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getPath(): string;
   getBaseSceneState(): SceneState;
   getNodeCount(): number;
@@ -16010,8 +15964,7 @@ export declare class NavigationMeshSourceGeometryData2D extends Resource {
 
 export declare class Shape2D extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   customSolverBias: number;
   getCustomSolverBias(): number;
   setCustomSolverBias(value: number): void;
@@ -16680,8 +16633,7 @@ export declare class ColorPalette extends Resource {
 
 export declare class Font extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   fallbacks: GodotVariant;
   getFallbacks(): GodotVariant;
   setFallbacks(value: GodotVariant): void;
@@ -17065,8 +17017,7 @@ export declare class Texture3DRD extends Texture3D {
 
 export declare class TextureLayeredRD extends TextureLayered {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   textureRdRid: RidVariant;
   getTextureRdRid(): RidVariant;
   setTextureRdRid(value: RidVariant): void;
@@ -17166,8 +17117,7 @@ export declare class DPITexture extends Texture2D {
 
 export declare class PlaceholderTextureLayered extends TextureLayered {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   size: Vector2i;
   getSize(): Vector2i;
   setSize(value: Vector2i): void;
@@ -17218,8 +17168,7 @@ export declare class PlaceholderTexture2D extends Texture2D {
 
 export declare class CompressedTextureLayered extends TextureLayered {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   loadPath: string;
   getLoadPath(): string;
   setLoadPath(value: string): void;
@@ -17247,8 +17196,7 @@ export declare class CompressedCubemap extends CompressedTextureLayered {
 
 export declare class ImageTextureLayered extends TextureLayered {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   createFromImages(images: GodotVariant): number;
   updateLayer(image: Image, layer: number): void;
 }
@@ -17569,8 +17517,7 @@ export declare class CameraAttributesPhysical extends CameraAttributes {
 
 export declare class Shape3D extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   customSolverBias: number;
   getCustomSolverBias(): number;
   setCustomSolverBias(value: number): void;
@@ -17911,8 +17858,7 @@ export declare class ProceduralSkyMaterial extends Material {
 
 export declare class BaseMaterial3D extends Material {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   transparency: number;
   getTransparency(): number;
   setTransparency(value: number): void;
@@ -19915,8 +19861,7 @@ export declare class SkeletonModification2DTwoBoneIK extends SkeletonModificatio
 
 export declare class JavaScriptObject extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class JavaObject extends RefCounted {
@@ -19953,8 +19898,7 @@ export declare class JavaClassWrapper extends Object {
 
 export declare class XRInterface extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   interfaceIsPrimary: boolean;
   getInterfaceIsPrimary(): boolean;
   setInterfaceIsPrimary(value: boolean): void;
@@ -20001,8 +19945,7 @@ export declare class XRInterface extends RefCounted {
 
 export declare class WebXRInterface extends XRInterface {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   sessionMode: string;
   getSessionMode(): string;
   setSessionMode(value: string): void;
@@ -20057,8 +20000,7 @@ export declare class WebXRInterface extends XRInterface {
 
 export declare class WebRTCDataChannel extends PacketPeer {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   writeMode: number;
   getWriteMode(): number;
   setWriteMode(value: number): void;
@@ -20483,8 +20425,7 @@ export declare class OpenXRSpatialCapabilityConfigurationAnchor extends OpenXRSp
 
 export declare class XRTracker extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   type: number;
   getType(): number;
   setType(value: number): void;
@@ -20720,8 +20661,7 @@ export declare class OpenXRHand extends Node3D {
 
 export declare class OpenXRCompositionLayer extends Node3D {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   layerViewport: SubViewport;
   getLayerViewport(): SubViewport;
   setLayerViewport(value: SubViewport): void;
@@ -20887,8 +20827,7 @@ export declare class OpenXRCompositionLayerEquirect extends OpenXRCompositionLay
 
 export declare class OpenXRHapticBase extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class OpenXRHapticVibration extends OpenXRHapticBase {
@@ -20914,8 +20853,7 @@ export declare class OpenXRHapticVibration extends OpenXRHapticBase {
 
 export declare class OpenXRBindingModifier extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getDescription(): string;
   getIpModification(): GodotVariant;
 }
@@ -21522,8 +21460,7 @@ export declare class JSONRPC extends Object {
 
 export declare class AudioStreamPlaybackSynchronized extends AudioStreamPlayback {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class AudioStreamSynchronized extends AudioStream {
@@ -21543,8 +21480,7 @@ export declare class AudioStreamSynchronized extends AudioStream {
 
 export declare class AudioStreamPlaybackInteractive extends AudioStreamPlayback {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   switchToClipByName(clipName: string): void;
   switchToClip(clipIndex: number): void;
   getCurrentClipIndex(): number;
@@ -21587,8 +21523,7 @@ export declare class AudioStreamInteractive extends AudioStream {
 
 export declare class AudioStreamPlaybackPlaylist extends AudioStreamPlayback {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class AudioStreamPlaylist extends AudioStream {
@@ -21962,8 +21897,7 @@ export declare class PlaceholderMaterial extends Material {
 
 export declare class InstancePlaceholder extends Node {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getStoredValues(withOrder?: boolean): GodotDictionary;
   createInstance(replace?: boolean, customScene: PackedScene): Node;
   getInstancePath(): string;
@@ -22031,8 +21965,7 @@ export declare class ThemeDB extends Object {
 
 export declare class TextServer extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   hasFeature(feature: number): boolean;
   getName(): string;
   getFeatures(): number;
@@ -22526,8 +22459,7 @@ export declare class TextServerAdvanced extends TextServerExtension {
 
 export declare class Script extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   sourceCode: string;
   getSourceCode(): string;
   setSourceCode(value: string): void;
@@ -22921,8 +22853,7 @@ export declare class PhysicsPointQueryParameters3D extends RefCounted {
 
 export declare class PhysicsDirectSpaceState3D extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults?: number): GodotArray<GodotPhysicsIntersection3D>;
   intersectRay(parameters: PhysicsRayQueryParameters3D): GodotPhysicsRayResult3D;
   intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults?: number): GodotArray<GodotPhysicsIntersection3D>;
@@ -22947,8 +22878,7 @@ export declare class PhysicsDirectSpaceState3DExtension extends PhysicsDirectSpa
 
 export declare class PhysicsDirectBodyState3D extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   readonly step: number;
   getStep(): number;
   readonly inverseMass: number;
@@ -23751,8 +23681,7 @@ export declare class PhysicsPointQueryParameters2D extends RefCounted {
 
 export declare class PhysicsDirectSpaceState2D extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults?: number): GodotArray<GodotPhysicsIntersection2D>;
   intersectRay(parameters: PhysicsRayQueryParameters2D): GodotPhysicsRayResult2D;
   intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults?: number): GodotArray<GodotPhysicsIntersection2D>;
@@ -23776,8 +23705,7 @@ export declare class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpa
 
 export declare class PhysicsDirectBodyState2D extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   readonly step: number;
   getStep(): number;
   readonly inverseMass: number;
@@ -24364,8 +24292,7 @@ export declare class FramebufferCacheRD extends Object {
 
 export declare class RenderSceneBuffers extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   configure(config: RenderSceneBuffersConfiguration): void;
 }
 
@@ -24471,8 +24398,7 @@ export declare class RenderSceneBuffersConfiguration extends RefCounted {
 
 export declare class RenderSceneData extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getCamTransform(): Transform3D;
   getCamProjection(): Projection;
   getViewCount(): number;
@@ -24501,8 +24427,7 @@ export declare class RenderSceneDataExtension extends RenderSceneData {
 
 export declare class RenderData extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getRenderSceneBuffers(): RenderSceneBuffers;
   getRenderSceneData(): RenderSceneData;
   getEnvironment(): RidVariant;
@@ -25706,8 +25631,7 @@ export declare class AudioEffectAmplify extends AudioEffect {
 
 export declare class AudioStreamGeneratorPlayback extends AudioStreamPlaybackResampled {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   pushFrame(frame: Vector2): boolean;
   canPushBuffer(amount: number): boolean;
   pushBuffer(frames: GodotVariant): boolean;
@@ -25913,8 +25837,7 @@ export declare class OpenXRFrameSynthesisExtension extends OpenXRExtensionWrappe
 
 export declare class OpenXRFutureResult extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   connectTypedSignal(signalId: number, callback: TypedSignalCallback | string): void;
   connectCompleted(callback: TypedSignalCallback | string): void;
   getStatus(): number;
@@ -26272,8 +26195,7 @@ export declare class UPNP extends RefCounted {
 
 export declare class TreeItem extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   collapsed: boolean;
   getCollapsed(): boolean;
   setCollapsed(value: boolean): void;
@@ -28713,8 +28635,7 @@ export declare class RenderingServer extends Object {
 
 export declare class RenderingDevice extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   textureCreate(format: RDTextureFormat, view: RDTextureView, data: GodotVariant): RidVariant;
   textureCreateShared(view: RDTextureView, withTexture: RidVariant): RidVariant;
   textureCreateSharedFromSlice(view: RDTextureView, withTexture: RidVariant, layer: number, mipmap: number, mipmaps?: number, sliceType?: number): RidVariant;
@@ -31379,8 +31300,7 @@ export declare class AudioStreamRandomizer extends AudioStream {
 
 export declare class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   playStream(stream: AudioStream, fromOffset?: number, volumeDb?: number, pitchScale?: number, playbackType?: number, bus: string): number;
   setStreamVolume(stream: number, volumeDb: number): void;
   setStreamPitchScale(stream: number, pitchScale: number): void;
@@ -31467,8 +31387,7 @@ export declare class AudioServer extends Object {
 
 export declare class AudioEffectSpectrumAnalyzerInstance extends AudioEffectInstance {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getMagnitudeForFrequencyRange(fromHz: number, toHz: number, mode?: number): Vector2;
 }
 
@@ -32067,8 +31986,7 @@ export declare class GDExtensionManager extends Object {
 
 export declare class GodotInstance extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   start(): boolean;
   isStarted(): boolean;
   iteration(): boolean;
@@ -32088,15 +32006,13 @@ export declare class GDExtension extends Resource {
 
 export declare class ResourceImporter extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   getBuildDependencies(path: string): GodotVariant;
 }
 
 export declare class ImageFormatLoader extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class ImageFormatLoaderExtension extends ImageFormatLoader {
@@ -32111,8 +32027,7 @@ export declare class ImageFormatLoaderExtension extends ImageFormatLoader {
 
 export declare class PackedDataContainerRef extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   size(): number;
 }
 
@@ -32416,8 +32331,7 @@ export declare class Thread extends RefCounted {
 
 export declare class DirAccess extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   includeNavigational: boolean;
   getIncludeNavigational(): boolean;
   setIncludeNavigational(value: boolean): void;
@@ -32469,8 +32383,7 @@ export declare class DirAccess extends RefCounted {
 
 export declare class FileAccess extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   bigEndian: boolean;
   getBigEndian(): boolean;
   setBigEndian(value: boolean): void;
@@ -32713,8 +32626,7 @@ export declare class PacketPeerDTLS extends PacketPeer {
 
 export declare class StreamPeer extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   bigEndian: boolean;
   getBigEndian(): boolean;
   setBigEndian(value: boolean): void;
@@ -32793,8 +32705,7 @@ export declare class HMACContext extends RefCounted {
 
 export declare class TLSOptions extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   client(trustedChain: X509Certificate, commonNameOverride?: string): TLSOptions;
   clientUnsafe(trustedChain: X509Certificate): TLSOptions;
   server(key: CryptoKey, certificate: X509Certificate): TLSOptions;
@@ -32967,8 +32878,7 @@ export declare class PacketPeerExtension extends PacketPeer {
 
 export declare class SocketServer extends RefCounted {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   isConnectionAvailable(): boolean;
   isListening(): boolean;
   stop(): void;
@@ -32985,8 +32895,7 @@ export declare class UDSServer extends SocketServer {
 
 export declare class StreamPeerSocket extends StreamPeer {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   poll(): number;
   getStatus(): number;
   disconnectFromHost(): void;
@@ -33062,8 +32971,7 @@ export declare class StreamPeerExtension extends StreamPeer {
 
 export declare class InputEvent extends Resource {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   device: number;
   getDevice(): number;
   setDevice(value: number): void;
@@ -33132,8 +33040,7 @@ export declare class InputEventMIDI extends InputEvent {
 
 export declare class InputEventFromWindow extends InputEvent {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   windowId: number;
   getWindowId(): number;
   setWindowId(value: number): void;
@@ -33143,8 +33050,7 @@ export declare class InputEventFromWindow extends InputEvent {
 
 export declare class InputEventWithModifiers extends InputEventFromWindow {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   commandOrControlAutoremap: boolean;
   getCommandOrControlAutoremap(): boolean;
   setCommandOrControlAutoremap(value: boolean): void;
@@ -33176,8 +33082,7 @@ export declare class InputEventWithModifiers extends InputEventFromWindow {
 
 export declare class InputEventGesture extends InputEventWithModifiers {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   position: Vector2;
   getPosition(): Vector2;
   setPosition(value: Vector2): void;
@@ -33350,8 +33255,7 @@ export declare class InputEventJoypadButton extends InputEvent {
 
 export declare class InputEventMouse extends InputEventWithModifiers {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
   buttonMask: number;
   getButtonMask(): number;
   setButtonMask(value: number): void;
@@ -33613,8 +33517,7 @@ export declare class MissingResource extends Resource {
 
 export declare class ScriptLanguage extends Object {
   static readonly typedClassId: number;
-  constructor();
-  constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
+  protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);
 }
 
 export declare class ScriptLanguageExtension extends ScriptLanguage {

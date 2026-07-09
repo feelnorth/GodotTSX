@@ -1,4 +1,4 @@
-import { TypedGodotObject } from "../godot-typed-api.js";
+import { TypedGodotObject, wrapTypedGodotObject } from "../godot-typed-api.js";
 import { getGodotRuntimeBridge } from "../godot-runtime-context.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from "./godot.typed.ids.js";
 void GODOT_TYPED_CLASS_IDS;
@@ -2716,7 +2716,10 @@ Node.typedClassId = GODOT_TYPED_CLASS_IDS.Node;
 export class AnimationMixer extends Node {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AnimationMixer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AnimationMixer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AnimationMixer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -3575,7 +3578,10 @@ AnimationTree.typedClassId = GODOT_TYPED_CLASS_IDS.AnimationTree;
 export class Tweener extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Tweener) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Tweener");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Tweener is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -3999,7 +4005,10 @@ Tween.typedClassId = GODOT_TYPED_CLASS_IDS.Tween;
 export class CanvasItem extends Node {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CanvasItem) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CanvasItem");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CanvasItem is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -16538,7 +16547,10 @@ CodeHighlighter.typedClassId = GODOT_TYPED_CLASS_IDS.CodeHighlighter;
 export class Viewport extends Node {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Viewport) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Viewport");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Viewport is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -26703,7 +26715,10 @@ TextureButton.typedClassId = GODOT_TYPED_CLASS_IDS.TextureButton;
 export class Separator extends Control {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Separator) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Separator");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Separator is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -30114,7 +30129,10 @@ PopupPanel.typedClassId = GODOT_TYPED_CLASS_IDS.PopupPanel;
 export class Slider extends Range {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Slider) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Slider");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Slider is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -30602,7 +30620,10 @@ ProgressBar.typedClassId = GODOT_TYPED_CLASS_IDS.ProgressBar;
 export class ScrollBar extends Range {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ScrollBar) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ScrollBar");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ScrollBar is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -34410,7 +34431,10 @@ Timer.typedClassId = GODOT_TYPED_CLASS_IDS.Timer;
 export class MultiplayerAPI extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.MultiplayerAPI) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "MultiplayerAPI");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class MultiplayerAPI is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -34673,7 +34697,10 @@ MultiplayerAPIExtension.typedClassId = GODOT_TYPED_CLASS_IDS.MultiplayerAPIExten
 export class PacketPeer extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PacketPeer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PacketPeer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PacketPeer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -34782,7 +34809,10 @@ PacketPeer.typedClassId = GODOT_TYPED_CLASS_IDS.PacketPeer;
 export class MultiplayerPeer extends PacketPeer {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.MultiplayerPeer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "MultiplayerPeer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class MultiplayerPeer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -40166,7 +40196,10 @@ TileData.typedClassId = GODOT_TYPED_CLASS_IDS.TileData;
 export class TileSetSource extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TileSetSource) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TileSetSource");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TileSetSource is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -40682,7 +40715,10 @@ TouchScreenButton.typedClassId = GODOT_TYPED_CLASS_IDS.TouchScreenButton;
 export class Joint2D extends Node2D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Joint2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Joint2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Joint2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -43313,7 +43349,10 @@ LightOccluder2D.typedClassId = GODOT_TYPED_CLASS_IDS.LightOccluder2D;
 export class Light2D extends Node2D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Light2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Light2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Light2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -47132,7 +47171,10 @@ CollisionShape2D.typedClassId = GODOT_TYPED_CLASS_IDS.CollisionShape2D;
 export class CollisionObject2D extends Node2D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CollisionObject2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CollisionObject2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CollisionObject2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -48558,7 +48600,10 @@ KinematicCollision2D.typedClassId = GODOT_TYPED_CLASS_IDS.KinematicCollision2D;
 export class PhysicsBody2D extends CollisionObject2D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsBody2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsBody2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsBody2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -55655,7 +55700,10 @@ ShaderMaterial.typedClassId = GODOT_TYPED_CLASS_IDS.ShaderMaterial;
 export class VisualShaderNode extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNode) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNode");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNode is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -56141,7 +56189,10 @@ VisualShaderNodeParticleMultiplyByAxisAngle.typedClassId = GODOT_TYPED_CLASS_IDS
 export class VisualShaderNodeParticleEmitter extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleEmitter) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeParticleEmitter");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeParticleEmitter is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -56399,7 +56450,10 @@ VisualShaderNodeParticleSphereEmitter.typedClassId = GODOT_TYPED_CLASS_IDS.Visua
 export class VisualShaderNodeOutput extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeOutput) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeOutput");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeOutput is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -56549,7 +56603,10 @@ VisualShaderNodeReroute.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeRer
 export class VisualShaderNodeVarying extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeVarying) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeVarying");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeVarying is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -57187,7 +57244,10 @@ VisualShaderNodeIs.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeIs;
 export class VisualShaderNodeResizableBase extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeResizableBase) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeResizableBase");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeResizableBase is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -57248,7 +57308,10 @@ VisualShaderNodeResizableBase.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShaderN
 export class VisualShaderNodeGroupBase extends VisualShaderNodeResizableBase {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeGroupBase) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeGroupBase");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeGroupBase is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -57648,7 +57711,10 @@ VisualShaderNodeLinearSceneDepth.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShad
 export class VisualShaderNodeParameter extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeParameter) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeParameter");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeParameter is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -57803,7 +57869,10 @@ VisualShaderNodeParameter.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeP
 export class VisualShaderNodeTextureParameter extends VisualShaderNodeParameter {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeTextureParameter) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeTextureParameter");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeTextureParameter is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -59763,7 +59832,10 @@ VisualShaderNodeCubemap.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeCub
 export class VisualShaderNodeSample3D extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeSample3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeSample3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeSample3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -60564,7 +60636,10 @@ VisualShaderNodeTransformDecompose.typedClassId = GODOT_TYPED_CLASS_IDS.VisualSh
 export class VisualShaderNodeVectorBase extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorBase) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeVectorBase");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeVectorBase is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -62032,7 +62107,10 @@ VisualShaderNodeFloatOp.typedClassId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeFlo
 export class VisualShaderNodeConstant extends VisualShaderNode {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.VisualShaderNodeConstant) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "VisualShaderNodeConstant");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class VisualShaderNodeConstant is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -69376,7 +69454,10 @@ NavigationMeshSourceGeometryData3D.typedClassId = GODOT_TYPED_CLASS_IDS.Navigati
 export class Joint3D extends Node3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Joint3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Joint3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Joint3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -75092,7 +75173,10 @@ CollisionShape3D.typedClassId = GODOT_TYPED_CLASS_IDS.CollisionShape3D;
 export class CollisionObject3D extends Node3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CollisionObject3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CollisionObject3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CollisionObject3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -77438,7 +77522,10 @@ VehicleWheel3D.typedClassId = GODOT_TYPED_CLASS_IDS.VehicleWheel3D;
 export class PhysicsBody3D extends CollisionObject3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsBody3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsBody3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsBody3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -86460,7 +86547,10 @@ LimitAngularVelocityModifier3D.typedClassId = GODOT_TYPED_CLASS_IDS.LimitAngular
 export class IKModifier3D extends SkeletonModifier3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.IKModifier3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "IKModifier3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class IKModifier3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -86556,7 +86646,10 @@ IKModifier3D.typedClassId = GODOT_TYPED_CLASS_IDS.IKModifier3D;
 export class ChainIK3D extends IKModifier3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ChainIK3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ChainIK3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ChainIK3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -86713,7 +86806,10 @@ ChainIK3D.typedClassId = GODOT_TYPED_CLASS_IDS.ChainIK3D;
 export class IterateIK3D extends ChainIK3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.IterateIK3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "IterateIK3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class IterateIK3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -93998,7 +94094,10 @@ CPUParticles3D.typedClassId = GODOT_TYPED_CLASS_IDS.CPUParticles3D;
 export class GPUParticlesAttractor3D extends VisualInstance3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.GPUParticlesAttractor3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "GPUParticlesAttractor3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class GPUParticlesAttractor3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -94430,7 +94529,10 @@ GPUParticlesAttractorBox3D.typedClassId = GODOT_TYPED_CLASS_IDS.GPUParticlesAttr
 export class GPUParticlesCollision3D extends VisualInstance3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.GPUParticlesCollision3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "GPUParticlesCollision3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class GPUParticlesCollision3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -96686,7 +96788,10 @@ GPUParticles3D.typedClassId = GODOT_TYPED_CLASS_IDS.GPUParticles3D;
 export class Lightmapper extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Lightmapper) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Lightmapper");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Lightmapper is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -100376,7 +100481,10 @@ ReflectionProbe.typedClassId = GODOT_TYPED_CLASS_IDS.ReflectionProbe;
 export class Light3D extends VisualInstance3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Light3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Light3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Light3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -103575,7 +103683,10 @@ Label3D.typedClassId = GODOT_TYPED_CLASS_IDS.Label3D;
 export class SpriteBase3D extends GeometryInstance3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.SpriteBase3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "SpriteBase3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class SpriteBase3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -104829,7 +104940,10 @@ Sprite3D.typedClassId = GODOT_TYPED_CLASS_IDS.Sprite3D;
 export class Occluder3D extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Occluder3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Occluder3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Occluder3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -110676,7 +110790,10 @@ ImporterMeshInstance3D.typedClassId = GODOT_TYPED_CLASS_IDS.ImporterMeshInstance
 export class SkinReference extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.SkinReference) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "SkinReference");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class SkinReference is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -110815,7 +110932,10 @@ Skin.typedClassId = GODOT_TYPED_CLASS_IDS.Skin;
 export class Node3DGizmo extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Node3DGizmo) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Node3DGizmo");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Node3DGizmo is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -118874,7 +118994,10 @@ FBXDocument.typedClassId = GODOT_TYPED_CLASS_IDS.FBXDocument;
 export class ENetPacketPeer extends PacketPeer {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ENetPacketPeer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ENetPacketPeer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ENetPacketPeer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -119666,7 +119789,10 @@ AudioStreamOggVorbis.typedClassId = GODOT_TYPED_CLASS_IDS.AudioStreamOggVorbis;
 export class CSGShape3D extends GeometryInstance3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CSGShape3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CSGShape3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CSGShape3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -120075,7 +120201,10 @@ CSGShape3D.typedClassId = GODOT_TYPED_CLASS_IDS.CSGShape3D;
 export class CSGPrimitive3D extends CSGShape3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CSGPrimitive3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CSGPrimitive3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CSGPrimitive3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -122020,7 +122149,10 @@ CSGBox3D.typedClassId = GODOT_TYPED_CLASS_IDS.CSGBox3D;
 export class Noise extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Noise) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Noise");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Noise is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -123107,7 +123239,10 @@ FastNoiseLite.typedClassId = GODOT_TYPED_CLASS_IDS.FastNoiseLite;
 export class SceneTreeTimer extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.SceneTreeTimer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "SceneTreeTimer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class SceneTreeTimer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -123220,7 +123355,10 @@ PackedScene.typedClassId = GODOT_TYPED_CLASS_IDS.PackedScene;
 export class SceneState extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.SceneState) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "SceneState");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class SceneState is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -127294,7 +127432,10 @@ NavigationMeshSourceGeometryData2D.typedClassId = GODOT_TYPED_CLASS_IDS.Navigati
 export class Shape2D extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Shape2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Shape2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Shape2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -132565,7 +132706,10 @@ ColorPalette.typedClassId = GODOT_TYPED_CLASS_IDS.ColorPalette;
 export class Font extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Font) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Font");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Font is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -135826,7 +135970,10 @@ Texture3DRD.typedClassId = GODOT_TYPED_CLASS_IDS.Texture3DRD;
 export class TextureLayeredRD extends TextureLayered {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TextureLayeredRD) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TextureLayeredRD");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TextureLayeredRD is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -136470,7 +136617,10 @@ DPITexture.typedClassId = GODOT_TYPED_CLASS_IDS.DPITexture;
 export class PlaceholderTextureLayered extends TextureLayered {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PlaceholderTextureLayered) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PlaceholderTextureLayered");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PlaceholderTextureLayered is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -136712,7 +136862,10 @@ PlaceholderTexture2D.typedClassId = GODOT_TYPED_CLASS_IDS.PlaceholderTexture2D;
 export class CompressedTextureLayered extends TextureLayered {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CompressedTextureLayered) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CompressedTextureLayered");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CompressedTextureLayered is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -136814,7 +136967,10 @@ CompressedCubemap.typedClassId = GODOT_TYPED_CLASS_IDS.CompressedCubemap;
 export class ImageTextureLayered extends TextureLayered {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ImageTextureLayered) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ImageTextureLayered");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ImageTextureLayered is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -139161,7 +139317,10 @@ CameraAttributesPhysical.typedClassId = GODOT_TYPED_CLASS_IDS.CameraAttributesPh
 export class Shape3D extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Shape3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Shape3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Shape3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -141756,7 +141915,10 @@ ProceduralSkyMaterial.typedClassId = GODOT_TYPED_CLASS_IDS.ProceduralSkyMaterial
 export class BaseMaterial3D extends Material {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.BaseMaterial3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "BaseMaterial3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class BaseMaterial3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -159481,7 +159643,10 @@ SkeletonModification2DTwoBoneIK.typedClassId = GODOT_TYPED_CLASS_IDS.SkeletonMod
 export class JavaScriptObject extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.JavaScriptObject) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "JavaScriptObject");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class JavaScriptObject is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -159593,7 +159758,10 @@ JNISingleton.typedClassId = GODOT_TYPED_CLASS_IDS.JNISingleton;
 export class JavaClassWrapper extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.JavaClassWrapper) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "JavaClassWrapper");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class JavaClassWrapper is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -159603,17 +159771,20 @@ export class JavaClassWrapper extends Object {
         super(nativeObject, classId);
     }
     static wrap(name) {
-        return new JavaClass(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaClassWrapper, GODOT_TYPED_METHOD_IDS["JavaClassWrapper.wrap"], [name]));
+        return wrapTypedGodotObject(JavaClass, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaClassWrapper, GODOT_TYPED_METHOD_IDS["JavaClassWrapper.wrap"], [name]));
     }
     static getException() {
-        return new JavaObject(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaClassWrapper, GODOT_TYPED_METHOD_IDS["JavaClassWrapper.get_exception"], []));
+        return wrapTypedGodotObject(JavaObject, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaClassWrapper, GODOT_TYPED_METHOD_IDS["JavaClassWrapper.get_exception"], []));
     }
 }
 JavaClassWrapper.typedClassId = GODOT_TYPED_CLASS_IDS.JavaClassWrapper;
 export class XRInterface extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.XRInterface) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "XRInterface");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class XRInterface is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -159982,7 +160153,10 @@ XRInterface.typedClassId = GODOT_TYPED_CLASS_IDS.XRInterface;
 export class WebXRInterface extends XRInterface {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.WebXRInterface) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "WebXRInterface");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class WebXRInterface is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -160350,7 +160524,10 @@ WebXRInterface.typedClassId = GODOT_TYPED_CLASS_IDS.WebXRInterface;
 export class WebRTCDataChannel extends PacketPeer {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.WebRTCDataChannel) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "WebRTCDataChannel");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class WebRTCDataChannel is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -162616,7 +162793,10 @@ OpenXRSpatialCapabilityConfigurationAnchor.typedClassId = GODOT_TYPED_CLASS_IDS.
 export class XRTracker extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.XRTracker) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "XRTracker");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class XRTracker is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -164196,7 +164376,10 @@ OpenXRHand.typedClassId = GODOT_TYPED_CLASS_IDS.OpenXRHand;
 export class OpenXRCompositionLayer extends Node3D {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.OpenXRCompositionLayer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "OpenXRCompositionLayer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class OpenXRCompositionLayer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -165592,7 +165775,10 @@ OpenXRCompositionLayerEquirect.typedClassId = GODOT_TYPED_CLASS_IDS.OpenXRCompos
 export class OpenXRHapticBase extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.OpenXRHapticBase) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "OpenXRHapticBase");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class OpenXRHapticBase is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -165761,7 +165947,10 @@ OpenXRHapticVibration.typedClassId = GODOT_TYPED_CLASS_IDS.OpenXRHapticVibration
 export class OpenXRBindingModifier extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.OpenXRBindingModifier) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "OpenXRBindingModifier");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class OpenXRBindingModifier is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -170375,7 +170564,10 @@ JSONRPC.typedClassId = GODOT_TYPED_CLASS_IDS.JSONRPC;
 export class AudioStreamPlaybackSynchronized extends AudioStreamPlayback {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackSynchronized) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioStreamPlaybackSynchronized");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioStreamPlaybackSynchronized is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -170484,7 +170676,10 @@ AudioStreamSynchronized.typedClassId = GODOT_TYPED_CLASS_IDS.AudioStreamSynchron
 export class AudioStreamPlaybackInteractive extends AudioStreamPlayback {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackInteractive) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioStreamPlaybackInteractive");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioStreamPlaybackInteractive is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -170790,7 +170985,10 @@ AudioStreamInteractive.typedClassId = GODOT_TYPED_CLASS_IDS.AudioStreamInteracti
 export class AudioStreamPlaybackPlaylist extends AudioStreamPlayback {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackPlaylist) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioStreamPlaybackPlaylist");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioStreamPlaybackPlaylist is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -174126,7 +174324,10 @@ PlaceholderMaterial.typedClassId = GODOT_TYPED_CLASS_IDS.PlaceholderMaterial;
 export class InstancePlaceholder extends Node {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InstancePlaceholder) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InstancePlaceholder");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InstancePlaceholder is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -174366,7 +174567,10 @@ MissingNode.typedClassId = GODOT_TYPED_CLASS_IDS.MissingNode;
 export class ThemeDB extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ThemeDB) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ThemeDB");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ThemeDB is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -174532,10 +174736,10 @@ export class ThemeDB extends Object {
         this.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["ThemeDB.fallback_changed"], callback);
     }
     static getDefaultTheme() {
-        return new Theme(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_default_theme"], []));
+        return wrapTypedGodotObject(Theme, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_default_theme"], []));
     }
     static getProjectTheme() {
-        return new Theme(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_project_theme"], []));
+        return wrapTypedGodotObject(Theme, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_project_theme"], []));
     }
     static setFallbackBaseScale2(baseScale) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.set_fallback_base_scale"], [baseScale]);
@@ -174547,7 +174751,7 @@ export class ThemeDB extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.set_fallback_font"], [font]);
     }
     static getFallbackFont2() {
-        return new Font(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_fallback_font"], []));
+        return wrapTypedGodotObject(Font, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_fallback_font"], []));
     }
     static setFallbackFontSize2(fontSize) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.set_fallback_font_size"], [fontSize]);
@@ -174559,20 +174763,23 @@ export class ThemeDB extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.set_fallback_icon"], [icon]);
     }
     static getFallbackIcon2() {
-        return new Texture2D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_fallback_icon"], []));
+        return wrapTypedGodotObject(Texture2D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_fallback_icon"], []));
     }
     static setFallbackStylebox2(stylebox) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.set_fallback_stylebox"], [stylebox]);
     }
     static getFallbackStylebox2() {
-        return new StyleBox(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_fallback_stylebox"], []));
+        return wrapTypedGodotObject(StyleBox, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ThemeDB, GODOT_TYPED_METHOD_IDS["ThemeDB.get_fallback_stylebox"], []));
     }
 }
 ThemeDB.typedClassId = GODOT_TYPED_CLASS_IDS.ThemeDB;
 export class TextServer extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TextServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TextServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TextServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -178583,7 +178790,10 @@ TextServerAdvanced.typedClassId = GODOT_TYPED_CLASS_IDS.TextServerAdvanced;
 export class Script extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Script) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Script");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Script is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -178794,7 +179004,10 @@ GDScript.typedClassId = GODOT_TYPED_CLASS_IDS.GDScript;
 export class XRServer extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.XRServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "XRServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class XRServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -178984,13 +179197,13 @@ export class XRServer extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.remove_interface"], [interface_]);
     }
     static getInterface(idx) {
-        return new XRInterface(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_interface"], [idx]));
+        return wrapTypedGodotObject(XRInterface, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_interface"], [idx]));
     }
     static getInterfaces() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_interfaces"], []);
     }
     static findInterface(name) {
-        return new XRInterface(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.find_interface"], [name]));
+        return wrapTypedGodotObject(XRInterface, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.find_interface"], [name]));
     }
     static addTracker(tracker) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.add_tracker"], [tracker]);
@@ -179002,10 +179215,10 @@ export class XRServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_trackers"], [trackerTypes]);
     }
     static getTracker(trackerName) {
-        return new XRTracker(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_tracker"], [trackerName]));
+        return wrapTypedGodotObject(XRTracker, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_tracker"], [trackerName]));
     }
     static getPrimaryInterface2() {
-        return new XRInterface(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_primary_interface"], []));
+        return wrapTypedGodotObject(XRInterface, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.get_primary_interface"], []));
     }
     static setPrimaryInterface2(interface_) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.XRServer, GODOT_TYPED_METHOD_IDS["XRServer.set_primary_interface"], [interface_]);
@@ -181429,7 +181642,10 @@ PhysicsPointQueryParameters3D.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicsPointQ
 export class PhysicsDirectSpaceState3D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsDirectSpaceState3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsDirectSpaceState3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsDirectSpaceState3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -181569,7 +181785,10 @@ PhysicsDirectSpaceState3DExtension.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicsD
 export class PhysicsDirectBodyState3D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsDirectBodyState3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsDirectBodyState3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsDirectBodyState3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -182821,7 +183040,10 @@ PhysicsServer3DRenderingServerHandler.typedClassId = GODOT_TYPED_CLASS_IDS.Physi
 export class PhysicsServer3D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsServer3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsServer3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsServer3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -182891,7 +183113,7 @@ export class PhysicsServer3D extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.space_get_param"], [space, param]);
     }
     static spaceGetDirectState(space) {
-        return new PhysicsDirectSpaceState3D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.space_get_direct_state"], [space]));
+        return wrapTypedGodotObject(PhysicsDirectSpaceState3D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.space_get_direct_state"], [space]));
     }
     static areaCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.area_create"], []);
@@ -183137,7 +183359,7 @@ export class PhysicsServer3D extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.body_test_motion"], [body, parameters, result]);
     }
     static bodyGetDirectState(body) {
-        return new PhysicsDirectBodyState3D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.body_get_direct_state"], [body]));
+        return wrapTypedGodotObject(PhysicsDirectBodyState3D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.body_get_direct_state"], [body]));
     }
     static softBodyCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer3D, GODOT_TYPED_METHOD_IDS["PhysicsServer3D.soft_body_create"], []);
@@ -187223,7 +187445,10 @@ PhysicsPointQueryParameters2D.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicsPointQ
 export class PhysicsDirectSpaceState2D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsDirectSpaceState2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsDirectSpaceState2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsDirectSpaceState2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -187355,7 +187580,10 @@ PhysicsDirectSpaceState2DExtension.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicsD
 export class PhysicsDirectBodyState2D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsDirectBodyState2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsDirectBodyState2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsDirectBodyState2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -188479,7 +188707,10 @@ PhysicsDirectBodyState2DExtension.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicsDi
 export class PhysicsServer2D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsServer2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsServer2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsServer2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -188537,7 +188768,7 @@ export class PhysicsServer2D extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.space_get_param"], [space, param]);
     }
     static spaceGetDirectState(space) {
-        return new PhysicsDirectSpaceState2D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.space_get_direct_state"], [space]));
+        return wrapTypedGodotObject(PhysicsDirectSpaceState2D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.space_get_direct_state"], [space]));
     }
     static areaCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.area_create"], []);
@@ -188786,7 +189017,7 @@ export class PhysicsServer2D extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_test_motion"], [body, parameters, result]);
     }
     static bodyGetDirectState(body) {
-        return new PhysicsDirectBodyState2D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_direct_state"], [body]));
+        return wrapTypedGodotObject(PhysicsDirectBodyState2D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.body_get_direct_state"], [body]));
     }
     static jointCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.PhysicsServer2D, GODOT_TYPED_METHOD_IDS["PhysicsServer2D.joint_create"], []);
@@ -191412,7 +191643,10 @@ FramebufferCacheRD.typedClassId = GODOT_TYPED_CLASS_IDS.FramebufferCacheRD;
 export class RenderSceneBuffers extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.RenderSceneBuffers) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "RenderSceneBuffers");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class RenderSceneBuffers is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -192209,7 +192443,10 @@ RenderSceneBuffersConfiguration.typedClassId = GODOT_TYPED_CLASS_IDS.RenderScene
 export class RenderSceneData extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.RenderSceneData) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "RenderSceneData");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class RenderSceneData is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -192347,7 +192584,10 @@ RenderSceneDataExtension.typedClassId = GODOT_TYPED_CLASS_IDS.RenderSceneDataExt
 export class RenderData extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.RenderData) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "RenderData");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class RenderData is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -201699,7 +201939,10 @@ AudioEffectAmplify.typedClassId = GODOT_TYPED_CLASS_IDS.AudioEffectAmplify;
 export class AudioStreamGeneratorPlayback extends AudioStreamPlaybackResampled {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioStreamGeneratorPlayback) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioStreamGeneratorPlayback");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioStreamGeneratorPlayback is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202112,7 +202355,10 @@ RDPipelineSpecializationConstant.typedClassId = GODOT_TYPED_CLASS_IDS.RDPipeline
 export class CameraServer extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.CameraServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "CameraServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class CameraServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202170,7 +202416,7 @@ export class CameraServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.is_monitoring_feeds"], []);
     }
     static getFeed(index) {
-        return new CameraFeed(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.get_feed"], [index]));
+        return wrapTypedGodotObject(CameraFeed, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.get_feed"], [index]));
     }
     static getFeedCount() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.CameraServer, GODOT_TYPED_METHOD_IDS["CameraServer.get_feed_count"], []);
@@ -202189,7 +202435,10 @@ CameraServer.typedClassId = GODOT_TYPED_CLASS_IDS.CameraServer;
 export class NavigationServer3DManager extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.NavigationServer3DManager) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "NavigationServer3DManager");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class NavigationServer3DManager is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202209,7 +202458,10 @@ NavigationServer3DManager.typedClassId = GODOT_TYPED_CLASS_IDS.NavigationServer3
 export class NavigationServer2DManager extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.NavigationServer2DManager) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "NavigationServer2DManager");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class NavigationServer2DManager is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202229,7 +202481,10 @@ NavigationServer2DManager.typedClassId = GODOT_TYPED_CLASS_IDS.NavigationServer2
 export class PhysicsServer2DManager extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsServer2DManager) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsServer2DManager");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsServer2DManager is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202249,7 +202504,10 @@ PhysicsServer2DManager.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicsServer2DManag
 export class PhysicsServer3DManager extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PhysicsServer3DManager) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PhysicsServer3DManager");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PhysicsServer3DManager is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202283,7 +202541,10 @@ TextServerDummy.typedClassId = GODOT_TYPED_CLASS_IDS.TextServerDummy;
 export class TextServerManager extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TextServerManager) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TextServerManager");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TextServerManager is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202311,19 +202572,19 @@ export class TextServerManager extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.remove_interface"], [interface_]);
     }
     static getInterface(idx) {
-        return new TextServer(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.get_interface"], [idx]));
+        return wrapTypedGodotObject(TextServer, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.get_interface"], [idx]));
     }
     static getInterfaces() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.get_interfaces"], []);
     }
     static findInterface(name) {
-        return new TextServer(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.find_interface"], [name]));
+        return wrapTypedGodotObject(TextServer, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.find_interface"], [name]));
     }
     static setPrimaryInterface(index) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.set_primary_interface"], [index]);
     }
     static getPrimaryInterface() {
-        return new TextServer(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.get_primary_interface"], []));
+        return wrapTypedGodotObject(TextServer, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TextServerManager, GODOT_TYPED_METHOD_IDS["TextServerManager.get_primary_interface"], []));
     }
 }
 TextServerManager.typedClassId = GODOT_TYPED_CLASS_IDS.TextServerManager;
@@ -202647,7 +202908,10 @@ OpenXRFrameSynthesisExtension.typedClassId = GODOT_TYPED_CLASS_IDS.OpenXRFrameSy
 export class OpenXRFutureResult extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.OpenXRFutureResult) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "OpenXRFutureResult");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class OpenXRFutureResult is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202723,7 +202987,10 @@ OpenXRExtensionWrapperExtension.typedClassId = GODOT_TYPED_CLASS_IDS.OpenXRExten
 export class Marshalls extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Marshalls) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Marshalls");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Marshalls is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202755,7 +203022,10 @@ Marshalls.typedClassId = GODOT_TYPED_CLASS_IDS.Marshalls;
 export class ClassDB extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ClassDB) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ClassDB");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ClassDB is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -202859,7 +203129,10 @@ ClassDB.typedClassId = GODOT_TYPED_CLASS_IDS.ClassDB;
 export class Engine extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Engine) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Engine");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Engine is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -203124,7 +203397,7 @@ export class Engine extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_process_frames"], []);
     }
     static getMainLoop() {
-        return new MainLoop(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_main_loop"], []));
+        return wrapTypedGodotObject(MainLoop, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_main_loop"], []));
     }
     static getVersionInfo() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_version_info"], []);
@@ -203154,7 +203427,7 @@ export class Engine extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.has_singleton"], [name]);
     }
     static getSingleton(name) {
-        return new Object(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_singleton"], [name]));
+        return wrapTypedGodotObject(Object, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_singleton"], [name]));
     }
     static registerSingleton(name, instance) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.register_singleton"], [name, instance]);
@@ -203175,7 +203448,7 @@ export class Engine extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_script_language_count"], []);
     }
     static getScriptLanguage(index) {
-        return new ScriptLanguage(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_script_language"], [index]));
+        return wrapTypedGodotObject(ScriptLanguage, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.get_script_language"], [index]));
     }
     static captureScriptBacktraces(includeVariables = false) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.Engine, GODOT_TYPED_METHOD_IDS["Engine.capture_script_backtraces"], [includeVariables]);
@@ -204918,7 +205191,10 @@ UPNP.typedClassId = GODOT_TYPED_CLASS_IDS.UPNP;
 export class TreeItem extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TreeItem) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TreeItem");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TreeItem is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -207219,7 +207495,10 @@ Tree.typedClassId = GODOT_TYPED_CLASS_IDS.Tree;
 export class TranslationServer extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TranslationServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TranslationServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TranslationServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -207310,7 +207589,7 @@ export class TranslationServer extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.remove_translation"], [translation]);
     }
     static getTranslationObject(locale) {
-        return new Translation(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_translation_object"], [locale]));
+        return wrapTypedGodotObject(Translation, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_translation_object"], [locale]));
     }
     static getTranslations() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_translations"], []);
@@ -207328,7 +207607,7 @@ export class TranslationServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.has_domain"], [domain]);
     }
     static getOrAddDomain(domain) {
-        return new TranslationDomain(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_or_add_domain"], [domain]));
+        return wrapTypedGodotObject(TranslationDomain, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.get_or_add_domain"], [domain]));
     }
     static removeDomain(domain) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.TranslationServer, GODOT_TYPED_METHOD_IDS["TranslationServer.remove_domain"], [domain]);
@@ -220369,7 +220648,10 @@ RichTextLabel.typedClassId = GODOT_TYPED_CLASS_IDS.RichTextLabel;
 export class ResourceSaver extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ResourceSaver) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceSaver");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ResourceSaver is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -220401,7 +220683,10 @@ ResourceSaver.typedClassId = GODOT_TYPED_CLASS_IDS.ResourceSaver;
 export class ResourceLoader extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ResourceLoader) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceLoader");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ResourceLoader is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -220417,10 +220702,10 @@ export class ResourceLoader extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load_threaded_get_status"], [path, progress]);
     }
     static loadThreadedGet(path) {
-        return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load_threaded_get"], [path]));
+        return wrapTypedGodotObject(Resource, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load_threaded_get"], [path]));
     }
     static load(path, typeHint = "", cacheMode = 1) {
-        return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint, cacheMode]));
+        return wrapTypedGodotObject(Resource, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.load"], [path, typeHint, cacheMode]));
     }
     static getRecognizedExtensionsForType(type) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.get_recognized_extensions_for_type"], [type]);
@@ -220441,7 +220726,7 @@ export class ResourceLoader extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.has_cached"], [path]);
     }
     static getCachedRef(path) {
-        return new Resource(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.get_cached_ref"], [path]));
+        return wrapTypedGodotObject(Resource, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.get_cached_ref"], [path]));
     }
     static exists(path, typeHint = "") {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.ResourceLoader, GODOT_TYPED_METHOD_IDS["ResourceLoader.exists"], [path, typeHint]);
@@ -220457,7 +220742,10 @@ ResourceLoader.typedClassId = GODOT_TYPED_CLASS_IDS.ResourceLoader;
 export class RenderingServer extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.RenderingServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "RenderingServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class RenderingServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -220539,10 +220827,10 @@ export class RenderingServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_3d_placeholder_create"], []);
     }
     static texture2dGet(texture) {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_get"], [texture]));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_get"], [texture]));
     }
     static texture2dLayerGet(texture, layer) {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_layer_get"], [texture, layer]));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_2d_layer_get"], [texture, layer]));
     }
     static texture3dGet(texture) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.texture_3d_get"], [texture]);
@@ -221418,7 +221706,7 @@ export class RenderingServer extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.sky_set_material"], [sky, material]);
     }
     static skyBakePanorama(sky, energy, bakeIrradiance, size) {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.sky_bake_panorama"], [sky, energy, bakeIrradiance, size]));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.sky_bake_panorama"], [sky, energy, bakeIrradiance, size]));
     }
     static compositorEffectCreate() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.compositor_effect_create"], []);
@@ -221529,7 +221817,7 @@ export class RenderingServer extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_set_volumetric_fog_filter_active"], [active]);
     }
     static environmentBakePanorama(environment, bakeIrradiance, size) {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_bake_panorama"], [environment, bakeIrradiance, size]));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.environment_bake_panorama"], [environment, bakeIrradiance, size]));
     }
     static screenSpaceRoughnessLimiterSetActive(enable, amount, limit) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.screen_space_roughness_limiter_set_active"], [enable, amount, limit]);
@@ -222069,10 +222357,10 @@ export class RenderingServer extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.force_draw"], [swapBuffers, frameStep]);
     }
     static getRenderingDevice() {
-        return new RenderingDevice(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.get_rendering_device"], []));
+        return wrapTypedGodotObject(RenderingDevice, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.get_rendering_device"], []));
     }
     static createLocalRenderingDevice() {
-        return new RenderingDevice(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.create_local_rendering_device"], []));
+        return wrapTypedGodotObject(RenderingDevice, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.create_local_rendering_device"], []));
     }
     static isOnRenderThread() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.RenderingServer, GODOT_TYPED_METHOD_IDS["RenderingServer.is_on_render_thread"], []);
@@ -222088,7 +222376,10 @@ RenderingServer.typedClassId = GODOT_TYPED_CLASS_IDS.RenderingServer;
 export class RenderingDevice extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.RenderingDevice) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "RenderingDevice");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class RenderingDevice is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -223257,7 +223548,10 @@ RDShaderFile.typedClassId = GODOT_TYPED_CLASS_IDS.RDShaderFile;
 export class ProjectSettings extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ProjectSettings) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ProjectSettings");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ProjectSettings is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -226193,7 +226487,10 @@ PhysicalBone3D.typedClassId = GODOT_TYPED_CLASS_IDS.PhysicalBone3D;
 export class Performance extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Performance) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Performance");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Performance is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -227090,7 +227387,10 @@ OpenXRAPIExtension.typedClassId = GODOT_TYPED_CLASS_IDS.OpenXRAPIExtension;
 export class OS extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.OS) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "OS");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class OS is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -227443,7 +227743,10 @@ OS.typedClassId = GODOT_TYPED_CLASS_IDS.OS;
 export class NavigationServer3D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.NavigationServer3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "NavigationServer3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class NavigationServer3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -227931,7 +228234,10 @@ NavigationServer3D.typedClassId = GODOT_TYPED_CLASS_IDS.NavigationServer3D;
 export class NavigationServer2D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.NavigationServer2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "NavigationServer2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class NavigationServer2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -228368,7 +228674,10 @@ NavigationServer2D.typedClassId = GODOT_TYPED_CLASS_IDS.NavigationServer2D;
 export class NavigationMeshGenerator extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.NavigationMeshGenerator) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "NavigationMeshGenerator");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class NavigationMeshGenerator is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -228394,7 +228703,10 @@ NavigationMeshGenerator.typedClassId = GODOT_TYPED_CLASS_IDS.NavigationMeshGener
 export class NativeMenu extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.NativeMenu) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "NativeMenu");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class NativeMenu is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -228539,7 +228851,7 @@ export class NativeMenu extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.get_item_max_states"], [rid, idx]);
     }
     static getItemIcon(rid, idx) {
-        return new Texture2D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.get_item_icon"], [rid, idx]));
+        return wrapTypedGodotObject(Texture2D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.get_item_icon"], [rid, idx]));
     }
     static getItemIndentationLevel(rid, idx) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.NativeMenu, GODOT_TYPED_METHOD_IDS["NativeMenu.get_item_indentation_level"], [rid, idx]);
@@ -229336,7 +229648,10 @@ Line2D.typedClassId = GODOT_TYPED_CLASS_IDS.Line2D;
 export class JavaScriptBridge extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.JavaScriptBridge) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "JavaScriptBridge");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class JavaScriptBridge is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -229355,10 +229670,10 @@ export class JavaScriptBridge extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.eval"], [code, useGlobalExecutionContext]);
     }
     static getInterface(interface_) {
-        return new JavaScriptObject(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.get_interface"], [interface_]));
+        return wrapTypedGodotObject(JavaScriptObject, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.get_interface"], [interface_]));
     }
     static createCallback(callable) {
-        return new JavaScriptObject(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.create_callback"], [callable]));
+        return wrapTypedGodotObject(JavaScriptObject, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.create_callback"], [callable]));
     }
     static isJsBuffer(javascriptObject) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.JavaScriptBridge, GODOT_TYPED_METHOD_IDS["JavaScriptBridge.is_js_buffer"], [javascriptObject]);
@@ -230672,7 +230987,10 @@ ItemList.typedClassId = GODOT_TYPED_CLASS_IDS.ItemList;
 export class InputMap extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InputMap) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InputMap");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InputMap is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -230728,7 +231046,10 @@ InputMap.typedClassId = GODOT_TYPED_CLASS_IDS.InputMap;
 export class Input extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Input) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Input");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Input is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -231360,7 +231681,10 @@ ImmediateMesh.typedClassId = GODOT_TYPED_CLASS_IDS.ImmediateMesh;
 export class IP extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.IP) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "IP");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class IP is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -233083,7 +233407,10 @@ GraphNode.typedClassId = GODOT_TYPED_CLASS_IDS.GraphNode;
 export class Geometry3D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Geometry3D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Geometry3D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Geometry3D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -233142,7 +233469,10 @@ Geometry3D.typedClassId = GODOT_TYPED_CLASS_IDS.Geometry3D;
 export class Geometry2D extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Geometry2D) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Geometry2D");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Geometry2D is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -234391,7 +234721,10 @@ Expression.typedClassId = GODOT_TYPED_CLASS_IDS.Expression;
 export class EngineDebugger extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.EngineDebugger) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "EngineDebugger");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class EngineDebugger is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -234725,7 +235058,10 @@ ENetConnection.typedClassId = GODOT_TYPED_CLASS_IDS.ENetConnection;
 export class DisplayServer extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.DisplayServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "DisplayServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class DisplayServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -234822,7 +235158,7 @@ export class DisplayServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_get_item_max_states"], [menuRoot, idx]);
     }
     static globalMenuGetItemIcon(menuRoot, idx) {
-        return new Texture2D(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_get_item_icon"], [menuRoot, idx]));
+        return wrapTypedGodotObject(Texture2D, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_get_item_icon"], [menuRoot, idx]));
     }
     static globalMenuGetItemIndentationLevel(menuRoot, idx) {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.global_menu_get_item_indentation_level"], [menuRoot, idx]);
@@ -234954,7 +235290,7 @@ export class DisplayServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.clipboard_get"], []);
     }
     static clipboardGetImage() {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.clipboard_get_image"], []));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.clipboard_get_image"], []));
     }
     static clipboardHas() {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.clipboard_has"], []);
@@ -235014,10 +235350,10 @@ export class DisplayServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_pixel"], [position]);
     }
     static screenGetImage(screen = -1) {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image"], [screen]));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image"], [screen]));
     }
     static screenGetImageRect(rect) {
-        return new Image(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image_rect"], [rect]));
+        return wrapTypedGodotObject(Image, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_get_image_rect"], [rect]));
     }
     static screenSetOrientation(orientation, screen = -1) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.DisplayServer, GODOT_TYPED_METHOD_IDS["DisplayServer.screen_set_orientation"], [orientation, screen]);
@@ -238835,7 +239171,10 @@ AudioStreamRandomizer.typedClassId = GODOT_TYPED_CLASS_IDS.AudioStreamRandomizer
 export class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackPolyphonic) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioStreamPlaybackPolyphonic");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioStreamPlaybackPolyphonic is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -238892,7 +239231,10 @@ AudioStreamPlaybackPolyphonic.typedClassId = GODOT_TYPED_CLASS_IDS.AudioStreamPl
 export class AudioServer extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -239103,10 +239445,10 @@ export class AudioServer extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect_count"], [busIdx]);
     }
     static getBusEffect(busIdx, effectIdx) {
-        return new AudioEffect(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect"], [busIdx, effectIdx]));
+        return wrapTypedGodotObject(AudioEffect, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect"], [busIdx, effectIdx]));
     }
     static getBusEffectInstance(busIdx, effectIdx, channel = 0) {
-        return new AudioEffectInstance(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect_instance"], [busIdx, effectIdx, channel]));
+        return wrapTypedGodotObject(AudioEffectInstance, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.get_bus_effect_instance"], [busIdx, effectIdx, channel]));
     }
     static swapBusEffects(busIdx, effectIdx, byEffectIdx) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.swap_bus_effects"], [busIdx, effectIdx, byEffectIdx]);
@@ -239190,7 +239532,7 @@ export class AudioServer extends Object {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.set_bus_layout"], [busLayout]);
     }
     static generateBusLayout() {
-        return new AudioBusLayout(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.generate_bus_layout"], []));
+        return wrapTypedGodotObject(AudioBusLayout, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.generate_bus_layout"], []));
     }
     static setEnableTaggingUsedAudioStreams(enable) {
         getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.AudioServer, GODOT_TYPED_METHOD_IDS["AudioServer.set_enable_tagging_used_audio_streams"], [enable]);
@@ -239206,7 +239548,10 @@ AudioServer.typedClassId = GODOT_TYPED_CLASS_IDS.AudioServer;
 export class AudioEffectSpectrumAnalyzerInstance extends AudioEffectInstance {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.AudioEffectSpectrumAnalyzerInstance) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "AudioEffectSpectrumAnalyzerInstance");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class AudioEffectSpectrumAnalyzerInstance is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -243673,7 +244018,10 @@ EngineProfiler.typedClassId = GODOT_TYPED_CLASS_IDS.EngineProfiler;
 export class ResourceUID extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ResourceUID) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceUID");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ResourceUID is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -243723,7 +244071,10 @@ ResourceUID.typedClassId = GODOT_TYPED_CLASS_IDS.ResourceUID;
 export class GDExtensionManager extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.GDExtensionManager) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "GDExtensionManager");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class GDExtensionManager is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -243763,14 +244114,17 @@ export class GDExtensionManager extends Object {
         return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.GDExtensionManager, GODOT_TYPED_METHOD_IDS["GDExtensionManager.get_loaded_extensions"], []);
     }
     static getExtension(path) {
-        return new GDExtension(getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.GDExtensionManager, GODOT_TYPED_METHOD_IDS["GDExtensionManager.get_extension"], [path]));
+        return wrapTypedGodotObject(GDExtension, getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_TYPED_CLASS_IDS.GDExtensionManager, GODOT_TYPED_METHOD_IDS["GDExtensionManager.get_extension"], [path]));
     }
 }
 GDExtensionManager.typedClassId = GODOT_TYPED_CLASS_IDS.GDExtensionManager;
 export class GodotInstance extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.GodotInstance) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "GodotInstance");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class GodotInstance is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -243874,7 +244228,10 @@ GDExtension.typedClassId = GODOT_TYPED_CLASS_IDS.GDExtension;
 export class ResourceImporter extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ResourceImporter) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ResourceImporter");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ResourceImporter is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -243896,7 +244253,10 @@ ResourceImporter.typedClassId = GODOT_TYPED_CLASS_IDS.ResourceImporter;
 export class ImageFormatLoader extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ImageFormatLoader) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ImageFormatLoader");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ImageFormatLoader is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -243958,7 +244318,10 @@ ImageFormatLoaderExtension.typedClassId = GODOT_TYPED_CLASS_IDS.ImageFormatLoade
 export class PackedDataContainerRef extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.PackedDataContainerRef) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "PackedDataContainerRef");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class PackedDataContainerRef is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -246030,7 +246393,10 @@ Thread.typedClassId = GODOT_TYPED_CLASS_IDS.Thread;
 export class DirAccess extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.DirAccess) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "DirAccess");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class DirAccess is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -246435,7 +246801,10 @@ DirAccess.typedClassId = GODOT_TYPED_CLASS_IDS.DirAccess;
 export class FileAccess extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.FileAccess) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "FileAccess");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class FileAccess is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -248234,7 +248603,10 @@ PacketPeerDTLS.typedClassId = GODOT_TYPED_CLASS_IDS.PacketPeerDTLS;
 export class StreamPeer extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.StreamPeer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "StreamPeer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class StreamPeer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -248761,7 +249133,10 @@ HMACContext.typedClassId = GODOT_TYPED_CLASS_IDS.HMACContext;
 export class TLSOptions extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.TLSOptions) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "TLSOptions");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class TLSOptions is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -249318,7 +249693,10 @@ HTTPClient.typedClassId = GODOT_TYPED_CLASS_IDS.HTTPClient;
 export class WorkerThreadPool extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.WorkerThreadPool) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "WorkerThreadPool");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class WorkerThreadPool is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -249798,7 +250176,10 @@ PacketPeerExtension.typedClassId = GODOT_TYPED_CLASS_IDS.PacketPeerExtension;
 export class SocketServer extends RefCounted {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.SocketServer) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "SocketServer");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class SocketServer is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -249875,7 +250256,10 @@ UDSServer.typedClassId = GODOT_TYPED_CLASS_IDS.UDSServer;
 export class StreamPeerSocket extends StreamPeer {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.StreamPeerSocket) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "StreamPeerSocket");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class StreamPeerSocket is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -250266,7 +250650,10 @@ StreamPeerExtension.typedClassId = GODOT_TYPED_CLASS_IDS.StreamPeerExtension;
 export class InputEvent extends Resource {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InputEvent) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InputEvent");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InputEvent is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -250821,7 +251208,10 @@ InputEventMIDI.typedClassId = GODOT_TYPED_CLASS_IDS.InputEventMIDI;
 export class InputEventFromWindow extends InputEvent {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InputEventFromWindow) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InputEventFromWindow");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InputEventFromWindow is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -250882,7 +251272,10 @@ InputEventFromWindow.typedClassId = GODOT_TYPED_CLASS_IDS.InputEventFromWindow;
 export class InputEventWithModifiers extends InputEventFromWindow {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InputEventWithModifiers) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InputEventWithModifiers");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InputEventWithModifiers is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -251147,7 +251540,10 @@ InputEventWithModifiers.typedClassId = GODOT_TYPED_CLASS_IDS.InputEventWithModif
 export class InputEventGesture extends InputEventWithModifiers {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InputEventGesture) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InputEventGesture");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InputEventGesture is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -252449,7 +252845,10 @@ InputEventJoypadButton.typedClassId = GODOT_TYPED_CLASS_IDS.InputEventJoypadButt
 export class InputEventMouse extends InputEventWithModifiers {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.InputEventMouse) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "InputEventMouse");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class InputEventMouse is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -254496,7 +254895,10 @@ MissingResource.typedClassId = GODOT_TYPED_CLASS_IDS.MissingResource;
 export class ScriptLanguage extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.ScriptLanguage) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "ScriptLanguage");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class ScriptLanguage is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);
@@ -255629,7 +256031,10 @@ ResourceFormatLoader.typedClassId = GODOT_TYPED_CLASS_IDS.ResourceFormatLoader;
 export class Time extends Object {
     constructor(objectHandle, classId = GODOT_TYPED_CLASS_IDS.Time) {
         const bridge = getGodotRuntimeBridge();
-        let nativeObject = objectHandle ?? bridge.constructObject(classId, "Time");
+        if (objectHandle === undefined || objectHandle === null) {
+            throw new Error("Godot class Time is not constructible; wrap an engine-owned handle instead.");
+        }
+        let nativeObject = objectHandle;
         if (bridge.directNativeObjectInstances === true) {
             if (typeof objectHandle === "number" || typeof objectHandle === "string") {
                 nativeObject = bridge.wrapTypedObject(classId, objectHandle);

@@ -716,6 +716,27 @@ function readTypedClassId(value: unknown): number | undefined {
   return undefined;
 }
 
+export function wrapTypedGodotObject<T extends TypedGodotObject>(
+  ctor: TypedGodotObjectConstructor<T>,
+  value: GodotVariant,
+): T {
+  const runtimeCtor = ctor as unknown as Function;
+  if (value instanceof runtimeCtor) {
+    return value as T;
+  }
+  if (typeof value === "number" || typeof value === "string") {
+    return constructTypedGodotObject(ctor, value);
+  }
+  if (isNativeTypedGodotObject(value)) {
+    return constructTypedGodotObject(ctor, value);
+  }
+  const handle = readTypedObjectHandle(value);
+  if (handle !== undefined) {
+    return constructTypedGodotObject(ctor, handle);
+  }
+  throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
+}
+
 function normalizeTypedSignalPayloadValue(
   value: GodotVariant,
   wrapObject: (ctor: TypedGodotObjectConstructor<TypedGodotObject>, value: GodotVariant) => TypedGodotObject,
@@ -1049,21 +1070,7 @@ export class TypedGodotObject {
     value: GodotVariant,
   ): T {
     setGodotRuntimeBridge(this.bridge);
-    const runtimeCtor = ctor as unknown as Function;
-    if (value instanceof runtimeCtor) {
-      return value as T;
-    }
-    if (typeof value === "number") {
-      return constructTypedGodotObject(ctor, value);
-    }
-    if (isNativeTypedGodotObject(value)) {
-      return constructTypedGodotObject(ctor, value);
-    }
-    const handle = readTypedObjectHandle(value);
-    if (handle !== undefined) {
-      return constructTypedGodotObject(ctor, handle);
-    }
-    throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
+    return wrapTypedGodotObject(ctor, value);
   }
 
   protected normalizeTypedSignalPayload(value: GodotVariant): GodotVariant {

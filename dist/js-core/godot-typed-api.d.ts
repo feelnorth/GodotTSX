@@ -294,6 +294,7 @@ export declare function isDirectNativeTypedGodotObject(value: unknown): value is
 export declare function normalizeTypedSignalVector2(value: GodotVariant): GodotVariant;
 export declare function normalizeTypedSignalVector3(value: GodotVariant): GodotVariant;
 export declare function normalizeTypedSignalColor(value: GodotVariant): GodotVariant;
+export declare function wrapTypedGodotObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: GodotVariant): T;
 export declare function registerTypedSignalCallback(callback: TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): string;
 export declare function unregisterTypedSignalCallback(callbackId: string): boolean;
 export declare function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): boolean;

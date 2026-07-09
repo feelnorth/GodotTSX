@@ -13,6 +13,11 @@ const checks = {
   fullApiCoverage: readJson(".generated/godot-full-api-registry/godot-full-api-coverage.json"),
   fullTsApi: readText("js-core/generated/godot.full.generated.ts"),
   fullApiIds: readText("js-core/generated/godot.full.ids.ts"),
+  typedGeneratedTs: readText("js-core/generated/godot.typed.generated.ts"),
+  typedGeneratedDeclaration: readText("js-core/generated/godot.typed.generated.d.ts"),
+  typedGeneratedCpp: readText("native/jsbradge_runtime/generated/godot_typed_bindings.cpp"),
+  typedObjectModel: readJson("mini-game-host/shared-sdk/generated/godot-typed-object-model.manifest.json"),
+  objectConstructorModelRegression: readText("tests/godot-typed-object-constructor-model-regression.cjs"),
   typedApi: readText("js-core/godot-typed-api.ts"),
   signalPayloadNormalizerTest: readText("tests/godot-typed-signal-payload-normalizer-regression.mjs"),
   typedFastPath: readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"),
@@ -85,6 +90,32 @@ const coverage = checks.fullApiCoverage.value || {};
 const registry = checks.fullApiRegistry.value || {};
 const registryClasses = Array.isArray(registry.classes) ? registry.classes : [];
 const godotClassNames = new Set(registryClasses.map((cls) => cls.name).filter(Boolean));
+const typedObjectModel = checks.typedObjectModel.value || {};
+const typedObjectModelClasses = typedObjectModel.classes || {};
+const typedObjectModelClassValues = Object.values(typedObjectModelClasses);
+const constructibleClassCount = typedObjectModelClassValues.filter((cls) => cls && cls.constructible === true).length;
+const nonConstructibleClassCount = typedObjectModelClassValues.filter((cls) => cls && cls.constructible === false).length;
+const nonConstructibleConstructorSamples = ["AnimationMixer", "Tweener", "CollisionObject3D"];
+const registryConstructibleMismatches = registryClasses.filter((cls) => {
+  const generated = typedObjectModelClasses[cls.name];
+  return generated && generated.constructible === true && (cls.isInstantiable === false || cls.isAbstract === true);
+});
+const registryFirstObjectConstructorEvidence =
+  checks.typedObjectModel.exists &&
+  checks.typedGeneratedDeclaration.exists &&
+  checks.typedGeneratedTs.exists &&
+  checks.typedGeneratedCpp.exists &&
+  checks.objectConstructorModelRegression.exists &&
+  registryConstructibleMismatches.length === 0 &&
+  nonConstructibleConstructorSamples.every((className) => {
+    return (
+      typedObjectModelClasses[className]?.constructible === false &&
+      classDeclarationHasProtectedConstructor(checks.typedGeneratedDeclaration.value, className) &&
+      checks.typedGeneratedTs.value.includes(`Godot class ${className} is not constructible`) &&
+      !checks.typedGeneratedCpp.value.includes(`jsb_typed_construct_${className}`) &&
+      !checks.typedGeneratedCpp.value.includes(`memnew(${className})`)
+    );
+  });
 const fastPath = checks.typedFastPath.value || {};
 const minigameAbi = checks.minigameFullAbi.value || {};
 const benchmark = checks.benchmark.value || {};
@@ -770,6 +801,7 @@ const lines = [
   `- Builtin method facade：generatedBuiltinMethodIds=${generatedBuiltinMethodIds}，generatedBuiltinMethodFacades=${generatedBuiltinMethodFacades}，builtinMethodFacadeEvidence=${builtinMethodFacadeEvidence}，GODOT_FULL_BUILTIN_METHOD_IDS 已覆盖 registry 中 builtin class method 的稳定 ID；值类型 prototype facade 同时支持 callBuiltinMethod 桥接和 JS 本地快路径，基线覆盖 Vector2.length/normalized/dot、Vector3.normalized/dot 和 Color.lerp；当前本地快路径由 PURE_BUILTIN_METHOD_JS_FAST_PATHS 规则表生成，扩展覆盖 Vector2/Vector3/Vector4 的 length、length_squared、distance_to、distance_squared_to、normalized、dot、abs/sign/floor/ceil/is_finite 等 pure method，Vector2i/Vector3i/Vector4i 的 length、length_squared、distance_to、distance_squared_to、abs、sign，Vector2.cross、Vector3.cross、Quaternion.length/length_squared/normalized/dot、Rect2/Rect2i.get_center/get_area/has_area、AABB.get_center/get_volume/has_volume/has_surface 和 Color.lerp。`,
   `- Builtin method native ptrcall：builtinMethodNativePtrcallEvidence=${builtinMethodNativePtrcallEvidence}，builtinMethodGeneratedNativeTableEvidence=${builtinMethodGeneratedNativeTableEvidence}，typed.builtin.call 使用 Godot GDExtension \`variant_get_ptr_builtin_method\`，签名来源为 methodId -> generated native table -> ptr builtin method，并通过 String.length、Vector2.length、Vector3.normalized/dot、Rect2.has_point、Color.lerp、Quaternion.normalized、Transform3D.translated 的 Godot headless 多类型验证闭合。`,
   "- utility function 运行时入口已进入 typed bridge 协议：TypeScript facade 通过 `NativeTypedBindingBridge.callUtilityFunction()` 发出 `typed.utility.call`，不再停留在 `.d.ts` 声明。",
+  `- Registry-first 对象构造模型：registryFirstObjectConstructorEvidence=${registryFirstObjectConstructorEvidence}，constructibleClassCount=${constructibleClassCount}，nonConstructibleClassCount=${nonConstructibleClassCount}，nonConstructibleConstructorSamples=${nonConstructibleConstructorSamples.join(", ")}；不可实例化类只保留 protected handle-wrapper constructor，native 不注册 constructor。`,
   `- utility function native fast path：utilityNativeFastPathFunctions=${utilityNativeFastPathFunctions}，utilityPtrcallCandidates=${utilityPtrcallCandidates}，typed.utility.call native fast path 已生成；静态签名 utility function、${variantMathUtilityCandidates.length} 个 Variant 数学 utility、${variantQueryUtilityCandidates.length} 个 Variant 查询/转换 utility、${packedRidUtilityCandidates.length} 个 Packed/RID utility、${objectLifecycleUtilityCandidates.length} 个对象生命周期 utility、${varargUtilityCandidates.length} 个 vararg utility 通过生成式 native thunk 调用 Godot UtilityFunctions。`,
   `- Variant 数学 utility native fast path：${formatList(variantMathUtilityCandidates)}。返回值通过真实 Godot Variant slow-path 编码回传，不伪装成 number-only API。`,
   `- Variant 查询/转换 utility native fast path：${formatList(variantQueryUtilityCandidates)}。其中 Godot C++ 绑定将 API 名称 \`typeof\` 映射为 \`UtilityFunctions::type_of\`，生成器显式记录该映射。`,
@@ -966,6 +998,15 @@ function countConstObjectEntries(source, constName) {
   if (end < start) return 0;
   const body = String(source || "").slice(start, end);
   return (body.match(/^\s*"[^"]+":\s*\d+/gm) || []).length;
+}
+
+function classDeclarationHasProtectedConstructor(source, className) {
+  const match = String(source || "").match(new RegExp(`export declare class ${className}[^\\{]*\\{([\\s\\S]*?)\\n\\}`, "m"));
+  if (!match) return false;
+  return (
+    match[0].includes("protected constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);") &&
+    !match[0].includes("\n  constructor();")
+  );
 }
 
 function readJson(file) {
