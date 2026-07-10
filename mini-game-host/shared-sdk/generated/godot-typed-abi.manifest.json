@@ -3834,6 +3834,7 @@
     "Control.set_clip_contents",
     "Control.set_custom_minimum_size",
     "Control.set_default_cursor_shape",
+    "Control.set_drag_forwarding",
     "Control.set_drag_preview",
     "Control.set_end",
     "Control.set_focus_behavior_recursive",
@@ -4219,6 +4220,7 @@
     "DisplayServer.accessibility_should_increase_contrast",
     "DisplayServer.accessibility_should_reduce_animation",
     "DisplayServer.accessibility_should_reduce_transparency",
+    "DisplayServer.accessibility_update_add_action",
     "DisplayServer.accessibility_update_add_child",
     "DisplayServer.accessibility_update_add_custom_action",
     "DisplayServer.accessibility_update_add_related_controls",
@@ -4288,11 +4290,16 @@
     "DisplayServer.clipboard_has_image",
     "DisplayServer.clipboard_set",
     "DisplayServer.clipboard_set_primary",
+    "DisplayServer.color_picker",
+    "DisplayServer.create_status_indicator",
     "DisplayServer.cursor_get_shape",
     "DisplayServer.cursor_set_custom_image",
     "DisplayServer.cursor_set_shape",
     "DisplayServer.delete_status_indicator",
+    "DisplayServer.dialog_input_text",
+    "DisplayServer.dialog_show",
     "DisplayServer.enable_for_stealing_focus",
+    "DisplayServer.file_dialog_show",
     "DisplayServer.force_process_and_drop_events",
     "DisplayServer.get_accent_color",
     "DisplayServer.get_base_color",
@@ -4310,10 +4317,12 @@
     "DisplayServer.global_menu_add_submenu_item",
     "DisplayServer.global_menu_clear",
     "DisplayServer.global_menu_get_item_accelerator",
+    "DisplayServer.global_menu_get_item_callback",
     "DisplayServer.global_menu_get_item_count",
     "DisplayServer.global_menu_get_item_icon",
     "DisplayServer.global_menu_get_item_indentation_level",
     "DisplayServer.global_menu_get_item_index_from_text",
+    "DisplayServer.global_menu_get_item_key_callback",
     "DisplayServer.global_menu_get_item_max_states",
     "DisplayServer.global_menu_get_item_state",
     "DisplayServer.global_menu_get_item_submenu",
@@ -4326,21 +4335,26 @@
     "DisplayServer.global_menu_is_item_radio_checkable",
     "DisplayServer.global_menu_remove_item",
     "DisplayServer.global_menu_set_item_accelerator",
+    "DisplayServer.global_menu_set_item_callback",
     "DisplayServer.global_menu_set_item_checkable",
     "DisplayServer.global_menu_set_item_checked",
     "DisplayServer.global_menu_set_item_disabled",
     "DisplayServer.global_menu_set_item_hidden",
+    "DisplayServer.global_menu_set_item_hover_callbacks",
     "DisplayServer.global_menu_set_item_icon",
     "DisplayServer.global_menu_set_item_indentation_level",
+    "DisplayServer.global_menu_set_item_key_callback",
     "DisplayServer.global_menu_set_item_max_states",
     "DisplayServer.global_menu_set_item_radio_checkable",
     "DisplayServer.global_menu_set_item_state",
     "DisplayServer.global_menu_set_item_submenu",
     "DisplayServer.global_menu_set_item_text",
     "DisplayServer.global_menu_set_item_tooltip",
+    "DisplayServer.global_menu_set_popup_callbacks",
     "DisplayServer.has_additional_outputs",
     "DisplayServer.has_feature",
     "DisplayServer.has_hardware_keyboard",
+    "DisplayServer.help_set_search_callbacks",
     "DisplayServer.ime_get_selection",
     "DisplayServer.ime_get_text",
     "DisplayServer.is_dark_mode",
@@ -4374,10 +4388,13 @@
     "DisplayServer.screen_is_kept_on",
     "DisplayServer.screen_set_keep_on",
     "DisplayServer.screen_set_orientation",
+    "DisplayServer.set_hardware_keyboard_connection_change_callback",
     "DisplayServer.set_icon",
     "DisplayServer.set_native_icon",
+    "DisplayServer.set_system_theme_change_callback",
     "DisplayServer.show_emoji_and_symbol_picker",
     "DisplayServer.status_indicator_get_rect",
+    "DisplayServer.status_indicator_set_callback",
     "DisplayServer.status_indicator_set_icon",
     "DisplayServer.status_indicator_set_menu",
     "DisplayServer.status_indicator_set_tooltip",
@@ -4391,6 +4408,7 @@
     "DisplayServer.tts_is_speaking",
     "DisplayServer.tts_pause",
     "DisplayServer.tts_resume",
+    "DisplayServer.tts_set_utterance_callback",
     "DisplayServer.tts_speak",
     "DisplayServer.tts_stop",
     "DisplayServer.unregister_additional_output",
@@ -4423,21 +4441,26 @@
     "DisplayServer.window_request_attention",
     "DisplayServer.window_set_color",
     "DisplayServer.window_set_current_screen",
+    "DisplayServer.window_set_drop_files_callback",
     "DisplayServer.window_set_exclusive",
     "DisplayServer.window_set_flag",
     "DisplayServer.window_set_ime_active",
     "DisplayServer.window_set_ime_position",
+    "DisplayServer.window_set_input_event_callback",
+    "DisplayServer.window_set_input_text_callback",
     "DisplayServer.window_set_max_size",
     "DisplayServer.window_set_min_size",
     "DisplayServer.window_set_mode",
     "DisplayServer.window_set_mouse_passthrough",
     "DisplayServer.window_set_popup_safe_rect",
     "DisplayServer.window_set_position",
+    "DisplayServer.window_set_rect_changed_callback",
     "DisplayServer.window_set_size",
     "DisplayServer.window_set_title",
     "DisplayServer.window_set_transient",
     "DisplayServer.window_set_vsync_mode",
     "DisplayServer.window_set_window_buttons_offset",
+    "DisplayServer.window_set_window_event_callback",
     "DisplayServer.window_start_drag",
     "DisplayServer.window_start_resize",
     "ENetConnection.bandwidth_limit",
@@ -4540,6 +4563,7 @@
     "EngineDebugger.is_profiling",
     "EngineDebugger.is_skipping_breakpoints",
     "EngineDebugger.line_poll",
+    "EngineDebugger.register_message_capture",
     "EngineDebugger.register_profiler",
     "EngineDebugger.remove_breakpoint",
     "EngineDebugger.script_debug",
@@ -5028,6 +5052,8 @@
     "FileDialog.set_file_mode",
     "FileDialog.set_filename_filter",
     "FileDialog.set_filters",
+    "FileDialog.set_get_icon_callback",
+    "FileDialog.set_get_thumbnail_callback",
     "FileDialog.set_mode_overrides_title",
     "FileDialog.set_option_count",
     "FileDialog.set_option_default",
@@ -7007,6 +7033,7 @@
     "JSON.get_parsed_text",
     "JSON.parse",
     "JSONRPC.process_string",
+    "JSONRPC.set_method",
     "JavaClass.get_java_class_name",
     "JavaClass.get_java_method_list",
     "JavaClass.get_java_parent_class",
@@ -7015,6 +7042,7 @@
     "JavaClassWrapper.wrap",
     "JavaObject.get_java_class",
     "JavaObject.has_java_method",
+    "JavaScriptBridge.create_callback",
     "JavaScriptBridge.download_buffer",
     "JavaScriptBridge.force_fs_sync",
     "JavaScriptBridge.get_interface",
@@ -8152,15 +8180,18 @@
     "MultiplayerSpawner.add_spawnable_scene",
     "MultiplayerSpawner.clear_spawnable_scenes",
     "MultiplayerSpawner.despawned",
+    "MultiplayerSpawner.get_spawn_function",
     "MultiplayerSpawner.get_spawn_limit",
     "MultiplayerSpawner.get_spawn_path",
     "MultiplayerSpawner.get_spawnable_scene",
     "MultiplayerSpawner.get_spawnable_scene_count",
+    "MultiplayerSpawner.set_spawn_function",
     "MultiplayerSpawner.set_spawn_limit",
     "MultiplayerSpawner.set_spawn_path",
     "MultiplayerSpawner.spawn_limit",
     "MultiplayerSpawner.spawn_path",
     "MultiplayerSpawner.spawned",
+    "MultiplayerSynchronizer.add_visibility_filter",
     "MultiplayerSynchronizer.delta_interval",
     "MultiplayerSynchronizer.delta_synchronized",
     "MultiplayerSynchronizer.get_delta_interval",
@@ -8171,6 +8202,7 @@
     "MultiplayerSynchronizer.get_visibility_update_mode",
     "MultiplayerSynchronizer.is_visibility_public",
     "MultiplayerSynchronizer.public_visibility",
+    "MultiplayerSynchronizer.remove_visibility_filter",
     "MultiplayerSynchronizer.replication_config",
     "MultiplayerSynchronizer.replication_interval",
     "MultiplayerSynchronizer.root_path",
@@ -8195,15 +8227,19 @@
     "NativeMenu.find_item_index_with_text",
     "NativeMenu.free_menu",
     "NativeMenu.get_item_accelerator",
+    "NativeMenu.get_item_callback",
     "NativeMenu.get_item_count",
     "NativeMenu.get_item_icon",
     "NativeMenu.get_item_indentation_level",
+    "NativeMenu.get_item_key_callback",
     "NativeMenu.get_item_max_states",
     "NativeMenu.get_item_state",
     "NativeMenu.get_item_submenu",
     "NativeMenu.get_item_text",
     "NativeMenu.get_item_tooltip",
     "NativeMenu.get_minimum_width",
+    "NativeMenu.get_popup_close_callback",
+    "NativeMenu.get_popup_open_callback",
     "NativeMenu.get_size",
     "NativeMenu.get_system_menu",
     "NativeMenu.get_system_menu_name",
@@ -8222,12 +8258,15 @@
     "NativeMenu.remove_item",
     "NativeMenu.set_interface_direction",
     "NativeMenu.set_item_accelerator",
+    "NativeMenu.set_item_callback",
     "NativeMenu.set_item_checkable",
     "NativeMenu.set_item_checked",
     "NativeMenu.set_item_disabled",
     "NativeMenu.set_item_hidden",
+    "NativeMenu.set_item_hover_callbacks",
     "NativeMenu.set_item_icon",
     "NativeMenu.set_item_indentation_level",
+    "NativeMenu.set_item_key_callback",
     "NativeMenu.set_item_max_states",
     "NativeMenu.set_item_radio_checkable",
     "NativeMenu.set_item_state",
@@ -8235,6 +8274,8 @@
     "NativeMenu.set_item_text",
     "NativeMenu.set_item_tooltip",
     "NativeMenu.set_minimum_width",
+    "NativeMenu.set_popup_close_callback",
+    "NativeMenu.set_popup_open_callback",
     "NativeMenu.set_system_menu_text",
     "NavigationAgent2D.avoidance_enabled",
     "NavigationAgent2D.avoidance_layers",
@@ -8617,7 +8658,9 @@
     "NavigationMesh.vertices",
     "NavigationMesh.vertices_per_polygon",
     "NavigationMeshGenerator.bake",
+    "NavigationMeshGenerator.bake_from_source_geometry_data",
     "NavigationMeshGenerator.clear",
+    "NavigationMeshGenerator.parse_source_geometry_data",
     "NavigationMeshSourceGeometryData2D.add_obstruction_outline",
     "NavigationMeshSourceGeometryData2D.add_projected_obstruction",
     "NavigationMeshSourceGeometryData2D.add_traversable_outline",
@@ -8950,6 +8993,7 @@
     "NavigationServer2D.agent_get_velocity",
     "NavigationServer2D.agent_has_avoidance_callback",
     "NavigationServer2D.agent_is_map_changed",
+    "NavigationServer2D.agent_set_avoidance_callback",
     "NavigationServer2D.agent_set_avoidance_enabled",
     "NavigationServer2D.agent_set_avoidance_layers",
     "NavigationServer2D.agent_set_avoidance_mask",
@@ -8966,6 +9010,8 @@
     "NavigationServer2D.agent_set_velocity",
     "NavigationServer2D.agent_set_velocity_forced",
     "NavigationServer2D.avoidance_debug_changed",
+    "NavigationServer2D.bake_from_source_geometry_data",
+    "NavigationServer2D.bake_from_source_geometry_data_async",
     "NavigationServer2D.free_rid",
     "NavigationServer2D.get_debug_enabled",
     "NavigationServer2D.get_maps",
@@ -9035,6 +9081,8 @@
     "NavigationServer2D.obstacle_set_radius",
     "NavigationServer2D.obstacle_set_velocity",
     "NavigationServer2D.obstacle_set_vertices",
+    "NavigationServer2D.parse_source_geometry_data",
+    "NavigationServer2D.query_path",
     "NavigationServer2D.region_create",
     "NavigationServer2D.region_get_bounds",
     "NavigationServer2D.region_get_closest_point",
@@ -9067,6 +9115,8 @@
     "NavigationServer2D.set_debug_enabled",
     "NavigationServer2D.simplify_path",
     "NavigationServer2D.source_geometry_parser_create",
+    "NavigationServer2D.source_geometry_parser_set_callback",
+    "NavigationServer2DManager.register_server",
     "NavigationServer2DManager.set_default_server",
     "NavigationServer3D.agent_create",
     "NavigationServer3D.agent_get_avoidance_enabled",
@@ -9087,6 +9137,7 @@
     "NavigationServer3D.agent_get_velocity",
     "NavigationServer3D.agent_has_avoidance_callback",
     "NavigationServer3D.agent_is_map_changed",
+    "NavigationServer3D.agent_set_avoidance_callback",
     "NavigationServer3D.agent_set_avoidance_enabled",
     "NavigationServer3D.agent_set_avoidance_layers",
     "NavigationServer3D.agent_set_avoidance_mask",
@@ -9105,6 +9156,8 @@
     "NavigationServer3D.agent_set_velocity",
     "NavigationServer3D.agent_set_velocity_forced",
     "NavigationServer3D.avoidance_debug_changed",
+    "NavigationServer3D.bake_from_source_geometry_data",
+    "NavigationServer3D.bake_from_source_geometry_data_async",
     "NavigationServer3D.free_rid",
     "NavigationServer3D.get_debug_enabled",
     "NavigationServer3D.get_maps",
@@ -9184,6 +9237,8 @@
     "NavigationServer3D.obstacle_set_use_3d_avoidance",
     "NavigationServer3D.obstacle_set_velocity",
     "NavigationServer3D.obstacle_set_vertices",
+    "NavigationServer3D.parse_source_geometry_data",
+    "NavigationServer3D.query_path",
     "NavigationServer3D.region_bake_navigation_mesh",
     "NavigationServer3D.region_create",
     "NavigationServer3D.region_get_bounds",
@@ -9219,6 +9274,8 @@
     "NavigationServer3D.set_debug_enabled",
     "NavigationServer3D.simplify_path",
     "NavigationServer3D.source_geometry_parser_create",
+    "NavigationServer3D.source_geometry_parser_set_callback",
+    "NavigationServer3DManager.register_server",
     "NavigationServer3DManager.set_default_server",
     "NinePatchRect.axis_stretch_horizontal",
     "NinePatchRect.axis_stretch_vertical",
@@ -9657,6 +9714,8 @@
     "OS.unset_environment",
     "Object.can_translate_messages",
     "Object.cancel_free",
+    "Object.connect",
+    "Object.disconnect",
     "Object.get_class",
     "Object.get_incoming_connections",
     "Object.get_instance_id",
@@ -9674,6 +9733,7 @@
     "Object.has_user_signal",
     "Object.is_blocking_signals",
     "Object.is_class",
+    "Object.is_connected",
     "Object.is_queued_for_deletion",
     "Object.notification",
     "Object.notify_property_list_changed",
@@ -9938,6 +9998,7 @@
     "OpenXRFrameSynthesisExtension.skip_next_frame",
     "OpenXRFutureExtension.cancel_future",
     "OpenXRFutureExtension.is_active",
+    "OpenXRFutureExtension.register_future",
     "OpenXRFutureResult.cancel_future",
     "OpenXRFutureResult.completed",
     "OpenXRFutureResult.get_future",
@@ -10092,12 +10153,15 @@
     "OpenXRRenderModelManager.set_tracker",
     "OpenXRRenderModelManager.tracker",
     "OpenXRSpatialAnchorCapability.create_new_anchor",
+    "OpenXRSpatialAnchorCapability.create_persistence_context",
     "OpenXRSpatialAnchorCapability.free_persistence_context",
     "OpenXRSpatialAnchorCapability.get_persistence_context_handle",
     "OpenXRSpatialAnchorCapability.is_persistence_scope_supported",
     "OpenXRSpatialAnchorCapability.is_spatial_anchor_supported",
     "OpenXRSpatialAnchorCapability.is_spatial_persistence_supported",
+    "OpenXRSpatialAnchorCapability.persist_anchor",
     "OpenXRSpatialAnchorCapability.remove_anchor",
+    "OpenXRSpatialAnchorCapability.unpersist_anchor",
     "OpenXRSpatialCapabilityConfigurationAnchor.get_enabled_components",
     "OpenXRSpatialCapabilityConfigurationAprilTag.april_dict",
     "OpenXRSpatialCapabilityConfigurationAprilTag.get_april_dict",
@@ -10137,6 +10201,7 @@
     "OpenXRSpatialContextPersistenceConfig.add_persistence_context",
     "OpenXRSpatialContextPersistenceConfig.remove_persistence_context",
     "OpenXRSpatialEntityExtension.add_spatial_entity",
+    "OpenXRSpatialEntityExtension.discover_spatial_entities",
     "OpenXRSpatialEntityExtension.find_spatial_entity",
     "OpenXRSpatialEntityExtension.free_spatial_context",
     "OpenXRSpatialEntityExtension.free_spatial_entity",
@@ -10957,8 +11022,10 @@
     "PhysicsServer2D.area_get_space",
     "PhysicsServer2D.area_get_transform",
     "PhysicsServer2D.area_remove_shape",
+    "PhysicsServer2D.area_set_area_monitor_callback",
     "PhysicsServer2D.area_set_collision_layer",
     "PhysicsServer2D.area_set_collision_mask",
+    "PhysicsServer2D.area_set_monitor_callback",
     "PhysicsServer2D.area_set_monitorable",
     "PhysicsServer2D.area_set_shape",
     "PhysicsServer2D.area_set_shape_disabled",
@@ -11014,6 +11081,7 @@
     "PhysicsServer2D.body_set_shape_disabled",
     "PhysicsServer2D.body_set_shape_transform",
     "PhysicsServer2D.body_set_space",
+    "PhysicsServer2D.body_set_state_sync_callback",
     "PhysicsServer2D.body_test_motion",
     "PhysicsServer2D.capsule_shape_create",
     "PhysicsServer2D.circle_shape_create",
@@ -11051,6 +11119,7 @@
     "PhysicsServer2D.world_boundary_shape_create",
     "PhysicsServer2DExtension.body_test_motion_is_excluding_body",
     "PhysicsServer2DExtension.body_test_motion_is_excluding_object",
+    "PhysicsServer2DManager.register_server",
     "PhysicsServer2DManager.set_default_server",
     "PhysicsServer3D.area_add_shape",
     "PhysicsServer3D.area_attach_object_instance_id",
@@ -11065,8 +11134,10 @@
     "PhysicsServer3D.area_get_space",
     "PhysicsServer3D.area_get_transform",
     "PhysicsServer3D.area_remove_shape",
+    "PhysicsServer3D.area_set_area_monitor_callback",
     "PhysicsServer3D.area_set_collision_layer",
     "PhysicsServer3D.area_set_collision_mask",
+    "PhysicsServer3D.area_set_monitor_callback",
     "PhysicsServer3D.area_set_monitorable",
     "PhysicsServer3D.area_set_ray_pickable",
     "PhysicsServer3D.area_set_shape",
@@ -11123,6 +11194,7 @@
     "PhysicsServer3D.body_set_shape_disabled",
     "PhysicsServer3D.body_set_shape_transform",
     "PhysicsServer3D.body_set_space",
+    "PhysicsServer3D.body_set_state_sync_callback",
     "PhysicsServer3D.body_test_motion",
     "PhysicsServer3D.box_shape_create",
     "PhysicsServer3D.capsule_shape_create",
@@ -11215,6 +11287,7 @@
     "PhysicsServer3D.world_boundary_shape_create",
     "PhysicsServer3DExtension.body_test_motion_is_excluding_body",
     "PhysicsServer3DExtension.body_test_motion_is_excluding_object",
+    "PhysicsServer3DManager.register_server",
     "PhysicsServer3DManager.set_default_server",
     "PhysicsServer3DRenderingServerHandler.set_aabb",
     "PhysicsServer3DRenderingServerHandler.set_normal",
@@ -11676,6 +11749,7 @@
     "ProjectSettings.settings_changed",
     "PropertyTweener.as_relative",
     "PropertyTweener.from_current",
+    "PropertyTweener.set_custom_interpolator",
     "PropertyTweener.set_delay",
     "PropertyTweener.set_ease",
     "PropertyTweener.set_trans",
@@ -12326,6 +12400,7 @@
     "RenderingDevice.buffer_clear",
     "RenderingDevice.buffer_copy",
     "RenderingDevice.buffer_get_data",
+    "RenderingDevice.buffer_get_data_async",
     "RenderingDevice.buffer_get_device_address",
     "RenderingDevice.buffer_update",
     "RenderingDevice.capture_timestamp",
@@ -12423,6 +12498,7 @@
     "RenderingDevice.texture_create_shared",
     "RenderingDevice.texture_create_shared_from_slice",
     "RenderingDevice.texture_get_data",
+    "RenderingDevice.texture_get_data_async",
     "RenderingDevice.texture_get_format",
     "RenderingDevice.texture_get_native_handle",
     "RenderingDevice.texture_is_discardable",
@@ -12439,6 +12515,7 @@
     "RenderingDevice.vertex_buffer_create",
     "RenderingDevice.vertex_format_create",
     "RenderingServer.bake_render_uv2",
+    "RenderingServer.call_on_render_thread",
     "RenderingServer.camera_attributes_create",
     "RenderingServer.camera_attributes_set_auto_exposure",
     "RenderingServer.camera_attributes_set_dof_blur",
@@ -12500,6 +12577,7 @@
     "RenderingServer.canvas_item_set_transform",
     "RenderingServer.canvas_item_set_use_parent_material",
     "RenderingServer.canvas_item_set_visibility_layer",
+    "RenderingServer.canvas_item_set_visibility_notifier",
     "RenderingServer.canvas_item_set_visible",
     "RenderingServer.canvas_item_set_z_as_relative_to_parent",
     "RenderingServer.canvas_item_set_z_index",
@@ -12552,6 +12630,7 @@
     "RenderingServer.canvas_texture_set_texture_repeat",
     "RenderingServer.compositor_create",
     "RenderingServer.compositor_effect_create",
+    "RenderingServer.compositor_effect_set_callback",
     "RenderingServer.compositor_effect_set_enabled",
     "RenderingServer.compositor_effect_set_flag",
     "RenderingServer.compositor_set_compositor_effects",
@@ -12816,6 +12895,7 @@
     "RenderingServer.reflection_probe_set_size",
     "RenderingServer.reflection_probe_set_update_mode",
     "RenderingServer.render_loop_enabled",
+    "RenderingServer.request_frame_drawn_callback",
     "RenderingServer.scenario_create",
     "RenderingServer.scenario_set_camera_attributes",
     "RenderingServer.scenario_set_compositor",
@@ -12927,6 +13007,7 @@
     "RenderingServer.viewport_set_vrs_update_mode",
     "RenderingServer.visibility_notifier_create",
     "RenderingServer.visibility_notifier_set_aabb",
+    "RenderingServer.visibility_notifier_set_callbacks",
     "RenderingServer.voxel_gi_allocate_data",
     "RenderingServer.voxel_gi_create",
     "RenderingServer.voxel_gi_get_data_cells",
@@ -13392,6 +13473,7 @@
     "SceneMultiplayer.clear",
     "SceneMultiplayer.complete_auth",
     "SceneMultiplayer.disconnect_peer",
+    "SceneMultiplayer.get_auth_callback",
     "SceneMultiplayer.get_auth_timeout",
     "SceneMultiplayer.get_authenticating_peers",
     "SceneMultiplayer.get_max_delta_packet_size",
@@ -13411,6 +13493,7 @@
     "SceneMultiplayer.send_bytes",
     "SceneMultiplayer.server_relay",
     "SceneMultiplayer.set_allow_object_decoding",
+    "SceneMultiplayer.set_auth_callback",
     "SceneMultiplayer.set_auth_timeout",
     "SceneMultiplayer.set_max_delta_packet_size",
     "SceneMultiplayer.set_max_sync_packet_size",
@@ -15203,6 +15286,7 @@
     "TextEdit.set_fit_content_height_enabled",
     "TextEdit.set_fit_content_width_enabled",
     "TextEdit.set_gutter_clickable",
+    "TextEdit.set_gutter_custom_draw",
     "TextEdit.set_gutter_draw",
     "TextEdit.set_gutter_name",
     "TextEdit.set_gutter_overwritable",
@@ -15244,6 +15328,7 @@
     "TextEdit.set_tab_size",
     "TextEdit.set_text",
     "TextEdit.set_text_direction",
+    "TextEdit.set_tooltip_request_func",
     "TextEdit.set_use_custom_word_separators",
     "TextEdit.set_use_default_word_separators",
     "TextEdit.set_v_scroll",
@@ -15863,6 +15948,7 @@
     "Thread.is_main_thread",
     "Thread.is_started",
     "Thread.set_thread_safety_checks_enabled",
+    "Thread.start",
     "TileData.add_collision_polygon",
     "TileData.add_occluder_polygon",
     "TileData.changed",
@@ -16517,6 +16603,7 @@
     "TreeItem.get_children",
     "TreeItem.get_custom_bg_color",
     "TreeItem.get_custom_color",
+    "TreeItem.get_custom_draw_callback",
     "TreeItem.get_custom_font",
     "TreeItem.get_custom_font_size",
     "TreeItem.get_custom_minimum_height",
@@ -16580,6 +16667,7 @@
     "TreeItem.set_custom_bg_color",
     "TreeItem.set_custom_color",
     "TreeItem.set_custom_draw",
+    "TreeItem.set_custom_draw_callback",
     "TreeItem.set_custom_font",
     "TreeItem.set_custom_font_size",
     "TreeItem.set_custom_minimum_height",
@@ -16658,6 +16746,7 @@
     "Tween.set_trans",
     "Tween.step_finished",
     "Tween.stop",
+    "Tween.tween_callback",
     "Tween.tween_interval",
     "Tween.tween_subtween",
     "Tweener.finished",
@@ -16743,7 +16832,9 @@
     "UPNPDevice.set_igd_service_type",
     "UPNPDevice.set_igd_status",
     "UPNPDevice.set_service_type",
+    "UndoRedo.add_do_method",
     "UndoRedo.add_do_reference",
+    "UndoRedo.add_undo_method",
     "UndoRedo.add_undo_reference",
     "UndoRedo.clear_history",
     "UndoRedo.commit_action",
@@ -17817,6 +17908,8 @@
     "Window.visible",
     "Window.window_input",
     "Window.wrap_controls",
+    "WorkerThreadPool.add_group_task",
+    "WorkerThreadPool.add_task",
     "WorkerThreadPool.get_caller_group_id",
     "WorkerThreadPool.get_caller_task_id",
     "WorkerThreadPool.get_group_processed_element_count",
@@ -18257,7 +18350,6 @@
     "Control.global_position",
     "Control.layout_mode",
     "Control.position",
-    "Control.set_drag_forwarding",
     "Control.size",
     "ConvertTransformModifier3D.setting_count",
     "ConvexPolygonShape3D.points",
@@ -18281,12 +18373,6 @@
     "DirectionalLight3D.directional_shadow_split_3",
     "DisplayServer.accessibility_element_get_meta",
     "DisplayServer.accessibility_element_set_meta",
-    "DisplayServer.accessibility_update_add_action",
-    "DisplayServer.color_picker",
-    "DisplayServer.create_status_indicator",
-    "DisplayServer.dialog_input_text",
-    "DisplayServer.dialog_show",
-    "DisplayServer.file_dialog_show",
     "DisplayServer.file_dialog_with_options_show",
     "DisplayServer.global_menu_add_check_item",
     "DisplayServer.global_menu_add_icon_check_item",
@@ -18295,26 +18381,10 @@
     "DisplayServer.global_menu_add_item",
     "DisplayServer.global_menu_add_multistate_item",
     "DisplayServer.global_menu_add_radio_check_item",
-    "DisplayServer.global_menu_get_item_callback",
     "DisplayServer.global_menu_get_item_index_from_tag",
-    "DisplayServer.global_menu_get_item_key_callback",
     "DisplayServer.global_menu_get_item_tag",
     "DisplayServer.global_menu_get_system_menu_roots",
-    "DisplayServer.global_menu_set_item_callback",
-    "DisplayServer.global_menu_set_item_hover_callbacks",
-    "DisplayServer.global_menu_set_item_key_callback",
     "DisplayServer.global_menu_set_item_tag",
-    "DisplayServer.global_menu_set_popup_callbacks",
-    "DisplayServer.help_set_search_callbacks",
-    "DisplayServer.set_hardware_keyboard_connection_change_callback",
-    "DisplayServer.set_system_theme_change_callback",
-    "DisplayServer.status_indicator_set_callback",
-    "DisplayServer.tts_set_utterance_callback",
-    "DisplayServer.window_set_drop_files_callback",
-    "DisplayServer.window_set_input_event_callback",
-    "DisplayServer.window_set_input_text_callback",
-    "DisplayServer.window_set_rect_changed_callback",
-    "DisplayServer.window_set_window_event_callback",
     "ENetConnection.service",
     "Engine.get_author_info",
     "Engine.get_donor_info",
@@ -18322,7 +18392,6 @@
     "Engine.get_version_info",
     "EngineDebugger.profiler_add_frame_data",
     "EngineDebugger.profiler_enable",
-    "EngineDebugger.register_message_capture",
     "EngineDebugger.send_message",
     "EngineProfiler._add_frame",
     "EngineProfiler._tick",
@@ -18333,8 +18402,6 @@
     "FileAccess.get_var",
     "FileAccess.store_var",
     "FileDialog.get_selected_options",
-    "FileDialog.set_get_icon_callback",
-    "FileDialog.set_get_thumbnail_callback",
     "FogVolume.material",
     "Font.find_variation",
     "Font.get_opentype_features",
@@ -18509,8 +18576,6 @@
     "JSONRPC.make_response",
     "JSONRPC.make_response_error",
     "JSONRPC.process_action",
-    "JSONRPC.set_method",
-    "JavaScriptBridge.create_callback",
     "JavaScriptBridge.create_object",
     "JavaScriptBridge.eval",
     "Label.get_structured_text_bidi_override_options",
@@ -18616,12 +18681,8 @@
     "MultiplayerPeerExtension._set_target_peer",
     "MultiplayerPeerExtension._set_transfer_channel",
     "MultiplayerPeerExtension._set_transfer_mode",
-    "MultiplayerSpawner.get_spawn_function",
-    "MultiplayerSpawner.set_spawn_function",
     "MultiplayerSpawner.spawn",
     "MultiplayerSpawner.spawn_function",
-    "MultiplayerSynchronizer.add_visibility_filter",
-    "MultiplayerSynchronizer.remove_visibility_filter",
     "NativeMenu.add_check_item",
     "NativeMenu.add_icon_check_item",
     "NativeMenu.add_icon_item",
@@ -18631,24 +18692,13 @@
     "NativeMenu.add_radio_check_item",
     "NativeMenu.add_submenu_item",
     "NativeMenu.find_item_index_with_tag",
-    "NativeMenu.get_item_callback",
-    "NativeMenu.get_item_key_callback",
     "NativeMenu.get_item_tag",
-    "NativeMenu.get_popup_close_callback",
-    "NativeMenu.get_popup_open_callback",
-    "NativeMenu.set_item_callback",
-    "NativeMenu.set_item_hover_callbacks",
-    "NativeMenu.set_item_key_callback",
     "NativeMenu.set_item_tag",
-    "NativeMenu.set_popup_close_callback",
-    "NativeMenu.set_popup_open_callback",
     "NavigationAgent2D.link_reached",
     "NavigationAgent2D.waypoint_reached",
     "NavigationAgent3D.link_reached",
     "NavigationAgent3D.waypoint_reached",
     "NavigationMesh.polygons",
-    "NavigationMeshGenerator.bake_from_source_geometry_data",
-    "NavigationMeshGenerator.parse_source_geometry_data",
     "NavigationMeshSourceGeometryData2D.get_projected_obstructions",
     "NavigationMeshSourceGeometryData2D.obstruction_outlines",
     "NavigationMeshSourceGeometryData2D.projected_obstructions",
@@ -18661,20 +18711,6 @@
     "NavigationMeshSourceGeometryData3D.vertices",
     "NavigationPolygon.outlines",
     "NavigationPolygon.polygons",
-    "NavigationServer2D.agent_set_avoidance_callback",
-    "NavigationServer2D.bake_from_source_geometry_data",
-    "NavigationServer2D.bake_from_source_geometry_data_async",
-    "NavigationServer2D.parse_source_geometry_data",
-    "NavigationServer2D.query_path",
-    "NavigationServer2D.source_geometry_parser_set_callback",
-    "NavigationServer2DManager.register_server",
-    "NavigationServer3D.agent_set_avoidance_callback",
-    "NavigationServer3D.bake_from_source_geometry_data",
-    "NavigationServer3D.bake_from_source_geometry_data_async",
-    "NavigationServer3D.parse_source_geometry_data",
-    "NavigationServer3D.query_path",
-    "NavigationServer3D.source_geometry_parser_set_callback",
-    "NavigationServer3DManager.register_server",
     "Node._enter_tree",
     "Node._exit_tree",
     "Node._get_accessibility_configuration_warnings",
@@ -18711,14 +18747,11 @@
     "Object.call",
     "Object.call_deferred",
     "Object.callv",
-    "Object.connect",
-    "Object.disconnect",
     "Object.emit_signal",
     "Object.get",
     "Object.get_indexed",
     "Object.get_meta",
     "Object.get_script",
-    "Object.is_connected",
     "Object.property_get_revert",
     "Object.set",
     "Object.set_deferred",
@@ -18787,7 +18820,6 @@
     "OpenXRExtensionWrapper._set_view_configuration_and_get_next_pointer",
     "OpenXRExtensionWrapper._set_view_locate_info_and_get_next_pointer",
     "OpenXRExtensionWrapper._set_viewport_composition_layer_and_get_next_pointer",
-    "OpenXRFutureExtension.register_future",
     "OpenXRFutureResult.get_result_value",
     "OpenXRFutureResult.set_result_value",
     "OpenXRIPBinding.binding_modifiers",
@@ -18805,9 +18837,6 @@
     "OpenXRMarkerTracker.get_marker_data",
     "OpenXRMarkerTracker.set_marker_data",
     "OpenXRPlaneTracker.bounds_size",
-    "OpenXRSpatialAnchorCapability.create_persistence_context",
-    "OpenXRSpatialAnchorCapability.persist_anchor",
-    "OpenXRSpatialAnchorCapability.unpersist_anchor",
     "OpenXRSpatialCapabilityConfigurationBaseHeader._get_configuration",
     "OpenXRSpatialCapabilityConfigurationBaseHeader._has_valid_configuration",
     "OpenXRSpatialComponentData._get_component_type",
@@ -18815,7 +18844,6 @@
     "OpenXRSpatialComponentData._set_capacity",
     "OpenXRSpatialComponentMarkerList.get_marker_data",
     "OpenXRSpatialEntityExtension.create_spatial_context",
-    "OpenXRSpatialEntityExtension.discover_spatial_entities",
     "OpenXRStructureBase._get_header",
     "OptionButton.get_item_metadata",
     "OptionButton.get_selected_metadata",
@@ -18966,15 +18994,12 @@
     "PhysicsDirectSpaceState3DExtension._intersect_shape",
     "PhysicsDirectSpaceState3DExtension._rest_info",
     "PhysicsServer2D.area_get_param",
-    "PhysicsServer2D.area_set_area_monitor_callback",
-    "PhysicsServer2D.area_set_monitor_callback",
     "PhysicsServer2D.area_set_param",
     "PhysicsServer2D.body_get_param",
     "PhysicsServer2D.body_get_state",
     "PhysicsServer2D.body_set_force_integration_callback",
     "PhysicsServer2D.body_set_param",
     "PhysicsServer2D.body_set_state",
-    "PhysicsServer2D.body_set_state_sync_callback",
     "PhysicsServer2D.shape_get_data",
     "PhysicsServer2D.shape_set_data",
     "PhysicsServer2DExtension._area_add_shape",
@@ -19115,17 +19140,13 @@
     "PhysicsServer2DExtension._step",
     "PhysicsServer2DExtension._sync",
     "PhysicsServer2DExtension._world_boundary_shape_create",
-    "PhysicsServer2DManager.register_server",
     "PhysicsServer3D.area_get_param",
-    "PhysicsServer3D.area_set_area_monitor_callback",
-    "PhysicsServer3D.area_set_monitor_callback",
     "PhysicsServer3D.area_set_param",
     "PhysicsServer3D.body_get_param",
     "PhysicsServer3D.body_get_state",
     "PhysicsServer3D.body_set_force_integration_callback",
     "PhysicsServer3D.body_set_param",
     "PhysicsServer3D.body_set_state",
-    "PhysicsServer3D.body_set_state_sync_callback",
     "PhysicsServer3D.shape_get_data",
     "PhysicsServer3D.shape_set_data",
     "PhysicsServer3D.soft_body_get_state",
@@ -19324,7 +19345,6 @@
     "PhysicsServer3DExtension._step",
     "PhysicsServer3DExtension._sync",
     "PhysicsServer3DExtension._world_boundary_shape_create",
-    "PhysicsServer3DManager.register_server",
     "PhysicsServer3DRenderingServerHandler._set_aabb",
     "PhysicsServer3DRenderingServerHandler._set_normal",
     "PhysicsServer3DRenderingServerHandler._set_vertex",
@@ -19352,7 +19372,6 @@
     "ProjectSettings.set_initial_value",
     "ProjectSettings.set_setting",
     "PropertyTweener.from",
-    "PropertyTweener.set_custom_interpolator",
     "RDPipelineSpecializationConstant.get_value",
     "RDPipelineSpecializationConstant.set_value",
     "RDPipelineSpecializationConstant.value",
@@ -19380,14 +19399,9 @@
     "RenderSceneDataExtension._get_view_count",
     "RenderSceneDataExtension._get_view_eye_offset",
     "RenderSceneDataExtension._get_view_projection",
-    "RenderingDevice.buffer_get_data_async",
-    "RenderingDevice.texture_get_data_async",
-    "RenderingServer.call_on_render_thread",
     "RenderingServer.canvas_item_get_instance_shader_parameter",
     "RenderingServer.canvas_item_get_instance_shader_parameter_default_value",
     "RenderingServer.canvas_item_set_instance_shader_parameter",
-    "RenderingServer.canvas_item_set_visibility_notifier",
-    "RenderingServer.compositor_effect_set_callback",
     "RenderingServer.global_shader_parameter_add",
     "RenderingServer.global_shader_parameter_get",
     "RenderingServer.global_shader_parameter_set",
@@ -19402,9 +19416,7 @@
     "RenderingServer.mesh_get_surface",
     "RenderingServer.mesh_surface_get_arrays",
     "RenderingServer.mesh_surface_get_blend_shape_arrays",
-    "RenderingServer.request_frame_drawn_callback",
     "RenderingServer.shader_get_parameter_default",
-    "RenderingServer.visibility_notifier_set_callbacks",
     "Resource._get_rid",
     "Resource._reset_state",
     "Resource._set_path_cache",
@@ -19446,8 +19458,6 @@
     "RigidBody2D._integrate_forces",
     "RigidBody3D._integrate_forces",
     "SceneMultiplayer.auth_callback",
-    "SceneMultiplayer.get_auth_callback",
-    "SceneMultiplayer.set_auth_callback",
     "SceneState.get_connection_binds",
     "SceneState.get_node_instance",
     "SceneState.get_node_property_value",
@@ -19621,10 +19631,8 @@
     "TextEdit._paste_primary_clipboard",
     "TextEdit.get_line_gutter_metadata",
     "TextEdit.get_structured_text_bidi_override_options",
-    "TextEdit.set_gutter_custom_draw",
     "TextEdit.set_line_gutter_metadata",
     "TextEdit.set_structured_text_bidi_override_options",
-    "TextEdit.set_tooltip_request_func",
     "TextEdit.structured_text_bidi_override_options",
     "TextLine.add_object",
     "TextLine.add_string",
@@ -19930,7 +19938,6 @@
     "TextureLayered._has_mipmaps",
     "Theme.get_theme_item",
     "Theme.set_theme_item",
-    "Thread.start",
     "Thread.wait_to_finish",
     "TileData.get_custom_data",
     "TileData.get_custom_data_by_layer_id",
@@ -19962,23 +19969,18 @@
     "Translation._get_plural_message",
     "Translation.messages",
     "TreeItem.call_recursive",
-    "TreeItem.get_custom_draw_callback",
     "TreeItem.get_metadata",
     "TreeItem.get_range_config",
     "TreeItem.get_structured_text_bidi_override_options",
-    "TreeItem.set_custom_draw_callback",
     "TreeItem.set_metadata",
     "TreeItem.set_structured_text_bidi_override_options",
     "TriangleMesh.intersect_ray",
     "TriangleMesh.intersect_segment",
     "Tween.interpolate_value",
-    "Tween.tween_callback",
     "Tween.tween_method",
     "Tween.tween_property",
     "TwoBoneIK3D.setting_count",
-    "UndoRedo.add_do_method",
     "UndoRedo.add_do_property",
-    "UndoRedo.add_undo_method",
     "UndoRedo.add_undo_property",
     "VideoStream._instantiate_playback",
     "VideoStreamPlayback._get_channels",
@@ -20071,8 +20073,6 @@
     "WebSocketPeer.heartbeat_interval",
     "WebXRInterface.get_available_display_refresh_rates",
     "Window._get_contents_minimum_size",
-    "WorkerThreadPool.add_group_task",
-    "WorkerThreadPool.add_task",
     "World3D.camera_attributes",
     "WorldEnvironment.camera_attributes",
     "XRController3D.get_input",
@@ -20553,7 +20553,7 @@
         },
         "connect": {
           "methodId": 215627,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -20564,8 +20564,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "flags",
@@ -20576,7 +20576,7 @@
         },
         "disconnect": {
           "methodId": 215628,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -20587,14 +20587,14 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "is_connected": {
           "methodId": 215629,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "boolean",
           "returnTag": "bool",
           "arguments": [
@@ -20605,8 +20605,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -24156,14 +24156,14 @@
         },
         "set_custom_interpolator": {
           "methodId": 200059,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "PropertyTweener",
           "returnTag": "class:PropertyTweener",
           "arguments": [
             {
               "name": "interpolator_method",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -24231,14 +24231,14 @@
         },
         "tween_callback": {
           "methodId": 200063,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "CallbackTweener",
           "returnTag": "class:CallbackTweener",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -24250,8 +24250,8 @@
           "arguments": [
             {
               "name": "method",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "from",
@@ -28227,24 +28227,24 @@
         },
         "set_drag_forwarding": {
           "methodId": 213926,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "drag_func",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "can_drop_func",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "drop_func",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -138176,7 +138176,7 @@
         },
         "create_persistence_context": {
           "methodId": 206552,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "OpenXRFutureResult",
           "returnTag": "class:OpenXRFutureResult",
           "arguments": [
@@ -138187,8 +138187,8 @@
             },
             {
               "name": "user_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -138251,7 +138251,7 @@
         },
         "persist_anchor": {
           "methodId": 206557,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "OpenXRFutureResult",
           "returnTag": "class:OpenXRFutureResult",
           "arguments": [
@@ -138267,14 +138267,14 @@
             },
             {
               "name": "user_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "unpersist_anchor": {
           "methodId": 206558,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "OpenXRFutureResult",
           "returnTag": "class:OpenXRFutureResult",
           "arguments": [
@@ -138290,8 +138290,8 @@
             },
             {
               "name": "user_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         }
@@ -139849,8 +139849,8 @@
             },
             {
               "name": "user_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -139895,7 +139895,7 @@
         },
         "discover_spatial_entities": {
           "methodId": 206640,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "OpenXRFutureResult",
           "returnTag": "class:OpenXRFutureResult",
           "arguments": [
@@ -139916,8 +139916,8 @@
             },
             {
               "name": "user_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -144020,27 +144020,27 @@
         },
         "add_visibility_filter": {
           "methodId": 206910,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "filter",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "remove_visibility_filter": {
           "methodId": 206911,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "filter",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -144249,21 +144249,21 @@
         },
         "get_spawn_function": {
           "methodId": 206923,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": []
         },
         "set_spawn_function": {
           "methodId": 206924,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "spawn_function",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         }
@@ -144288,8 +144288,8 @@
         "spawn_function": {
           "propertyId": 302720,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
-          "tag": "variant",
+          "type": "CallableVariant",
+          "tag": "callable",
           "readonly": false,
           "writable": true
         }
@@ -144824,7 +144824,7 @@
       "methods": {
         "set_method": {
           "methodId": 206959,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -144835,8 +144835,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -160685,7 +160685,7 @@
         },
         "area_set_monitor_callback": {
           "methodId": 211664,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -160696,14 +160696,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "area_set_area_monitor_callback": {
           "methodId": 211665,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -160714,8 +160714,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -161649,7 +161649,7 @@
         },
         "body_set_state_sync_callback": {
           "methodId": 211719,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -161660,8 +161660,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -161678,8 +161678,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "userdata",
@@ -163815,8 +163815,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -163833,8 +163833,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -164818,8 +164818,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -164836,8 +164836,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "userdata",
@@ -169925,7 +169925,7 @@
         },
         "area_set_monitor_callback": {
           "methodId": 211837,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -169936,14 +169936,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "area_set_area_monitor_callback": {
           "methodId": 211838,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -169954,8 +169954,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -170889,7 +170889,7 @@
         },
         "body_set_state_sync_callback": {
           "methodId": 211892,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -170900,8 +170900,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -170918,8 +170918,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "userdata",
@@ -172118,8 +172118,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -172136,8 +172136,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -173108,8 +173108,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -173126,8 +173126,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "userdata",
@@ -181846,7 +181846,7 @@
       "methods": {
         "register_server": {
           "methodId": 208588,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -181857,8 +181857,8 @@
             },
             {
               "name": "create_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -181890,7 +181890,7 @@
       "methods": {
         "register_server": {
           "methodId": 208590,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -181901,8 +181901,8 @@
             },
             {
               "name": "create_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -181934,7 +181934,7 @@
       "methods": {
         "register_server": {
           "methodId": 208592,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -181945,8 +181945,8 @@
             },
             {
               "name": "create_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -181978,7 +181978,7 @@
       "methods": {
         "register_server": {
           "methodId": 208594,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -181989,8 +181989,8 @@
             },
             {
               "name": "create_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -182393,7 +182393,7 @@
         },
         "register_future": {
           "methodId": 208877,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "OpenXRFutureResult",
           "returnTag": "class:OpenXRFutureResult",
           "arguments": [
@@ -182404,8 +182404,8 @@
             },
             {
               "name": "on_success",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -185944,7 +185944,7 @@
         },
         "set_custom_draw_callback": {
           "methodId": 209312,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -185955,16 +185955,16 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "get_custom_draw_callback": {
           "methodId": 209313,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "column",
@@ -195377,14 +195377,14 @@
         },
         "set_tooltip_request_func": {
           "methodId": 210200,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -197090,7 +197090,7 @@
         },
         "set_gutter_custom_draw": {
           "methodId": 210336,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -197101,8 +197101,8 @@
             },
             {
               "name": "draw_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -200643,22 +200643,22 @@
         },
         "set_auth_callback": {
           "methodId": 210550,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "get_auth_callback": {
           "methodId": 210551,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": []
         },
         "set_auth_timeout": {
@@ -200822,8 +200822,8 @@
         "auth_callback": {
           "propertyId": 303421,
           "path": "variant-slow-path",
-          "type": "GodotVariant",
-          "tag": "variant",
+          "type": "CallableVariant",
+          "tag": "callable",
           "readonly": false,
           "writable": true
         },
@@ -207336,7 +207336,7 @@
         },
         "visibility_notifier_set_callbacks": {
           "methodId": 211073,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -207347,13 +207347,13 @@
             },
             {
               "name": "enter_callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "exit_callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -208660,7 +208660,7 @@
         },
         "compositor_effect_set_callback": {
           "methodId": 211146,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -208676,8 +208676,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -211933,7 +211933,7 @@
         },
         "canvas_item_set_visibility_notifier": {
           "methodId": 211288,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -211954,13 +211954,13 @@
             },
             {
               "name": "enter_callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "exit_callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -212768,14 +212768,14 @@
         },
         "request_frame_drawn_callback": {
           "methodId": 211336,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -213062,14 +213062,14 @@
         },
         "call_on_render_thread": {
           "methodId": 211363,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -213294,7 +213294,7 @@
         },
         "texture_get_data_async": {
           "methodId": 211371,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -213310,8 +213310,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -214159,7 +214159,7 @@
         },
         "buffer_get_data_async": {
           "methodId": 211413,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -214170,8 +214170,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "offset_bytes",
@@ -218611,8 +218611,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "arguments",
@@ -221256,7 +221256,7 @@
         },
         "query_path": {
           "methodId": 212523,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -221272,8 +221272,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -222521,7 +222521,7 @@
         },
         "agent_set_avoidance_callback": {
           "methodId": 212604,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -222532,8 +222532,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -222962,7 +222962,7 @@
         },
         "parse_source_geometry_data": {
           "methodId": 212633,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -222983,14 +222983,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "bake_from_source_geometry_data": {
           "methodId": 212634,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -223006,14 +223006,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "bake_from_source_geometry_data_async": {
           "methodId": 212635,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -223029,8 +223029,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -223056,7 +223056,7 @@
         },
         "source_geometry_parser_set_callback": {
           "methodId": 212638,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -223067,8 +223067,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -223582,7 +223582,7 @@
         },
         "query_path": {
           "methodId": 212671,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -223598,8 +223598,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -224721,7 +224721,7 @@
         },
         "agent_set_avoidance_callback": {
           "methodId": 212745,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -224732,8 +224732,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -225100,7 +225100,7 @@
         },
         "parse_source_geometry_data": {
           "methodId": 212770,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225121,14 +225121,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "bake_from_source_geometry_data": {
           "methodId": 212771,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225144,14 +225144,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "bake_from_source_geometry_data_async": {
           "methodId": 212772,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225167,8 +225167,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -225194,7 +225194,7 @@
         },
         "source_geometry_parser_set_callback": {
           "methodId": 212775,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225205,8 +225205,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -225350,7 +225350,7 @@
         },
         "parse_source_geometry_data": {
           "methodId": 212784,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225371,14 +225371,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "bake_from_source_geometry_data": {
           "methodId": 212785,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225394,8 +225394,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         }
@@ -225574,7 +225574,7 @@
         },
         "set_popup_open_callback": {
           "methodId": 212798,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225585,16 +225585,16 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "get_popup_open_callback": {
           "methodId": 212799,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "rid",
@@ -225605,7 +225605,7 @@
         },
         "set_popup_close_callback": {
           "methodId": 212800,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -225616,16 +225616,16 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "get_popup_close_callback": {
           "methodId": 212801,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "rid",
@@ -225729,13 +225729,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -225772,13 +225772,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -225820,13 +225820,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -225868,13 +225868,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -225911,13 +225911,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -225959,13 +225959,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -226012,13 +226012,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -226165,9 +226165,9 @@
         },
         "get_item_callback": {
           "methodId": 212820,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "rid",
@@ -226183,9 +226183,9 @@
         },
         "get_item_key_callback": {
           "methodId": 212821,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "rid",
@@ -226468,7 +226468,7 @@
         },
         "set_item_callback": {
           "methodId": 212836,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -226484,14 +226484,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "set_item_hover_callbacks": {
           "methodId": 212837,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -226507,14 +226507,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "set_item_key_callback": {
           "methodId": 212838,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -226530,8 +226530,8 @@
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -227363,14 +227363,14 @@
         },
         "create_callback": {
           "methodId": 212904,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "JavaScriptObject",
           "returnTag": "class:JavaScriptObject",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -233506,27 +233506,27 @@
         },
         "set_get_icon_callback": {
           "methodId": 213363,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "set_get_thumbnail_callback": {
           "methodId": 213364,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -233949,7 +233949,7 @@
         },
         "register_message_capture": {
           "methodId": 213378,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -233960,8 +233960,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -234644,25 +234644,25 @@
         },
         "help_set_search_callbacks": {
           "methodId": 213421,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "search_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "action_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "global_menu_set_popup_callbacks": {
           "methodId": 213422,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -234673,13 +234673,13 @@
             },
             {
               "name": "open_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "close_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -234729,13 +234729,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -234772,13 +234772,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -234820,13 +234820,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -234868,13 +234868,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -234911,13 +234911,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -234959,13 +234959,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -235012,13 +235012,13 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "tag",
@@ -235147,9 +235147,9 @@
         },
         "global_menu_get_item_callback": {
           "methodId": 213437,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "menu_root",
@@ -235165,9 +235165,9 @@
         },
         "global_menu_get_item_key_callback": {
           "methodId": 213438,
-          "path": "variant-slow-path",
-          "returnType": "GodotVariant",
-          "returnTag": "variant",
+          "path": "typed-fast-path",
+          "returnType": "CallableVariant",
+          "returnTag": "callable",
           "arguments": [
             {
               "name": "menu_root",
@@ -235450,7 +235450,7 @@
         },
         "global_menu_set_item_callback": {
           "methodId": 213453,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -235466,14 +235466,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "global_menu_set_item_hover_callbacks": {
           "methodId": 213454,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -235489,14 +235489,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "global_menu_set_item_key_callback": {
           "methodId": 213455,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -235512,8 +235512,8 @@
             },
             {
               "name": "key_callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -235921,7 +235921,7 @@
         },
         "tts_set_utterance_callback": {
           "methodId": 213479,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -235932,8 +235932,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -235967,14 +235967,14 @@
         },
         "set_system_theme_change_callback": {
           "methodId": 213484,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -236554,14 +236554,14 @@
         },
         "window_set_rect_changed_callback": {
           "methodId": 213534,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "window_id",
@@ -236572,14 +236572,14 @@
         },
         "window_set_window_event_callback": {
           "methodId": 213535,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "window_id",
@@ -236590,14 +236590,14 @@
         },
         "window_set_input_event_callback": {
           "methodId": 213536,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "window_id",
@@ -236608,14 +236608,14 @@
         },
         "window_set_input_text_callback": {
           "methodId": 213537,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "window_id",
@@ -236626,14 +236626,14 @@
         },
         "window_set_drop_files_callback": {
           "methodId": 213538,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "window_id",
@@ -237683,7 +237683,7 @@
         },
         "accessibility_update_add_action": {
           "methodId": 213604,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -237699,8 +237699,8 @@
             },
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -238523,14 +238523,14 @@
         },
         "set_hardware_keyboard_connection_change_callback": {
           "methodId": 213649,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -238599,7 +238599,7 @@
         },
         "dialog_show": {
           "methodId": 213655,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -238620,14 +238620,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "dialog_input_text": {
           "methodId": 213656,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -238648,14 +238648,14 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "file_dialog_show": {
           "methodId": 213657,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -238691,8 +238691,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "parent_window_id",
@@ -238749,8 +238749,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "parent_window_id",
@@ -238854,14 +238854,14 @@
         },
         "color_picker": {
           "methodId": 213668,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "boolean",
           "returnTag": "bool",
           "arguments": [
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -238907,7 +238907,7 @@
         },
         "create_status_indicator": {
           "methodId": 213673,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
@@ -238923,8 +238923,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -238984,7 +238984,7 @@
         },
         "status_indicator_set_callback": {
           "methodId": 213677,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
@@ -238995,8 +238995,8 @@
             },
             {
               "name": "callback",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -251296,14 +251296,14 @@
       "methods": {
         "start": {
           "methodId": 214785,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "priority",
@@ -252886,27 +252886,27 @@
         },
         "add_do_method": {
           "methodId": 214908,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
         "add_undo_method": {
           "methodId": 214909,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "void",
           "returnTag": "void",
           "arguments": [
             {
               "name": "callable",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             }
           ]
         },
@@ -255287,14 +255287,14 @@
       "methods": {
         "add_task": {
           "methodId": 215051,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "action",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "high_priority",
@@ -255343,14 +255343,14 @@
         },
         "add_group_task": {
           "methodId": 215055,
-          "path": "variant-slow-path",
+          "path": "typed-fast-path",
           "returnType": "number",
           "returnTag": "int",
           "arguments": [
             {
               "name": "action",
-              "type": "GodotVariant",
-              "tag": "variant"
+              "type": "CallableVariant | GodotCallableFunction",
+              "tag": "callable"
             },
             {
               "name": "elements",

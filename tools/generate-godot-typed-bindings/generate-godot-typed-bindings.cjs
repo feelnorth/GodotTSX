@@ -282,6 +282,7 @@ function normalizeType(value) {
 }
 
 const STRUCTURED_DICTIONARY_TYPE_IMPORTS = [
+  "CallableVariant",
   "GodotArray",
   "GodotDictionary",
   ...structuredDictionarySchema.typeImports,
@@ -548,6 +549,9 @@ function tsType(value, exposedClassNames = new Set(), context) {
   }
   if (type === "Array") return "GodotArray";
   if (type === "Dictionary") return "GodotDictionary";
+  if (type === "Callable") {
+    return context?.kind === "method-arg" ? "CallableVariant | GodotCallableFunction" : "CallableVariant";
+  }
   if (type === "RID") return "RidVariant";
   if (/^typedarray::/i.test(type)) return typedArrayType(type, exposedClassNames);
   if (exposedClassNames.has(type)) return type;
@@ -600,6 +604,7 @@ function typeTag(value, exposedClassNames = new Set()) {
     case "PackedColorArray":
       return "packed-color-array";
   }
+  if (type === "Callable") return "callable";
   if (type === "RID") return "rid";
   if (/^typedarray::/i.test(type)) return "array";
   if (exposedClassNames.has(type)) return `class:${type}`;
@@ -1456,6 +1461,9 @@ function isIntegerLikeGodotFlagType(type) {
 }
 
 function isSupportedNativeDirectArgumentType(type) {
+  if (type === "Callable") {
+    return true;
+  }
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
@@ -1463,6 +1471,9 @@ function isSupportedNativeDirectArgumentType(type) {
 }
 
 function isSupportedNativeDirectReturnType(type) {
+  if (type === "Callable") {
+    return true;
+  }
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
@@ -1880,6 +1891,8 @@ function cppArgType(type) {
       return "Projection";
     case "RID":
       return "RID";
+    case "Callable":
+      return "Callable";
     case "PackedByteArray":
       return "PackedByteArray";
     case "PackedInt32Array":
@@ -1964,6 +1977,8 @@ function cppReturnType(type) {
       return "Projection";
     case "RID":
       return "RID";
+    case "Callable":
+      return "Callable";
     case "PackedByteArray":
       return "PackedByteArray";
     case "PackedInt32Array":
@@ -2080,6 +2095,16 @@ function emitDecodeArgument(arg, index, exposedClassNames) {
     lines.push(`  if (!decode_${packedArrayCodecSuffix(type)}(args[${index}], ${name})) {`);
     lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
+    return { name, lines };
+  }
+
+  if (type === "Callable") {
+    const variantName = `${name}_variant`;
+    lines.push(`  Variant ${variantName} = JsBradgeTypedValueCodec::to_variant(args[${index}]);`);
+    lines.push(`  if (${variantName}.get_type() != Variant::CALLABLE) {`);
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push(`  ${name} = Callable(${variantName});`);
     return { name, lines };
   }
 
@@ -2312,6 +2337,10 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
       lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RID;");
       lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(${expression});`);
       break;
+    case "Callable":
+      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+      lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
+      break;
     default:
       if (exposedClassNames.has(returnType)) {
         const cppClassName = godotCppClassName(returnType);
@@ -2518,6 +2547,7 @@ function collectCppIncludes(classes, exposedClassNames) {
     "#include <godot_cpp/variant/aabb.hpp>",
     "#include <godot_cpp/variant/array.hpp>",
     "#include <godot_cpp/variant/basis.hpp>",
+    "#include <godot_cpp/variant/callable.hpp>",
     "#include <godot_cpp/variant/color.hpp>",
     "#include <godot_cpp/variant/node_path.hpp>",
     "#include <godot_cpp/variant/packed_byte_array.hpp>",
@@ -3125,7 +3155,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure)
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const variantTypeImports = STRUCTURED_DICTIONARY_TYPE_IMPORTS.join(", ");
   const lines = [
-    "import { TypedGodotObject, wrapTypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, wrapTypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type GodotCallableFunction, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
     `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     "import { getGodotRuntimeBridge } from \"../godot-runtime-context.js\";",
     "import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, GODOT_TYPED_PROPERTY_IDS, GODOT_TYPED_SIGNAL_IDS } from \"./godot.typed.ids.js\";",
@@ -3310,7 +3340,7 @@ function emitTsDeclarations(classes, exposedClassNames, inheritsByClassName, exp
   const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
   const variantTypeImports = STRUCTURED_DICTIONARY_TYPE_IMPORTS.join(", ");
   const lines = [
-    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
+    "import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, type GodotCallableFunction, type TypedSignalCallback, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, Quaternion, Plane, Basis, Transform2D, Transform3D, Rect2, Rect2i, AABB, Color, Projection } from \"../godot-typed-api.js\";",
     `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
     "",
   ];

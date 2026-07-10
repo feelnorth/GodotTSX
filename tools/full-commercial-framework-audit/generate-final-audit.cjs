@@ -59,6 +59,7 @@ const checks = {
   readonlyPropertyAccessorRunner: readText("tests/run-godot-readonly-property-accessor-validation.cjs"),
   readonlyPropertyAccessorScript: readText("godot-js-bridge-demo/tests/headless_readonly_property_accessor_validation.gd"),
   propertySetterReturnAccessorRegression: readText("tests/godot-property-setter-return-accessor-regression.cjs"),
+  callableVariantSlotDirectRegression: readText("tests/godot-callable-variant-slot-direct-binding-regression.cjs"),
   methodBindVariantCallVarargRunner: readText("tests/run-godot-methodbind-variant-call-vararg-validation.cjs"),
   methodBindVariantCallVarargScript: readText("godot-js-bridge-demo/tests/headless_methodbind_variant_call_vararg_validation.gd"),
   utilityVariantQueryRunner: readText("tests/run-godot-utility-variant-query-validation.cjs"),
@@ -414,6 +415,28 @@ const propertySetterReturnAccessorEvidence =
       checks.ptrcall.value.includes(`"${className}"`) &&
       checks.ptrcall.value.includes(`"${memberName}"`);
   });
+const callableVariantSlotDirectRequiredMembers = [
+  "MultiplayerSpawner.set_spawn_function",
+  "MultiplayerSpawner.get_spawn_function",
+  "SceneMultiplayer.set_auth_callback",
+  "SceneMultiplayer.get_auth_callback",
+  "JSONRPC.set_method",
+  "TextEdit.set_tooltip_request_func",
+  "RenderingServer.request_frame_drawn_callback",
+];
+const callableVariantSlotDirectMembers = (fastPath.nativeDirectCallMembers || [])
+  .filter((item) => item.reason === "native-direct-callable-variant-slot-method-call")
+  .map((item) => item.member);
+const callableVariantSlotDirectMemberSet = new Set(callableVariantSlotDirectMembers);
+const callableVariantSlotDirectEvidence =
+  checks.callableVariantSlotDirectRegression.exists &&
+  checks.callableVariantSlotDirectRegression.value.includes("callable-variant-slot-signature-is-static") &&
+  checks.typedGeneratedTs.value.includes("CallableVariant | GodotCallableFunction") &&
+  checks.typedGeneratedCpp.value.includes("#include <godot_cpp/variant/callable.hpp>") &&
+  checks.typedGeneratedCpp.value.includes("Variant::CALLABLE") &&
+  checks.typedGeneratedCpp.value.includes("typed_return.variant_slow_path = Variant(ret);") &&
+  checks.minigameTypedAbiSdk.value.includes("CALLABLE: 102") &&
+  callableVariantSlotDirectRequiredMembers.every((member) => callableVariantSlotDirectMemberSet.has(member));
 const methodBindVariantCallCandidates = Array.isArray(fastPath.methodBindVariantCallCandidates)
   ? fastPath.methodBindVariantCallCandidates
   : [];
@@ -887,6 +910,10 @@ const lines = [
   "## 阶段 4：ptrcall/direct call 高性能路径",
   `- 证据文件：${status(checks.ptrcall)} ${rel("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp")}`,
   `- nativeDirectCallMembers=${nativeDirectCallMembers}，nativeDirectPropertyMembers=${nativeDirectPropertyMembers}，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。`,
+  `- callableVariantSlotDirectEvidence=${callableVariantSlotDirectEvidence}`,
+  `- callableVariantSlotDirectCount=${callableVariantSlotDirectMembers.length}`,
+  `- callableVariantSlotDirectMembers=${callableVariantSlotDirectRequiredMembers.join(", ")}`,
+  "- callableVariantSlotDirectBoundary=Callable 参数和返回值通过真实 Variant::CALLABLE 槽进入 generated typed direct thunk；同时含 Variant、Array、Dictionary、typedarray 或虚方法的混合签名继续保留在显式边界中。",
   `- profilePtrcallCandidates=${profilePtrcallCandidates}（热点 hot/profile 子集），ptrcallCandidates=${ptrcallCount}，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。`,
   `- methodBindPtrcallHotspots=${methodBindPtrcallHotspots}，methodBindStaticResolvedMarkers=${methodBindStaticResolvedMarkers}。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。`,
   `- methodBindResolverEntrypoint=${methodBindResolverEntrypoint}`,

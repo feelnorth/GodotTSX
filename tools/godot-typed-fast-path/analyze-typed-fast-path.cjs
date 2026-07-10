@@ -468,7 +468,18 @@ function isIntegerLikeGodotFlagType(type) {
   return isEnumType(type) || isBitfieldType(type);
 }
 
+function isCallableVariantSlotType(type) {
+  return String(type || "") === "Callable";
+}
+
+function hasCallableVariantSlotSignature(method) {
+  return memberSignatureTypes(method).some(isCallableVariantSlotType);
+}
+
 function isNativeDirectArgumentType(type) {
+  if (isCallableVariantSlotType(type)) {
+    return true;
+  }
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
@@ -479,6 +490,9 @@ function isNativeDirectArgumentType(type) {
 }
 
 function isNativeDirectReturnType(type) {
+  if (isCallableVariantSlotType(type)) {
+    return true;
+  }
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
@@ -882,8 +896,21 @@ for (const cls of registry.classes) {
       typedFastPathMembers.push({ member, kind: "method", reason: "object-semantic-variant-return" });
       nativeDirectCallMembers.push({ member, kind: "method", reason: "object-semantic-variant-return" });
     } else if (directSafe) {
-      typedFastPathMembers.push({ member, kind: "method", reason: "all-argument-and-return-types-are-static" });
-      nativeDirectCallMembers.push({ member, kind: "method", reason: "native-direct-method-call" });
+      const callableVariantSlotSignature = hasCallableVariantSlotSignature(method);
+      typedFastPathMembers.push({
+        member,
+        kind: "method",
+        reason: callableVariantSlotSignature
+          ? "callable-variant-slot-signature-is-static"
+          : "all-argument-and-return-types-are-static",
+      });
+      nativeDirectCallMembers.push({
+        member,
+        kind: "method",
+        reason: callableVariantSlotSignature
+          ? "native-direct-callable-variant-slot-method-call"
+          : "native-direct-method-call",
+      });
       if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });
     } else if (isTypedArrayAbiMethod(cls, method)) {
       typedFastPathMembers.push({ member, kind: "method", reason: "typedarray-container-signature-is-static" });

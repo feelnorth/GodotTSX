@@ -31,7 +31,7 @@ autoEvidenceClosed=true
 ## 阶段 2：自动 typed fast path
 - 证据文件：存在 `.generated/godot-typed-fast-path/godot-typed-fast-path-report.json`
 - totalMembers=20108
-- typedFastPathMembers=18094
+- typedFastPathMembers=18187
 - unsupportedMembers=0
 - 结论边界：typed fast path 由 registry 和类型分析自动生成，不再以篮球样例或平台适配代码作为 API 可用性来源。
 
@@ -55,7 +55,11 @@ autoEvidenceClosed=true
 
 ## 阶段 4：ptrcall/direct call 高性能路径
 - 证据文件：存在 `native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp`
-- nativeDirectCallMembers=13617，nativeDirectPropertyMembers=3763，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
+- nativeDirectCallMembers=13710，nativeDirectPropertyMembers=3763，这些成员由 typed fast-path analyzer 从真实 Godot API registry 自动筛选；其中属性快路径通过 getter/setter 签名安全证明生成，代表当前可用 native direct call 覆盖，不是篮球样例特调。
+- callableVariantSlotDirectEvidence=true
+- callableVariantSlotDirectCount=93
+- callableVariantSlotDirectMembers=MultiplayerSpawner.set_spawn_function, MultiplayerSpawner.get_spawn_function, SceneMultiplayer.set_auth_callback, SceneMultiplayer.get_auth_callback, JSONRPC.set_method, TextEdit.set_tooltip_request_func, RenderingServer.request_frame_drawn_callback
+- callableVariantSlotDirectBoundary=Callable 参数和返回值通过真实 Variant::CALLABLE 槽进入 generated typed direct thunk；同时含 Variant、Array、Dictionary、typedarray 或虚方法的混合签名继续保留在显式边界中。
 - profilePtrcallCandidates=11（热点 hot/profile 子集），ptrcallCandidates=11，用于标识需要优先做 MethodBind::ptrcall 或更细 native thunk 压测的热点，不代表完整 direct call 覆盖。
 - methodBindPtrcallHotspots=16986，methodBindStaticResolvedMarkers=0。静态生成文件只登记热点元数据，不把 resolved 写死为 true；真实 resolved 证据来自 Godot headless 运行时验证。
 - methodBindResolverEntrypoint=true
@@ -133,8 +137,8 @@ autoEvidenceClosed=true
 ## 阶段 5：小游戏 typed ABI 全量同步
 - 证据文件：存在 `mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json`
 - sourceRegistry.classCount=944
-- typedAbi.memberCount=18094
-- genericVariantAbi.memberCount=2014
+- typedAbi.memberCount=18187
+- genericVariantAbi.memberCount=1921
 - 微信/抖音适配层使用同一 shared SDK full ABI manifest，平台侧不得写游戏业务逻辑。
 
 ## 多样例商业回归

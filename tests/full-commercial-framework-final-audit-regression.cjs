@@ -161,6 +161,10 @@ assert.match(audit, /readonlyPropertyAccessorMembers=Timer\.time_left, SceneTree
 assert.match(audit, /propertySetterReturnAccessorEvidence=true/);
 assert.match(audit, /propertySetterReturnAccessorCount=5/);
 assert.match(audit, /propertySetterReturnAccessorMembers=CompressedTextureLayered\.load_path, CompressedTexture3D\.load_path, CompressedTexture2D\.load_path, XRInterface\.xr_play_area_mode, XRInterface\.environment_blend_mode/);
+assert.match(audit, /callableVariantSlotDirectEvidence=true/);
+assert.match(audit, /callableVariantSlotDirectCount=\d+/);
+assert.match(audit, /callableVariantSlotDirectMembers=MultiplayerSpawner\.set_spawn_function, MultiplayerSpawner\.get_spawn_function, SceneMultiplayer\.set_auth_callback, SceneMultiplayer\.get_auth_callback, JSONRPC\.set_method, TextEdit\.set_tooltip_request_func, RenderingServer\.request_frame_drawn_callback/);
+assert.match(audit, /callableVariantSlotDirectBoundary=.*Variant::CALLABLE/);
 assert.match(audit, /ABI-safe typed method\/property 默认先尝试 MethodBind::ptrcall 签名族/);
 assert.match(audit, /Node\.get_child_count 与 Label\.text 已作为非 profile 方法\/非 Vector3 属性运行时样本闭合/);
 assert.doesNotMatch(audit, /非 profile typed API 仍走 generated typed native thunk 或 generic Variant path/);

@@ -26,13 +26,13 @@
       "RigidBody3D.apply_central_impulse",
       "RigidBody3D.linear_velocity"
     ],
-    "memberCount": 18094
+    "memberCount": 18187
   },
   "genericVariantAbi": {
     "path": "generic-variant-abi",
     "codec": "variant-compatible",
     "batch": true,
-    "memberCount": 2014
+    "memberCount": 1921
   },
   "classes": {
     "AnimationRootNode": {
@@ -858,7 +858,7 @@
         },
         "set_custom_interpolator": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "PropertyTweener",
           "arguments": [
             {
@@ -941,7 +941,7 @@
         },
         "tween_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "CallbackTweener",
           "arguments": [
             {
@@ -92472,7 +92472,7 @@
         },
         "create_persistence_context": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "OpenXRFutureResult",
           "arguments": [
             {
@@ -92542,7 +92542,7 @@
         },
         "persist_anchor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "OpenXRFutureResult",
           "arguments": [
             {
@@ -92564,7 +92564,7 @@
         },
         "unpersist_anchor": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "OpenXRFutureResult",
           "arguments": [
             {
@@ -93730,7 +93730,7 @@
         },
         "discover_spatial_entities": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "OpenXRFutureResult",
           "arguments": [
             {
@@ -97573,7 +97573,7 @@
         },
         "add_visibility_filter": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -97585,7 +97585,7 @@
         },
         "remove_visibility_filter": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -97791,13 +97791,13 @@
         },
         "get_spawn_function": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": []
         },
         "set_spawn_function": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -98328,7 +98328,7 @@
       "methods": {
         "set_method": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -121699,7 +121699,7 @@
       "methods": {
         "register_server": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -121740,7 +121740,7 @@
       "methods": {
         "register_server": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -121781,7 +121781,7 @@
       "methods": {
         "register_server": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -121822,7 +121822,7 @@
       "methods": {
         "register_server": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -126471,7 +126471,7 @@
         },
         "register_future": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "OpenXRFutureResult",
           "arguments": [
             {
@@ -132209,7 +132209,7 @@
         },
         "set_custom_draw_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -132226,7 +132226,7 @@
         },
         "get_custom_draw_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -145276,7 +145276,7 @@
         },
         "set_tooltip_request_func": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -146853,7 +146853,7 @@
         },
         "set_gutter_custom_draw": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -150247,7 +150247,7 @@
         },
         "set_auth_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -150259,7 +150259,7 @@
         },
         "get_auth_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": []
         },
@@ -158242,7 +158242,7 @@
         },
         "visibility_notifier_set_callbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -159493,7 +159493,7 @@
         },
         "compositor_effect_set_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -162624,7 +162624,7 @@
         },
         "canvas_item_set_visibility_notifier": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -163411,7 +163411,7 @@
         },
         "request_frame_drawn_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -163678,7 +163678,7 @@
         },
         "call_on_render_thread": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -163903,7 +163903,7 @@
         },
         "texture_get_data_async": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -164726,7 +164726,7 @@
         },
         "buffer_get_data_async": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -168502,7 +168502,7 @@
         },
         "area_set_monitor_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -168519,7 +168519,7 @@
         },
         "area_set_area_monitor_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -169411,7 +169411,7 @@
         },
         "body_set_state_sync_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -171322,7 +171322,7 @@
         },
         "area_set_monitor_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -171339,7 +171339,7 @@
         },
         "area_set_area_monitor_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -172231,7 +172231,7 @@
         },
         "body_set_state_sync_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -180398,7 +180398,7 @@
         },
         "query_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -181582,7 +181582,7 @@
         },
         "agent_set_avoidance_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -181994,7 +181994,7 @@
         },
         "parse_source_geometry_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -182021,7 +182021,7 @@
         },
         "bake_from_source_geometry_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -182043,7 +182043,7 @@
         },
         "bake_from_source_geometry_data_async": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -182083,7 +182083,7 @@
         },
         "source_geometry_parser_set_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -182578,7 +182578,7 @@
         },
         "query_path": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -183643,7 +183643,7 @@
         },
         "agent_set_avoidance_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -183997,7 +183997,7 @@
         },
         "parse_source_geometry_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184024,7 +184024,7 @@
         },
         "bake_from_source_geometry_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184046,7 +184046,7 @@
         },
         "bake_from_source_geometry_data_async": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184086,7 +184086,7 @@
         },
         "source_geometry_parser_set_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184235,7 +184235,7 @@
         },
         "parse_source_geometry_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184262,7 +184262,7 @@
         },
         "bake_from_source_geometry_data": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184444,7 +184444,7 @@
         },
         "set_popup_open_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184461,7 +184461,7 @@
         },
         "get_popup_open_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -184473,7 +184473,7 @@
         },
         "set_popup_close_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -184490,7 +184490,7 @@
         },
         "get_popup_close_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -185013,7 +185013,7 @@
         },
         "get_item_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -185030,7 +185030,7 @@
         },
         "get_item_key_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -185300,7 +185300,7 @@
         },
         "set_item_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -185322,7 +185322,7 @@
         },
         "set_item_hover_callbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -185344,7 +185344,7 @@
         },
         "set_item_key_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -186337,7 +186337,7 @@
         },
         "create_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "JavaScriptObject",
           "arguments": [
             {
@@ -193200,7 +193200,7 @@
         },
         "set_get_icon_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -193212,7 +193212,7 @@
         },
         "set_get_thumbnail_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -193630,7 +193630,7 @@
         },
         "register_message_capture": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -194279,7 +194279,7 @@
         },
         "help_set_search_callbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -194296,7 +194296,7 @@
         },
         "global_menu_set_popup_callbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -194766,7 +194766,7 @@
         },
         "global_menu_get_item_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -194783,7 +194783,7 @@
         },
         "global_menu_get_item_key_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "Callable",
           "arguments": [
             {
@@ -195053,7 +195053,7 @@
         },
         "global_menu_set_item_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195075,7 +195075,7 @@
         },
         "global_menu_set_item_hover_callbacks": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195097,7 +195097,7 @@
         },
         "global_menu_set_item_key_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195498,7 +195498,7 @@
         },
         "tts_set_utterance_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -195539,7 +195539,7 @@
         },
         "set_system_theme_change_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196076,7 +196076,7 @@
         },
         "window_set_rect_changed_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196093,7 +196093,7 @@
         },
         "window_set_window_event_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196110,7 +196110,7 @@
         },
         "window_set_input_event_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196127,7 +196127,7 @@
         },
         "window_set_input_text_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -196144,7 +196144,7 @@
         },
         "window_set_drop_files_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -197135,7 +197135,7 @@
         },
         "accessibility_update_add_action": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -197930,7 +197930,7 @@
         },
         "set_hardware_keyboard_connection_change_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -198000,7 +198000,7 @@
         },
         "dialog_show": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -198027,7 +198027,7 @@
         },
         "dialog_input_text": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -198054,7 +198054,7 @@
         },
         "file_dialog_show": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -198242,7 +198242,7 @@
         },
         "color_picker": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
@@ -198290,7 +198290,7 @@
         },
         "create_status_indicator": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -198363,7 +198363,7 @@
         },
         "status_indicator_set_callback": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -201333,7 +201333,7 @@
         },
         "set_drag_forwarding": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -214573,7 +214573,7 @@
       "methods": {
         "start": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -216036,7 +216036,7 @@
         },
         "add_do_method": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -216048,7 +216048,7 @@
         },
         "add_undo_method": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -217946,7 +217946,7 @@
       "methods": {
         "add_task": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -217998,7 +217998,7 @@
         },
         "add_group_task": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "int",
           "arguments": [
             {
@@ -225055,7 +225055,7 @@
         },
         "connect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "enum::Error",
           "arguments": [
             {
@@ -225077,7 +225077,7 @@
         },
         "disconnect": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "void",
           "arguments": [
             {
@@ -225094,7 +225094,7 @@
         },
         "is_connected": {
           "kind": "method",
-          "path": "generic-variant-abi",
+          "path": "typed-abi",
           "valueType": "bool",
           "arguments": [
             {
