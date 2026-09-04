@@ -5,9 +5,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-  countStaticMethodBindHotspots,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+  countStaticMethodBindBindings,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -27,16 +27,12 @@ const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindi
 const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
-assert.ok(Array.isArray(report.profilePtrcallCandidates), "profilePtrcallCandidates must stay available.");
-assert.ok(Array.isArray(report.ptrcallCandidates), "ptrcallCandidates compatibility field must stay available.");
 assert.ok(
   Array.isArray(report.methodBindSignatureFamilyCandidates),
   "methodBindSignatureFamilyCandidates must be generated for automatic MethodBind signature-family expansion.",
 );
-assert.ok(
-  report.methodBindSignatureFamilyCandidates.length > report.profilePtrcallCandidates.length,
-  "signature-family candidates must exceed the profile/hot member subset.",
-);
+assert.equal("profilePtrcallCandidates" in report, false);
+assert.equal("ptrcallCandidates" in report, false);
 
 const candidateSignatures = new Set(report.methodBindSignatureFamilyCandidates.map((item) => item.signatureKey));
 for (const signatureKey of [
@@ -88,17 +84,19 @@ for (const member of [
     `${member} must be generated from signature-family expansion.`,
   );
   const [className, memberName] = member.split(".");
-  assertStaticMethodBindHotspot(
+  assertStaticMethodBindBinding(
     generatedCpp,
     className,
     memberName,
-    `${member} must be registered as a MethodBind hotspot.`,
+    `${member} must be registered as a MethodBind binding.`,
   );
 }
 
-const profileCount = report.profilePtrcallCandidates.length;
-const hotspotCount = countStaticMethodBindHotspots(generatedCpp);
-assert.ok(hotspotCount > profileCount, `generated MethodBind hotspot count ${hotspotCount} must exceed profile count ${profileCount}.`);
+const bindingCount = countStaticMethodBindBindings(generatedCpp);
+assert.ok(
+  bindingCount >= report.methodBindSignatureFamilyCandidates.length,
+  `generated MethodBind binding count ${bindingCount} must cover every signature-family candidate.`,
+);
 
 const methodDispatchBody = extractMethodDispatchBody(registryCpp);
 assert.match(methodDispatchBody, /dispatch_signature_family_methodbind_ptrcall/, "method dispatch must call generic signature-family dispatch.");
@@ -118,23 +116,19 @@ for (const token of ["is_ptrcall_value_type", "is_ptrcall_return_type", "parse_m
 }
 
 for (const forbidden of [
-  /is_timer_stop_hotspot/,
-  /is_timer_set_one_shot_hotspot/,
-  /is_timer_set_wait_time_hotspot/,
-  /is_node2d_get_position_hotspot/,
-  /is_color_rect_get_color_hotspot/,
+  /is_timer_stop_binding/,
+  /is_timer_set_one_shot_binding/,
+  /is_timer_set_wait_time_binding/,
+  /is_node2d_get_position_binding/,
+  /is_color_rect_get_color_binding/,
 ]) {
-  assert.doesNotMatch(registryCpp, forbidden, "signature-family expansion must not add per-API hotspot helpers.");
+  assert.doesNotMatch(registryCpp, forbidden, "signature-family expansion must not add per-API binding helpers.");
 }
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-signature-family-expansion"],
-  "package.json must expose test:godot-methodbind-ptrcall-signature-family-expansion.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-signature-family-expansion/,
-  "signature-family expansion validation must be part of the ptrcall dispatch aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-signature-family-expansion-regression/,
+  "signature-family expansion validation must be part of the binding-generation gate.",
 );
 
 console.log("Godot MethodBind ptrcall signature-family expansion regression passed.");

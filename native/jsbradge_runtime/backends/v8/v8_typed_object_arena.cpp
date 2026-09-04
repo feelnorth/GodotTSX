@@ -1,0 +1,4105 @@
+#include "v8_typed_object_arena.h"
+
+#include "../../generated/godot_typed_binding_ids.h"
+
+#if defined(JSBRADGE_WITH_V8)
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/core/memory.hpp>
+#include <godot_cpp/core/object.hpp>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <limits>
+#include <new>
+
+namespace godot {
+
+namespace {
+
+static_assert(
+    kV8TypedReceiverTokenAlignment != 0 &&
+        (kV8TypedReceiverTokenAlignment &
+         (kV8TypedReceiverTokenAlignment - 1)) == 0,
+    "aligned receiver payload requires power-of-two pointer alignment");
+static_assert(
+    (uintptr_t(1) << kV8TypedReceiverTokenAlignmentShift) ==
+        kV8TypedReceiverTokenAlignment,
+    "receiver payload alignment shift must match pointer alignment");
+static_assert(
+    sizeof(uintptr_t) * 8 >=
+        sizeof(uint32_t) * 8 + kV8TypedReceiverTokenAlignmentShift,
+    "uintptr_t must retain every uint32_t bit plus alignment encoding bits");
+
+std::atomic<uint64_t> next_v8_typed_object_runtime_epoch{1};
+std::atomic<uint64_t> next_v8_function_identity_token{1};
+
+struct DirectNativeReleaseContext {
+  V8TypedObjectArena *arena = nullptr;
+  V8TypedObjectRecord *record = nullptr;
+  uintptr_t owner_key = 0;
+  DirectNativeReleaseContext *previous = nullptr;
+};
+
+thread_local DirectNativeReleaseContext *active_direct_native_release = nullptr;
+
+constexpr uint64_t REF_TRANSITION_STATE_MASK = UINT64_C(1);
+constexpr uint64_t REF_TRANSITION_MAX_COUNT = UINT64_MAX >> 1;
+
+uint64_t ref_transition_count(uint64_t published) {
+  return published >> 1;
+}
+
+bool ref_transition_referenced(uint64_t published) {
+  return (published & REF_TRANSITION_STATE_MASK) != 0;
+}
+
+bool publish_ref_transition(
+    std::atomic<uint64_t> &published,
+    bool referenced) noexcept {
+  uint64_t current = published.load(std::memory_order_acquire);
+  while (ref_transition_count(current) < REF_TRANSITION_MAX_COUNT) {
+    const uint64_t next =
+        ((ref_transition_count(current) + 1) << 1) |
+        (referenced ? REF_TRANSITION_STATE_MASK : 0);
+    if (published.compare_exchange_weak(
+            current,
+            next,
+            std::memory_order_release,
+            std::memory_order_acquire)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+
+uint32_t allocate_runtime_epoch() {
+  uint64_t cursor = next_v8_typed_object_runtime_epoch.load(
+      std::memory_order_relaxed);
+  while (cursor >= 1 && cursor <= kV8TypedReceiverTokenMaxValue) {
+    const uint64_t next = cursor + 1;
+    if (next_v8_typed_object_runtime_epoch.compare_exchange_weak(
+            cursor,
+            next,
+            std::memory_order_relaxed,
+            std::memory_order_relaxed)) {
+      return uint32_t(cursor);
+    }
+  }
+  return 0;
+}
+
+bool allocate_v8_function_identity_token(uint64_t &out_token) {
+  out_token = 0;
+  uint64_t cursor = next_v8_function_identity_token.load(
+      std::memory_order_relaxed);
+  while (cursor != 0) {
+    const uint64_t next = cursor == UINT64_MAX ? 0 : cursor + 1;
+    if (next_v8_function_identity_token.compare_exchange_weak(
+            cursor,
+            next,
+            std::memory_order_relaxed,
+            std::memory_order_relaxed)) {
+      out_token = cursor;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool advance_generation(uint32_t value, uint32_t &out_generation) {
+  out_generation = 0;
+  if (value == 0 || value >= kV8TypedReceiverTokenMaxValue) return false;
+  out_generation = value + 1;
+  return true;
+}
+
+bool current_thread_is_godot_main_thread() {
+  OS *os = OS::get_singleton();
+  return os != nullptr &&
+      os->get_thread_caller_id() == os->get_main_thread_id();
+}
+
+size_t identity_slot_index(uint64_t key, size_t mask) {
+  key ^= key >> 33;
+  key *= UINT64_C(0xff51afd7ed558ccd);
+  key ^= key >> 33;
+  key *= UINT64_C(0xc4ceb9fe1a85ec53);
+  key ^= key >> 33;
+  return size_t(key) & mask;
+}
+
+uint64_t callback_name_key(uint32_t scope, const std::string &name) {
+  uint64_t key = UINT64_C(1469598103934665603);
+  for (unsigned shift = 0; shift < 32; shift += 8) {
+    key ^= uint8_t(scope >> shift);
+    key *= UINT64_C(1099511628211);
+  }
+  for (const unsigned char character : name) {
+    key ^= character;
+    key *= UINT64_C(1099511628211);
+  }
+  return key == 0 ? UINT64_MAX : key;
+}
+
+} // namespace
+
+bool V8CallbackIdentity::operator==(const V8CallbackIdentity &other) const {
+  return kind == other.kind && role == other.role &&
+      scope_id == other.scope_id && member_id == other.member_id &&
+      member_name == other.member_name;
+}
+
+uint64_t hash_v8_callback_identity(const V8CallbackIdentity &identity) {
+  uint64_t key = UINT64_C(1469598103934665603);
+  const auto append_u32 = [&](uint32_t value) {
+    for (unsigned shift = 0; shift < 32; shift += 8) {
+      key ^= uint8_t(value >> shift);
+      key *= UINT64_C(1099511628211);
+    }
+  };
+  append_u32(uint32_t(identity.kind));
+  append_u32(uint32_t(identity.role));
+  append_u32(identity.scope_id);
+  append_u32(identity.member_id);
+  for (const unsigned char character : identity.member_name) {
+    key ^= character;
+    key *= UINT64_C(1099511628211);
+  }
+  return key == 0 ? UINT64_MAX : key;
+}
+
+bool V8DirectSignalConnectionLookupKey::operator==(
+    const V8DirectSignalConnectionLookupKey &other) const {
+  return record == other.record && runtime_id == other.runtime_id &&
+      generation == other.generation && object_id == other.object_id &&
+      class_id == other.class_id && signal_id == other.signal_id &&
+      identity_token == other.identity_token &&
+      callback_id == other.callback_id &&
+      function_callback == other.function_callback;
+}
+
+size_t V8DirectSignalConnectionLookupKeyHash::operator()(
+    const V8DirectSignalConnectionLookupKey &key) const noexcept {
+  size_t result = std::hash<void *>{}(key.record);
+  const auto combine = [&](size_t value) {
+    result ^= value + size_t(0x9e3779b9) + (result << 6) + (result >> 2);
+  };
+  combine(std::hash<uint32_t>{}(key.runtime_id));
+  combine(std::hash<uint32_t>{}(key.generation));
+  combine(std::hash<uint64_t>{}(uint64_t(key.object_id)));
+  combine(std::hash<uint32_t>{}(key.class_id));
+  combine(std::hash<uint32_t>{}(key.signal_id));
+  combine(std::hash<uint64_t>{}(key.identity_token));
+  combine(std::hash<std::string>{}(key.callback_id));
+  combine(std::hash<bool>{}(key.function_callback));
+  return result;
+}
+
+V8StableCallbackSlot::V8StableCallbackSlot(
+    V8TypedObjectArena *p_owner,
+    v8::Isolate *p_isolate,
+    const V8CallbackIdentity &p_identity,
+    uint64_t p_logical_hash,
+    uint32_t p_active_epoch,
+    void *p_payload)
+    : owner(p_owner),
+      isolate(p_isolate),
+      identity(p_identity),
+      logical_hash(p_logical_hash),
+      active_epoch(p_active_epoch),
+      payload(p_payload),
+      tombstone(false) {}
+
+bool encode_v8_typed_receiver_uint32(uint32_t value, void *&out_payload) {
+  out_payload = nullptr;
+  if (value == 0 || value > kV8TypedReceiverTokenMaxValue) return false;
+  const uintptr_t encoded =
+      uintptr_t(value) << kV8TypedReceiverTokenAlignmentShift;
+  out_payload = reinterpret_cast<void *>(encoded);
+  return out_payload != nullptr;
+}
+
+bool decode_v8_typed_receiver_uint32(void *payload, uint32_t &out_value) {
+  out_value = 0;
+  const uintptr_t encoded = reinterpret_cast<uintptr_t>(payload);
+  if (encoded == 0 ||
+      (encoded & (kV8TypedReceiverTokenAlignment - 1)) != 0) {
+    return false;
+  }
+  const uintptr_t value = encoded >> kV8TypedReceiverTokenAlignmentShift;
+  if (value == 0 || value > kV8TypedReceiverTokenMaxValue) return false;
+  out_value = uint32_t(value);
+  return true;
+}
+
+bool V8DirectSignalReleaseQueue::enqueue(
+    const V8DirectSignalReleaseNotice &notice) noexcept {
+  std::lock_guard<std::mutex> lock(mutex);
+  if (!accepting || notice.owner == nullptr) return false;
+  try {
+    pending.push_back(notice);
+  } catch (...) {
+    return false;
+  }
+  return true;
+}
+
+void V8DirectSignalReleaseQueue::take_all(
+    std::vector<V8DirectSignalReleaseNotice> &out_notices) {
+  out_notices.clear();
+  std::lock_guard<std::mutex> lock(mutex);
+  out_notices.swap(pending);
+}
+
+void V8DirectSignalReleaseQueue::close() noexcept {
+  std::lock_guard<std::mutex> lock(mutex);
+  accepting = false;
+  pending.clear();
+}
+
+size_t V8DirectSignalReleaseQueue::pending_count() const noexcept {
+  std::lock_guard<std::mutex> lock(mutex);
+  return pending.size();
+}
+
+V8DirectSignalCallableOwner::V8DirectSignalCallableOwner(
+    const std::shared_ptr<V8DirectSignalReleaseQueue> &p_release_queue,
+    uint32_t p_runtime_id,
+    uint32_t p_generation,
+    ObjectID p_object_id,
+    uint32_t p_class_id,
+    uint32_t p_signal_id,
+    uint64_t p_identity_token)
+    : release_queue(p_release_queue),
+      signal_runtime_id(p_runtime_id),
+      signal_record_generation(p_generation),
+      signal_object_id(p_object_id),
+      signal_class_id(p_class_id),
+      signal_member_id(p_signal_id),
+      signal_identity_token(p_identity_token) {}
+
+bool V8DirectSignalCallableOwner::retain_owner() noexcept {
+  std::lock_guard<std::mutex> lock(mutex);
+  if (owner_generation == UINT64_MAX || owner_count == UINT64_MAX) return false;
+  owner_generation += 1;
+  owner_count += 1;
+  return true;
+}
+
+void V8DirectSignalCallableOwner::release_owner() noexcept {
+  V8DirectSignalReleaseNotice notice;
+  std::shared_ptr<V8DirectSignalReleaseQueue> queue;
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (owner_count == 0) return;
+    owner_count -= 1;
+    if (!make_release_notice_locked(notice)) return;
+    queue = release_queue.lock();
+  }
+  if (queue != nullptr) queue->enqueue(notice);
+}
+
+void V8DirectSignalCallableOwner::notify_if_unowned() noexcept {
+  V8DirectSignalReleaseNotice notice;
+  std::shared_ptr<V8DirectSignalReleaseQueue> queue;
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!make_release_notice_locked(notice)) return;
+    queue = release_queue.lock();
+  }
+  if (queue != nullptr) queue->enqueue(notice);
+}
+
+bool V8DirectSignalCallableOwner::matches_released_generation(
+    uint64_t expected_generation) const noexcept {
+  std::lock_guard<std::mutex> lock(mutex);
+  return owner_count == 0 && owner_generation == expected_generation;
+}
+
+uint32_t V8DirectSignalCallableOwner::runtime_id() const noexcept {
+  return signal_runtime_id;
+}
+
+uint32_t V8DirectSignalCallableOwner::record_generation() const noexcept {
+  return signal_record_generation;
+}
+
+ObjectID V8DirectSignalCallableOwner::object_id() const noexcept {
+  return signal_object_id;
+}
+
+uint32_t V8DirectSignalCallableOwner::class_id() const noexcept {
+  return signal_class_id;
+}
+
+uint32_t V8DirectSignalCallableOwner::signal_id() const noexcept {
+  return signal_member_id;
+}
+
+uint64_t V8DirectSignalCallableOwner::identity_token() const noexcept {
+  return signal_identity_token;
+}
+
+bool V8DirectSignalCallableOwner::make_release_notice_locked(
+    V8DirectSignalReleaseNotice &out_notice) {
+  if (owner_count != 0 || owner_generation == 0) return false;
+  out_notice.owner = weak_from_this().lock();
+  if (out_notice.owner == nullptr) return false;
+  out_notice.runtime_id = signal_runtime_id;
+  out_notice.generation = signal_record_generation;
+  out_notice.object_id = signal_object_id;
+  out_notice.class_id = signal_class_id;
+  out_notice.signal_id = signal_member_id;
+  out_notice.identity_token = signal_identity_token;
+  out_notice.owner_generation = owner_generation;
+  return true;
+}
+
+V8TypedObjectArena::V8TypedObjectArena(
+    v8::Isolate *p_isolate,
+    JsBradgeTypedBindingRegistry *p_registry)
+    : isolate(p_isolate),
+      registry(p_registry),
+      arena_runtime_id(allocate_runtime_epoch()),
+      owner_thread(std::this_thread::get_id()),
+      owner_thread_is_godot_main_thread(current_thread_is_godot_main_thread()) {
+  runtime_epoch_exhausted = arena_runtime_id == 0;
+  disposed = runtime_epoch_exhausted;
+  teardown_completed = runtime_epoch_exhausted;
+  if (isolate != nullptr) isolate->SetData(0, this);
+}
+
+V8TypedObjectArena::~V8TypedObjectArena() {
+  if (isolate != nullptr) {
+    teardown();
+    stable_callback_data_template.Reset();
+    if (isolate->GetData(0) == this) isolate->SetData(0, nullptr);
+  }
+}
+
+bool V8TypedObjectArena::open_engine_object_host_session() {
+  if (engine_object_host_session != nullptr) return false;
+  engine_object_host = jsbradge_engine_object_host();
+  if (engine_object_host == nullptr) return false;
+  const JsBradgeObjectHostCallbacksV1 callbacks = {
+      uint32_t(sizeof(JsBradgeObjectHostCallbacksV1)),
+      JSBRADGE_ENGINE_OBJECT_HOST_ABI_VERSION,
+      &V8TypedObjectArena::engine_object_host_enqueue_native_free,
+      &V8TypedObjectArena::engine_object_host_enqueue_ref_transition,
+  };
+  engine_object_host_session = engine_object_host->open_session(this, &callbacks);
+  rejected_ref_transition_count.store(0, std::memory_order_release);
+  pending_ref_transition_head.store(nullptr, std::memory_order_release);
+  pending_ref_transition_count.store(0, std::memory_order_release);
+  ref_transition_enqueue_count.store(0, std::memory_order_release);
+  ref_transition_drain_count = 0;
+  js_owned_node_head = nullptr;
+  js_owned_node_count = 0;
+  node_state_query_count = 0;
+  node_state_transition_count = 0;
+  node_state_query_failure_count = 0;
+  return engine_object_host_session != nullptr;
+}
+
+bool V8TypedObjectArena::begin_engine_object_host_close() {
+  return engine_object_host != nullptr &&
+      engine_object_host_session != nullptr &&
+      engine_object_host->begin_close(engine_object_host_session) ==
+          JSBRADGE_OBJECT_HOST_OK;
+}
+
+bool V8TypedObjectArena::finish_engine_object_host_close() {
+  if (engine_object_host == nullptr || engine_object_host_session == nullptr ||
+      pending_native_destroy_count.load(std::memory_order_acquire) != 0 ||
+      pending_gc_release_count.load(std::memory_order_acquire) != 0 ||
+      pending_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+      rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+      engine_object_host->live_binding_count(engine_object_host_session) != 0 ||
+      engine_object_host->callback_in_flight_count(engine_object_host_session) != 0) {
+    return false;
+  }
+  if (engine_object_host->finish_close(engine_object_host_session) !=
+      JSBRADGE_OBJECT_HOST_OK) {
+    return false;
+  }
+  engine_object_host_session = nullptr;
+  engine_object_host = nullptr;
+  return true;
+}
+
+bool V8TypedObjectArena::start_session(
+    JsBradgeTypedBindingRegistry *p_registry,
+    V8NativeVariantWrapperState *p_native_variant_wrapper_state) {
+  if (!is_owner_thread() || isolate == nullptr || p_registry == nullptr ||
+      runtime_epoch_exhausted || generation_exhausted) return false;
+  if (disposed && !teardown_completed) return false;
+  const v8::Local<v8::Context> current_context = isolate->GetCurrentContext();
+  if (current_context.IsEmpty()) return false;
+  if (!disposed && !session_started && registry == p_registry) {
+    native_variant_wrapper_state = p_native_variant_wrapper_state;
+    runtime_context.Reset(isolate, current_context);
+    function_identity_private.Reset(isolate, v8::Private::New(isolate));
+    const bool lifetime_started = open_engine_object_host_session();
+    if (!lifetime_started) {
+      return false;
+    }
+    teardown_completed = false;
+    session_started = true;
+    return true;
+  }
+  const uint32_t next_runtime_id = allocate_runtime_epoch();
+  if (next_runtime_id == 0) return false;
+  if (!disposed && !teardown()) return false;
+  registry = p_registry;
+  native_variant_wrapper_state = p_native_variant_wrapper_state;
+  arena_runtime_id = next_runtime_id;
+  runtime_epoch_exhausted = false;
+  active_record_count = 0;
+  record_allocation_count = 0;
+  record_reuse_count = 0;
+  explicit_dispose_count = 0;
+  gc_release_count = 0;
+  native_destroy_count = 0;
+  ref_release_count = 0;
+  direct_native_record_count = 0;
+  direct_ref_retain_count = 0;
+  direct_ref_release_count = 0;
+  lazy_handle_bind_count = 0;
+  lazy_handle_release_count = 0;
+  engine_external_destroy_count = 0;
+  native_destroy_drain_count = 0;
+  wrapper_bind_count = 0;
+  receiver_token_clear_count = 0;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  receiver_resolve_count = 0;
+  object_argument_resolve_count = 0;
+  secondary_receiver_validate_count = 0;
+  fast_api_method_call_count = 0;
+  fast_api_method_reject_count = 0;
+#endif
+  direct_native_release_count = 0;
+  direct_native_release_confirmation_miss_count = 0;
+  signal_connection_cache_peak_count = 0;
+  signal_connection_cache_insert_count = 0;
+  signal_connection_cache_erase_count = 0;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  fail_next_callback_slot_allocation = false;
+  fail_next_callback_membership_insert = false;
+  fail_next_callback_data_template = false;
+  fail_next_callback_data_object = false;
+  fail_callback_data_ordinal = 0;
+  callback_data_attempt_count = 0;
+#endif
+  pending_gc_head.store(nullptr);
+  pending_gc_release_count.store(0);
+  pending_native_destroy_head.store(nullptr);
+  pending_native_destroy_count.store(0);
+  native_destroy_enqueue_count.store(0);
+  signal_release_queue = std::make_shared<V8DirectSignalReleaseQueue>();
+  runtime_context.Reset(isolate, current_context);
+  function_identity_private.Reset(isolate, v8::Private::New(isolate));
+  const bool lifetime_started = open_engine_object_host_session();
+  if (!lifetime_started) {
+    return false;
+  }
+  disposed = false;
+  teardown_completed = false;
+  session_started = true;
+  if (isolate->GetData(0) != this) isolate->SetData(0, this);
+  return true;
+}
+
+bool V8TypedObjectArena::get_or_assign_function_identity(
+    v8::Local<v8::Function> function,
+    uint64_t &out_identity_token) {
+  out_identity_token = 0;
+  if (!is_owner_thread() || disposed || !session_started || isolate == nullptr ||
+      function.IsEmpty() || runtime_context.IsEmpty() ||
+      function_identity_private.IsEmpty()) {
+    return false;
+  }
+
+  const v8::Local<v8::Context> context = runtime_context.Get(isolate);
+  const v8::Local<v8::Private> identity_key =
+      function_identity_private.Get(isolate);
+  v8::Local<v8::Value> existing;
+  if (!function->GetPrivate(context, identity_key).ToLocal(&existing)) {
+    return false;
+  }
+  if (!existing->IsUndefined()) {
+    if (!existing->IsBigInt()) return false;
+    bool lossless = false;
+    const uint64_t token = existing.As<v8::BigInt>()->Uint64Value(&lossless);
+    if (!lossless || token == 0) return false;
+    out_identity_token = token;
+    return true;
+  }
+
+  uint64_t token = 0;
+  if (!allocate_v8_function_identity_token(token)) return false;
+  if (!function
+           ->SetPrivate(
+               context,
+               identity_key,
+               v8::BigInt::NewFromUnsigned(isolate, token))
+           .FromMaybe(false)) {
+    return false;
+  }
+  out_identity_token = token;
+  return true;
+}
+
+void V8TypedObjectArena::set_signal_lifecycle_hook(
+    V8DirectSignalLifecycleHook hook,
+    void *user_data) {
+  signal_lifecycle_hook = hook;
+  signal_lifecycle_user_data = user_data;
+}
+
+const JsBradgeTypedCallResult &
+V8TypedObjectArena::last_signal_lifecycle_failure() const {
+  return signal_lifecycle_failure;
+}
+
+void V8TypedObjectArena::clear_signal_lifecycle_failure() {
+  signal_lifecycle_failure = JsBradgeTypedCallResult();
+}
+
+void V8TypedObjectArena::set_signal_lifecycle_failure(
+    const JsBradgeTypedCallResult &primary_error,
+    const std::vector<JsBradgeTypedCallResult> &rollback_errors) {
+  signal_lifecycle_failure = primary_error;
+  if (rollback_errors.empty()) return;
+  if (signal_lifecycle_failure.error == JsBradgeTypedError::OK) {
+    signal_lifecycle_failure.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+  }
+  String message = "JSB_SIGNAL_LIFECYCLE_ROLLBACK_FAILED: primary=";
+  message += primary_error.message.is_empty()
+      ? JsBradgeTypedHandleStore::error_message(primary_error.error)
+      : primary_error.message;
+  for (size_t index = 0; index < rollback_errors.size(); index += 1) {
+    const JsBradgeTypedCallResult &rollback_error = rollback_errors[index];
+    message += "; rollback[" + String::num_int64(int64_t(index)) + "]=";
+    message += rollback_error.message.is_empty()
+        ? JsBradgeTypedHandleStore::error_message(rollback_error.error)
+        : rollback_error.message;
+  }
+  signal_lifecycle_failure.message = message;
+}
+
+V8TypedObjectRecord *V8TypedObjectArena::allocate(
+    uint32_t class_id,
+    uint64_t object_handle,
+    bool owns_handle,
+    Object *native_ptr,
+    bool js_owned,
+    bool identity_already_checked,
+    V8TypedObjectRecord **out_existing_identity,
+    V8TypedObjectAllocationFailure *out_failure,
+    V8TypedObjectAllocationSource allocation_source) {
+  if (out_existing_identity != nullptr) *out_existing_identity = nullptr;
+  if (out_failure != nullptr) *out_failure = V8TypedObjectAllocationFailure::NONE;
+  auto fail = [&](V8TypedObjectAllocationFailure failure) -> V8TypedObjectRecord * {
+    if (out_failure != nullptr) *out_failure = failure;
+    return nullptr;
+  };
+  if (!is_owner_thread() || disposed || !session_started || registry == nullptr ||
+      runtime_epoch_exhausted || generation_exhausted) {
+    return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+  }
+  Object *object = native_ptr;
+  const bool generated_fresh_constructor =
+      allocation_source ==
+      V8TypedObjectAllocationSource::GENERATED_FRESH_CONSTRUCTOR;
+  const bool engine_attached_constructor_reservation =
+      allocation_source ==
+      V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION;
+  if (object == nullptr && object_handle != 0) {
+    object = registry->resolve_object_ptr(object_handle, class_id);
+  }
+  if (object == nullptr && class_id != 0 &&
+      !engine_attached_constructor_reservation) {
+    return fail(V8TypedObjectAllocationFailure::NATIVE_DESTROYED);
+  }
+  if (object != nullptr && !generated_fresh_constructor &&
+      !registry->is_typed_object_class_consistent(object, class_id)) {
+    return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+  }
+  if (object != nullptr && !identity_already_checked &&
+      !generated_fresh_constructor) {
+    V8TypedObjectRecord *existing = find_native_identity_record(object);
+    if (existing != nullptr && existing->active &&
+        !existing->finalization_complete &&
+        !existing->native_destroyed.load(std::memory_order_acquire) &&
+        existing->opaque.native_ptr == object) {
+      if (out_existing_identity != nullptr) *out_existing_identity = existing;
+      return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+    }
+  }
+
+  if (free_list.empty() && !allocate_page()) {
+    return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+  }
+  V8TypedObjectRecord *record = free_list.back();
+  free_list.pop_back();
+  if (record->opaque.generation == 1) record_allocation_count += 1;
+  else record_reuse_count += 1;
+  record->opaque.arena = this;
+  record->opaque.registry = registry;
+  record->opaque.runtime_id = arena_runtime_id;
+  record->opaque.class_id = class_id;
+  record->opaque.object_handle = object_handle;
+  record->opaque.object_id = ObjectID();
+  record->opaque.native_ptr = object;
+  record->opaque.engine_object_ptr = object == nullptr
+      ? nullptr
+      : reinterpret_cast<JsBradgeEngineObjectV1>(object->_owner);
+  record->opaque.owner_record = record;
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->opaque.owns_handle = owns_handle && object_handle != 0;
+  record->opaque.owns_native_object = js_owned;
+  record->ownership = object == nullptr
+      ? (engine_attached_constructor_reservation
+            ? V8TypedObjectOwnership::JS_OWNED_OBJECT
+            : V8TypedObjectOwnership::NAMESPACE_OBJECT)
+      : V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
+  record->js_created = js_owned;
+  record->node_compatible = object != nullptr &&
+      registry->is_typed_class_compatible(class_id, JSB_CLASS_NODE);
+  record->has_signal_connections = false;
+  record->direct_ref_retained = false;
+  record->lazy_handle_bound = false;
+  record->pending_gc_next.store(nullptr);
+  record->pending_native_destroy_next.store(nullptr);
+  record->queued_for_gc_release.store(false);
+  record->queued_for_native_destroy.store(false);
+  record->native_destroyed.store(false);
+  record->engine_object_host_binding_active.store(
+      false,
+      std::memory_order_release);
+  record->engine_object_host_binding_flags = 0;
+  record->engine_object_host_reference_count = 0;
+  record->pending_ref_transition_next.store(
+      nullptr,
+      std::memory_order_release);
+  record->queued_for_ref_transition.store(false, std::memory_order_release);
+  record->ref_transition_published.store(0, std::memory_order_release);
+  record->ref_transition_consumed_count = 0;
+  record->ref_external_reference = false;
+  record->js_owned_node_previous = nullptr;
+  record->js_owned_node_next = nullptr;
+  record->js_owned_node_listed = false;
+  record->node_attached = false;
+  record->host_binding_runtime_id.store(
+      arena_runtime_id,
+      std::memory_order_release);
+  record->host_binding_generation.store(
+      record->opaque.generation,
+      std::memory_order_release);
+  record->direct_native_release_confirmed.store(false, std::memory_order_relaxed);
+  record->host_object_key = reinterpret_cast<uintptr_t>(
+      record->opaque.engine_object_ptr);
+  record->active = false;
+  record->awaiting_gc_release = false;
+  record->disposal_in_progress = false;
+  record->finalization_complete = false;
+  record->recycle_requested = false;
+  if (object != nullptr) {
+    const ObjectID object_id(object->get_instance_id());
+    RefCounted *const ref_counted = registry->is_typed_object_compatible(
+        object, class_id, JSB_CLASS_REFCOUNTED)
+        ? static_cast<RefCounted *>(object)
+        : nullptr;
+    record->ownership = ref_counted != nullptr
+        ? V8TypedObjectOwnership::REF_COUNTED_OBJECT
+        : js_owned
+        ? V8TypedObjectOwnership::JS_OWNED_OBJECT
+        : V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
+    record->opaque.object_id = object_id;
+    if (record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT &&
+        !record->opaque.owns_handle) {
+      const bool retained =
+          js_owned ? ref_counted->init_ref() : ref_counted->reference();
+      if (!retained) {
+        const bool native_destroyed_during_rollback =
+            rollback_failed_allocation_on_owner_thread(record);
+        return fail(native_destroyed_during_rollback
+            ? V8TypedObjectAllocationFailure::NATIVE_DESTROYED
+            : V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+      }
+      record->direct_ref_retained = true;
+      direct_ref_retain_count += 1;
+    }
+    if (record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT) {
+      const bool external_reference =
+          ref_counted != nullptr && ref_counted->get_reference_count() > 1;
+      record->ref_transition_published.store(
+          external_reference ? REF_TRANSITION_STATE_MASK : 0,
+          std::memory_order_release);
+      record->ref_external_reference = external_reference;
+    }
+    if (!attach_engine_object_host_binding(
+            record,
+            reinterpret_cast<GDExtensionObjectPtr>(object->_owner))) {
+      const bool native_destroyed_during_rollback =
+          rollback_failed_allocation_on_owner_thread(record);
+      return fail(native_destroyed_during_rollback
+          ? V8TypedObjectAllocationFailure::NATIVE_DESTROYED
+          : V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+    }
+    record->active = true;
+    active_record_count += 1;
+    if (record->opaque.owns_handle &&
+        !registry->attach_object_lifetime_guard(
+            record->opaque.object_handle,
+            make_lifetime_guard(record))) {
+      record->active = false;
+      if (active_record_count > 0) active_record_count -= 1;
+      const bool native_destroyed_during_rollback =
+          rollback_failed_allocation_on_owner_thread(record);
+      return fail(native_destroyed_during_rollback
+          ? V8TypedObjectAllocationFailure::NATIVE_DESTROYED
+          : V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+    }
+    if (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+        record->node_compatible) {
+      link_js_owned_node_record(record);
+    }
+  } else {
+    record->active = true;
+    active_record_count += 1;
+  }
+  record->awaiting_gc_release = false;
+  if (native_ptr != nullptr && object_handle == 0 && js_owned) {
+    direct_native_record_count += 1;
+  }
+  return record;
+}
+
+V8TypedObjectRecord *V8TypedObjectArena::find_engine_identity_record(
+    JsBradgeEngineObjectV1 object) {
+  if (!is_owner_thread() || disposed || object == nullptr) return nullptr;
+  V8TypedObjectRecord *record = lookup_engine_identity_record(object);
+  if (record == nullptr || !owns_record_address(record) || !record->active ||
+      record->opaque.arena != this || record->opaque.registry != registry ||
+      record->opaque.runtime_id != arena_runtime_id ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.engine_object_ptr != object ||
+      record->host_object_key != reinterpret_cast<uintptr_t>(object)) {
+    return nullptr;
+  }
+  return record;
+}
+
+V8TypedObjectRecord *V8TypedObjectArena::find_identity_record(Object *object) {
+  if (object == nullptr) return nullptr;
+  V8TypedObjectRecord *record = find_engine_identity_record(
+      reinterpret_cast<JsBradgeEngineObjectV1>(object->_owner));
+  if (record == nullptr || record->opaque.engine_object_ptr !=
+      reinterpret_cast<JsBradgeEngineObjectV1>(object->_owner)) {
+    return nullptr;
+  }
+  if (record->opaque.native_ptr == nullptr) record->opaque.native_ptr = object;
+  return record->opaque.native_ptr == object ? record : nullptr;
+}
+
+Object *V8TypedObjectArena::ensure_native_wrapper(V8TypedObjectRecord *record) {
+  if (!is_owner_thread() || disposed || record == nullptr ||
+      !owns_record_address(record) || !record->active ||
+      record->opaque.arena != this || record->opaque.registry != registry ||
+      record->opaque.runtime_id != arena_runtime_id ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.engine_object_ptr == nullptr) {
+    return nullptr;
+  }
+  if (record->opaque.native_ptr != nullptr) return record->opaque.native_ptr;
+  Object *wrapper = internal::get_object_instance_binding(
+      static_cast<GodotObject *>(record->opaque.engine_object_ptr));
+  if (wrapper == nullptr ||
+      reinterpret_cast<JsBradgeEngineObjectV1>(wrapper->_owner) !=
+          record->opaque.engine_object_ptr ||
+      (record->opaque.object_id.is_valid() &&
+       ObjectID(wrapper->get_instance_id()) != record->opaque.object_id) ||
+      !registry->is_typed_object_class_consistent(
+          wrapper,
+          record->opaque.class_id)) {
+    return nullptr;
+  }
+  record->opaque.native_ptr = wrapper;
+  return wrapper;
+}
+
+v8::MaybeLocal<v8::Object> V8TypedObjectArena::find_identity(Object *object) {
+  V8TypedObjectRecord *record = find_identity_record(object);
+  if (record == nullptr || record->js_object.IsEmpty()) return {};
+  return record->js_object.Get(isolate);
+}
+
+bool V8TypedObjectArena::bind_wrapper(
+    V8TypedObjectRecord *record,
+    v8::Local<v8::Object> wrapper) {
+  if (!is_owner_thread() || !owns_record(record) || !record->active ||
+      !record->js_object.IsEmpty() || wrapper.IsEmpty()) {
+    return false;
+  }
+  record->js_object.Reset(isolate, wrapper);
+  record->awaiting_gc_release = false;
+  wrapper_bind_count += 1;
+  return true;
+}
+
+bool V8TypedObjectArena::keep_wrapper_strong(
+    const V8TypedObjectRecord *record) const {
+  if (record == nullptr || !owns_record(record) || !record->active) {
+    return false;
+  }
+  if (record->ownership == V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) {
+    return true;
+  }
+  if (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+      record->node_compatible && record->node_attached) {
+    return true;
+  }
+  return record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT &&
+      ref_transition_referenced(
+          record->ref_transition_published.load(std::memory_order_acquire));
+}
+
+bool V8TypedObjectArena::resolve_record_pointer(
+    V8TypedObjectRecord *candidate,
+    uint32_t captured_epoch,
+    uint32_t captured_generation,
+    ValidatedV8TypedReceiver &out,
+    V8TypedResolveRole role) const {
+  out = ValidatedV8TypedReceiver();
+  if (candidate == nullptr) return false;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  // I3（对象生命周期架构文档第十五节）保证：任何使已发布 record 失效的位置都会先把
+  // wrapper 的 internal field 0 置空，且失效只发生在 owner-thread safepoint，不会与
+  // 一次 JS 调用交错。因此按调用复核 arena 归属、epoch、generation 与地址区间在 release
+  // 中是冗余的；这里只在 test-probes 构建保留，用于发现漏置空 token 的失效路径。
+  if (!is_owner_thread() || disposed || registry == nullptr ||
+      runtime_epoch_exhausted || generation_exhausted ||
+      captured_epoch == 0 || captured_epoch != arena_runtime_id ||
+      captured_generation == 0 ||
+      captured_epoch > kV8TypedReceiverTokenMaxValue ||
+      captured_generation > kV8TypedReceiverTokenMaxValue) {
+    return false;
+  }
+  const uintptr_t candidate_address = reinterpret_cast<uintptr_t>(candidate);
+  const auto upper = std::upper_bound(
+      record_address_ranges.begin(),
+      record_address_ranges.end(),
+      candidate_address,
+      [](uintptr_t address, const RecordAddressRange &range) {
+        return address < range.start;
+      });
+  if (upper == record_address_ranges.begin()) return false;
+  const RecordAddressRange &range = *(upper - 1);
+  if (candidate_address < range.start || candidate_address >= range.end) {
+    return false;
+  }
+  const uintptr_t delta = candidate_address - range.start;
+  if (delta % sizeof(V8TypedObjectRecord) != 0) return false;
+  const size_t slot_index = size_t(delta / sizeof(V8TypedObjectRecord));
+  if (slot_index >= range.slot_count) return false;
+#endif
+
+  return resolve_record_pointer_fields(
+      candidate, captured_epoch, captured_generation, out, role);
+}
+
+bool V8TypedObjectArena::resolve_record_pointer_pair(
+    V8TypedObjectRecord *first_candidate,
+    uint32_t first_captured_epoch,
+    uint32_t first_captured_generation,
+    V8TypedResolveRole first_role,
+    ValidatedV8TypedReceiver &out_first,
+    V8TypedObjectRecord *second_candidate,
+    uint32_t second_captured_epoch,
+    uint32_t second_captured_generation,
+    V8TypedResolveRole second_role,
+    ValidatedV8TypedReceiver &out_second) const {
+  out_first = ValidatedV8TypedReceiver();
+  out_second = ValidatedV8TypedReceiver();
+  if (!is_owner_thread() || disposed || registry == nullptr ||
+      runtime_epoch_exhausted || generation_exhausted ||
+      first_candidate == nullptr || second_candidate == nullptr ||
+      first_captured_epoch == 0 ||
+      first_captured_epoch != arena_runtime_id ||
+      second_captured_epoch != first_captured_epoch ||
+      first_captured_generation == 0 || second_captured_generation == 0 ||
+      first_captured_epoch > kV8TypedReceiverTokenMaxValue ||
+      first_captured_generation > kV8TypedReceiverTokenMaxValue ||
+      second_captured_generation > kV8TypedReceiverTokenMaxValue) {
+    return false;
+  }
+
+  const auto address_belongs_to_range = [](
+      uintptr_t address,
+      const RecordAddressRange &range) {
+    if (address < range.start || address >= range.end) return false;
+    const uintptr_t delta = address - range.start;
+    return delta % sizeof(V8TypedObjectRecord) == 0 &&
+        delta / sizeof(V8TypedObjectRecord) < range.slot_count;
+  };
+  const auto find_range = [&](uintptr_t address) -> const RecordAddressRange * {
+    const auto upper = std::upper_bound(
+        record_address_ranges.begin(),
+        record_address_ranges.end(),
+        address,
+        [](uintptr_t candidate_address, const RecordAddressRange &range) {
+          return candidate_address < range.start;
+        });
+    if (upper == record_address_ranges.begin()) return nullptr;
+    const RecordAddressRange &range = *(upper - 1);
+    return address_belongs_to_range(address, range) ? &range : nullptr;
+  };
+
+  const uintptr_t first_address =
+      reinterpret_cast<uintptr_t>(first_candidate);
+  const uintptr_t second_address =
+      reinterpret_cast<uintptr_t>(second_candidate);
+  const RecordAddressRange *first_range = find_range(first_address);
+  if (first_range == nullptr) return false;
+  const RecordAddressRange *second_range =
+      address_belongs_to_range(second_address, *first_range)
+      ? first_range
+      : find_range(second_address);
+  if (second_range == nullptr) return false;
+
+  ValidatedV8TypedReceiver first;
+  ValidatedV8TypedReceiver second;
+  if (!resolve_record_pointer_fields(
+          first_candidate,
+          first_captured_epoch,
+          first_captured_generation,
+          first,
+          first_role,
+          true) ||
+      !resolve_record_pointer_fields(
+          second_candidate,
+          second_captured_epoch,
+          second_captured_generation,
+          second,
+          second_role,
+          true)) {
+    return false;
+  }
+  out_first = first;
+  out_second = second;
+  return true;
+}
+
+bool V8TypedObjectArena::resolve_trusted_record_pointer(
+    V8TypedObjectRecord *candidate,
+    uint32_t captured_epoch,
+    uint32_t captured_generation,
+    ValidatedV8TypedReceiver &out,
+    V8TypedResolveRole role) const {
+  return resolve_record_pointer_fields(
+      candidate, captured_epoch, captured_generation, out, role);
+}
+
+bool V8TypedObjectArena::resolve_trusted_record_pointer_after_callback_validation(
+    V8TypedObjectRecord *candidate,
+    uint32_t captured_epoch,
+    uint32_t captured_generation,
+    ValidatedV8TypedReceiver &out,
+    V8TypedResolveRole role) const {
+  return resolve_record_pointer_fields(
+      candidate,
+      captured_epoch,
+      captured_generation,
+      out,
+      role,
+      true);
+}
+
+bool V8TypedObjectArena::resolve_record_pointer_fields(
+    V8TypedObjectRecord *candidate,
+    uint32_t captured_epoch,
+    uint32_t captured_generation,
+    ValidatedV8TypedReceiver &out,
+    V8TypedResolveRole role,
+    bool arena_already_validated) const {
+  out = ValidatedV8TypedReceiver();
+#if JSBRADGE_ENABLE_TEST_PROBES
+  switch (role) {
+    case V8TypedResolveRole::RECEIVER:
+      receiver_resolve_count += 1;
+      break;
+    case V8TypedResolveRole::OBJECT_ARGUMENT:
+      object_argument_resolve_count += 1;
+      break;
+    case V8TypedResolveRole::SECONDARY_RECEIVER_VALIDATE:
+      secondary_receiver_validate_count += 1;
+      break;
+  }
+#else
+  (void)role;
+#endif
+  if (candidate == nullptr) return false;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  // I3 守卫：release 只依赖"非空 token 即有效"，这些按调用复核只在 test-probes 构建运行，
+  // 用来发现任何漏置空 receiver token 的失效路径。
+  if (arena_already_validated) {
+    if (generation_exhausted ||
+        captured_epoch != arena_runtime_id || captured_generation == 0) {
+      return false;
+    }
+  } else if (!is_owner_thread() || disposed || registry == nullptr ||
+             runtime_epoch_exhausted || generation_exhausted ||
+             captured_epoch == 0 ||
+             captured_epoch != arena_runtime_id || captured_generation == 0 ||
+             captured_epoch > kV8TypedReceiverTokenMaxValue ||
+             captured_generation > kV8TypedReceiverTokenMaxValue) {
+    return false;
+  }
+#else
+  (void)captured_epoch;
+  (void)captured_generation;
+  (void)arena_already_validated;
+#endif
+
+  V8TypedObjectRecord *record = candidate;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  if (!record->active || record->opaque.arena != this ||
+      record->opaque.registry != registry ||
+      record->opaque.runtime_id != captured_epoch ||
+      record->opaque.generation != captured_generation ||
+      record->opaque.owner_record != record ||
+      record->native_destroyed.load(std::memory_order_acquire)) {
+    return false;
+  }
+#endif
+  // 形状校验不是生命周期校验：它区分 namespace record 与引擎对象 record，
+  // 防止 JS 把 namespace 对象当 receiver 交给 ptrcall。两次载入两次测试，release 保留。
+  const bool namespace_record =
+      record->ownership == V8TypedObjectOwnership::NAMESPACE_OBJECT;
+  if (namespace_record) {
+    if (record->opaque.class_id != 0 || record->opaque.native_ptr != nullptr ||
+        record->opaque.engine_object_ptr != nullptr) {
+      return false;
+    }
+  } else if (record->opaque.class_id == 0 ||
+      record->opaque.engine_object_ptr == nullptr) {
+    return false;
+  }
+  out.record = record;
+  out.native_ptr = record->opaque.native_ptr;
+  out.engine_object_ptr = record->opaque.engine_object_ptr;
+  out.native_ptr_slot = &record->opaque.native_ptr;
+  out.registry = record->opaque.registry;
+  out.class_id = record->opaque.class_id;
+  return true;
+}
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+void V8TypedObjectArena::note_fast_api_method_result(bool dispatched) {
+  if (!is_owner_thread() || disposed) return;
+  fast_api_method_call_count += 1;
+  if (!dispatched) fast_api_method_reject_count += 1;
+}
+
+#endif
+
+V8StableCallbackSlot *V8TypedObjectArena::activate_callback_slot(
+    const V8CallbackIdentity &identity,
+    void *payload) {
+  return activate_callback_slot_with_hash(
+      identity,
+      hash_v8_callback_identity(identity),
+      payload);
+}
+
+V8StableCallbackSlot *V8TypedObjectArena::activate_callback_slot_with_hash(
+    const V8CallbackIdentity &identity,
+    uint64_t logical_hash,
+    void *payload) {
+  if (!is_owner_thread() || disposed || isolate == nullptr || registry == nullptr ||
+      runtime_epoch_exhausted || arena_runtime_id == 0 || logical_hash == 0 ||
+      payload == nullptr) {
+    return nullptr;
+  }
+  for (const std::unique_ptr<V8StableCallbackSlot> &owned : callback_slots) {
+    V8StableCallbackSlot *slot = owned.get();
+    if (slot != nullptr && slot->logical_hash == logical_hash) {
+      if (slot->identity == identity) {
+        slot->active_epoch = arena_runtime_id;
+        slot->payload = payload;
+        slot->tombstone = false;
+        callback_slot_reuse_count += 1;
+        return slot;
+      }
+      callback_slot_hash_collision_count += 1;
+    }
+  }
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+  if (fail_next_callback_slot_allocation) {
+    fail_next_callback_slot_allocation = false;
+    return nullptr;
+  }
+#endif
+  std::unique_ptr<V8StableCallbackSlot> owned(new (std::nothrow) V8StableCallbackSlot(
+      this,
+      isolate,
+      identity,
+      logical_hash,
+      arena_runtime_id,
+      payload));
+  if (owned == nullptr) return nullptr;
+  V8StableCallbackSlot *slot = owned.get();
+  bool membership_inserted = false;
+  try {
+    callback_slots.push_back(std::move(owned));
+#if JSBRADGE_ENABLE_TEST_PROBES
+    if (fail_next_callback_membership_insert) {
+      fail_next_callback_membership_insert = false;
+    } else
+#endif
+    {
+      membership_inserted = callback_slot_membership.insert(slot).second;
+    }
+  } catch (const std::bad_alloc &) {
+    membership_inserted = false;
+  }
+  if (!membership_inserted) {
+    if (!callback_slots.empty() && callback_slots.back().get() == slot) {
+      callback_slots.pop_back();
+    }
+    return nullptr;
+  }
+  return slot;
+}
+
+void V8TypedObjectArena::tombstone_callback_slot(V8StableCallbackSlot *slot) {
+  if (!is_owner_thread() || slot == nullptr ||
+      callback_slot_membership.find(slot) == callback_slot_membership.end()) {
+    return;
+  }
+  slot->payload = nullptr;
+  slot->tombstone = true;
+}
+
+void *V8TypedObjectArena::resolve_callback_slot(
+    V8StableCallbackSlot *candidate,
+    V8CallbackTokenKind expected_kind,
+    V8CallbackSlotRole expected_role,
+    uint32_t captured_epoch) const {
+  if (!is_owner_thread() || disposed || registry == nullptr ||
+      runtime_epoch_exhausted || candidate == nullptr || captured_epoch == 0 ||
+      captured_epoch > kV8TypedReceiverTokenMaxValue) {
+    return nullptr;
+  }
+  if (callback_slot_membership.find(candidate) == callback_slot_membership.end()) {
+    return nullptr;
+  }
+  return resolve_callback_slot_fields(
+      candidate, expected_kind, expected_role, captured_epoch);
+}
+
+void *V8TypedObjectArena::resolve_trusted_callback_slot(
+    V8StableCallbackSlot *candidate,
+    V8CallbackTokenKind expected_kind,
+    V8CallbackSlotRole expected_role,
+    uint32_t captured_epoch) const {
+  return resolve_callback_slot_fields(
+      candidate, expected_kind, expected_role, captured_epoch);
+}
+
+void *V8TypedObjectArena::resolve_callback_slot_fields(
+    V8StableCallbackSlot *candidate,
+    V8CallbackTokenKind expected_kind,
+    V8CallbackSlotRole expected_role,
+    uint32_t captured_epoch) const {
+  if (!is_owner_thread() || disposed || registry == nullptr ||
+      runtime_epoch_exhausted || candidate == nullptr || captured_epoch == 0 ||
+      captured_epoch > kV8TypedReceiverTokenMaxValue) {
+    return nullptr;
+  }
+  if (candidate->owner != this || candidate->isolate != isolate ||
+      candidate->identity.kind != expected_kind ||
+      candidate->identity.role != expected_role ||
+      candidate->tombstone ||
+      candidate->active_epoch == 0 ||
+      captured_epoch != candidate->active_epoch ||
+      candidate->active_epoch != arena_runtime_id || candidate->payload == nullptr) {
+    return nullptr;
+  }
+  return candidate->payload;
+}
+
+v8::Local<v8::ObjectTemplate> V8TypedObjectArena::callback_data_template() {
+#if JSBRADGE_ENABLE_TEST_PROBES
+  if (fail_next_callback_data_template) {
+    fail_next_callback_data_template = false;
+    return v8::Local<v8::ObjectTemplate>();
+  }
+#endif
+  if (stable_callback_data_template.IsEmpty()) {
+    v8::Local<v8::ObjectTemplate> object_template =
+        v8::ObjectTemplate::New(isolate);
+    object_template->SetInternalFieldCount(2);
+    stable_callback_data_template.Reset(isolate, object_template);
+  }
+  return stable_callback_data_template.Get(isolate);
+}
+
+JsBradgeTypedError V8TypedObjectArena::validate(
+    V8TypedObjectRecord *record,
+    JsBradgeTypedBindingRegistry *expected_registry,
+    Object *&out_object) {
+  out_object = nullptr;
+  if (!is_owner_thread() || disposed || !owns_record(record) || !record->active ||
+      record->disposal_in_progress ||
+      record->opaque.arena != this || record->opaque.runtime_id != arena_runtime_id ||
+      record->opaque.registry != expected_registry || expected_registry != registry ||
+      record->native_destroyed.load(std::memory_order_acquire)) {
+    return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  }
+  if (!record->opaque.object_id.is_valid()) {
+    return record->ownership == V8TypedObjectOwnership::NAMESPACE_OBJECT
+        ? JsBradgeTypedError::OK
+        : JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  }
+  Object *object = ensure_native_wrapper(record);
+  if (object == nullptr) {
+    return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  }
+  out_object = object;
+  return JsBradgeTypedError::OK;
+}
+
+bool V8TypedObjectArena::ensure_handle(V8TypedObjectRecord *record) {
+  if (!is_owner_thread() || record == nullptr || record->opaque.object_handle != 0) {
+    return record != nullptr && record->opaque.object_handle != 0;
+  }
+  Object *object = nullptr;
+  if (validate(record, registry, object) != JsBradgeTypedError::OK || object == nullptr) return false;
+  record->opaque.object_handle = registry->bind_object_with_lifetime_guard(
+      object,
+      record->opaque.class_id,
+      record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT,
+      make_lifetime_guard(record));
+  record->opaque.owns_handle = record->opaque.object_handle != 0;
+  if (record->opaque.owns_handle) {
+    record->lazy_handle_bound = true;
+    lazy_handle_bind_count += 1;
+  }
+  return record->opaque.owns_handle;
+}
+
+JsBradgeTypedError V8TypedObjectArena::prepare_disposal_ticket(
+    V8TypedObjectRecord *record,
+    JsBradgeTypedBindingRegistry *expected_registry,
+    V8ValidatedDisposalTicket &ticket) {
+  return prepare_disposal_ticket(record, expected_registry, 0, 0, ticket);
+}
+
+JsBradgeTypedError V8TypedObjectArena::prepare_disposal_ticket(
+    V8TypedObjectRecord *record,
+    JsBradgeTypedBindingRegistry *expected_registry,
+    uint32_t captured_runtime_id,
+    uint32_t captured_generation,
+    V8ValidatedDisposalTicket &ticket) {
+  ticket = V8ValidatedDisposalTicket();
+  if (!is_owner_thread() || disposed || !owns_record(record) || !record->active ||
+      record->disposal_in_progress ||
+      record->native_destroyed.load(std::memory_order_acquire) || record->opaque.arena != this ||
+      record->opaque.runtime_id != arena_runtime_id ||
+      (captured_runtime_id != 0 && record->opaque.runtime_id != captured_runtime_id) ||
+      (captured_generation != 0 && record->opaque.generation != captured_generation) ||
+      record->opaque.registry != expected_registry || expected_registry != registry ||
+      !record->opaque.object_id.is_valid()) {
+    return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  }
+
+  Object *object = record->opaque.native_ptr;
+  if (object == nullptr) {
+    return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  }
+
+  ticket.arena = this;
+  ticket.record = record;
+  ticket.registry = expected_registry;
+  ticket.runtime_id = record->opaque.runtime_id;
+  ticket.generation = record->opaque.generation;
+  ticket.object_id = record->opaque.object_id;
+  ticket.object = object;
+  ticket.ownership = record->ownership;
+  return JsBradgeTypedError::OK;
+}
+
+bool V8TypedObjectArena::commit_validated_disposal(
+    const V8ValidatedDisposalTicket &ticket) {
+  V8TypedObjectRecord *record = ticket.record;
+  if (!is_owner_thread() || disposed || ticket.arena != this || record == nullptr ||
+      ticket.registry != registry || record->opaque.arena != this ||
+      record->opaque.runtime_id != ticket.runtime_id ||
+      record->opaque.generation != ticket.generation ||
+      record->opaque.registry != ticket.registry || !record->active ||
+      record->disposal_in_progress ||
+      record->native_destroyed.load() ||
+      record->opaque.object_id != ticket.object_id ||
+      record->opaque.native_ptr != ticket.object || ticket.object == nullptr ||
+      record->ownership != ticket.ownership) {
+    return false;
+  }
+  const bool direct_native_release =
+      ticket.ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT;
+  const bool released = direct_native_release
+      ? release_validated_direct_native_record_on_owner_thread(
+            record,
+            ticket.object,
+            true)
+      : release_validated_record_on_owner_thread(
+            record,
+            ticket.object,
+            true,
+            ticket.detached_node_verified);
+  if (!released) {
+    return false;
+  }
+  explicit_dispose_count += 1;
+  return true;
+}
+
+V8ImmediateDisposalResult V8TypedObjectArena::dispose_validated_receiver(
+    V8TypedObjectRecord *record,
+    uint32_t captured_runtime_id,
+    uint32_t captured_generation) {
+  if (!is_owner_thread() || disposed || !owns_record(record) || !record->active ||
+      record->disposal_in_progress ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.arena != this || record->opaque.registry != registry ||
+      record->opaque.runtime_id != arena_runtime_id ||
+      record->opaque.runtime_id != captured_runtime_id ||
+      record->opaque.generation != captured_generation ||
+      !record->opaque.object_id.is_valid() ||
+      record->opaque.engine_object_ptr == nullptr) {
+    return V8ImmediateDisposalResult::OBJECT_DISPOSED;
+  }
+  if (record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT) {
+    return V8ImmediateDisposalResult::REF_COUNTED;
+  }
+  if (record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+      record->ownership != V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) {
+    return V8ImmediateDisposalResult::OBJECT_DISPOSED;
+  }
+
+  const bool released =
+      explicitly_destroy_validated_raw_engine_record_on_owner_thread(
+          record,
+          true);
+  if (!released) {
+    return V8ImmediateDisposalResult::COMMIT_FAILED;
+  }
+  explicit_dispose_count += 1;
+  return V8ImmediateDisposalResult::COMMITTED;
+}
+
+bool V8TypedObjectArena::commit_validated_deferred_disposal(
+    const V8ValidatedDisposalTicket &ticket,
+    const std::function<JsBradgeTypedCallResult()> &destructive_action) {
+  clear_signal_lifecycle_failure();
+  V8TypedObjectRecord *record = ticket.record;
+  if (!is_owner_thread() || disposed || ticket.arena != this || record == nullptr ||
+      ticket.registry != registry || record->opaque.arena != this ||
+      record->opaque.runtime_id != ticket.runtime_id ||
+      record->opaque.generation != ticket.generation ||
+      record->opaque.registry != ticket.registry || !record->active ||
+      record->disposal_in_progress ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.object_id != ticket.object_id ||
+      record->opaque.native_ptr != ticket.object || ticket.object == nullptr ||
+      record->ownership != ticket.ownership ||
+      (ticket.ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+       ticket.ownership != V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) ||
+      !destructive_action) {
+    return false;
+  }
+  record->disposal_in_progress = true;
+  SignalDisconnectTransaction transaction;
+  if (!begin_signal_disconnect_transaction_for_record(record, transaction)) {
+    record->disposal_in_progress = false;
+    return false;
+  }
+  const JsBradgeTypedCallResult destructive_result = destructive_action();
+  if (destructive_result.error != JsBradgeTypedError::OK) {
+    rollback_signal_disconnect_transaction(transaction, destructive_result);
+    record->disposal_in_progress = false;
+    return false;
+  }
+  if (!retire_validated_deferred_record_on_owner_thread(
+          record,
+          ticket.object,
+          true,
+          true)) {
+    JsBradgeTypedCallResult failure;
+    failure.error = JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+    failure.message =
+        "Typed Godot object changed after deferred destructive dispatch.";
+    set_signal_lifecycle_failure(failure, {});
+    record->disposal_in_progress = false;
+    return false;
+  }
+  explicit_dispose_count += 1;
+  return true;
+}
+
+bool V8TypedObjectArena::dispose(V8TypedObjectRecord *record) {
+  V8ValidatedDisposalTicket ticket;
+  if (prepare_disposal_ticket(record, registry, ticket) !=
+      JsBradgeTypedError::OK) {
+    if (!is_owner_thread() || disposed || record == nullptr ||
+        !owns_record(record) || !record->active ||
+        record->opaque.native_ptr != nullptr ||
+        record->opaque.engine_object_ptr == nullptr) {
+      return false;
+    }
+    return release_record_on_owner_thread(record, true);
+  }
+  return commit_validated_disposal(ticket);
+}
+
+void V8TypedObjectArena::enqueue_gc_release(V8TypedObjectRecord *record) {
+  if (record == nullptr || record->opaque.arena != this) return;
+  bool expected = false;
+  if (!record->queued_for_gc_release.compare_exchange_strong(expected, true)) return;
+  pending_gc_release_count.fetch_add(1, std::memory_order_relaxed);
+  V8TypedObjectRecord *head = pending_gc_head.load(std::memory_order_relaxed);
+  do {
+    record->pending_gc_next.store(head, std::memory_order_relaxed);
+  } while (!pending_gc_head.compare_exchange_weak(
+      head,
+      record,
+      std::memory_order_release,
+      std::memory_order_relaxed));
+}
+
+bool V8TypedObjectArena::attach_engine_object_host_binding(
+    V8TypedObjectRecord *record,
+    GDExtensionObjectPtr owner) noexcept {
+  if (record == nullptr || owner == nullptr || engine_object_host == nullptr ||
+      engine_object_host_session == nullptr) {
+    return false;
+  }
+  JsBradgeObjectRecordV1 actual = nullptr;
+  JsBradgeObjectBindingStateV1 state = {
+      uint32_t(sizeof(JsBradgeObjectBindingStateV1))};
+  const uint32_t result = engine_object_host->attach(
+      engine_object_host_session,
+      owner,
+      record,
+      &actual,
+      &state);
+  if (result != JSBRADGE_OBJECT_HOST_ATTACH_CREATED || actual != record) {
+    return false;
+  }
+  record->engine_object_host_binding_flags = state.flags;
+  record->engine_object_host_reference_count = state.reference_count;
+  record->node_compatible =
+      (state.flags & JSBRADGE_OBJECT_BINDING_NODE) != 0;
+  record->node_attached =
+      (state.flags & JSBRADGE_OBJECT_BINDING_NODE_ATTACHED) != 0;
+  if ((state.flags & JSBRADGE_OBJECT_BINDING_REFCOUNTED) != 0) {
+    uint64_t published =
+        record->ref_transition_published.load(std::memory_order_acquire);
+    if (ref_transition_count(published) == 0) {
+      const uint64_t initial = state.reference_count > 1
+          ? REF_TRANSITION_STATE_MASK
+          : 0;
+      (void)record->ref_transition_published.compare_exchange_strong(
+          published,
+          initial,
+          std::memory_order_acq_rel,
+          std::memory_order_acquire);
+      published =
+          record->ref_transition_published.load(std::memory_order_acquire);
+    }
+    record->ref_transition_consumed_count = ref_transition_count(published);
+    record->ref_external_reference = ref_transition_referenced(published);
+  }
+  record->engine_object_host_binding_active.store(
+      true,
+      std::memory_order_release);
+  return true;
+}
+
+bool V8TypedObjectArena::detach_engine_object_host_binding(
+    V8TypedObjectRecord *record) noexcept {
+  if (record == nullptr) return false;
+  if (!record->engine_object_host_binding_active.load(
+          std::memory_order_acquire)) {
+    return true;
+  }
+  if (engine_object_host == nullptr || engine_object_host_session == nullptr ||
+      record->host_object_key <= 1) {
+    return false;
+  }
+  const uint32_t result = engine_object_host->detach(
+      engine_object_host_session,
+      reinterpret_cast<JsBradgeEngineObjectV1>(record->host_object_key),
+      record);
+  if (result != JSBRADGE_OBJECT_HOST_OK) return false;
+  record->engine_object_host_binding_active.store(
+      false,
+      std::memory_order_release);
+  return true;
+}
+
+bool V8TypedObjectArena::release_retained_refcounted_through_host(
+    JsBradgeEngineObjectV1 object,
+    V8TypedObjectRecord *expected_or_null,
+    bool &out_native_destroyed) noexcept {
+  out_native_destroyed = false;
+  if (object == nullptr || engine_object_host == nullptr ||
+      engine_object_host_session == nullptr) {
+    return false;
+  }
+  uint8_t native_destroyed = 0;
+  const uint32_t result = engine_object_host->release_retained_refcounted(
+      engine_object_host_session,
+      object,
+      expected_or_null,
+      &native_destroyed);
+  if (result != JSBRADGE_OBJECT_HOST_OK) return false;
+  if (expected_or_null != nullptr) {
+    expected_or_null->engine_object_host_binding_active.store(
+        false,
+        std::memory_order_release);
+  }
+  out_native_destroyed = native_destroyed != 0;
+  return true;
+}
+
+void V8TypedObjectArena::link_js_owned_node_record(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr || record->js_owned_node_listed ||
+      record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+      !record->node_compatible) {
+    return;
+  }
+  record->js_owned_node_previous = nullptr;
+  record->js_owned_node_next = js_owned_node_head;
+  if (js_owned_node_head != nullptr) {
+    js_owned_node_head->js_owned_node_previous = record;
+  }
+  js_owned_node_head = record;
+  record->js_owned_node_listed = true;
+  js_owned_node_count += 1;
+}
+
+void V8TypedObjectArena::unlink_js_owned_node_record(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr || !record->js_owned_node_listed) return;
+  if (record->js_owned_node_previous != nullptr) {
+    record->js_owned_node_previous->js_owned_node_next =
+        record->js_owned_node_next;
+  } else if (js_owned_node_head == record) {
+    js_owned_node_head = record->js_owned_node_next;
+  }
+  if (record->js_owned_node_next != nullptr) {
+    record->js_owned_node_next->js_owned_node_previous =
+        record->js_owned_node_previous;
+  }
+  record->js_owned_node_previous = nullptr;
+  record->js_owned_node_next = nullptr;
+  record->js_owned_node_listed = false;
+  if (js_owned_node_count > 0) js_owned_node_count -= 1;
+}
+
+bool V8TypedObjectArena::query_and_apply_js_owned_node_state(
+    V8TypedObjectRecord *record) {
+  if (!is_owner_thread() || disposed || record == nullptr ||
+      !owns_record_address(record)) {
+    return false;
+  }
+  if (!record->active || record->finalization_complete ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      !record->engine_object_host_binding_active.load(
+          std::memory_order_acquire)) {
+    return true;
+  }
+  if (record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+      !record->node_compatible) {
+    return true;
+  }
+  if (engine_object_host == nullptr || engine_object_host_session == nullptr ||
+      record->host_object_key <= 1) {
+    node_state_query_failure_count += 1;
+    return false;
+  }
+  JsBradgeObjectBindingStateV1 state{
+      uint32_t(sizeof(JsBradgeObjectBindingStateV1))};
+  const uint32_t result = engine_object_host->query_binding_state(
+      engine_object_host_session,
+      reinterpret_cast<JsBradgeEngineObjectV1>(record->host_object_key),
+      record,
+      &state);
+  node_state_query_count += 1;
+  if (result != JSBRADGE_OBJECT_HOST_OK ||
+      (state.flags & JSBRADGE_OBJECT_BINDING_NODE) == 0) {
+    node_state_query_failure_count += 1;
+    return false;
+  }
+  record->engine_object_host_binding_flags = state.flags;
+  record->engine_object_host_reference_count = state.reference_count;
+  return set_js_owned_node_attached_on_owner_thread(
+      record,
+      (state.flags & JSBRADGE_OBJECT_BINDING_NODE_ATTACHED) != 0);
+}
+
+bool V8TypedObjectArena::refresh_js_owned_node_state(
+    const V8TypedReceiverTokenSnapshot &token) {
+  if (token.arena != this || token.candidate == nullptr ||
+      token.runtime_epoch != arena_runtime_id || token.generation == 0 ||
+      !owns_record_address(token.candidate) ||
+      token.candidate->opaque.runtime_id != token.runtime_epoch ||
+      token.candidate->opaque.generation != token.generation) {
+    return false;
+  }
+  return query_and_apply_js_owned_node_state(token.candidate);
+}
+
+bool V8TypedObjectArena::refresh_js_owned_node_states_at_safepoint() {
+  if (!is_owner_thread() || disposed) return false;
+  V8TypedObjectRecord *record = js_owned_node_head;
+  uint64_t visited = 0;
+  while (record != nullptr) {
+    V8TypedObjectRecord *next = record->js_owned_node_next;
+    if (visited >= js_owned_node_count ||
+        !query_and_apply_js_owned_node_state(record)) {
+      return false;
+    }
+    visited += 1;
+    record = next;
+  }
+  return visited == js_owned_node_count;
+}
+
+void V8TypedObjectArena::engine_object_host_enqueue_native_free(
+    void *runtime,
+    JsBradgeObjectRecordV1 opaque_record,
+    JsBradgeEngineObjectV1 object) noexcept {
+  V8TypedObjectArena *arena = static_cast<V8TypedObjectArena *>(runtime);
+  V8TypedObjectRecord *record =
+      static_cast<V8TypedObjectRecord *>(opaque_record);
+  if (arena != nullptr) {
+    arena->accept_engine_object_host_native_free(record, object);
+  }
+}
+
+void V8TypedObjectArena::engine_object_host_enqueue_ref_transition(
+    void *runtime,
+    JsBradgeObjectRecordV1 opaque_record,
+    uint8_t referenced) noexcept {
+  V8TypedObjectArena *arena = static_cast<V8TypedObjectArena *>(runtime);
+  V8TypedObjectRecord *record =
+      static_cast<V8TypedObjectRecord *>(opaque_record);
+  if (arena != nullptr) {
+    arena->accept_engine_object_host_ref_transition(
+        record,
+        referenced != 0);
+  }
+}
+
+void V8TypedObjectArena::accept_engine_object_host_ref_transition(
+    V8TypedObjectRecord *record,
+    bool referenced) noexcept {
+  if (record == nullptr || record->opaque.arena != this ||
+      record->opaque.runtime_id != arena_runtime_id ||
+      record->opaque.generation == 0 ||
+      record->host_binding_runtime_id.load(std::memory_order_acquire) !=
+          arena_runtime_id ||
+      record->host_binding_generation.load(std::memory_order_acquire) !=
+          record->opaque.generation ||
+      record->ownership != V8TypedObjectOwnership::REF_COUNTED_OBJECT ||
+      record->native_destroyed.load(std::memory_order_acquire)) {
+    rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+    return;
+  }
+  if (!publish_ref_transition(
+          record->ref_transition_published,
+          referenced)) {
+    rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+    return;
+  }
+  enqueue_ref_transition(record);
+}
+
+void V8TypedObjectArena::enqueue_ref_transition(
+    V8TypedObjectRecord *record) noexcept {
+  if (record == nullptr) return;
+  bool expected = false;
+  if (!record->queued_for_ref_transition.compare_exchange_strong(
+          expected,
+          true,
+          std::memory_order_acq_rel,
+          std::memory_order_acquire)) {
+    return;
+  }
+  pending_ref_transition_count.fetch_add(1, std::memory_order_relaxed);
+  V8TypedObjectRecord *head =
+      pending_ref_transition_head.load(std::memory_order_relaxed);
+  do {
+    record->pending_ref_transition_next.store(
+        head,
+        std::memory_order_relaxed);
+  } while (!pending_ref_transition_head.compare_exchange_weak(
+      head,
+      record,
+      std::memory_order_release,
+      std::memory_order_relaxed));
+  ref_transition_enqueue_count.fetch_add(1, std::memory_order_relaxed);
+}
+
+bool V8TypedObjectArena::drain_ref_transition_queue_at_safepoint() {
+  if (!is_owner_thread() || disposed) return false;
+  V8TypedObjectRecord *record =
+      pending_ref_transition_head.exchange(nullptr, std::memory_order_acquire);
+  uint64_t drained_count = 0;
+  while (record != nullptr) {
+    V8TypedObjectRecord *next =
+        record->pending_ref_transition_next.exchange(
+            nullptr,
+            std::memory_order_acq_rel);
+    drained_count += 1;
+    const uint64_t published =
+        record->ref_transition_published.load(std::memory_order_acquire);
+    const uint64_t produced_count = ref_transition_count(published);
+    const bool produced_state = ref_transition_referenced(published);
+    bool valid = owns_record_address(record) &&
+        record->opaque.arena == this &&
+        record->opaque.runtime_id == arena_runtime_id &&
+        record->opaque.generation ==
+            record->host_binding_generation.load(std::memory_order_acquire) &&
+        record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT &&
+        produced_count >= record->ref_transition_consumed_count;
+    const uint64_t delta = valid
+        ? produced_count - record->ref_transition_consumed_count
+        : 0;
+    if (valid && delta != 0) {
+      const bool expected_state =
+          record->ref_external_reference != ((delta & 1) != 0);
+      valid = expected_state == produced_state;
+    }
+    if (valid && delta != 0) {
+      valid = set_refcounted_wrapper_external_reference_on_owner_thread(
+          record,
+          produced_state);
+    }
+    if (valid) {
+      record->ref_transition_consumed_count = produced_count;
+      record->ref_external_reference = produced_state;
+      ref_transition_drain_count += delta;
+    } else {
+      rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+    }
+    record->queued_for_ref_transition.store(false, std::memory_order_release);
+    const uint64_t after =
+        record->ref_transition_published.load(std::memory_order_acquire);
+    if (valid &&
+        ref_transition_count(after) !=
+            record->ref_transition_consumed_count) {
+      enqueue_ref_transition(record);
+    }
+    try_recycle_record_on_owner_thread(record);
+    record = next;
+  }
+  if (drained_count != 0) {
+    pending_ref_transition_count.fetch_sub(
+        drained_count,
+        std::memory_order_acq_rel);
+  }
+  return rejected_ref_transition_count.load(std::memory_order_acquire) == 0;
+}
+
+void V8TypedObjectArena::accept_engine_object_host_native_free(
+    V8TypedObjectRecord *record,
+    JsBradgeEngineObjectV1 object) noexcept {
+  if (record == nullptr || object == nullptr ||
+      record->opaque.arena != this ||
+      record->host_object_key != reinterpret_cast<uintptr_t>(object)) {
+    return;
+  }
+  record->engine_object_host_binding_active.store(
+      false,
+      std::memory_order_release);
+  for (DirectNativeReleaseContext *direct = active_direct_native_release;
+       direct != nullptr;
+       direct = direct->previous) {
+    if (direct->arena != this || direct->record != record ||
+        direct->owner_key != reinterpret_cast<uintptr_t>(object)) {
+      continue;
+    }
+    record->direct_native_release_confirmed.store(
+        true,
+        std::memory_order_release);
+    return;
+  }
+  if (record->host_binding_runtime_id.load(std::memory_order_acquire) !=
+          arena_runtime_id ||
+      record->host_binding_generation.load(std::memory_order_acquire) !=
+          record->opaque.generation) {
+    return;
+  }
+  bool expected = false;
+  if (!record->native_destroyed.compare_exchange_strong(
+          expected,
+          true,
+          std::memory_order_acq_rel,
+          std::memory_order_acquire)) {
+    return;
+  }
+  expected = false;
+  if (!record->queued_for_native_destroy.compare_exchange_strong(
+          expected,
+          true,
+          std::memory_order_acq_rel,
+          std::memory_order_acquire)) {
+    return;
+  }
+  enqueue_native_destroy(record);
+}
+
+
+
+void V8TypedObjectArena::enqueue_native_destroy(
+    V8TypedObjectRecord *record) noexcept {
+  pending_native_destroy_count.fetch_add(1, std::memory_order_relaxed);
+  V8TypedObjectRecord *head =
+      pending_native_destroy_head.load(std::memory_order_relaxed);
+  do {
+    record->pending_native_destroy_next.store(head, std::memory_order_relaxed);
+  } while (!pending_native_destroy_head.compare_exchange_weak(
+      head,
+      record,
+      std::memory_order_release,
+      std::memory_order_relaxed));
+  native_destroy_enqueue_count.fetch_add(1, std::memory_order_relaxed);
+}
+
+bool V8TypedObjectArena::drain_native_destroy_queue_at_safepoint() {
+  if (!is_owner_thread() || disposed) return false;
+  V8TypedObjectRecord *record =
+      pending_native_destroy_head.exchange(nullptr, std::memory_order_acquire);
+  uint64_t drained_count = 0;
+  while (record != nullptr) {
+    V8TypedObjectRecord *next =
+        record->pending_native_destroy_next.exchange(nullptr);
+    record->queued_for_native_destroy.store(false, std::memory_order_release);
+    drained_count += 1;
+    if (owns_record_address(record) &&
+        record->opaque.arena == this &&
+        record->opaque.runtime_id == arena_runtime_id &&
+        record->opaque.generation ==
+            record->host_binding_generation.load(std::memory_order_acquire) &&
+        record->native_destroyed.load(std::memory_order_acquire)) {
+      native_destroy_drain_count += 1;
+      invalidate_external_object_on_owner_thread(record);
+    }
+    try_recycle_record_on_owner_thread(record);
+    record = next;
+  }
+  if (drained_count != 0) {
+    pending_native_destroy_count.fetch_sub(
+        drained_count,
+        std::memory_order_acq_rel);
+  }
+  return true;
+}
+
+bool V8TypedObjectArena::drain_signal_release_queue_at_safepoint() {
+  if (!is_owner_thread() || disposed) return false;
+  if (signal_release_queue == nullptr) return true;
+
+  std::vector<V8DirectSignalReleaseNotice> notices;
+  signal_release_queue->take_all(notices);
+  if (notices.empty()) return true;
+
+  for (const V8DirectSignalReleaseNotice &notice : notices) {
+    if (notice.owner == nullptr) continue;
+    const auto owner_entry =
+        signal_connection_cache_by_owner.find(notice.owner.get());
+    if (owner_entry == signal_connection_cache_by_owner.end()) continue;
+    V8DirectSignalConnectionCacheEntry *entry = owner_entry->second;
+    if (entry == nullptr ||
+        notice.owner != entry->callable_owner ||
+        notice.runtime_id != entry->runtime_id ||
+        notice.generation != entry->generation ||
+        notice.object_id != entry->object_id ||
+        notice.class_id != entry->class_id ||
+        notice.signal_id != entry->signal_id ||
+        notice.identity_token != entry->identity_token ||
+        !notice.owner->matches_released_generation(
+            notice.owner_generation)) {
+      continue;
+    }
+    V8TypedObjectRecord *record = entry->record;
+    erase_signal_connection_entry(entry);
+    resume_deferred_gc_release_after_signal_connections_drained(record);
+  }
+  return true;
+}
+
+bool V8TypedObjectArena::drain_gc_queue_at_safepoint() {
+  if (!is_owner_thread() || disposed) return false;
+  if (!drain_signal_release_queue_at_safepoint()) return false;
+  if (!drain_ref_transition_queue_at_safepoint()) return false;
+  if (!drain_native_destroy_queue_at_safepoint()) return false;
+  V8TypedObjectRecord *record = pending_gc_head.exchange(nullptr, std::memory_order_acquire);
+  uint64_t drained_count = 0;
+  while (record != nullptr) {
+    V8TypedObjectRecord *next = record->pending_gc_next.exchange(nullptr);
+    record->queued_for_gc_release.store(false, std::memory_order_release);
+    drained_count += 1;
+    if (owns_record(record) && (record->active || record->awaiting_gc_release)) {
+      if (!record->js_object.IsEmpty()) {
+        record->awaiting_gc_release = false;
+      } else if (record->ownership ==
+                     V8TypedObjectOwnership::ENGINE_OWNED_OBJECT &&
+                 has_signal_connections_for_record(record) &&
+                 !record->native_destroyed.load(std::memory_order_acquire)) {
+        record->awaiting_gc_release = true;
+      } else {
+        if (release_record_on_owner_thread(record, true)) {
+          gc_release_count += 1;
+        } else {
+          enqueue_gc_release(record);
+        }
+      }
+    }
+    try_recycle_record_on_owner_thread(record);
+    record = next;
+  }
+  if (drained_count != 0) {
+    pending_gc_release_count.fetch_sub(
+        drained_count,
+        std::memory_order_acq_rel);
+  }
+  owned_rids.erase(
+      std::remove_if(
+          owned_rids.begin(),
+          owned_rids.end(),
+          [](const std::unique_ptr<V8OwnedTypedRid> &record) {
+            return record == nullptr || !record->active;
+          }),
+      owned_rids.end());
+  return drain_signal_release_queue_at_safepoint();
+}
+
+bool V8TypedObjectArena::teardown() {
+  if (!is_owner_thread()) return false;
+  if (teardown_completed) return true;
+  // Installation may fail before the Object Host session is opened. Such a
+  // fresh arena owns no native bindings or callback producers, so teardown is
+  // a valid idempotent rollback instead of an attempted close of a null host
+  // session.
+  if (!session_started) {
+    if (engine_object_host != nullptr || engine_object_host_session != nullptr ||
+        active_record_count != 0 ||
+        pending_native_destroy_count.load(std::memory_order_acquire) != 0 ||
+        pending_gc_release_count.load(std::memory_order_acquire) != 0 ||
+        pending_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+        rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+        js_owned_node_count != 0 || js_owned_node_head != nullptr) {
+      return false;
+    }
+    disposed = true;
+    native_variant_wrapper_state = nullptr;
+    reset_runtime_caches();
+    tombstone_callback_slots();
+    teardown_completed = true;
+    return true;
+  }
+  if (!disposed) {
+    if (!disconnect_all_signal_connections()) return false;
+    if (!begin_engine_object_host_close()) return false;
+    if (!drain_gc_queue_at_safepoint()) return false;
+    teardown_completed = false;
+    disposed = true;
+    if (signal_release_queue != nullptr) signal_release_queue->close();
+    tombstone_callback_slots();
+  }
+  bool lifetime_release_succeeded = true;
+  for (size_t page_cursor = pages.size(); page_cursor > 0; page_cursor -= 1) {
+    const RecordPage &page = pages[page_cursor - 1];
+    for (size_t index = 0; index < kRecordsPerPage; index += 1) {
+      V8TypedObjectRecord &record = page[index];
+      clear_published_receiver_token(&record);
+      record.js_object.Reset();
+      record.cached_node_name.Reset();
+      if (record.active || record.awaiting_gc_release) {
+        lifetime_release_succeeded =
+            release_record_on_owner_thread(&record, false) &&
+            lifetime_release_succeeded;
+      } else {
+        lifetime_release_succeeded =
+            detach_engine_object_host_binding(&record) && lifetime_release_succeeded;
+      }
+    }
+  }
+  if (pending_native_destroy_count.load(std::memory_order_acquire) != 0 ||
+      pending_gc_release_count.load(std::memory_order_acquire) != 0 ||
+      pending_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+      rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+      js_owned_node_count != 0 || js_owned_node_head != nullptr) {
+    return false;
+  }
+  if (!finish_engine_object_host_close()) return false;
+  // The Object Host callback barrier is closed here, so no producer can
+  // publish an intrusive queue node while teardown clears terminal state.
+  pending_gc_head.store(nullptr);
+  pending_gc_release_count.store(0);
+  pending_native_destroy_head.store(nullptr);
+  pending_native_destroy_count.store(0);
+  pending_ref_transition_head.store(nullptr);
+  pending_ref_transition_count.store(0);
+  js_owned_node_head = nullptr;
+  js_owned_node_count = 0;
+  for (size_t page_cursor = pages.size(); page_cursor > 0; page_cursor -= 1) {
+    const RecordPage &page = pages[page_cursor - 1];
+    for (size_t index = 0; index < kRecordsPerPage; index += 1) {
+      V8TypedObjectRecord &record = page[index];
+      record.opaque.arena = nullptr;
+      record.opaque.registry = nullptr;
+      record.opaque.owner_record = nullptr;
+      record.pending_gc_next.store(nullptr);
+      record.pending_native_destroy_next.store(nullptr);
+      record.queued_for_gc_release.store(false);
+      record.queued_for_native_destroy.store(false);
+      record.engine_object_host_binding_active.store(
+          false,
+          std::memory_order_release);
+      record.engine_object_host_binding_flags = 0;
+      record.engine_object_host_reference_count = 0;
+      record.pending_ref_transition_next.store(nullptr);
+      record.queued_for_ref_transition.store(false);
+      record.ref_transition_published.store(0);
+      record.ref_transition_consumed_count = 0;
+      record.ref_external_reference = false;
+      record.js_owned_node_previous = nullptr;
+      record.js_owned_node_next = nullptr;
+      record.js_owned_node_listed = false;
+      record.node_attached = false;
+      record.finalization_complete = true;
+      record.disposal_in_progress = false;
+      record.recycle_requested = false;
+    }
+  }
+  active_record_count = 0;
+  free_list.clear();
+  reset_runtime_caches();
+  for (size_t page_cursor = pages.size(); page_cursor > 0; page_cursor -= 1) {
+    const RecordPage &page = pages[page_cursor - 1];
+    for (size_t index = kRecordsPerPage; index > 0; index -= 1) {
+      V8TypedObjectRecord &record = page[index - 1];
+      uint32_t next_generation = 0;
+      if (!advance_generation(record.opaque.generation, next_generation)) {
+        generation_exhausted = true;
+      }
+      record.opaque.generation = next_generation;
+      record.opaque.runtime_id = 0;
+      record.opaque.class_id = 0;
+      record.opaque.object_handle = 0;
+      record.opaque.object_id = ObjectID();
+      record.opaque.native_ptr = nullptr;
+      record.opaque.engine_object_ptr = nullptr;
+      record.opaque.owner_record = &record;
+      record.opaque.owns_handle = false;
+      record.opaque.owns_native_object = false;
+      record.node_compatible = false;
+      record.node_attached = false;
+      record.has_signal_connections = false;
+      record.active = false;
+      record.awaiting_gc_release = false;
+      record.disposal_in_progress = false;
+      record.native_destroyed.store(false);
+      record.host_binding_runtime_id.store(0, std::memory_order_release);
+      record.host_binding_generation.store(0, std::memory_order_release);
+      record.host_object_key = 0;
+      record.finalization_complete = false;
+      record.recycle_requested = false;
+      if (next_generation != 0) free_list.push_back(&record);
+    }
+  }
+  native_variant_wrapper_state = nullptr;
+  session_started = false;
+  teardown_completed = true;
+  return true;
+}
+
+bool V8TypedObjectArena::detach_for_isolate_dispose() {
+  if (!is_owner_thread()) return false;
+  if (detached_for_isolate_dispose) {
+    return isolate == nullptr && disposed && teardown_completed;
+  }
+  if (!disposed || !teardown_completed || session_started || isolate == nullptr) {
+    return false;
+  }
+  stable_callback_data_template.Reset();
+  if (isolate->GetData(0) == this) isolate->SetData(0, nullptr);
+  for (const std::unique_ptr<V8StableCallbackSlot> &slot : callback_slots) {
+    if (slot != nullptr) slot->isolate = nullptr;
+  }
+  isolate = nullptr;
+  detached_for_isolate_dispose = true;
+  return true;
+}
+
+Dictionary V8TypedObjectArena::snapshot() const {
+  Dictionary result;
+  result["runtimeId"] = int64_t(arena_runtime_id);
+  result["pageCount"] = int64_t(pages.size());
+  result["recordCapacity"] = int64_t(pages.size() * kRecordsPerPage);
+  result["activeRecordCount"] = int64_t(active_record_count);
+  result["pendingGcReleaseCount"] = int64_t(pending_gc_release_count.load());
+  result["pendingNativeDestroyCount"] =
+      int64_t(pending_native_destroy_count.load());
+  result["signalConnectionReleasePendingCount"] = int64_t(
+      signal_release_queue == nullptr ? 0 : signal_release_queue->pending_count());
+  result["nativeDestroyEnqueueCount"] =
+      int64_t(native_destroy_enqueue_count.load());
+  result["nativeDestroyDrainCount"] = int64_t(native_destroy_drain_count);
+  result["lifetimeBackend"] = "engine-object-host-v1";
+  result["engineObjectHostSessionOpen"] =
+      engine_object_host_session != nullptr;
+  result["engineObjectHostLiveBindingCount"] = int64_t(
+      engine_object_host == nullptr || engine_object_host_session == nullptr
+          ? 0
+          : engine_object_host->live_binding_count(engine_object_host_session));
+  result["engineObjectHostCallbacksInFlight"] = int64_t(
+      engine_object_host == nullptr || engine_object_host_session == nullptr
+          ? 0
+          : engine_object_host->callback_in_flight_count(
+                engine_object_host_session));
+  result["rejectedRefTransitionCount"] = int64_t(
+      rejected_ref_transition_count.load(std::memory_order_acquire));
+  result["pendingRefTransitionCount"] = int64_t(
+      pending_ref_transition_count.load(std::memory_order_acquire));
+  result["refTransitionEnqueueCount"] = int64_t(
+      ref_transition_enqueue_count.load(std::memory_order_acquire));
+  result["refTransitionDrainCount"] = int64_t(ref_transition_drain_count);
+  result["jsOwnedNodeCount"] = int64_t(js_owned_node_count);
+  result["nodeStateQueryCount"] = int64_t(node_state_query_count);
+  result["nodeStateTransitionCount"] =
+      int64_t(node_state_transition_count);
+  result["nodeStateQueryFailureCount"] =
+      int64_t(node_state_query_failure_count);
+  result["recordAllocationCount"] = int64_t(record_allocation_count);
+  result["recordReuseCount"] = int64_t(record_reuse_count);
+  result["explicitDisposeCount"] = int64_t(explicit_dispose_count);
+  result["gcReleaseCount"] = int64_t(gc_release_count);
+  result["nativeDestroyCount"] = int64_t(native_destroy_count);
+  result["refReleaseCount"] = int64_t(ref_release_count);
+  result["directNativeRecordCount"] = int64_t(direct_native_record_count);
+  result["directRefRetainCount"] = int64_t(direct_ref_retain_count);
+  result["directRefReleaseCount"] = int64_t(direct_ref_release_count);
+  result["lazyHandleBindCount"] = int64_t(lazy_handle_bind_count);
+  result["lazyHandleReleaseCount"] = int64_t(lazy_handle_release_count);
+  result["engineExternalDestroyCount"] = int64_t(engine_external_destroy_count);
+  result["wrapperBindCount"] = int64_t(wrapper_bind_count);
+  result["receiverTokenClearCount"] = int64_t(receiver_token_clear_count);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  result["receiverResolveCount"] = int64_t(receiver_resolve_count);
+  result["objectArgumentResolveCount"] = int64_t(object_argument_resolve_count);
+  result["secondaryReceiverValidateCount"] =
+      int64_t(secondary_receiver_validate_count);
+  result["fastApiMethodCallCount"] = int64_t(fast_api_method_call_count);
+  result["fastApiMethodRejectCount"] = int64_t(fast_api_method_reject_count);
+#endif
+  result["directNativeReleaseCount"] = int64_t(direct_native_release_count);
+  result["directNativeReleaseConfirmationMissCount"] =
+      int64_t(direct_native_release_confirmation_miss_count);
+  result["constructorDataCount"] = int64_t(constructor_data.size());
+  result["directMethodDataCount"] = int64_t(direct_method_data.size());
+  result["directMethodDispatchDataCount"] = int64_t(direct_method_dispatch_data.size());
+  result["directPropertyDataCount"] = int64_t(direct_property_data.size());
+  result["directPropertyDispatchDataCount"] = int64_t(direct_property_dispatch_data.size());
+  result["directSignalDataCount"] = int64_t(direct_signal_data.size());
+  int64_t callback_slot_active_count = 0;
+  int64_t callback_slot_tombstone_count = 0;
+  for (const std::unique_ptr<V8StableCallbackSlot> &slot : callback_slots) {
+    if (slot != nullptr && !slot->tombstone && slot->payload != nullptr) {
+      callback_slot_active_count += 1;
+    } else if (slot != nullptr) {
+      callback_slot_tombstone_count += 1;
+    }
+  }
+  result["callbackSlotCount"] = int64_t(callback_slots.size());
+  result["callbackSlotCapacity"] = int64_t(callback_slots.capacity());
+  result["callbackSlotActiveCount"] = callback_slot_active_count;
+  result["callbackSlotTombstoneCount"] = callback_slot_tombstone_count;
+  result["callbackSlotReuseCount"] = int64_t(callback_slot_reuse_count);
+  result["callbackSlotHashCollisionCount"] =
+      int64_t(callback_slot_hash_collision_count);
+  int64_t live_signal_globals = 0;
+  int64_t weak_signal_function_globals = 0;
+  int64_t strong_signal_function_globals = 0;
+  for (const auto &cached : signal_connection_cache) {
+    const std::unique_ptr<V8DirectSignalConnectionCacheEntry> &entry =
+        cached.second;
+    if (entry == nullptr) continue;
+    if (!entry->callback_function.IsEmpty()) {
+      live_signal_globals += 1;
+      if (entry->callback_function.IsWeak()) {
+        weak_signal_function_globals += 1;
+      } else {
+        strong_signal_function_globals += 1;
+      }
+    }
+  }
+  result["signalConnectionCacheEntryCount"] = int64_t(signal_connection_cache.size());
+  result["signalConnectionCacheLiveGlobalCount"] = live_signal_globals;
+  result["signalConnectionCacheWeakFunctionGlobalCount"] =
+      weak_signal_function_globals;
+  result["signalConnectionCacheStrongFunctionGlobalCount"] =
+      strong_signal_function_globals;
+  result["signalConnectionCachePeakCount"] = int64_t(signal_connection_cache_peak_count);
+  result["signalConnectionCacheInsertCount"] = int64_t(signal_connection_cache_insert_count);
+  result["signalConnectionCacheEraseCount"] = int64_t(signal_connection_cache_erase_count);
+  result["ownerThread"] = is_owner_thread();
+  result["disposed"] = disposed;
+  result["sessionStarted"] = session_started;
+  result["teardownCompleted"] = teardown_completed;
+  result["runtimeEpochExhausted"] = runtime_epoch_exhausted;
+  result["generationExhausted"] = generation_exhausted;
+  result["detachedForIsolateDispose"] = detached_for_isolate_dispose;
+  return result;
+}
+
+JsBradgeTypedBindingRegistry *V8TypedObjectArena::binding_registry() const {
+  return is_owner_thread() && !disposed ? registry : nullptr;
+}
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+void V8TypedObjectArena::fail_next_callback_slot_allocation_for_test() {
+  if (!is_owner_thread() || disposed) return;
+  fail_next_callback_slot_allocation = true;
+}
+
+void V8TypedObjectArena::fail_next_callback_membership_insert_for_test() {
+  if (!is_owner_thread() || disposed) return;
+  fail_next_callback_membership_insert = true;
+}
+
+void V8TypedObjectArena::fail_next_callback_data_template_for_test() {
+  if (!is_owner_thread() || disposed) return;
+  fail_next_callback_data_template = true;
+}
+
+void V8TypedObjectArena::fail_next_callback_data_object_for_test() {
+  if (!is_owner_thread() || disposed) return;
+  fail_next_callback_data_object = true;
+}
+
+void V8TypedObjectArena::fail_callback_data_at_for_test(
+    uint64_t callback_ordinal) {
+  if (!is_owner_thread() || disposed) return;
+  fail_callback_data_ordinal = callback_ordinal;
+  callback_data_attempt_count = 0;
+}
+
+bool V8TypedObjectArena::consume_callback_data_object_failure_for_test() {
+  if (!is_owner_thread() || disposed) return false;
+  callback_data_attempt_count += 1;
+  const bool fail_ordinal = fail_callback_data_ordinal != 0 &&
+      callback_data_attempt_count == fail_callback_data_ordinal;
+  if (fail_ordinal) fail_callback_data_ordinal = 0;
+  if (fail_next_callback_data_object) {
+    fail_next_callback_data_object = false;
+    return true;
+  }
+  return fail_ordinal;
+}
+
+#endif
+
+bool V8TypedObjectArena::owns_record(const V8TypedObjectRecord *record) const {
+  return owns_record_address(record);
+}
+
+bool V8TypedObjectArena::is_owner_thread() const {
+  return owner_thread_is_godot_main_thread &&
+      std::this_thread::get_id() == owner_thread;
+}
+
+uint32_t V8TypedObjectArena::runtime_id() const {
+  return arena_runtime_id;
+}
+
+V8NativeVariantWrapperState *V8TypedObjectArena::native_variant_state() const {
+  return native_variant_wrapper_state;
+}
+
+v8::Local<v8::ObjectTemplate> V8TypedObjectArena::find_object_template(uint32_t class_id) const {
+  for (const std::unique_ptr<ObjectTemplateCacheEntry> &entry : object_templates) {
+    if (entry != nullptr && entry->class_id == class_id && !entry->object_template.IsEmpty()) {
+      return entry->object_template.Get(isolate);
+    }
+  }
+  return {};
+}
+
+void V8TypedObjectArena::cache_object_template(
+    uint32_t class_id,
+    v8::Local<v8::ObjectTemplate> object_template) {
+  if (object_template.IsEmpty()) return;
+  std::unique_ptr<ObjectTemplateCacheEntry> entry(new ObjectTemplateCacheEntry);
+  entry->class_id = class_id;
+  entry->object_template.Reset(isolate, object_template);
+  object_templates.push_back(std::move(entry));
+}
+
+v8::Local<v8::ObjectTemplate> V8TypedObjectArena::find_rid_template() const {
+  return rid_template.IsEmpty() ? v8::Local<v8::ObjectTemplate>() : rid_template.Get(isolate);
+}
+
+void V8TypedObjectArena::cache_rid_template(v8::Local<v8::ObjectTemplate> object_template) {
+  rid_template.Reset(isolate, object_template);
+}
+
+V8OwnedTypedRid *V8TypedObjectArena::own_rid(const RID &rid) {
+  std::unique_ptr<V8OwnedTypedRid> record(new V8OwnedTypedRid);
+  record->rid = rid;
+  record->arena = this;
+  record->active = true;
+  V8OwnedTypedRid *raw = record.get();
+  owned_rids.push_back(std::move(record));
+  return raw;
+}
+
+void V8TypedObjectArena::release_rid(V8OwnedTypedRid *record) {
+  if (record == nullptr || record->arena != this) return;
+  record->active = false;
+}
+
+v8::Local<v8::Function> V8TypedObjectArena::typed_array_values() const {
+  return typed_array_values_function.IsEmpty()
+      ? v8::Local<v8::Function>()
+      : typed_array_values_function.Get(isolate);
+}
+
+void V8TypedObjectArena::cache_typed_array_values(v8::Local<v8::Function> values) {
+  typed_array_values_function.Reset(isolate, values);
+}
+
+v8::Local<v8::Object> V8TypedObjectArena::standard_object_prototype() const {
+  return standard_object_prototype_object.IsEmpty()
+      ? v8::Local<v8::Object>()
+      : standard_object_prototype_object.Get(isolate);
+}
+
+void V8TypedObjectArena::cache_standard_object_prototype(
+    v8::Local<v8::Object> prototype) {
+  if (prototype.IsEmpty()) return;
+  standard_object_prototype_object.Reset(isolate, prototype);
+}
+
+v8::Local<v8::Object> V8TypedObjectArena::native_value_prototype(
+    V8NativeValuePrototype type) const {
+  const v8::Global<v8::Object> &slot = native_value_prototypes[size_t(type)];
+  return slot.IsEmpty() ? v8::Local<v8::Object>() : slot.Get(isolate);
+}
+
+void V8TypedObjectArena::cache_native_value_prototype(
+    V8NativeValuePrototype type,
+    v8::Local<v8::Object> prototype) {
+  if (prototype.IsEmpty()) return;
+  native_value_prototypes[size_t(type)].Reset(isolate, prototype);
+}
+
+v8::Local<v8::String> V8TypedObjectArena::cached_name(
+    V8CachedName name,
+    const char *text) {
+  v8::Global<v8::String> &slot = cached_names[size_t(name)];
+  if (slot.IsEmpty()) {
+    slot.Reset(
+        isolate,
+        v8::String::NewFromUtf8(isolate, text, v8::NewStringType::kInternalized).ToLocalChecked());
+  }
+  return slot.Get(isolate);
+}
+
+V8TypedConstructorData *V8TypedObjectArena::own_constructor_data(
+    uint32_t class_id,
+    const char *class_name) {
+  if (!is_owner_thread() || disposed || class_id == 0 || class_name == nullptr ||
+      engine_object_host == nullptr || engine_object_host_session == nullptr) {
+    return nullptr;
+  }
+  JsBradgeEngineClassV1 engine_class =
+      engine_object_host->resolve_class(class_name);
+  std::unique_ptr<V8TypedConstructorData> data(new V8TypedConstructorData);
+  data->registry = registry;
+  data->arena = this;
+  data->class_id = class_id;
+  data->engine_class = engine_class;
+  data->callback_key = class_id;
+  V8TypedConstructorData *raw = data.get();
+  constructor_data.push_back(std::move(data));
+  return raw;
+}
+
+V8TypedObjectRecord *V8TypedObjectArena::construct_typed_object(
+    V8TypedConstructorData *data) {
+  if (!is_owner_thread() || disposed || data == nullptr ||
+      data->arena != this || data->registry != registry ||
+      data->engine_class == nullptr || engine_object_host == nullptr ||
+      engine_object_host_session == nullptr) {
+    return nullptr;
+  }
+  V8TypedObjectAllocationFailure failure =
+      V8TypedObjectAllocationFailure::NONE;
+  V8TypedObjectRecord *record = allocate(
+      data->class_id,
+      0,
+      false,
+      nullptr,
+      true,
+      true,
+      nullptr,
+      &failure,
+      V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION);
+  if (record == nullptr) return nullptr;
+
+  const auto discard_reservation = [&]() {
+    const bool was_active = record->active;
+    record->active = false;
+    record->awaiting_gc_release = false;
+    record->disposal_in_progress = false;
+    record->finalization_complete = true;
+    record->recycle_requested = true;
+    if (was_active && active_record_count > 0) active_record_count -= 1;
+    try_recycle_record_on_owner_thread(record);
+  };
+
+  JsBradgeEngineObjectV1 engine_object = nullptr;
+  JsBradgeObjectBindingStateV1 state{
+      uint32_t(sizeof(JsBradgeObjectBindingStateV1))};
+  const uint32_t result = engine_object_host->construct_attached(
+      engine_object_host_session,
+      data->engine_class,
+      record,
+      &engine_object,
+      &state);
+  if (result != JSBRADGE_OBJECT_HOST_OK || engine_object == nullptr) {
+    discard_reservation();
+    return nullptr;
+  }
+
+  record->opaque.engine_object_ptr = engine_object;
+  record->host_object_key = reinterpret_cast<uintptr_t>(engine_object);
+  record->engine_object_host_binding_active.store(
+      true,
+      std::memory_order_release);
+  if (state.object_id == 0) {
+    (void)abort_constructed_object(engine_object, record);
+    discard_reservation();
+    return nullptr;
+  }
+  record->opaque.object_id = ObjectID(state.object_id);
+  record->engine_object_host_binding_flags = state.flags;
+  record->engine_object_host_reference_count = state.reference_count;
+  record->node_compatible =
+      (state.flags & JSBRADGE_OBJECT_BINDING_NODE) != 0;
+  record->node_attached =
+      (state.flags & JSBRADGE_OBJECT_BINDING_NODE_ATTACHED) != 0;
+  record->ownership =
+      (state.flags & JSBRADGE_OBJECT_BINDING_REFCOUNTED) != 0
+      ? V8TypedObjectOwnership::REF_COUNTED_OBJECT
+      : V8TypedObjectOwnership::JS_OWNED_OBJECT;
+  record->direct_ref_retained =
+      record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT;
+  if (record->direct_ref_retained) {
+    direct_ref_retain_count += 1;
+    const bool external_reference = state.reference_count > 1;
+    record->ref_transition_published.store(
+        external_reference ? REF_TRANSITION_STATE_MASK : 0,
+        std::memory_order_release);
+    record->ref_external_reference = external_reference;
+  }
+  if (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+      record->node_compatible) {
+    link_js_owned_node_record(record);
+  }
+  direct_native_record_count += 1;
+  return record;
+}
+
+bool V8TypedObjectArena::abort_constructed_object(
+    Object *object,
+    V8TypedObjectRecord *expected_or_null) {
+  return object != nullptr && abort_constructed_object(
+      reinterpret_cast<JsBradgeEngineObjectV1>(object->_owner),
+      expected_or_null);
+}
+
+bool V8TypedObjectArena::abort_constructed_object(
+    JsBradgeEngineObjectV1 object,
+    V8TypedObjectRecord *expected_or_null) {
+  if (!is_owner_thread() || disposed || object == nullptr ||
+      engine_object_host == nullptr || engine_object_host_session == nullptr) {
+    return false;
+  }
+  const uint32_t result = engine_object_host->abort_constructed(
+      engine_object_host_session,
+      object,
+      expected_or_null);
+  if (result != JSBRADGE_OBJECT_HOST_OK) return false;
+  if (expected_or_null != nullptr) {
+    expected_or_null->engine_object_host_binding_active.store(
+        false,
+        std::memory_order_release);
+  }
+  return true;
+}
+
+V8TypedConstructorData *V8TypedObjectArena::find_constructor_data(uint32_t class_id) const {
+  for (const std::unique_ptr<V8TypedConstructorData> &data : constructor_data) {
+    if (data != nullptr && data->class_id == class_id) return data.get();
+  }
+  return nullptr;
+}
+
+V8DirectTypedMethodData *V8TypedObjectArena::get_direct_method_data(
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    JsBradgeTypedDirectObjectMethodThunk direct_required_object_thunk,
+    JsBradgeTypedDirectObjectMethodThunk direct_destructive_thunk,
+    JsBradgeTypedDisposalMode disposal_mode,
+    int required_argument_count,
+    int argument_count,
+    bool is_vararg) {
+  for (const std::unique_ptr<V8DirectTypedMethodData> &record : direct_method_data) {
+    if (record->declaring_class_id == declaring_class_id &&
+        record->method_id == method_id &&
+        record->direct_required_object_thunk == direct_required_object_thunk &&
+        record->direct_destructive_thunk == direct_destructive_thunk &&
+        record->disposal_mode == disposal_mode &&
+        record->required_argument_count == required_argument_count &&
+        record->argument_count == argument_count &&
+        record->is_vararg == is_vararg) return record.get();
+  }
+  std::unique_ptr<V8DirectTypedMethodData> data(new V8DirectTypedMethodData);
+  data->declaring_class_id = declaring_class_id;
+  data->method_id = method_id;
+  data->thunk = registry == nullptr
+      ? nullptr
+      : registry->resolve_typed_method_thunk(
+          declaring_class_id,
+          method_id,
+           declaring_class_id,
+           disposal_mode);
+  data->direct_required_object_thunk = direct_required_object_thunk;
+  data->direct_destructive_thunk = direct_destructive_thunk;
+  data->disposal_mode = disposal_mode;
+  data->packed_array_signature = registry == nullptr
+      ? 0
+      : registry->typed_method_packed_array_signature(declaring_class_id, method_id);
+  data->required_argument_count = required_argument_count;
+  data->argument_count = argument_count;
+  data->is_vararg = is_vararg;
+  V8DirectTypedMethodData *raw = data.get();
+  direct_method_data.push_back(std::move(data));
+  return raw;
+}
+
+V8DirectTypedMethodDispatchData *V8TypedObjectArena::get_direct_method_dispatch_data(
+    uint32_t class_id,
+    const char *js_name) {
+  const std::string key = js_name == nullptr ? std::string() : std::string(js_name);
+  for (const std::unique_ptr<V8DirectTypedMethodDispatchData> &record : direct_method_dispatch_data) {
+    if (record->class_id == class_id && record->js_name == key) return record.get();
+  }
+  std::unique_ptr<V8DirectTypedMethodDispatchData> data(new V8DirectTypedMethodDispatchData);
+  data->class_id = class_id;
+  data->js_name = key;
+  data->callback_key = callback_name_key(class_id, key);
+  V8DirectTypedMethodDispatchData *raw = data.get();
+  direct_method_dispatch_data.push_back(std::move(data));
+  return raw;
+}
+
+void V8TypedObjectArena::add_direct_method_candidate(
+    V8DirectTypedMethodDispatchData *dispatch,
+    V8DirectTypedMethodData *method) {
+  if (dispatch == nullptr || method == nullptr) return;
+  for (const V8DirectTypedMethodData *candidate : dispatch->methods) {
+    if (candidate->declaring_class_id == method->declaring_class_id &&
+        candidate->method_id == method->method_id &&
+        candidate->disposal_mode == method->disposal_mode &&
+        candidate->required_argument_count == method->required_argument_count &&
+        candidate->argument_count == method->argument_count) return;
+  }
+  dispatch->methods.push_back(method);
+}
+
+V8DirectTypedPropertyData *V8TypedObjectArena::get_direct_property_data(
+    uint32_t class_id,
+    uint32_t property_id,
+    JsBradgeTypedScalarKind scalar_kind,
+    JsBradgeTypedScalarPropertyGetter scalar_getter,
+    JsBradgeTypedScalarPropertySetter scalar_setter,
+    JsBradgeTypedFlatValueKind flat_value_kind,
+    JsBradgeTypedFlatPropertyGetter flat_getter,
+    JsBradgeTypedFlatPropertySetter flat_setter,
+    JsBradgeTypedNativeVariantPropertyGetter native_variant_getter,
+    JsBradgeTypedNativeVariantPropertySetter native_variant_setter) {
+  for (const std::unique_ptr<V8DirectTypedPropertyData> &record : direct_property_data) {
+    if (record->class_id == class_id && record->property_id == property_id) {
+      return record->scalar_kind == scalar_kind &&
+              record->scalar_getter == scalar_getter &&
+              record->scalar_setter == scalar_setter &&
+              record->flat_value_kind == flat_value_kind &&
+              record->flat_getter == flat_getter &&
+              record->flat_setter == flat_setter &&
+              record->native_variant_getter == native_variant_getter &&
+              record->native_variant_setter == native_variant_setter
+          ? record.get()
+          : nullptr;
+    }
+  }
+  if (registry == nullptr) return nullptr;
+  JsBradgeTypedPropertyThunk getter_thunk = nullptr;
+  JsBradgeTypedPropertyThunk setter_thunk = nullptr;
+  uint32_t declaring_class_id = 0;
+  JsBradgePackedArrayKind packed_array_kind = JsBradgePackedArrayKind::NONE;
+  if (!registry->resolve_typed_property_binding(
+          class_id,
+          property_id,
+          getter_thunk,
+          setter_thunk,
+          declaring_class_id,
+          packed_array_kind)) {
+    return nullptr;
+  }
+  std::unique_ptr<V8DirectTypedPropertyData> data(new V8DirectTypedPropertyData);
+  data->class_id = class_id;
+  data->declaring_class_id = declaring_class_id;
+  data->property_id = property_id;
+  data->getter_thunk = getter_thunk;
+  data->setter_thunk = setter_thunk;
+  data->packed_array_kind = packed_array_kind;
+  data->scalar_kind = scalar_kind;
+  data->scalar_getter = scalar_getter;
+  data->scalar_setter = scalar_setter;
+  data->flat_value_kind = flat_value_kind;
+  data->flat_getter = flat_getter;
+  data->flat_setter = flat_setter;
+  data->native_variant_getter = native_variant_getter;
+  data->native_variant_setter = native_variant_setter;
+  V8DirectTypedPropertyData *raw = data.get();
+  direct_property_data.push_back(std::move(data));
+  return raw;
+}
+
+V8DirectTypedPropertyDispatchData *V8TypedObjectArena::get_direct_property_dispatch_data(
+    uint32_t class_id,
+    const char *js_name) {
+  const std::string key = js_name == nullptr ? std::string() : std::string(js_name);
+  for (const std::unique_ptr<V8DirectTypedPropertyDispatchData> &record : direct_property_dispatch_data) {
+    if (record->class_id == class_id && record->js_name == key) return record.get();
+  }
+  std::unique_ptr<V8DirectTypedPropertyDispatchData> data(new V8DirectTypedPropertyDispatchData);
+  data->class_id = class_id;
+  data->js_name = key;
+  data->callback_key = callback_name_key(class_id, key);
+  V8DirectTypedPropertyDispatchData *raw = data.get();
+  direct_property_dispatch_data.push_back(std::move(data));
+  return raw;
+}
+
+void V8TypedObjectArena::add_direct_property_candidate(
+    V8DirectTypedPropertyDispatchData *dispatch,
+    V8DirectTypedPropertyData *property) {
+  if (dispatch == nullptr || property == nullptr) return;
+  for (const V8DirectTypedPropertyData *candidate : dispatch->properties) {
+    if (candidate->class_id == property->class_id &&
+        candidate->property_id == property->property_id) return;
+  }
+  dispatch->properties.push_back(property);
+}
+
+V8DirectTypedSignalData *V8TypedObjectArena::get_direct_signal_data(uint32_t signal_id) {
+  for (const std::unique_ptr<V8DirectTypedSignalData> &record : direct_signal_data) {
+    if (record->signal_id == signal_id) return record.get();
+  }
+  std::unique_ptr<V8DirectTypedSignalData> data(new V8DirectTypedSignalData);
+  data->signal_id = signal_id;
+  data->callback_key = signal_id;
+  V8DirectTypedSignalData *raw = data.get();
+  direct_signal_data.push_back(std::move(data));
+  return raw;
+}
+
+bool V8TypedObjectArena::make_signal_connection_lookup_key(
+    V8TypedObjectRecord *record,
+    uint32_t signal_id,
+    v8::Local<v8::Value> callback_value,
+    uint64_t identity_token,
+    V8DirectSignalConnectionLookupKey &out_key) const {
+  out_key = V8DirectSignalConnectionLookupKey();
+  if (record == nullptr || callback_value.IsEmpty() || !owns_record(record)) {
+    return false;
+  }
+  out_key.record = record;
+  out_key.runtime_id = record->opaque.runtime_id;
+  out_key.generation = record->opaque.generation;
+  out_key.object_id = record->opaque.object_id;
+  out_key.class_id = record->opaque.class_id;
+  out_key.signal_id = signal_id;
+  out_key.function_callback = callback_value->IsFunction();
+  if (out_key.function_callback) {
+    if (identity_token == 0) return false;
+    out_key.identity_token = identity_token;
+    return true;
+  }
+  if (!callback_value->IsString()) return false;
+  v8::String::Utf8Value callback_id(isolate, callback_value);
+  if (*callback_id == nullptr) return false;
+  out_key.callback_id.assign(*callback_id, size_t(callback_id.length()));
+  return true;
+}
+
+bool V8TypedObjectArena::has_signal_connections_for_record(
+    const V8TypedObjectRecord *record) const {
+  return record != nullptr && record->has_signal_connections;
+}
+
+void V8TypedObjectArena::resume_deferred_gc_release_after_signal_connections_drained(
+    V8TypedObjectRecord *record) {
+  if (!is_owner_thread() || disposed || record == nullptr ||
+      !owns_record(record) || !record->active ||
+      record->finalization_complete || !record->awaiting_gc_release ||
+      !record->js_object.IsEmpty() ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      has_signal_connections_for_record(record)) {
+    return;
+  }
+  if (record->queued_for_gc_release.load(std::memory_order_acquire)) return;
+  if (release_record_on_owner_thread(record, true)) {
+    gc_release_count += 1;
+  } else {
+    enqueue_gc_release(record);
+  }
+}
+
+bool V8TypedObjectArena::signal_connection_cache_hit(
+    V8TypedObjectRecord *record,
+    uint32_t signal_id,
+    v8::Local<v8::Value> callback_value,
+    uint64_t identity_token) const {
+  V8DirectSignalConnectionLookupKey key;
+  if (!make_signal_connection_lookup_key(
+          record,
+          signal_id,
+          callback_value,
+          identity_token,
+          key)) {
+    return false;
+  }
+  return signal_connection_cache.find(key) != signal_connection_cache.end();
+}
+
+bool V8TypedObjectArena::find_signal_connection_identity(
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    uint32_t signal_id,
+    v8::Local<v8::Value> callback_value,
+    uint64_t identity_token,
+    std::shared_ptr<V8DirectSignalCallableOwner> &out_callable_owner) const {
+  out_callable_owner.reset();
+  V8TypedObjectRecord *record = receiver_token.candidate;
+  if (receiver_token.arena != this || record == nullptr ||
+      callback_value.IsEmpty() || !callback_value->IsFunction() ||
+      identity_token == 0 || !owns_record(record) ||
+      record->opaque.runtime_id != receiver_token.runtime_epoch ||
+      record->opaque.generation != receiver_token.generation) {
+    return false;
+  }
+  V8DirectSignalConnectionLookupKey key;
+  if (!make_signal_connection_lookup_key(
+          record,
+          signal_id,
+          callback_value,
+          identity_token,
+          key)) {
+    return false;
+  }
+  const auto cached = signal_connection_cache.find(key);
+  if (cached == signal_connection_cache.end() || cached->second == nullptr ||
+      cached->second->registry != registry ||
+      cached->second->callable_owner == nullptr) {
+    return false;
+  }
+  out_callable_owner = cached->second->callable_owner;
+  return true;
+}
+
+std::shared_ptr<V8DirectSignalCallableOwner>
+V8TypedObjectArena::create_signal_callable_owner(
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    uint32_t signal_id,
+    uint64_t identity_token) const {
+  V8TypedObjectRecord *record = receiver_token.candidate;
+  if (receiver_token.arena != this || record == nullptr ||
+      identity_token == 0 || signal_release_queue == nullptr ||
+      !owns_record(record) ||
+      record->opaque.runtime_id != receiver_token.runtime_epoch ||
+      record->opaque.generation != receiver_token.generation) {
+    return nullptr;
+  }
+  return std::make_shared<V8DirectSignalCallableOwner>(
+      signal_release_queue,
+      receiver_token.runtime_epoch,
+      receiver_token.generation,
+      record->opaque.object_id,
+      record->opaque.class_id,
+      signal_id,
+      identity_token);
+}
+
+void V8TypedObjectArena::remember_signal_connection(
+    V8TypedObjectRecord *record,
+    uint32_t signal_id,
+    v8::Local<v8::Value> callback_value,
+    uint64_t identity_token,
+    const std::shared_ptr<V8DirectSignalCallableOwner> &callable_owner,
+    uint32_t native_signal_id) {
+  V8DirectSignalConnectionLookupKey key;
+  if (!make_signal_connection_lookup_key(
+          record,
+          signal_id,
+          callback_value,
+          identity_token,
+          key) ||
+      signal_connection_cache.find(key) != signal_connection_cache.end()) {
+    return;
+  }
+  if (callback_value->IsFunction() &&
+      (callable_owner == nullptr ||
+       callable_owner->runtime_id() != record->opaque.runtime_id ||
+       callable_owner->record_generation() != record->opaque.generation ||
+       callable_owner->object_id() != record->opaque.object_id ||
+       callable_owner->class_id() != record->opaque.class_id ||
+       callable_owner->signal_id() != signal_id ||
+       callable_owner->identity_token() != identity_token)) {
+    return;
+  }
+  std::unique_ptr<V8DirectSignalConnectionCacheEntry> entry(new V8DirectSignalConnectionCacheEntry);
+  entry->lookup_key = key;
+  entry->registry = registry;
+  entry->record = record;
+  entry->runtime_id = record->opaque.runtime_id;
+  entry->generation = record->opaque.generation;
+  entry->object_id = record->opaque.object_id;
+  entry->class_id = record->opaque.class_id;
+  entry->signal_id = signal_id;
+  entry->native_signal_id = native_signal_id == 0 ? signal_id : native_signal_id;
+  entry->identity_token = identity_token;
+  entry->callable_owner = callable_owner;
+  if (callback_value->IsFunction()) {
+    if (identity_token == 0) return;
+    entry->callback_function.Reset(isolate, callback_value.As<v8::Function>());
+  }
+  V8DirectSignalConnectionCacheEntry *raw_entry = entry.get();
+  const auto inserted = signal_connection_cache.emplace(key, std::move(entry));
+  if (!inserted.second) return;
+  signal_connection_cache_by_record[record].insert(raw_entry);
+  record->has_signal_connections = true;
+  if (callable_owner != nullptr) {
+    signal_connection_cache_by_owner[callable_owner.get()] = raw_entry;
+  }
+  signal_connection_cache_insert_count += 1;
+  signal_connection_cache_peak_count = std::max<uint64_t>(
+      signal_connection_cache_peak_count,
+      uint64_t(signal_connection_cache.size()));
+}
+
+void V8TypedObjectArena::forget_signal_connection(
+    V8TypedObjectRecord *record,
+    uint32_t signal_id,
+    v8::Local<v8::Value> callback_value,
+    uint64_t identity_token) {
+  V8DirectSignalConnectionLookupKey key;
+  if (!make_signal_connection_lookup_key(
+          record,
+          signal_id,
+          callback_value,
+          identity_token,
+          key)) {
+    return;
+  }
+  const auto cached = signal_connection_cache.find(key);
+  if (cached != signal_connection_cache.end()) {
+    erase_signal_connection_entry(cached->second.get());
+    resume_deferred_gc_release_after_signal_connections_drained(record);
+  }
+}
+
+JsBradgeTypedCallResult V8TypedObjectArena::call_signal_lifecycle_operation(
+    V8DirectSignalConnectionCacheEntry *entry,
+    V8DirectSignalLifecycleOperation operation,
+    bool *out_connected) {
+  if (out_connected != nullptr) *out_connected = false;
+  const auto fail = [](JsBradgeTypedError error,
+                       const String &message) -> JsBradgeTypedCallResult {
+    JsBradgeTypedCallResult result;
+    result.error = error;
+    result.message = message;
+    return result;
+  };
+  if (entry == nullptr || entry->record == nullptr) {
+    return fail(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        "Typed signal lifecycle cache entry has no live receiver.");
+  }
+  V8TypedObjectRecord *record = entry->record;
+  if (!owns_record(record) || !record->active ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.native_ptr == nullptr) {
+    return fail(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        "Typed signal lifecycle receiver was disposed.");
+  }
+  if (entry->registry != registry ||
+      entry->runtime_id != arena_runtime_id ||
+      entry->runtime_id != record->opaque.runtime_id ||
+      entry->generation != record->opaque.generation ||
+      entry->object_id != record->opaque.object_id ||
+      entry->class_id != record->opaque.class_id ||
+      entry->signal_id == 0 || entry->native_signal_id == 0 ||
+      signal_lifecycle_hook == nullptr) {
+    return fail(
+        JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
+        "Typed signal lifecycle metadata or hook is unavailable.");
+  }
+
+  V8DirectSignalLifecycleRequest request;
+  request.registry = entry->registry;
+  request.record = record;
+  request.runtime_id = entry->runtime_id;
+  request.generation = entry->generation;
+  request.object_id = entry->object_id;
+  request.class_id = entry->class_id;
+  request.signal_id = entry->native_signal_id;
+  request.identity_token = entry->identity_token;
+  request.callback_id = entry->lookup_key.callback_id;
+  request.callable_owner = entry->callable_owner;
+  if (entry->lookup_key.function_callback) {
+    if (isolate == nullptr || entry->callback_function.IsEmpty() ||
+        entry->identity_token == 0 || entry->callable_owner == nullptr) {
+      return fail(
+          JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
+          "Typed signal lifecycle function callback is unavailable.");
+    }
+    request.callback_function = entry->callback_function.Get(isolate);
+    if (request.callback_function.IsEmpty()) {
+      return fail(
+          JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
+          "Typed signal lifecycle function callback became empty.");
+    }
+  } else if (request.callback_id.empty()) {
+    return fail(
+        JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
+        "Typed signal lifecycle callback id is empty.");
+  }
+  JsBradgeTypedCallResult result = signal_lifecycle_hook(
+      signal_lifecycle_user_data,
+      operation,
+      request);
+  if (operation == V8DirectSignalLifecycleOperation::QUERY_CONNECTED &&
+      result.error == JsBradgeTypedError::OK) {
+    if (result.value.kind != JsBradgeTypedReturnKind::BOOL ||
+        result.value.typed.kind != JsBradgeTypedValueKind::BOOL) {
+      return fail(
+          JsBradgeTypedError::JSB_TYPE_MISMATCH,
+          "Typed signal lifecycle query returned a non-boolean value.");
+    }
+    if (out_connected != nullptr) {
+      *out_connected = result.value.typed.bool_value;
+    }
+  }
+  return result;
+}
+
+bool V8TypedObjectArena::restore_signal_connection(
+    V8DirectSignalConnectionCacheEntry *entry,
+    JsBradgeTypedCallResult &out_error) {
+  bool connected = false;
+  const JsBradgeTypedCallResult initial_query = call_signal_lifecycle_operation(
+      entry,
+      V8DirectSignalLifecycleOperation::QUERY_CONNECTED,
+      &connected);
+  if (initial_query.error == JsBradgeTypedError::OK && connected) return true;
+
+  const JsBradgeTypedCallResult connect_result = call_signal_lifecycle_operation(
+      entry,
+      V8DirectSignalLifecycleOperation::CONNECT);
+  bool connected_after = false;
+  const JsBradgeTypedCallResult verify_result = call_signal_lifecycle_operation(
+      entry,
+      V8DirectSignalLifecycleOperation::QUERY_CONNECTED,
+      &connected_after);
+  if (connect_result.error == JsBradgeTypedError::OK &&
+      verify_result.error == JsBradgeTypedError::OK && connected_after) {
+    return true;
+  }
+
+  out_error.error = connect_result.error != JsBradgeTypedError::OK
+      ? connect_result.error
+      : (verify_result.error != JsBradgeTypedError::OK
+            ? verify_result.error
+            : JsBradgeTypedError::JSB_TYPE_MISMATCH);
+  out_error.message = "Typed signal rollback failed";
+  if (initial_query.error != JsBradgeTypedError::OK) {
+    out_error.message += "; initial_query=" + (
+        initial_query.message.is_empty()
+            ? JsBradgeTypedHandleStore::error_message(initial_query.error)
+            : initial_query.message);
+  }
+  if (connect_result.error != JsBradgeTypedError::OK) {
+    out_error.message += "; connect=" + (
+        connect_result.message.is_empty()
+            ? JsBradgeTypedHandleStore::error_message(connect_result.error)
+            : connect_result.message);
+  }
+  out_error.message += "; verify=" + (
+      verify_result.message.is_empty()
+          ? JsBradgeTypedHandleStore::error_message(verify_result.error)
+          : verify_result.message);
+  return false;
+}
+
+bool V8TypedObjectArena::rollback_signal_disconnect_transaction(
+    const SignalDisconnectTransaction &transaction,
+    const JsBradgeTypedCallResult &primary_error) {
+  if (transaction.connected_before.empty()) {
+    set_signal_lifecycle_failure(primary_error, {});
+    return true;
+  }
+  if (!transaction.connected_before.empty() &&
+      (isolate == nullptr || runtime_context.IsEmpty())) {
+    JsBradgeTypedCallResult rollback_error;
+    rollback_error.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+    rollback_error.message = "Typed signal rollback context is unavailable.";
+    set_signal_lifecycle_failure(primary_error, {rollback_error});
+    return false;
+  }
+  v8::Isolate::Scope isolate_scope(isolate);
+  v8::HandleScope handle_scope(isolate);
+  v8::Context::Scope context_scope(runtime_context.Get(isolate));
+  std::vector<JsBradgeTypedCallResult> rollback_errors;
+  rollback_errors.reserve(transaction.connected_before.size());
+  for (V8DirectSignalConnectionCacheEntry *entry :
+       transaction.connected_before) {
+    JsBradgeTypedCallResult rollback_error;
+    if (!restore_signal_connection(entry, rollback_error)) {
+      rollback_errors.push_back(rollback_error);
+    }
+  }
+  set_signal_lifecycle_failure(primary_error, rollback_errors);
+  return rollback_errors.empty();
+}
+
+bool V8TypedObjectArena::begin_signal_disconnect_transaction(
+    const std::vector<V8DirectSignalConnectionCacheEntry *> &entries,
+    SignalDisconnectTransaction &transaction) {
+  clear_signal_lifecycle_failure();
+  transaction.connected_before.clear();
+  transaction.connected_before.reserve(entries.size());
+  for (V8DirectSignalConnectionCacheEntry *entry : entries) {
+    bool connected = false;
+    const JsBradgeTypedCallResult query_result = call_signal_lifecycle_operation(
+        entry,
+        V8DirectSignalLifecycleOperation::QUERY_CONNECTED,
+        &connected);
+    if (query_result.error != JsBradgeTypedError::OK) {
+      set_signal_lifecycle_failure(query_result, {});
+      return false;
+    }
+    if (connected) transaction.connected_before.push_back(entry);
+  }
+
+  for (V8DirectSignalConnectionCacheEntry *entry :
+       transaction.connected_before) {
+    const JsBradgeTypedCallResult disconnect_result =
+        call_signal_lifecycle_operation(
+            entry,
+            V8DirectSignalLifecycleOperation::DISCONNECT);
+    bool connected_after = false;
+    const JsBradgeTypedCallResult verify_result = call_signal_lifecycle_operation(
+        entry,
+        V8DirectSignalLifecycleOperation::QUERY_CONNECTED,
+        &connected_after);
+    if (disconnect_result.error != JsBradgeTypedError::OK ||
+        verify_result.error != JsBradgeTypedError::OK || connected_after) {
+      JsBradgeTypedCallResult primary_error =
+          disconnect_result.error != JsBradgeTypedError::OK
+          ? disconnect_result
+          : verify_result;
+      if (primary_error.error == JsBradgeTypedError::OK) {
+        primary_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+        primary_error.message =
+            "Typed signal disconnect returned without changing native state.";
+      }
+      rollback_signal_disconnect_transaction(transaction, primary_error);
+      return false;
+    }
+  }
+  return true;
+}
+
+bool V8TypedObjectArena::disconnect_signal_connections_for_record(
+    V8TypedObjectRecord *record) {
+  SignalDisconnectTransaction transaction;
+  return begin_signal_disconnect_transaction_for_record(record, transaction);
+}
+
+bool V8TypedObjectArena::is_terminal_signal_connection_entry(
+    const V8DirectSignalConnectionCacheEntry *entry) const {
+  if (entry == nullptr || entry->record == nullptr ||
+      !owns_record(entry->record)) {
+    return false;
+  }
+  const V8TypedObjectRecord *record = entry->record;
+  return record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.native_ptr == nullptr;
+}
+
+bool V8TypedObjectArena::begin_signal_disconnect_transaction_for_record(
+    V8TypedObjectRecord *record,
+    SignalDisconnectTransaction &transaction) {
+  if (record == nullptr) {
+    transaction.connected_before.clear();
+    return true;
+  }
+  if (!record->has_signal_connections) {
+    transaction.connected_before.clear();
+    return true;
+  }
+  const auto record_entries = signal_connection_cache_by_record.find(record);
+  if (record_entries == signal_connection_cache_by_record.end()) {
+    transaction.connected_before.clear();
+    return true;
+  }
+  if (!record_entries->second.empty() &&
+      is_terminal_signal_connection_entry(*record_entries->second.begin())) {
+    clear_signal_lifecycle_failure();
+    clear_signal_connection_cache_for_record(record);
+    transaction.connected_before.clear();
+    return true;
+  }
+  if (isolate == nullptr || runtime_context.IsEmpty()) {
+    JsBradgeTypedCallResult failure;
+    failure.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
+    failure.message = "Typed signal lifecycle context is unavailable.";
+    set_signal_lifecycle_failure(failure, {});
+    return false;
+  }
+  v8::Isolate::Scope isolate_scope(isolate);
+  v8::HandleScope handle_scope(isolate);
+  const v8::Local<v8::Context> context = runtime_context.Get(isolate);
+  v8::Context::Scope context_scope(context);
+  const std::vector<V8DirectSignalConnectionCacheEntry *> entries(
+      record_entries->second.begin(),
+      record_entries->second.end());
+  return begin_signal_disconnect_transaction(entries, transaction);
+}
+
+bool V8TypedObjectArena::disconnect_all_signal_connections() {
+  if (signal_connection_cache.empty()) return true;
+  std::vector<V8DirectSignalConnectionCacheEntry *> entries;
+  std::vector<V8DirectSignalConnectionCacheEntry *> terminal_entries;
+  entries.reserve(signal_connection_cache.size());
+  terminal_entries.reserve(signal_connection_cache.size());
+  for (const auto &cached : signal_connection_cache) {
+    if (cached.second == nullptr) continue;
+    V8DirectSignalConnectionCacheEntry *entry = cached.second.get();
+    if (is_terminal_signal_connection_entry(entry)) {
+      terminal_entries.push_back(entry);
+    } else {
+      entries.push_back(entry);
+    }
+  }
+  for (V8DirectSignalConnectionCacheEntry *entry : terminal_entries) {
+    erase_signal_connection_entry(entry);
+  }
+  if (entries.empty()) {
+    clear_signal_lifecycle_failure();
+    return true;
+  }
+  if (isolate == nullptr || runtime_context.IsEmpty()) return false;
+
+  v8::Isolate::Scope isolate_scope(isolate);
+  v8::HandleScope handle_scope(isolate);
+  const v8::Local<v8::Context> context = runtime_context.Get(isolate);
+  v8::Context::Scope context_scope(context);
+  SignalDisconnectTransaction transaction;
+  if (!begin_signal_disconnect_transaction(entries, transaction)) return false;
+  for (V8DirectSignalConnectionCacheEntry *entry : entries) {
+    erase_signal_connection_entry(entry);
+  }
+  return true;
+}
+
+void V8TypedObjectArena::erase_signal_connection_entry(
+    V8DirectSignalConnectionCacheEntry *entry) {
+  if (entry == nullptr) return;
+  const V8DirectSignalConnectionLookupKey key = entry->lookup_key;
+  if (entry->callable_owner != nullptr) {
+    const auto owner_entry =
+        signal_connection_cache_by_owner.find(entry->callable_owner.get());
+    if (owner_entry != signal_connection_cache_by_owner.end() &&
+        owner_entry->second == entry) {
+      signal_connection_cache_by_owner.erase(owner_entry);
+    }
+  }
+  const auto record_entries = signal_connection_cache_by_record.find(entry->record);
+  if (record_entries != signal_connection_cache_by_record.end()) {
+    record_entries->second.erase(entry);
+    if (record_entries->second.empty()) {
+      entry->record->has_signal_connections = false;
+      signal_connection_cache_by_record.erase(record_entries);
+    }
+  }
+  entry->callback_function.Reset();
+  entry->callable_owner.reset();
+  signal_connection_cache.erase(key);
+  signal_connection_cache_erase_count += 1;
+}
+
+void V8TypedObjectArena::clear_signal_connection_cache_for_record(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr || !record->has_signal_connections) return;
+  const auto record_entries = signal_connection_cache_by_record.find(record);
+  if (record_entries == signal_connection_cache_by_record.end()) return;
+  const std::vector<V8DirectSignalConnectionCacheEntry *> entries(
+      record_entries->second.begin(),
+      record_entries->second.end());
+  for (V8DirectSignalConnectionCacheEntry *entry : entries) {
+    erase_signal_connection_entry(entry);
+  }
+}
+
+void V8TypedObjectArena::clear_signal_connection_cache() {
+  for (auto &record_entries : signal_connection_cache_by_record) {
+    if (record_entries.first != nullptr) {
+      record_entries.first->has_signal_connections = false;
+    }
+  }
+  for (auto &cached : signal_connection_cache) {
+    if (cached.second != nullptr) {
+      cached.second->callback_function.Reset();
+      cached.second->callable_owner.reset();
+      signal_connection_cache_erase_count += 1;
+    }
+  }
+  signal_connection_cache_by_owner.clear();
+  signal_connection_cache_by_record.clear();
+  signal_connection_cache.clear();
+}
+
+V8TypedObjectArena *V8TypedObjectArena::from_isolate(v8::Isolate *isolate) {
+  return isolate == nullptr ? nullptr : static_cast<V8TypedObjectArena *>(isolate->GetData(0));
+}
+
+bool V8TypedObjectArena::allocate_page() {
+  RecordPage page(new (std::nothrow) V8TypedObjectRecord[kRecordsPerPage]);
+  if (page == nullptr) return false;
+  V8TypedObjectRecord *records = page.get();
+  const uintptr_t start = reinterpret_cast<uintptr_t>(records);
+  constexpr size_t byte_count = sizeof(V8TypedObjectRecord) * kRecordsPerPage;
+  if (start == 0 || start > UINTPTR_MAX - byte_count) return false;
+  const RecordAddressRange range{start, start + byte_count, kRecordsPerPage};
+  try {
+    pages.reserve(pages.size() + 1);
+    record_address_ranges.reserve(record_address_ranges.size() + 1);
+    free_list.reserve(free_list.size() + kRecordsPerPage);
+  } catch (const std::bad_alloc &) {
+    return false;
+  }
+  pages.push_back(std::move(page));
+  const auto insertion = std::lower_bound(
+      record_address_ranges.begin(),
+      record_address_ranges.end(),
+      range.start,
+      [](const RecordAddressRange &existing, uintptr_t address) {
+        return existing.start < address;
+      });
+  record_address_ranges.insert(insertion, range);
+  for (size_t index = kRecordsPerPage; index > 0; index -= 1) {
+    V8TypedObjectRecord &record = records[index - 1];
+    record.opaque.generation = 1;
+    free_list.push_back(&record);
+  }
+  return true;
+}
+
+bool V8TypedObjectArena::owns_record_address(const V8TypedObjectRecord *record) const {
+  if (record == nullptr) return false;
+  const uintptr_t candidate_address = reinterpret_cast<uintptr_t>(record);
+  const auto upper = std::upper_bound(
+      record_address_ranges.begin(),
+      record_address_ranges.end(),
+      candidate_address,
+      [](uintptr_t address, const RecordAddressRange &range) {
+        return address < range.start;
+      });
+  if (upper == record_address_ranges.begin()) return false;
+  const RecordAddressRange &range = *(upper - 1);
+  if (candidate_address < range.start || candidate_address >= range.end) return false;
+  const uintptr_t delta = candidate_address - range.start;
+  return delta % sizeof(V8TypedObjectRecord) == 0 &&
+      delta / sizeof(V8TypedObjectRecord) < range.slot_count;
+}
+
+V8TypedObjectRecord *V8TypedObjectArena::find_native_identity_record(
+    Object *object) const {
+  return object == nullptr
+      ? nullptr
+      : lookup_engine_identity_record(
+            reinterpret_cast<JsBradgeEngineObjectV1>(object->_owner));
+}
+
+V8TypedObjectRecord *V8TypedObjectArena::lookup_engine_identity_record(
+    JsBradgeEngineObjectV1 object) const {
+  if (object == nullptr) return nullptr;
+  if (engine_object_host == nullptr || engine_object_host_session == nullptr) {
+    return nullptr;
+  }
+  return static_cast<V8TypedObjectRecord *>(engine_object_host->lookup(
+      engine_object_host_session,
+      object));
+}
+
+bool V8TypedObjectArena::rollback_failed_allocation_on_owner_thread(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr || !owns_record_address(record)) return false;
+  bool native_destroyed_during_rollback =
+      record->native_destroyed.load(std::memory_order_acquire);
+  const JsBradgeEngineObjectV1 engine_object =
+      record->opaque.engine_object_ptr;
+  if (record->js_created && engine_object != nullptr &&
+      !native_destroyed_during_rollback) {
+    V8TypedObjectRecord *expected =
+        record->engine_object_host_binding_active.load(
+            std::memory_order_acquire)
+        ? record
+        : nullptr;
+    if (!abort_constructed_object(engine_object, expected)) return false;
+    if (record->direct_ref_retained) direct_ref_release_count += 1;
+    native_destroy_count += 1;
+    native_destroyed_during_rollback = true;
+  } else {
+    V8TypedObjectRecord *expected =
+        record->engine_object_host_binding_active.load(
+            std::memory_order_acquire)
+        ? record
+        : nullptr;
+    if (record->direct_ref_retained && engine_object != nullptr) {
+      bool released_object_destroyed = false;
+      if (!release_retained_refcounted_through_host(
+              engine_object,
+              expected,
+              released_object_destroyed)) {
+        return false;
+      }
+      direct_ref_release_count += 1;
+      if (released_object_destroyed) {
+        native_destroy_count += 1;
+        native_destroyed_during_rollback = true;
+      }
+    } else if (!detach_engine_object_host_binding(record)) {
+      return false;
+    }
+  }
+  record->active = false;
+  record->opaque.object_id = ObjectID();
+  record->opaque.native_ptr = nullptr;
+  record->opaque.engine_object_ptr = nullptr;
+  record->direct_ref_retained = false;
+  record->native_destroyed.store(true, std::memory_order_release);
+  clear_published_receiver_token(record);
+  record->js_object.Reset();
+  record->cached_node_name.Reset();
+  record->opaque.object_handle = 0;
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->opaque.owns_handle = false;
+  record->opaque.owns_native_object = false;
+  record->awaiting_gc_release = false;
+  record->disposal_in_progress = false;
+  record->finalization_complete = true;
+  record->recycle_requested = true;
+  try_recycle_record_on_owner_thread(record);
+  return native_destroyed_during_rollback;
+}
+
+void V8TypedObjectArena::invalidate_external_object_on_owner_thread(
+    V8TypedObjectRecord *record) {
+  (void)finalize_record_release_on_owner_thread(record, nullptr, true);
+}
+
+bool V8TypedObjectArena::release_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    bool recycle) {
+  if (record == nullptr || !owns_record(record)) return false;
+  return finalize_record_release_on_owner_thread(record, nullptr, recycle);
+}
+
+bool V8TypedObjectArena::release_validated_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    Object *object,
+    bool recycle,
+    bool detached_node_verified) {
+  if (record == nullptr || object == nullptr) return false;
+  return finalize_record_release_on_owner_thread(
+      record, object, recycle, true, detached_node_verified);
+}
+
+bool V8TypedObjectArena::release_validated_direct_native_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    Object *object,
+    bool recycle) {
+  if (record == nullptr || object == nullptr ||
+      record->opaque.native_ptr != object) {
+    return false;
+  }
+  return release_validated_raw_engine_record_on_owner_thread(record, recycle);
+}
+
+bool V8TypedObjectArena::release_validated_raw_engine_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    bool recycle) {
+  return destroy_validated_raw_engine_record_on_owner_thread(
+      record,
+      recycle,
+      false);
+}
+
+bool V8TypedObjectArena::explicitly_destroy_validated_raw_engine_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    bool recycle) {
+  return destroy_validated_raw_engine_record_on_owner_thread(
+      record,
+      recycle,
+      true);
+}
+
+bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    bool recycle,
+    bool explicit_destroy) {
+  const bool ownership_allows_destroy = record != nullptr &&
+      (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+       (explicit_destroy &&
+        record->ownership == V8TypedObjectOwnership::ENGINE_OWNED_OBJECT));
+  if (!is_owner_thread() || disposed || record == nullptr ||
+      record->opaque.arena != this || record->opaque.registry != registry ||
+      record->opaque.runtime_id != arena_runtime_id || !record->active ||
+      record->finalization_complete || record->disposal_in_progress ||
+      !ownership_allows_destroy ||
+      record->opaque.engine_object_ptr == nullptr ||
+      record->host_object_key != reinterpret_cast<uintptr_t>(
+          record->opaque.engine_object_ptr) ||
+      record->native_destroyed.load(std::memory_order_acquire)) {
+    return false;
+  }
+  if (!explicit_destroy && record->node_compatible &&
+      (!query_and_apply_js_owned_node_state(record) ||
+       record->node_attached)) {
+    return false;
+  }
+  if (record->has_signal_connections && record->opaque.native_ptr == nullptr &&
+      ensure_native_wrapper(record) == nullptr) {
+    return false;
+  }
+  if (record->opaque.owns_handle && record->opaque.native_ptr == nullptr &&
+      ensure_native_wrapper(record) == nullptr) {
+    return false;
+  }
+  SignalDisconnectTransaction signal_transaction;
+  if (!begin_signal_disconnect_transaction_for_record(
+          record,
+          signal_transaction)) return false;
+
+  record->disposal_in_progress = true;
+  const bool recycle_requested_before = record->recycle_requested;
+  record->recycle_requested = record->recycle_requested || recycle;
+  if (record->native_destroyed.load(std::memory_order_acquire)) {
+    record->disposal_in_progress = false;
+    return false;
+  }
+  Object *const handle_release_native_ptr = record->opaque.native_ptr;
+  const ObjectID object_id_before = record->opaque.object_id;
+  tombstone_host_binding_before_release(record);
+
+  record->direct_native_release_confirmed.store(false, std::memory_order_relaxed);
+  DirectNativeReleaseContext direct_context{
+      this,
+      record,
+      record->host_object_key,
+      active_direct_native_release,
+  };
+  active_direct_native_release = &direct_context;
+  const uint32_t destroy_result = engine_object_host == nullptr ||
+      engine_object_host_session == nullptr
+      ? JSBRADGE_OBJECT_HOST_ERROR_SESSION_NOT_OPEN
+      : engine_object_host->destroy(
+            engine_object_host_session,
+            reinterpret_cast<JsBradgeEngineObjectV1>(
+                direct_context.owner_key),
+            record,
+            explicit_destroy
+                ? JSBRADGE_OBJECT_OWNERSHIP_EXPLICIT
+                : JSBRADGE_OBJECT_OWNERSHIP_JS);
+  active_direct_native_release = direct_context.previous;
+  if (destroy_result != JSBRADGE_OBJECT_HOST_OK) {
+    record->active = true;
+    record->native_destroyed.store(false, std::memory_order_release);
+    record->opaque.object_id = object_id_before;
+    record->opaque.native_ptr = handle_release_native_ptr;
+    record->recycle_requested = recycle_requested_before;
+    record->disposal_in_progress = false;
+    active_record_count += 1;
+    if (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+        record->node_compatible) {
+      link_js_owned_node_record(record);
+    }
+    JsBradgeTypedCallResult primary_error;
+    primary_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+    primary_error.message = String("Engine Object Host destroy rejected intent: ") +
+        String::num_int64(destroy_result);
+    (void)rollback_signal_disconnect_transaction(
+        signal_transaction,
+        primary_error);
+    return false;
+  }
+  const bool native_free_confirmed =
+      record->direct_native_release_confirmed.load(std::memory_order_acquire);
+  if (!native_free_confirmed) {
+    direct_native_release_confirmation_miss_count += 1;
+    // destroy() is authoritative and the Engine object no longer exists. Do
+    // not dereference the stale owner through detach() when a host callback
+    // invariant is violated; finish_close() will still reject the leaked host
+    // accounting and expose the failure.
+    record->engine_object_host_binding_active.store(
+        false,
+        std::memory_order_release);
+  }
+  const bool lifetime_released = !native_free_confirmed ||
+      detach_engine_object_host_binding(record);
+  if (!lifetime_released) return false;
+  clear_signal_connection_cache_for_record(record);
+  if (record->opaque.owns_handle && record->opaque.object_handle != 0 &&
+      registry != nullptr) {
+    if (record->lazy_handle_bound) lazy_handle_release_count += 1;
+    registry->release_validated_object(
+        record->opaque.object_handle,
+        handle_release_native_ptr,
+        true);
+  }
+  record->opaque.object_handle = 0;
+  record->opaque.owns_handle = false;
+  record->lazy_handle_bound = false;
+  record->opaque.owns_native_object = false;
+  direct_native_release_count += 1;
+  native_destroy_count += 1;
+
+  clear_published_receiver_token(record);
+  record->js_object.Reset();
+  record->cached_node_name.Reset();
+  record->opaque.engine_object_ptr = nullptr;
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->node_compatible = false;
+  record->has_signal_connections = false;
+  record->direct_ref_retained = false;
+  record->finalization_complete = true;
+  record->disposal_in_progress = false;
+  try_recycle_record_on_owner_thread(record);
+  return true;
+}
+
+bool V8TypedObjectArena::retire_validated_deferred_record_on_owner_thread(
+    V8TypedObjectRecord *record,
+    Object *object,
+    bool recycle,
+    bool signal_connections_prepared) {
+  if (!is_owner_thread() || record == nullptr || object == nullptr ||
+      !owns_record_address(record) || record->opaque.native_ptr != object ||
+      (record->ownership != V8TypedObjectOwnership::ENGINE_OWNED_OBJECT &&
+       record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT)) {
+    return false;
+  }
+  if (record->finalization_complete) {
+    record->recycle_requested = record->recycle_requested || recycle;
+    try_recycle_record_on_owner_thread(record);
+    return true;
+  }
+
+  const bool was_active = record->active;
+  if (!signal_connections_prepared &&
+      !disconnect_signal_connections_for_record(record)) return false;
+  record->recycle_requested = record->recycle_requested || recycle;
+  record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
+  record->opaque.owns_native_object = false;
+  if (!detach_engine_object_host_binding(record)) return false;
+  unlink_js_owned_node_record(record);
+  clear_signal_connection_cache_for_record(record);
+  record->active = false;
+  record->awaiting_gc_release = false;
+  record->disposal_in_progress = false;
+  if (was_active && active_record_count > 0) active_record_count -= 1;
+  if (record->opaque.owns_handle && record->opaque.object_handle != 0 && registry != nullptr) {
+    if (record->lazy_handle_bound) lazy_handle_release_count += 1;
+    registry->release_validated_object(
+        record->opaque.object_handle,
+        object,
+        false);
+  }
+  clear_published_receiver_token(record);
+  record->js_object.Reset();
+  record->cached_node_name.Reset();
+  record->opaque.object_handle = 0;
+  record->opaque.owns_handle = false;
+  record->opaque.owns_native_object = false;
+  record->opaque.native_ptr = nullptr;
+  record->opaque.engine_object_ptr = nullptr;
+  record->opaque.object_id = ObjectID();
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->lazy_handle_bound = false;
+  record->direct_ref_retained = false;
+  record->finalization_complete = true;
+  record->disposal_in_progress = false;
+  try_recycle_record_on_owner_thread(record);
+  return true;
+}
+
+bool V8TypedObjectArena::finalize_record_release_on_owner_thread(
+    V8TypedObjectRecord *record,
+    Object *validated_object,
+    bool recycle,
+    bool record_membership_validated,
+    bool detached_node_verified) {
+  if (!is_owner_thread() || record == nullptr ||
+      (!record_membership_validated && !owns_record_address(record))) {
+    return false;
+  }
+  if (record->finalization_complete) {
+    record->recycle_requested = record->recycle_requested || recycle;
+    try_recycle_record_on_owner_thread(record);
+    return true;
+  }
+
+  const bool was_active = record->active;
+  bool native_was_destroyed = record->native_destroyed.load(std::memory_order_acquire);
+  Object *handle_release_native_ptr = record->opaque.native_ptr;
+  JsBradgeEngineObjectV1 engine_object = record->opaque.engine_object_ptr;
+  Object *object = nullptr;
+  bool node_is_attached = false;
+  V8TypedObjectOwnership ownership = record->ownership;
+  if (ownership == V8TypedObjectOwnership::NAMESPACE_OBJECT) {
+    native_was_destroyed = false;
+  } else if (!native_was_destroyed) {
+    object = record->opaque.native_ptr;
+    if (engine_object == nullptr) {
+      native_was_destroyed = true;
+    } else {
+      if (validated_object != nullptr &&
+          (object != validated_object ||
+           reinterpret_cast<JsBradgeEngineObjectV1>(
+               validated_object->_owner) != engine_object)) {
+        return false;
+      }
+      if ((record->has_signal_connections || record->opaque.owns_handle) &&
+          object == nullptr) {
+        object = ensure_native_wrapper(record);
+        if (object == nullptr) return false;
+        handle_release_native_ptr = object;
+      }
+      if (ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+          record->node_compatible) {
+        if (!disposed && !query_and_apply_js_owned_node_state(record)) {
+          return false;
+        }
+        node_is_attached = record->node_attached;
+        if (node_is_attached && !disposed) {
+          return false;
+        }
+      }
+    }
+  }
+  if (!native_was_destroyed &&
+      !disconnect_signal_connections_for_record(record)) {
+    return false;
+  }
+  record->recycle_requested = record->recycle_requested || recycle;
+  const bool release_refcounted_through_host =
+      !native_was_destroyed &&
+      ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT &&
+      engine_object != nullptr && record->direct_ref_retained;
+  const bool destroy_js_owned_through_host =
+      !native_was_destroyed && record->js_created &&
+      ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+      engine_object != nullptr && !node_is_attached;
+  if (!destroy_js_owned_through_host) {
+    if (!release_refcounted_through_host &&
+        !detach_engine_object_host_binding(record)) return false;
+  }
+  const bool host_callback_reported_destroy =
+      record->native_destroyed.load(std::memory_order_acquire);
+  if (!native_was_destroyed && host_callback_reported_destroy) {
+    native_was_destroyed = true;
+    engine_object = nullptr;
+    object = nullptr;
+  }
+  if (ownership == V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) {
+    object = nullptr;
+  }
+  clear_signal_connection_cache_for_record(record);
+  if (native_was_destroyed) {
+    if (was_active) engine_external_destroy_count += 1;
+    unlink_js_owned_node_record(record);
+    record->active = false;
+    record->awaiting_gc_release =
+        record->queued_for_gc_release.load(std::memory_order_acquire);
+    record->direct_ref_retained = false;
+    if (was_active && active_record_count > 0) active_record_count -= 1;
+  } else {
+    if (ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+        ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT) {
+      tombstone_host_binding_before_release(record);
+    } else {
+      record->active = false;
+      record->awaiting_gc_release = false;
+      if (was_active && active_record_count > 0) active_record_count -= 1;
+    }
+    if (ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT) {
+      ref_release_count += 1;
+    }
+  }
+  if (record->opaque.owns_handle && record->opaque.object_handle != 0 && registry != nullptr) {
+    if (record->lazy_handle_bound) lazy_handle_release_count += 1;
+    registry->release_validated_object(
+        record->opaque.object_handle,
+        handle_release_native_ptr,
+        native_was_destroyed);
+  }
+  record->opaque.object_handle = 0;
+  record->opaque.owns_handle = false;
+  record->lazy_handle_bound = false;
+  if (!native_was_destroyed) {
+    if (record->direct_ref_retained) {
+      if (engine_object == nullptr ||
+          ownership != V8TypedObjectOwnership::REF_COUNTED_OBJECT) {
+        return false;
+      }
+      if (record->ref_external_reference) {
+        bool released_object_destroyed = false;
+        if (!release_retained_refcounted_through_host(
+                engine_object,
+                record,
+                released_object_destroyed)) {
+          return false;
+        }
+        if (released_object_destroyed) native_destroy_count += 1;
+      } else {
+        record->direct_native_release_confirmed.store(
+            false,
+            std::memory_order_relaxed);
+        DirectNativeReleaseContext direct_context{
+            this,
+            record,
+            record->host_object_key,
+            active_direct_native_release,
+        };
+        active_direct_native_release = &direct_context;
+        const uint32_t release_result = engine_object_host == nullptr ||
+            engine_object_host_session == nullptr
+            ? JSBRADGE_OBJECT_HOST_ERROR_SESSION_NOT_OPEN
+            : engine_object_host->release_refcounted(
+                  engine_object_host_session,
+                  reinterpret_cast<JsBradgeEngineObjectV1>(
+                      direct_context.owner_key),
+                  record);
+        active_direct_native_release = direct_context.previous;
+        if (release_result != JSBRADGE_OBJECT_HOST_OK ||
+            !record->direct_native_release_confirmed.load(
+                std::memory_order_acquire)) {
+          return false;
+        }
+        native_destroy_count += 1;
+      }
+      record->direct_ref_retained = false;
+      direct_ref_release_count += 1;
+      if (!detach_engine_object_host_binding(record)) return false;
+    }
+    if (record->js_created &&
+        ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+        engine_object != nullptr &&
+        !node_is_attached) {
+      record->direct_native_release_confirmed.store(
+          false,
+          std::memory_order_relaxed);
+      DirectNativeReleaseContext direct_context{
+          this,
+          record,
+          record->host_object_key,
+          active_direct_native_release,
+      };
+      active_direct_native_release = &direct_context;
+      const uint32_t destroy_result = engine_object_host == nullptr ||
+          engine_object_host_session == nullptr
+          ? JSBRADGE_OBJECT_HOST_ERROR_SESSION_NOT_OPEN
+          : engine_object_host->destroy(
+                engine_object_host_session,
+                reinterpret_cast<JsBradgeEngineObjectV1>(
+                    direct_context.owner_key),
+                record,
+                JSBRADGE_OBJECT_OWNERSHIP_JS);
+      active_direct_native_release = direct_context.previous;
+      if (destroy_result != JSBRADGE_OBJECT_HOST_OK ||
+          !record->direct_native_release_confirmed.load(
+              std::memory_order_acquire)) {
+        return false;
+      }
+      if (!detach_engine_object_host_binding(record)) return false;
+      native_destroy_count += 1;
+    }
+  }
+  clear_published_receiver_token(record);
+  record->js_object.Reset();
+  record->cached_node_name.Reset();
+  record->opaque.object_handle = 0;
+  record->opaque.owns_handle = false;
+  record->opaque.native_ptr = nullptr;
+  record->opaque.engine_object_ptr = nullptr;
+  record->opaque.object_id = ObjectID();
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->node_compatible = false;
+  record->has_signal_connections = false;
+  record->finalization_complete = true;
+  record->disposal_in_progress = false;
+  try_recycle_record_on_owner_thread(record);
+  return true;
+}
+
+void V8TypedObjectArena::tombstone_host_binding_before_release(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr) return;
+  clear_published_receiver_token(record);
+  unlink_js_owned_node_record(record);
+  const bool was_active = record->active;
+  record->native_destroyed.store(true);
+  record->active = false;
+  record->awaiting_gc_release = false;
+  record->opaque.object_id = ObjectID();
+  record->opaque.native_ptr = nullptr;
+  if (was_active && active_record_count > 0) active_record_count -= 1;
+}
+
+void V8TypedObjectArena::clear_published_receiver_token(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr || isolate == nullptr || record->js_object.IsEmpty()) {
+    return;
+  }
+  v8::HandleScope handle_scope(isolate);
+  const v8::Local<v8::Object> wrapper = record->js_object.Get(isolate);
+  if (wrapper.IsEmpty() ||
+      wrapper->InternalFieldCount() < JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT) {
+    return;
+  }
+  wrapper->SetAlignedPointerInInternalField(0, nullptr);
+  receiver_token_clear_count += 1;
+}
+
+void V8TypedObjectArena::try_recycle_record_on_owner_thread(
+    V8TypedObjectRecord *record) {
+  if (record == nullptr || disposed || !record->finalization_complete ||
+      !record->recycle_requested ||
+      record->queued_for_gc_release.load(std::memory_order_acquire) ||
+      record->queued_for_native_destroy.load(std::memory_order_acquire)
+      || record->queued_for_ref_transition.load(std::memory_order_acquire)
+  ) {
+    return;
+  }
+  recycle_record_on_owner_thread(record);
+}
+
+void V8TypedObjectArena::recycle_record_on_owner_thread(V8TypedObjectRecord *record) {
+  if (record == nullptr || disposed || !record->finalization_complete ||
+      record->queued_for_gc_release.load(std::memory_order_acquire) ||
+      record->queued_for_native_destroy.load(std::memory_order_acquire)
+      || record->queued_for_ref_transition.load(std::memory_order_acquire)
+  ) {
+    return;
+  }
+  // 回收会推进 generation 并让 slot 可被复用，是 I3 的最后一道边界：
+  // 正常路径此时 js_object 已空，这里只兜住任何漏置空的分支。
+  clear_published_receiver_token(record);
+  unlink_js_owned_node_record(record);
+  if (!detach_engine_object_host_binding(record)) return;
+  record->host_binding_runtime_id.store(0, std::memory_order_release);
+  record->host_binding_generation.store(0, std::memory_order_release);
+  record->direct_native_release_confirmed.store(
+      false,
+      std::memory_order_relaxed);
+  record->host_object_key = 0;
+  uint32_t next_generation = 0;
+  if (!advance_generation(record->opaque.generation, next_generation)) {
+    record->opaque.generation = 0;
+    generation_exhausted = true;
+    return;
+  }
+  record->opaque.generation = next_generation;
+  record->opaque.runtime_id = 0;
+  record->opaque.class_id = 0;
+  record->opaque.registry = nullptr;
+  record->opaque.owner_record = record;
+  record->opaque.object_handle = 0;
+  record->opaque.object_id = ObjectID();
+  record->opaque.native_ptr = nullptr;
+  record->opaque.engine_object_ptr = nullptr;
+  record->opaque.cached_node_name = StringName();
+  record->opaque.cached_node_name_valid = false;
+  record->opaque.owns_handle = false;
+  record->opaque.owns_native_object = false;
+  record->js_created = false;
+  record->node_compatible = false;
+  record->has_signal_connections = false;
+  record->direct_ref_retained = false;
+  record->lazy_handle_bound = false;
+  record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
+  record->pending_gc_next.store(nullptr);
+  record->pending_native_destroy_next.store(nullptr);
+  record->queued_for_gc_release.store(false);
+  record->queued_for_native_destroy.store(false);
+  record->native_destroyed.store(false);
+  record->engine_object_host_binding_active.store(
+      false,
+      std::memory_order_release);
+  record->engine_object_host_binding_flags = 0;
+  record->engine_object_host_reference_count = 0;
+  record->pending_ref_transition_next.store(nullptr);
+  record->queued_for_ref_transition.store(false);
+  record->ref_transition_published.store(0);
+  record->ref_transition_consumed_count = 0;
+  record->ref_external_reference = false;
+  record->js_owned_node_previous = nullptr;
+  record->js_owned_node_next = nullptr;
+  record->js_owned_node_listed = false;
+  record->node_attached = false;
+  record->active = false;
+  record->awaiting_gc_release = false;
+  record->disposal_in_progress = false;
+  record->finalization_complete = false;
+  record->recycle_requested = false;
+  free_list.push_back(record);
+}
+
+bool V8TypedObjectArena::validate_lifetime_guard(
+    const JsBradgeTypedObjectLifetimeGuard &guard) noexcept {
+  V8TypedObjectRecord *record =
+      static_cast<V8TypedObjectRecord *>(guard.record);
+  if (record == nullptr) return false;
+  V8TypedObjectArena *arena = record->opaque.arena;
+  return arena != nullptr &&
+      arena->is_owner_thread() &&
+      !arena->disposed &&
+      arena->owns_record_address(record) &&
+      record->active &&
+      !record->native_destroyed.load(std::memory_order_acquire) &&
+      record->opaque.runtime_id == guard.runtime_id &&
+      record->opaque.generation == guard.generation &&
+      record->opaque.native_ptr == guard.native_ptr &&
+      guard.native_ptr != nullptr;
+}
+
+JsBradgeTypedObjectLifetimeGuard V8TypedObjectArena::make_lifetime_guard(
+    V8TypedObjectRecord *record) const noexcept {
+  JsBradgeTypedObjectLifetimeGuard guard;
+  if (record == nullptr) return guard;
+  guard.record = record;
+  guard.runtime_id = record->opaque.runtime_id;
+  guard.generation = record->opaque.generation;
+  guard.native_ptr = record->opaque.native_ptr;
+  guard.validate = &V8TypedObjectArena::validate_lifetime_guard;
+  return guard;
+}
+
+void V8TypedObjectArena::reset_runtime_caches() {
+  clear_signal_connection_cache();
+  for (std::unique_ptr<ObjectTemplateCacheEntry> &entry : object_templates) {
+    if (entry != nullptr) entry->object_template.Reset();
+  }
+  object_templates.clear();
+  rid_template.Reset();
+  for (std::unique_ptr<V8OwnedTypedRid> &record : owned_rids) {
+    if (record != nullptr) record->js_object.Reset();
+  }
+  owned_rids.clear();
+  typed_array_values_function.Reset();
+  standard_object_prototype_object.Reset();
+  for (v8::Global<v8::Object> &prototype : native_value_prototypes) {
+    prototype.Reset();
+  }
+  for (v8::Global<v8::String> &name : cached_names) name.Reset();
+  for (std::unique_ptr<V8TypedConstructorData> &data : constructor_data) {
+    if (data != nullptr) data->prototype.Reset();
+  }
+  constructor_data.clear();
+  direct_method_data.clear();
+  direct_method_dispatch_data.clear();
+  direct_property_data.clear();
+  direct_property_dispatch_data.clear();
+  direct_signal_data.clear();
+  function_identity_private.Reset();
+  runtime_context.Reset();
+  signal_lifecycle_hook = nullptr;
+  signal_lifecycle_user_data = nullptr;
+  clear_signal_lifecycle_failure();
+}
+
+void V8TypedObjectArena::tombstone_callback_slots() {
+  for (const std::unique_ptr<V8StableCallbackSlot> &owned : callback_slots) {
+    V8StableCallbackSlot *slot = owned.get();
+    if (slot == nullptr) continue;
+    slot->payload = nullptr;
+    slot->tombstone = true;
+  }
+}
+
+V8TypedObjectArena *create_v8_typed_object_arena(
+    v8::Isolate *isolate,
+    JsBradgeTypedBindingRegistry *registry) {
+  return isolate == nullptr ? nullptr : new V8TypedObjectArena(isolate, registry);
+}
+
+bool teardown_v8_typed_object_arena(V8TypedObjectArena *arena) {
+  if (arena == nullptr) return true;
+  return arena->teardown();
+}
+
+bool destroy_v8_typed_object_arena(V8TypedObjectArena *arena) {
+  if (arena == nullptr) return true;
+  if (!arena->teardown()) return false;
+  delete arena;
+  return true;
+}
+
+} // namespace godot
+
+#endif

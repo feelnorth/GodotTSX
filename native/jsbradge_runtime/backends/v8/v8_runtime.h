@@ -1,23 +1,28 @@
 #pragma once
 
+#include "../../core/jsbradge_build_config.h"
 #include "jsbradge/native_js_runtime_backend.h"
 
 namespace godot {
 
 class V8InspectorChannelBridge;
 class V8InspectorClientBridge;
+struct V8NativeVariantWrapperState;
+class V8TypedObjectArena;
+
+Dictionary shutdown_v8_runtime_platform();
 
 class V8Runtime : public NativeJsRuntimeBackend {
 public:
   V8Runtime();
   ~V8Runtime() override;
 
-  void set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) override;
   bool initialize() override;
-  void install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
-  void dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
+  bool install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
+  bool dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
   Dictionary get_backend_descriptor() const override;
   String evaluate(const String &source, const String &filename) override;
+  Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
   Dictionary get_last_error() const override;
@@ -42,11 +47,36 @@ public:
   Dictionary get_runtime_stats() const override;
   Dictionary get_memory_usage() const override;
   void dispose() override;
-  Dictionary dispatch_bridge_call_json(const String &request_json);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  Dictionary run_native_variant_cross_runtime_typed_call_probe(
+      V8Runtime *source_runtime,
+      JsBradgeTypedBindingRegistry *source_registry,
+      JsBradgeTypedBindingRegistry *target_registry);
+  Dictionary run_typed_object_arena_probe(
+      V8Runtime *other_runtime,
+      JsBradgeTypedBindingRegistry *target_registry,
+      JsBradgeTypedBindingRegistry *other_registry,
+      Object *signal_reconnect_target = nullptr);
+#endif
+#if defined(DEBUG_ENABLED) || JSBRADGE_ENABLE_TEST_PROBES
+  Dictionary run_native_variant_container_self_test(
+      JsBradgeTypedBindingRegistry *registry,
+      int stress_wrapper_count);
+#endif
+#ifdef DEBUG_ENABLED
+  Dictionary run_native_variant_lifetime_self_test(
+      JsBradgeTypedBindingRegistry *registry);
+  Dictionary prepare_native_variant_teardown_fixture(
+      JsBradgeTypedBindingRegistry *registry,
+      int wrapper_count);
+#endif
 
 private:
   friend class V8InspectorChannelBridge;
   friend class V8InspectorClientBridge;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  friend Dictionary run_v8_runtime_function_callable_dispose_probe();
+#endif
 
   bool ensure_debug_hook_session();
   void dispatch_debug_protocol(const Dictionary &message);
@@ -62,8 +92,7 @@ private:
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
-  void install_bridge_callback();
-  void drain_pending_jobs();
+  bool drain_pending_jobs();
 
   void *platform = nullptr;
   void *isolate = nullptr;
@@ -73,8 +102,11 @@ private:
   void *inspector_channel = nullptr;
   void *inspector = nullptr;
   void *inspector_session = nullptr;
+  V8NativeVariantWrapperState *native_variant_wrapper_state = nullptr;
+  V8TypedObjectArena *typed_object_arena = nullptr;
+  Dictionary last_typed_object_arena_teardown;
   Dictionary last_error;
-  NativeJsBridgeDispatcher *bridge_dispatcher = nullptr;
+  JsBradgeTypedBindingRegistry *typed_binding_registry = nullptr;
   Array source_maps;
   bool debug_hook_enabled = false;
   Array debug_hook_events;
@@ -89,6 +121,13 @@ private:
   int64_t debug_hook_protocol_message_id = 1;
   uint64_t evaluation_count = 0;
   uint64_t function_call_count = 0;
+  bool isolate_counted = false;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  void *gc_probe_state = nullptr;
+  bool slot_storage_detached_before_isolate_dispose = false;
+  bool isolate_dispose_completed_before_slot_storage_destroy = false;
+  bool slot_storage_destroyed_after_isolate_dispose = false;
+#endif
 };
 
 } // namespace godot

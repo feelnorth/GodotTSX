@@ -31,12 +31,19 @@ assert.match(ts, /angle_to/);
   const fullIds = await import("../dist/js-core/generated/godot.full.ids.js");
 
   const calls = [];
-  const bridge = typedApi.createGodotBridgeTypedBindingBridge({
-    call(op, params) {
-      calls.push({ op, params });
-      return { ok: true, value: 0.5 };
+  const bridge = {
+    constructObject() {
+      throw new Error("non-class facade test must not construct an Object");
     },
-  });
+    callSingletonTypedMethod() {},
+    callStaticTypedMethod() {},
+    callUtilityFunction(functionId, args) {
+      calls.push({ functionId, args });
+      return 0.5;
+    },
+    callBuiltinMethod() {},
+    callStaticBuiltinMethod() {},
+  };
   new typedApi.GodotTypedApi(bridge);
 
   assert.equal(
@@ -45,11 +52,8 @@ assert.match(ts, /angle_to/);
   );
   assert.equal(fullApi.GodotUtilityFunctions.sin(1), 0.5);
   assert.deepEqual(calls.at(-1), {
-    op: "typed.utility.call",
-    params: {
-      functionId: fullIds.GODOT_FULL_UTILITY_FUNCTION_IDS.sin,
-      args: [1],
-    },
+    functionId: fullIds.GODOT_FULL_UTILITY_FUNCTION_IDS.sin,
+    args: [1],
   });
 
   console.log("Godot full API non-class facade regression passed.");

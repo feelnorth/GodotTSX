@@ -6,18 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const languageHeader = read("native/jsbradge_runtime/godot/jsbradge_script_language.h");
 const languageSource = read("native/jsbradge_runtime/godot/jsbradge_script_language.cpp");
-
-assert.equal(
-  packageJson.scripts["test:native-script-language-commercial-depth"],
-  "node tests/native-script-language-commercial-depth-regression.cjs",
-);
-assert.match(
-  packageJson.scripts["test:godot-ts-commercial-dev-workflow"],
-  /npm run test:native-script-language-commercial-depth/,
-);
 
 for (const field of [
   "reload_generation",
@@ -77,8 +67,12 @@ for (const constantName of [
   "JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS",
   "JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS",
 ]) {
-  assert.match(languageSource, new RegExp(`constants\\["${constantName}"\\]`));
+  assert.match(languageSource, new RegExp(`append_constant\\("${constantName}"`));
 }
+
+assert.match(languageSource, /entry\["name"\]\s*=\s*name/);
+assert.match(languageSource, /entry\["value"\]\s*=\s*value/);
+assert.match(languageSource, /constants\[constant_index\+\+\]\s*=\s*entry/);
 
 assert.match(languageSource, /global_constants\[name\]\s*=\s*value/);
 assert.match(languageSource, /named_global_constants\[name\]\s*=\s*value/);

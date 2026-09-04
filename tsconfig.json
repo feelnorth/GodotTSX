@@ -15,7 +15,6 @@
   "include": ["js-core/**/*.ts"],
   "exclude": [
     "js-core/godot-api.ts",
-    "js-core/godot-papi-runtime.ts",
     "js-core/generated/godot.generated.ts"
   ]
 }

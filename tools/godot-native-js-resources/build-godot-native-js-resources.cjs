@@ -8,8 +8,8 @@ const path = require("node:path");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const defaultSourceDir = "sample-game/puerts-basketball";
-const defaultOutputDir = "godot-js-bridge-demo/native-js/puerts-basketball";
+const defaultSourceDir = "sample-game/basketball";
+const defaultOutputDir = "godot-js-bridge-demo/native-js/basketball";
 
 main();
 
@@ -133,9 +133,17 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
 }
 
 function writeOutput(outputDir, expected) {
+  const expectedPaths = new Set(expected.files.map(file => file.relativePath));
+  const preservedGodotUids = collectFiles(outputDir)
+    .filter(filePath => filePath.endsWith(".uid"))
+    .map(filePath => ({
+      relativePath: normalize(path.relative(outputDir, filePath)),
+      content: fs.readFileSync(filePath),
+    }))
+    .filter(file => expectedPaths.has(file.relativePath.slice(0, -".uid".length)));
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
-  for (const file of expected.files) {
+  for (const file of [...expected.files, ...preservedGodotUids]) {
     const target = path.join(outputDir, file.relativePath);
     assertInside(target, outputDir);
     fs.mkdirSync(path.dirname(target), { recursive: true });

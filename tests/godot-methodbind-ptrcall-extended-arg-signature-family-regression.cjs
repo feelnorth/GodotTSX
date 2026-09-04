@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -65,18 +65,16 @@ assert.match(registryHeader, /argument_class_ids\[JSBRADGE_METHODBIND_PTRCALL_MA
 assert.doesNotMatch(registryCpp, /GDExtensionConstTypePtr\s+active_args\[3\]/);
 assert.doesNotMatch(registryCpp, /GDExtensionConstTypePtr\s+active_args\[8\]/);
 assert.doesNotMatch(registryCpp, /\{\s*nullptr,\s*nullptr,\s*nullptr\s*\}/);
-assertStaticMethodBindHotspot(generatedCpp, "TextEdit", "search");
-assertStaticMethodBindHotspot(generatedCpp, "GraphNode", "set_slot");
+assertStaticMethodBindBinding(generatedCpp, "TextEdit", "search");
+assertStaticMethodBindBinding(generatedCpp, "GraphNode", "set_slot");
 assert.match(generatedCpp, /method:Vector2i\(String,int,int,int\)/);
 assert.match(generatedCpp, /method:void\(int,bool,int,Color,bool,int,Color,Texture2D,Texture2D,bool\)/);
 assert.doesNotMatch(registryCpp, /TextEdit\.search|is_text_edit_search/);
-assert.match(runtimeCpp, /case JsBradgeTypedReturnKind::VECTOR2I:/);
-assert.match(runtimeCpp, /"__godotType"\]\s*=\s*"Vector2i"/);
+assert.match(registryCpp, /out_return\.kind\s*=\s*JsBradgeTypedReturnKind::VECTOR2I/);
 
-assert.ok(packageJson.scripts?.["test:godot-methodbind-ptrcall-extended-arg-signature-family"]);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-extended-arg-signature-family/,
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-extended-arg-signature-family-regression/,
 );
 
 console.log("Godot MethodBind ptrcall extended-arg signature-family regression passed.");

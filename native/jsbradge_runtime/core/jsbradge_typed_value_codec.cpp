@@ -2,6 +2,287 @@
 
 namespace godot {
 
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Vector2 &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::VECTOR2;
+  encoded.real_components[0] = value.x;
+  encoded.real_components[1] = value.y;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Vector2i &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::VECTOR2I;
+  encoded.integer_components[0] = value.x;
+  encoded.integer_components[1] = value.y;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Vector3 &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::VECTOR3;
+  encoded.real_components[0] = value.x;
+  encoded.real_components[1] = value.y;
+  encoded.real_components[2] = value.z;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Vector3i &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::VECTOR3I;
+  encoded.integer_components[0] = value.x;
+  encoded.integer_components[1] = value.y;
+  encoded.integer_components[2] = value.z;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Vector4 &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::VECTOR4;
+  encoded.real_components[0] = value.x;
+  encoded.real_components[1] = value.y;
+  encoded.real_components[2] = value.z;
+  encoded.real_components[3] = value.w;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Vector4i &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::VECTOR4I;
+  encoded.integer_components[0] = value.x;
+  encoded.integer_components[1] = value.y;
+  encoded.integer_components[2] = value.z;
+  encoded.integer_components[3] = value.w;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Quaternion &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::QUATERNION;
+  encoded.real_components[0] = value.x;
+  encoded.real_components[1] = value.y;
+  encoded.real_components[2] = value.z;
+  encoded.real_components[3] = value.w;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Plane &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::PLANE;
+  encoded.real_components[0] = value.normal.x;
+  encoded.real_components[1] = value.normal.y;
+  encoded.real_components[2] = value.normal.z;
+  encoded.real_components[3] = value.d;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Basis &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::BASIS;
+  for (int column = 0; column < 3; column += 1) {
+    const Vector3 component = value.get_column(column);
+    encoded.real_components[column * 3] = component.x;
+    encoded.real_components[column * 3 + 1] = component.y;
+    encoded.real_components[column * 3 + 2] = component.z;
+  }
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Transform2D &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::TRANSFORM2D;
+  encoded.real_components[0] = value[0].x;
+  encoded.real_components[1] = value[0].y;
+  encoded.real_components[2] = value[1].x;
+  encoded.real_components[3] = value[1].y;
+  encoded.real_components[4] = value.get_origin().x;
+  encoded.real_components[5] = value.get_origin().y;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Transform3D &value) {
+  JsBradgeTypedFlatValue encoded = encode(value.basis);
+  encoded.kind = JsBradgeTypedFlatValueKind::TRANSFORM3D;
+  encoded.real_components[9] = value.origin.x;
+  encoded.real_components[10] = value.origin.y;
+  encoded.real_components[11] = value.origin.z;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Rect2 &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::RECT2;
+  encoded.real_components[0] = value.position.x;
+  encoded.real_components[1] = value.position.y;
+  encoded.real_components[2] = value.size.x;
+  encoded.real_components[3] = value.size.y;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Rect2i &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::RECT2I;
+  encoded.integer_components[0] = value.position.x;
+  encoded.integer_components[1] = value.position.y;
+  encoded.integer_components[2] = value.size.x;
+  encoded.integer_components[3] = value.size.y;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const AABB &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::AABB;
+  encoded.real_components[0] = value.position.x;
+  encoded.real_components[1] = value.position.y;
+  encoded.real_components[2] = value.position.z;
+  encoded.real_components[3] = value.size.x;
+  encoded.real_components[4] = value.size.y;
+  encoded.real_components[5] = value.size.z;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Color &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::COLOR;
+  encoded.real_components[0] = value.r;
+  encoded.real_components[1] = value.g;
+  encoded.real_components[2] = value.b;
+  encoded.real_components[3] = value.a;
+  return encoded;
+}
+
+JsBradgeTypedFlatValue JsBradgeTypedFlatValueCodec::encode(const Projection &value) {
+  JsBradgeTypedFlatValue encoded;
+  encoded.kind = JsBradgeTypedFlatValueKind::PROJECTION;
+  for (int column = 0; column < 4; column += 1) {
+    encoded.real_components[column * 4] = value[column].x;
+    encoded.real_components[column * 4 + 1] = value[column].y;
+    encoded.real_components[column * 4 + 2] = value[column].z;
+    encoded.real_components[column * 4 + 3] = value[column].w;
+  }
+  return encoded;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Vector2 &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::VECTOR2) return false;
+  out_value = Vector2(value.real_components[0], value.real_components[1]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Vector2i &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::VECTOR2I) return false;
+  out_value = Vector2i(value.integer_components[0], value.integer_components[1]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Vector3 &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::VECTOR3) return false;
+  out_value = Vector3(value.real_components[0], value.real_components[1], value.real_components[2]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Vector3i &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::VECTOR3I) return false;
+  out_value = Vector3i(value.integer_components[0], value.integer_components[1], value.integer_components[2]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Vector4 &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::VECTOR4) return false;
+  out_value = Vector4(value.real_components[0], value.real_components[1], value.real_components[2], value.real_components[3]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Vector4i &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::VECTOR4I) return false;
+  out_value = Vector4i(value.integer_components[0], value.integer_components[1], value.integer_components[2], value.integer_components[3]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Quaternion &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::QUATERNION) return false;
+  out_value = Quaternion(value.real_components[0], value.real_components[1], value.real_components[2], value.real_components[3]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Plane &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::PLANE) return false;
+  out_value = Plane(
+      Vector3(value.real_components[0], value.real_components[1], value.real_components[2]),
+      value.real_components[3]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Basis &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::BASIS) return false;
+  out_value = Basis(
+      Vector3(value.real_components[0], value.real_components[1], value.real_components[2]),
+      Vector3(value.real_components[3], value.real_components[4], value.real_components[5]),
+      Vector3(value.real_components[6], value.real_components[7], value.real_components[8]));
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Transform2D &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::TRANSFORM2D) return false;
+  out_value = Transform2D(
+      Vector2(value.real_components[0], value.real_components[1]),
+      Vector2(value.real_components[2], value.real_components[3]),
+      Vector2(value.real_components[4], value.real_components[5]));
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Transform3D &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::TRANSFORM3D) return false;
+  const Basis basis(
+      Vector3(value.real_components[0], value.real_components[1], value.real_components[2]),
+      Vector3(value.real_components[3], value.real_components[4], value.real_components[5]),
+      Vector3(value.real_components[6], value.real_components[7], value.real_components[8]));
+  out_value = Transform3D(
+      basis,
+      Vector3(value.real_components[9], value.real_components[10], value.real_components[11]));
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Rect2 &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::RECT2) return false;
+  out_value = Rect2(
+      Vector2(value.real_components[0], value.real_components[1]),
+      Vector2(value.real_components[2], value.real_components[3]));
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Rect2i &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::RECT2I) return false;
+  out_value = Rect2i(
+      Vector2i(value.integer_components[0], value.integer_components[1]),
+      Vector2i(value.integer_components[2], value.integer_components[3]));
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, AABB &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::AABB) return false;
+  out_value = AABB(
+      Vector3(value.real_components[0], value.real_components[1], value.real_components[2]),
+      Vector3(value.real_components[3], value.real_components[4], value.real_components[5]));
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Color &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::COLOR) return false;
+  out_value = Color(value.real_components[0], value.real_components[1], value.real_components[2], value.real_components[3]);
+  return true;
+}
+
+bool JsBradgeTypedFlatValueCodec::decode(const JsBradgeTypedFlatValue &value, Projection &out_value) {
+  if (value.kind != JsBradgeTypedFlatValueKind::PROJECTION) return false;
+  out_value = Projection(
+      Vector4(value.real_components[0], value.real_components[1], value.real_components[2], value.real_components[3]),
+      Vector4(value.real_components[4], value.real_components[5], value.real_components[6], value.real_components[7]),
+      Vector4(value.real_components[8], value.real_components[9], value.real_components[10], value.real_components[11]),
+      Vector4(value.real_components[12], value.real_components[13], value.real_components[14], value.real_components[15]));
+  return true;
+}
+
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_bool(bool value) {
   JsBradgeTypedValue encoded;
   encoded.kind = JsBradgeTypedValueKind::BOOL;
@@ -29,6 +310,121 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_string(const String &value) {
   encoded.kind = JsBradgeTypedValueKind::STRING;
   encoded.string_value = value;
   return encoded;
+}
+
+bool JsBradgeTypedValueCodec::encode_packed_array_snapshot(
+    JsBradgePackedArrayKind kind,
+    const Array &values,
+    JsBradgeTypedValue &out_value) {
+  Variant::Type element_type = Variant::NIL;
+  switch (kind) {
+    case JsBradgePackedArrayKind::BYTE:
+    case JsBradgePackedArrayKind::INT32:
+    case JsBradgePackedArrayKind::INT64:
+      element_type = Variant::INT;
+      break;
+    case JsBradgePackedArrayKind::FLOAT32:
+    case JsBradgePackedArrayKind::FLOAT64:
+      element_type = Variant::FLOAT;
+      break;
+    case JsBradgePackedArrayKind::STRING:
+      element_type = Variant::STRING;
+      break;
+    case JsBradgePackedArrayKind::VECTOR2:
+      element_type = Variant::VECTOR2;
+      break;
+    case JsBradgePackedArrayKind::VECTOR3:
+      element_type = Variant::VECTOR3;
+      break;
+    case JsBradgePackedArrayKind::VECTOR4:
+      element_type = Variant::VECTOR4;
+      break;
+    case JsBradgePackedArrayKind::COLOR:
+      element_type = Variant::COLOR;
+      break;
+    default:
+      return false;
+  }
+  for (int64_t index = 0; index < values.size(); index += 1) {
+    if (Variant(values[index]).get_type() != element_type) {
+      return false;
+    }
+  }
+
+  switch (kind) {
+    case JsBradgePackedArrayKind::BYTE: {
+      PackedByteArray packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, uint8_t(int64_t(values[index])));
+      out_value = encode_packed_byte_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::INT32: {
+      PackedInt32Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, int32_t(int64_t(values[index])));
+      out_value = encode_packed_int32_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::INT64: {
+      PackedInt64Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, int64_t(values[index]));
+      out_value = encode_packed_int64_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::FLOAT32: {
+      PackedFloat32Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, float(double(values[index])));
+      out_value = encode_packed_float32_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::FLOAT64: {
+      PackedFloat64Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, double(values[index]));
+      out_value = encode_packed_float64_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::STRING: {
+      PackedStringArray packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, String(values[index]));
+      out_value = encode_packed_string_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::VECTOR2: {
+      PackedVector2Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, Vector2(values[index]));
+      out_value = encode_packed_vector2_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::VECTOR3: {
+      PackedVector3Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, Vector3(values[index]));
+      out_value = encode_packed_vector3_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::VECTOR4: {
+      PackedVector4Array packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, Vector4(values[index]));
+      out_value = encode_packed_vector4_array(packed);
+      return true;
+    }
+    case JsBradgePackedArrayKind::COLOR: {
+      PackedColorArray packed;
+      packed.resize(values.size());
+      for (int64_t index = 0; index < values.size(); index += 1) packed.set(index, Color(values[index]));
+      out_value = encode_packed_color_array(packed);
+      return true;
+    }
+    default:
+      return false;
+  }
 }
 
 JsBradgeTypedValue JsBradgeTypedValueCodec::encode_vector2(const Vector2 &value) {
@@ -260,6 +656,26 @@ JsBradgeTypedValue JsBradgeTypedValueCodec::encode_object(uint32_t class_id, uin
   encoded.kind = JsBradgeTypedValueKind::OBJECT;
   encoded.object_class_id = class_id;
   encoded.object_handle = object_handle;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_object_pointer(
+    uint32_t class_id,
+    Object *object_ptr) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::OBJECT;
+  encoded.object_class_id = class_id;
+  encoded.object_ptr = object_ptr;
+  return encoded;
+}
+
+JsBradgeTypedValue JsBradgeTypedValueCodec::encode_engine_object_pointer(
+    uint32_t class_id,
+    JsBradgeEngineObjectV1 engine_object_ptr) {
+  JsBradgeTypedValue encoded;
+  encoded.kind = JsBradgeTypedValueKind::OBJECT;
+  encoded.object_class_id = class_id;
+  encoded.engine_object_ptr = engine_object_ptr;
   return encoded;
 }
 

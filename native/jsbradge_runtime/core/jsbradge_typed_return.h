@@ -2,6 +2,9 @@
 
 #include "jsbradge_typed_value_codec.h"
 
+#include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
+
 #include <cstdint>
 
 namespace godot {
@@ -40,12 +43,14 @@ enum class JsBradgeTypedReturnKind : uint32_t {
   PACKED_VECTOR3_ARRAY = 44,
   PACKED_COLOR_ARRAY = 45,
   PACKED_VECTOR4_ARRAY = 46,
+  OBJECT_POINTER = 47,
   VARIANT_SLOW_PATH = 99,
 };
 
 struct JsBradgeTypedReturnValue {
   JsBradgeTypedReturnKind kind = JsBradgeTypedReturnKind::NIL;
   JsBradgeTypedValue typed;
+  Ref<RefCounted> object_lifetime_guard;
   Variant variant_slow_path;
 };
 

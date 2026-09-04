@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -11,7 +12,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const valueHeader = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h");
 const valueImpl = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp");
 const returnHeader = read("native/jsbradge_runtime/core/jsbradge_typed_return.h");
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const generatedCpp = readRepositoryGeneratedTypedBindings(root);
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const fastPathAnalyzer = read("tools/godot-typed-fast-path/analyze-typed-fast-path.cjs");
 

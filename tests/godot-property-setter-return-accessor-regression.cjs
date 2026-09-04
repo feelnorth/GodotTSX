@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -11,7 +12,7 @@ const readJson = (relativePath) => JSON.parse(read(relativePath));
 
 const report = readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
 const typedAbi = readJson("mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json");
-const generatedTyped = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const generatedTyped = readRepositoryGeneratedTypedBindings(root);
 const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
 
 const required = [

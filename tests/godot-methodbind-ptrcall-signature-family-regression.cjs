@@ -4,9 +4,10 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { assertStaticMethodBindBinding } = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
-const profile = JSON.parse(fs.readFileSync(path.join(root, "tools/godot-full-api-registry/full-api.profile.json"), "utf8"));
+const fastPath = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"), "utf8"));
 const generatedCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"), "utf8");
 const registryHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h"), "utf8");
 const registryCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"), "utf8");
@@ -18,10 +19,13 @@ const v8TypedBindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime
 const jscTypedBindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
-const hotMembers = new Set(profile.fastPathProfile?.hotMembers || []);
 for (const member of ["Object.get_class", "Object.has_signal", "AnimationPlayer.is_playing"]) {
-  assert.ok(hotMembers.has(member), `${member} must be part of the MethodBind ptrcall signature-family profile.`);
-  assert.match(generatedCpp, new RegExp(member.replace(/[.]/g, "\\.")));
+  assert.ok(
+    fastPath.methodBindSignatureFamilyCandidates.some((item) => item.member === member),
+    `${member} must be selected by the generic MethodBind signature rule.`,
+  );
+  const [className, memberName] = member.split(".");
+  assertStaticMethodBindBinding(generatedCpp, className, memberName);
 }
 
 assert.match(registryHeader, /signature_key/);
@@ -30,7 +34,7 @@ assert.match(generatedCpp, /"method:String\(\)"/);
 assert.match(generatedCpp, /"method:bool\(\)"/);
 assert.match(generatedCpp, /"method:bool\(StringName\)"/);
 
-assert.match(registryCpp, /is_basic_method_signature_hotspot/);
+assert.match(registryCpp, /is_basic_method_signature_binding/);
 assert.match(generatedCpp, /method:int\(\)/);
 assert.match(generatedCpp, /method:String\(\)/);
 assert.match(generatedCpp, /method:bool\(\)/);
@@ -52,21 +56,17 @@ for (const source of [runtimeCpp, quickjsTypedBindings, v8TypedBindings, jscType
 }
 
 for (const forbidden of [
-  /is_object_get_class_hotspot/,
-  /is_object_has_signal_hotspot/,
-  /is_animation_player_is_playing_hotspot/,
+  /is_object_get_class_binding/,
+  /is_object_has_signal_binding/,
+  /is_animation_player_is_playing_binding/,
 ]) {
   assert.doesNotMatch(registryCpp, forbidden, "signature-family dispatch must not regress to per-API special cases.");
 }
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-signature-family"],
-  "package.json must expose test:godot-methodbind-ptrcall-signature-family."
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-signature-family/,
-  "signature-family validation must be part of the ptrcall dispatch aggregate gate."
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-signature-family-regression/,
+  "signature-family validation must be part of the binding-generation gate."
 );
 
 console.log("Godot MethodBind ptrcall signature-family regression passed.");

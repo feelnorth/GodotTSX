@@ -1,7 +1,6 @@
 import type {
-  GodotBehaviourContext,
+  GodotBehaviourContextOptions,
   GodotBehaviourEvent,
-  GodotBridge,
   GodotJsBehaviourHost,
 } from "./behaviour-runtime.js";
 import {
@@ -14,9 +13,8 @@ import {
 } from "./js-runtime-backend.js";
 
 export interface NodeDevBackendOptions {
-  readonly createGodotJsBehaviourHost: (bridge: GodotBridge, context: GodotBehaviourContext) => GodotJsBehaviourHost;
-  readonly bridge: GodotBridge;
-  readonly context: GodotBehaviourContext;
+  readonly createGodotJsBehaviourHost: (context: GodotBehaviourContextOptions) => GodotJsBehaviourHost;
+  readonly context: GodotBehaviourContextOptions;
   readonly recordLog?: (log: RuntimeLogEntry) => void;
 }
 
@@ -47,7 +45,7 @@ export class NodeDevBackend {
   async initialize(options: NodeDevBackendInitializeOptions): Promise<JsRuntimeSnapshot> {
     this.assertManifest(options.manifest);
     this.manifest = options.manifest;
-    this.host = this.options.createGodotJsBehaviourHost(this.options.bridge, {
+    this.host = this.options.createGodotJsBehaviourHost({
       ...this.options.context,
       recordEvent: (event, detail) => {
         this.options.context.recordEvent?.(event, detail);

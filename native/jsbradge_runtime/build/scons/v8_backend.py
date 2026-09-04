@@ -9,6 +9,11 @@ def normalize_path(value):
     return os.path.normpath(str(value)) if value else ""
 
 
+def remove_compiler_flag(env, flag):
+    for key in ("CCFLAGS", "CXXFLAGS"):
+        env[key] = [existing for existing in env.get(key, []) if str(existing) != flag]
+
+
 def platform_v8_lib_env_name(platform_name):
     if str(platform_name) == "windows":
         return "JSBRADGE_V8_WINDOWS_LIB_DIR"
@@ -71,11 +76,13 @@ def configure_v8(env, arguments, platform_name, arch_name):
             if str(platform_name) == "windows":
                 defines += ["BUILDING_V8_SHARED", "PLATFORM_WINDOWS"]
                 env.Append(LIBS=["winmm", "dbghelp", "shlwapi"])
-                env.Append(CXXFLAGS=["/std:c++20", "/Zc:__cplusplus"])
+                remove_compiler_flag(env, "/std:c++17")
+                env.Append(CXXFLAGS=["/std:c++20", "/Zc:__cplusplus", "/EHsc"])
             elif str(platform_name) == "android":
                 defines += ["PLATFORM_ANDROID_X64" if str(arch_name) in ("x86_64", "x64") else "PLATFORM_ANDROID_ARM64"]
                 env.Append(LIBS=["log"])
-                env.Append(CXXFLAGS=["-std=c++20"])
+                remove_compiler_flag(env, "-fno-exceptions")
+                env.Append(CXXFLAGS=["-std=c++20", "-fexceptions"])
         env.Append(CPPDEFINES=defines)
     return {
         "backend_root": backend_root,

@@ -1,14 +1,14 @@
+var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (receiver, state, kind, f) {
+    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
+    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+    return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
+};
+var _MemoryTypedBindingBridge_instances, _MemoryTypedBindingBridge_callTypedMethod, _MemoryTypedBindingBridge_getTypedProperty, _MemoryTypedBindingBridge_setTypedProperty, _MemoryTypedBindingBridge_connectTypedSignal, _MemoryTypedBindingBridge_isTypedSignalConnected, _MemoryTypedBindingBridge_disconnectTypedSignal, _MemoryTypedBindingBridge_signalConnectionKey, _MemoryTypedBindingBridge_releaseObjectSignalConnections;
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
-function constructTypedGodotObject(ctor, objectHandle, classId) {
-    return new ctor(objectHandle, classId);
-}
-const typedSignalObjectConstructors = new Map();
-export function registerTypedSignalObjectConstructors(constructors) {
-    for (const ctor of constructors) {
-        if (typeof ctor?.typedClassId === "number") {
-            typedSignalObjectConstructors.set(ctor.typedClassId, ctor);
-        }
-    }
+import { materializeTypedObject } from "./godot-typed-internal.js";
+import { GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS } from "./generated/godot.typed.ids.js";
+function constructTypedGodotObject(ctor, nativeObject, classId) {
+    return materializeTypedObject(ctor, nativeObject, classId ?? ctor.typedClassId);
 }
 export class Vector3 {
     constructor(x, y, z) {
@@ -234,6 +234,43 @@ export class Projection {
         };
     }
 }
+const NATIVE_VALUE_PROTOTYPES_PROPERTY = "__jsbradgeNativeValuePrototypesV1";
+const nativeValuePrototypes = Object.freeze(Object.fromEntries([
+    Vector2,
+    Vector2i,
+    Vector3,
+    Vector3i,
+    Vector4,
+    Vector4i,
+    Color,
+    Rect2,
+    Rect2i,
+    AABB,
+    Quaternion,
+    Plane,
+    Basis,
+    Transform2D,
+    Transform3D,
+    Projection,
+].map((ctor) => [ctor.name, ctor.prototype])));
+const nativeValuePrototypeDescriptor = Object.getOwnPropertyDescriptor(globalThis, NATIVE_VALUE_PROTOTYPES_PROPERTY);
+if (nativeValuePrototypeDescriptor === undefined) {
+    Object.defineProperty(globalThis, NATIVE_VALUE_PROTOTYPES_PROPERTY, {
+        value: nativeValuePrototypes,
+        writable: false,
+        configurable: false,
+        enumerable: false,
+    });
+}
+else if (nativeValuePrototypeDescriptor.value !== nativeValuePrototypes &&
+    (nativeValuePrototypeDescriptor.writable !== false ||
+        nativeValuePrototypeDescriptor.configurable !== false ||
+        nativeValuePrototypeDescriptor.enumerable !== false ||
+        typeof nativeValuePrototypeDescriptor.value !== "object" ||
+        nativeValuePrototypeDescriptor.value === null ||
+        !Object.entries(nativeValuePrototypes).every(([name, prototype]) => nativeValuePrototypeDescriptor.value[name] === prototype))) {
+    throw new Error("JSB_NATIVE_VALUE_PROTOTYPE_REGISTRY_INVALID: primitive prototype registry 不可用。");
+}
 function isNativeTypedGodotObject(value) {
     return value !== null && typeof value === "object" && typeof value.call === "function";
 }
@@ -440,47 +477,13 @@ function normalizeTypedBuiltinVariant(value) {
     }
     return value;
 }
-function readTypedObjectHandle(value) {
-    if (value === null || typeof value !== "object") {
-        return undefined;
-    }
-    const record = value;
-    for (const candidate of [record.objectHandle, record.typedObjectHandle, record.handle]) {
-        if (typeof candidate === "number" && Number.isFinite(candidate)) {
-            return candidate;
-        }
-        if (typeof candidate === "string" && candidate.length > 0) {
-            return candidate;
-        }
-    }
-    return undefined;
-}
-function readTypedClassId(value) {
-    if (value === null || typeof value !== "object") {
-        return undefined;
-    }
-    const record = value;
-    for (const candidate of [record.typedClassId, record.classId]) {
-        if (typeof candidate === "number" && Number.isFinite(candidate)) {
-            return candidate;
-        }
-    }
-    return undefined;
-}
 export function wrapTypedGodotObject(ctor, value) {
     const runtimeCtor = ctor;
     if (value instanceof runtimeCtor) {
         return value;
     }
-    if (typeof value === "number" || typeof value === "string") {
-        return constructTypedGodotObject(ctor, value);
-    }
     if (isNativeTypedGodotObject(value)) {
         return constructTypedGodotObject(ctor, value);
-    }
-    const handle = readTypedObjectHandle(value);
-    if (handle !== undefined) {
-        return constructTypedGodotObject(ctor, handle);
     }
     throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
 }
@@ -488,16 +491,12 @@ function normalizeTypedSignalPayloadValue(value, wrapObject, normalizedContainer
     if (isTypedBuiltinValue(value) || value instanceof TypedGodotObject) {
         return value;
     }
+    if (isNativeTypedGodotObject(value)) {
+        return value;
+    }
     const builtinValue = normalizeTypedBuiltinVariant(value);
     if (builtinValue !== value) {
         return builtinValue;
-    }
-    if (isGodotVariantRecord(value) && value.__godotType === "TypedObjectRef") {
-        const typedClassId = readTypedClassId(value);
-        const ctor = typedClassId === undefined ? undefined : typedSignalObjectConstructors.get(typedClassId);
-        if (ctor) {
-            return wrapObject(ctor, value);
-        }
     }
     if (Array.isArray(value)) {
         const cached = normalizedContainers.get(value);
@@ -538,9 +537,9 @@ function normalizeTypedSignalPayloadValue(value, wrapObject, normalizedContainer
     return value;
 }
 const typedSignalCallbacks = new Map();
+const stableTypedSignalCallbackRecords = new WeakMap();
+const stableTypedSignalCallbackEntriesByTarget = new WeakMap();
 let nextTypedSignalCallbackId = 1;
-const typedCallableCallbacks = new Map();
-let nextTypedCallableCallbackId = 1;
 function wrapTypedSignalCallback(callback, argumentNormalizers) {
     if (!argumentNormalizers?.some((normalizer) => typeof normalizer === "function")) {
         return callback;
@@ -554,8 +553,13 @@ function wrapTypedSignalCallback(callback, argumentNormalizers) {
     };
 }
 export function registerTypedSignalCallback(callback, argumentNormalizers) {
+    if (typeof callback !== "function") {
+        throw new Error("JSB_TYPE_MISMATCH: typed signal callback requires a function.");
+    }
     const callbackId = `jsb_signal_cb_${nextTypedSignalCallbackId++}`;
-    typedSignalCallbacks.set(callbackId, wrapTypedSignalCallback(callback, argumentNormalizers));
+    typedSignalCallbacks.set(callbackId, {
+        callback: wrapTypedSignalCallback(callback, argumentNormalizers),
+    });
     return callbackId;
 }
 export function unregisterTypedSignalCallback(callbackId) {
@@ -563,160 +567,249 @@ export function unregisterTypedSignalCallback(callbackId) {
 }
 export function dispatchTypedSignalCallback(payload) {
     const callbackId = typeof payload.callbackId === "string" ? payload.callbackId : "";
-    const callback = typedSignalCallbacks.get(callbackId);
-    if (typeof callback !== "function") {
+    const registered = typedSignalCallbacks.get(callbackId);
+    if (!registered) {
         return false;
     }
     const args = Array.isArray(payload.args) ? payload.args : [];
-    callback(...args);
+    registered.callback(...args);
     return true;
 }
-export function registerTypedCallableCallback(callback) {
-    if (typeof callback !== "function") {
-        throw new Error("JSB_TYPE_MISMATCH: typed callable callback requires a function.");
-    }
-    const callbackId = `jsb_callable_cb_${nextTypedCallableCallbackId++}`;
-    typedCallableCallbacks.set(callbackId, callback);
-    return callbackId;
-}
-export function unregisterTypedCallableCallback(callbackId) {
-    return typedCallableCallbacks.delete(callbackId);
-}
-export function dispatchTypedCallableCallback(payload) {
-    const callbackId = typeof payload.callbackId === "string" ? payload.callbackId : "";
-    const callback = typedCallableCallbacks.get(callbackId);
-    if (typeof callback !== "function") {
-        return false;
-    }
-    const args = Array.isArray(payload.args) ? payload.args : [];
-    return callback(...args);
-}
-function toTypedSignalCallbackId(callback, argumentNormalizers) {
+function toTypedSignalCallbackId(callback, target, signalId, argumentNormalizers) {
     if (typeof callback === "string") {
         return callback;
     }
     if (typeof callback !== "function") {
         throw new Error("JSB_TYPE_MISMATCH: typed signal callback requires a callbackId string or function.");
     }
-    return registerTypedSignalCallback(callback, argumentNormalizers);
+    let record = stableTypedSignalCallbackRecords.get(callback);
+    if (!record) {
+        record = { entriesByTarget: new WeakMap() };
+        stableTypedSignalCallbackRecords.set(callback, record);
+    }
+    let entriesByIdentity = record.entriesByTarget.get(target);
+    if (!entriesByIdentity) {
+        entriesByIdentity = new Map();
+        record.entriesByTarget.set(target, entriesByIdentity);
+    }
+    const callbackIdentityId = typedSignalCallbackIdentity(signalId);
+    const existing = entriesByIdentity.get(callbackIdentityId);
+    if (existing) {
+        if (!typedSignalCallbacks.has(existing.callbackId)) {
+            typedSignalCallbacks.set(existing.callbackId, {
+                callback: wrapTypedSignalCallback(callback, argumentNormalizers),
+            });
+        }
+        return existing.callbackId;
+    }
+    const callbackId = `jsb_signal_cb_${nextTypedSignalCallbackId++}`;
+    const entry = { callbackId, callbackIdentityId, signalId };
+    entriesByIdentity.set(callbackIdentityId, entry);
+    let targetRegistration = stableTypedSignalCallbackEntriesByTarget.get(target);
+    if (!targetRegistration) {
+        targetRegistration = {
+            entries: new Set(),
+        };
+        stableTypedSignalCallbackEntriesByTarget.set(target, targetRegistration);
+    }
+    targetRegistration.entries.add(entry);
+    typedSignalCallbacks.set(callbackId, {
+        callback: wrapTypedSignalCallback(callback, argumentNormalizers),
+    });
+    return callbackId;
+}
+function typedSignalCallbackIdentity(signalId) {
+    const identity = GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS[signalId];
+    return Number.isSafeInteger(identity) && identity > 0 ? identity : signalId;
+}
+function deactivateStableTypedSignalCallback(callback, target, signalId) {
+    const entry = stableTypedSignalCallbackRecords
+        .get(callback)
+        ?.entriesByTarget
+        .get(target)
+        ?.get(typedSignalCallbackIdentity(signalId));
+    if (entry)
+        typedSignalCallbacks.delete(entry.callbackId);
+}
+function isStableTypedSignalCallbackActive(callback, target, signalId) {
+    const entry = stableTypedSignalCallbackRecords
+        .get(callback)
+        ?.entriesByTarget
+        .get(target)
+        ?.get(typedSignalCallbackIdentity(signalId));
+    return entry !== undefined && typedSignalCallbacks.has(entry.callbackId);
+}
+function releaseTypedSignalCallbacksForTarget(target) {
+    const registration = stableTypedSignalCallbackEntriesByTarget.get(target);
+    if (!registration)
+        return;
+    for (const entry of registration.entries)
+        typedSignalCallbacks.delete(entry.callbackId);
+    registration.entries.clear();
+    stableTypedSignalCallbackEntriesByTarget.delete(target);
+}
+class TypedSignalLifecycleStateUnknownError extends Error {
+    constructor(operation, primaryError, stateQueryError) {
+        super(`JSB_SIGNAL_LIFECYCLE_STATE_UNKNOWN: ${operation} failed and native commit state could not be queried.`);
+        this.operation = operation;
+        this.primaryError = primaryError;
+        this.stateQueryError = stateQueryError;
+        this.code = "JSB_SIGNAL_LIFECYCLE_STATE_UNKNOWN";
+        this.name = "TypedSignalLifecycleStateUnknownError";
+    }
+}
+const OBJECT_DISPOSED_ERROR_NODE_BUDGET = 256;
+const OBJECT_DISPOSED_ERROR_DEPTH_BUDGET = 64;
+const OBJECT_DISPOSED_ERROR_COLLECTION_SLOT_BUDGET = 256;
+function readOwnDataProperty(target, property) {
+    try {
+        const descriptor = Object.getOwnPropertyDescriptor(target, property);
+        if (descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+            return { found: true, value: descriptor.value };
+        }
+    }
+    catch {
+        // Proxies can reject descriptor inspection. Treat that branch as opaque.
+    }
+    return { found: false };
+}
+function isObjectDisposedError(error) {
+    const pending = [];
+    const visited = new Set();
+    let nextPendingIndex = 0;
+    let inspectedCollectionSlots = 0;
+    const enqueue = (value, depth) => {
+        if (depth > OBJECT_DISPOSED_ERROR_DEPTH_BUDGET ||
+            pending.length >= OBJECT_DISPOSED_ERROR_NODE_BUDGET) {
+            return;
+        }
+        if (value && typeof value === "object") {
+            if (visited.has(value))
+                return;
+            visited.add(value);
+        }
+        else if (typeof value !== "string") {
+            return;
+        }
+        pending.push({ value, depth });
+    };
+    enqueue(error, 0);
+    while (nextPendingIndex < pending.length) {
+        const current = pending[nextPendingIndex];
+        nextPendingIndex += 1;
+        if (typeof current.value === "string") {
+            if (current.value.includes("JSB_OBJECT_DISPOSED"))
+                return true;
+            continue;
+        }
+        if (!current.value || typeof current.value !== "object")
+            continue;
+        for (const property of ["code", "errorCode", "message"]) {
+            const field = readOwnDataProperty(current.value, property);
+            if (field.found &&
+                typeof field.value === "string" &&
+                field.value.includes("JSB_OBJECT_DISPOSED")) {
+                return true;
+            }
+        }
+        if (current.depth >= OBJECT_DISPOSED_ERROR_DEPTH_BUDGET)
+            continue;
+        const childDepth = current.depth + 1;
+        for (const property of ["primaryError", "stateQueryError"]) {
+            const child = readOwnDataProperty(current.value, property);
+            if (child.found)
+                enqueue(child.value, childDepth);
+        }
+        for (const property of ["rollbackErrors", "errors"]) {
+            const collection = readOwnDataProperty(current.value, property);
+            if (!collection.found)
+                continue;
+            let isArray = false;
+            try {
+                isArray = Array.isArray(collection.value);
+            }
+            catch {
+                continue;
+            }
+            if (!isArray || !collection.value || typeof collection.value !== "object")
+                continue;
+            const lengthField = readOwnDataProperty(collection.value, "length");
+            const length = typeof lengthField.value === "number" &&
+                Number.isSafeInteger(lengthField.value) && lengthField.value >= 0
+                ? Math.min(lengthField.value, OBJECT_DISPOSED_ERROR_NODE_BUDGET)
+                : 0;
+            for (let index = 0; index < length &&
+                inspectedCollectionSlots < OBJECT_DISPOSED_ERROR_COLLECTION_SLOT_BUDGET &&
+                pending.length < OBJECT_DISPOSED_ERROR_NODE_BUDGET; index += 1) {
+                inspectedCollectionSlots += 1;
+                const item = readOwnDataProperty(collection.value, index);
+                if (item.found)
+                    enqueue(item.value, childDepth);
+            }
+        }
+    }
+    return false;
+}
+const NATIVE_VARIANT_PROTOTYPE_MARKER = "__jsbradgeNativeVariantPrototypeV2";
+function isNativeVariantWrapper(value) {
+    if (value === null || typeof value !== "object")
+        return false;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype === null)
+        return false;
+    const marker = Object.getOwnPropertyDescriptor(prototype, NATIVE_VARIANT_PROTOTYPE_MARKER);
+    return marker?.value === true &&
+        marker.writable === false &&
+        marker.configurable === false &&
+        marker.enumerable === false;
 }
 function normalizeTypedArgument(value) {
     if (value instanceof TypedGodotObject) {
         return value.toNativeTypedObject();
     }
+    if (isNativeVariantWrapper(value)) {
+        return value;
+    }
     if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color) {
         return value;
     }
-    if (typeof value === "function" || hasGodotVariantEncoder(value)) {
-        return normalizeBridgeArgument(value);
-    }
-    return value;
-}
-function normalizeBridgeArgument(value) {
     if (typeof value === "function") {
-        return {
-            __godotType: "Callable",
-            callbackId: registerTypedCallableCallback(value),
-            argumentCount: Math.max(0, Math.min(4, value.length)),
-        };
-    }
-    if (value instanceof TypedGodotObject) {
-        return value.toVariant();
-    }
-    if (value instanceof Vector2 || value instanceof Vector3 || value instanceof Color) {
-        return value.toGodotVariant();
+        return value;
     }
     if (hasGodotVariantEncoder(value)) {
-        return normalizeBridgeArgument(value.toGodotVariant());
-    }
-    if (isNativeTypedGodotObject(value)) {
-        const handle = readTypedObjectHandle(value);
-        return {
-            __godotType: "TypedObjectRef",
-            handle: handle ?? 0,
-            typedObjectHandle: handle,
-            objectHandle: handle,
-        };
-    }
-    if (Array.isArray(value)) {
-        return value.map((item) => normalizeBridgeArgument(item));
-    }
-    if (value && typeof value === "object") {
-        const record = {};
-        for (const [key, item] of Object.entries(value)) {
-            record[key] = normalizeBridgeArgument(item);
-        }
-        return record;
+        return value.toGodotVariant();
     }
     return value;
-}
-function decodeBridgeResult(value) {
-    if (value && typeof value === "object") {
-        const record = value;
-        if (record.ok === false) {
-            throw new Error(String(record.message || record.errorCode || "JSB_TYPED_BRIDGE_CALL_FAILED"));
-        }
-        if (Object.prototype.hasOwnProperty.call(record, "value")) {
-            return record.value;
-        }
-    }
-    return value;
-}
-function requireSynchronousBridgeResult(value, op) {
-    if (value && typeof value.then === "function") {
-        throw new Error(`JSB_ASYNC_BRIDGE_NOT_SUPPORTED: ${op} returned a Promise in a synchronous typed API call.`);
-    }
-    return decodeBridgeResult(value);
 }
 export class TypedGodotObject {
-    constructor(bridge, classId, objectHandle) {
+    constructor(bridge, classId, nativeObject) {
+        if (!isNativeTypedGodotObject(nativeObject)) {
+            throw new Error("JSB_TYPE_MISMATCH: typed Godot object requires native backing.");
+        }
         this.bridge = bridge;
         this.typedClassId = classId;
-        if (typeof objectHandle === "number" || typeof objectHandle === "string") {
-            this.nativeObject = bridge.wrapTypedObject(classId, objectHandle);
-            this.typedObjectHandle = objectHandle;
-            return;
-        }
-        const bridgedHandle = readTypedObjectHandle(objectHandle);
-        if (bridgedHandle !== undefined && !isNativeTypedGodotObject(objectHandle)) {
-            this.nativeObject = bridge.wrapTypedObject(classId, bridgedHandle);
-            this.typedObjectHandle = bridgedHandle;
-            return;
-        }
-        if (!isNativeTypedGodotObject(objectHandle)) {
-            throw new Error("JSB_TYPE_MISMATCH: typed Godot object requires a handle or native typed object.");
-        }
-        this.nativeObject = objectHandle;
-        this.typedObjectHandle = readTypedObjectHandle(objectHandle) ?? 0;
+        this.nativeObject = nativeObject;
     }
     callTypedMethod(methodId, args = []) {
         const typedArgs = args.map(normalizeTypedArgument);
-        if (this.nativeObject) {
-            return this.nativeObject.call(methodId, ...typedArgs);
-        }
-        return this.bridge.callTypedMethod(this.typedClassId, this.typedObjectHandle, methodId, typedArgs);
+        return this.nativeObject.call(methodId, ...typedArgs);
     }
     getDirectNativeObject() {
         return this.nativeObject;
     }
     callDirectTypedMethod(methodName, methodId, args = []) {
         const typedArgs = args.map(normalizeTypedArgument);
-        const direct = this.nativeObject
-            ? this.nativeObject[methodName]
-            : undefined;
+        const direct = this.nativeObject[methodName];
         if (typeof direct === "function") {
             return direct.apply(this.nativeObject, typedArgs);
         }
-        if (this.nativeObject) {
-            return this.nativeObject.call(methodId, ...typedArgs);
-        }
-        return this.bridge.callTypedMethod(this.typedClassId, this.typedObjectHandle, methodId, typedArgs);
+        return this.nativeObject.call(methodId, ...typedArgs);
     }
     getTypedProperty(propertyId) {
-        if (this.nativeObject?.getProperty) {
+        if (this.nativeObject.getProperty) {
             return this.nativeObject.getProperty(propertyId);
         }
-        return this.bridge.getTypedProperty(this.typedClassId, this.typedObjectHandle, propertyId);
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed property getter is not installed.");
     }
     getDirectTypedProperty(propertyName, propertyId) {
         if (this.nativeObject && propertyName in this.nativeObject) {
@@ -726,10 +819,10 @@ export class TypedGodotObject {
     }
     setTypedProperty(propertyId, value) {
         const typedValue = normalizeTypedArgument(value);
-        if (this.nativeObject?.setProperty) {
+        if (this.nativeObject.setProperty) {
             return this.nativeObject.setProperty(propertyId, typedValue);
         }
-        return this.bridge.setTypedProperty(this.typedClassId, this.typedObjectHandle, propertyId, typedValue);
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed property setter is not installed.");
     }
     setDirectTypedProperty(propertyName, propertyId, value) {
         const typedValue = normalizeTypedArgument(value);
@@ -740,186 +833,108 @@ export class TypedGodotObject {
         return this.setTypedProperty(propertyId, typedValue);
     }
     connectTypedSignalById(signalId, callback, argumentNormalizers) {
-        const callbackId = toTypedSignalCallbackId(callback, argumentNormalizers);
-        if (this.nativeObject?.connectSignal) {
+        if (!this.nativeObject.connectSignal) {
+            throw new Error("JSB_METHOD_NOT_BOUND: native typed signal connector is not installed.");
+        }
+        const callbackWasActive = typeof callback === "function" &&
+            isStableTypedSignalCallbackActive(callback, this.nativeObject, signalId);
+        const callbackId = toTypedSignalCallbackId(callback, this.nativeObject, signalId, argumentNormalizers);
+        try {
             return this.nativeObject.connectSignal(signalId, callbackId);
         }
-        return this.bridge.connectTypedSignal(this.typedClassId, this.typedObjectHandle, signalId, callbackId);
+        catch (error) {
+            if (typeof callback === "function" && !callbackWasActive) {
+                try {
+                    if (!this.nativeObject.isSignalConnected) {
+                        throw new Error("JSB_METHOD_NOT_BOUND: native typed signal connected query is not installed.");
+                    }
+                    const connected = this.nativeObject.isSignalConnected(signalId, callbackId);
+                    if (connected === false) {
+                        deactivateStableTypedSignalCallback(callback, this.nativeObject, signalId);
+                    }
+                }
+                catch (stateQueryError) {
+                    throw new TypedSignalLifecycleStateUnknownError("connect", error, stateQueryError);
+                }
+            }
+            throw error;
+        }
     }
     wrapTypedObject(ctor, value) {
         setGodotRuntimeBridge(this.bridge);
         return wrapTypedGodotObject(ctor, value);
     }
+    isTypedSignalConnectedById(signalId, callback, argumentNormalizers) {
+        if (!this.nativeObject.isSignalConnected) {
+            throw new Error("JSB_METHOD_NOT_BOUND: native typed signal connected query is not installed.");
+        }
+        const callbackWasActive = typeof callback === "function" &&
+            isStableTypedSignalCallbackActive(callback, this.nativeObject, signalId);
+        const callbackId = toTypedSignalCallbackId(callback, this.nativeObject, signalId, argumentNormalizers);
+        try {
+            const connected = this.nativeObject.isSignalConnected(signalId, callbackId);
+            if (!connected && typeof callback === "function") {
+                deactivateStableTypedSignalCallback(callback, this.nativeObject, signalId);
+            }
+            return connected;
+        }
+        catch (error) {
+            if (typeof callback === "function" && !callbackWasActive) {
+                deactivateStableTypedSignalCallback(callback, this.nativeObject, signalId);
+            }
+            throw error;
+        }
+    }
     normalizeTypedSignalPayload(value) {
         return normalizeTypedSignalPayloadValue(value, (ctor, payload) => this.wrapTypedObject(ctor, payload), new WeakMap());
     }
     toNativeTypedObject() {
-        return this.nativeObject ?? this.bridge.wrapTypedObject(this.typedClassId, this.typedObjectHandle);
+        return this.nativeObject;
     }
     free() {
-        if (this.nativeObject?.free) {
-            this.nativeObject.free();
+        if (this.nativeObject.free) {
+            let disposalCommitted = false;
+            try {
+                this.nativeObject.free();
+                disposalCommitted = true;
+            }
+            catch (error) {
+                disposalCommitted = isObjectDisposedError(error);
+                throw error;
+            }
+            finally {
+                if (disposalCommitted) {
+                    releaseTypedSignalCallbacksForTarget(this.nativeObject);
+                }
+            }
             return;
         }
-        this.bridge.freeObject(this.typedObjectHandle);
+        throw new Error("JSB_METHOD_NOT_BOUND: native typed object free is not installed.");
     }
     toVariant() {
-        return {
-            __godotType: "TypedObjectRef",
-            handle: this.typedObjectHandle,
-            typedObjectHandle: this.typedObjectHandle,
-            objectHandle: this.typedObjectHandle,
-            typedClassId: this.typedClassId,
-            classId: this.typedClassId,
-        };
+        return this.nativeObject;
     }
 }
 TypedGodotObject.typedClassId = 0;
-export function createGodotBridgeTypedBindingBridge(bridge, options = {}) {
-    const singletonTargets = {
-        1006: "ResourceLoader",
-        1024: "Engine",
-        1025: "ProjectSettings",
-        1026: "Input",
-        1027: "Time",
-        ...(options.singletonTargets ?? {}),
-    };
-    const callBridge = (op, params) => requireSynchronousBridgeResult(bridge.call(op, params), op);
-    const wrapTypedObject = (classId, objectHandle) => ({
-        objectHandle,
-        typedObjectHandle: objectHandle,
-        handle: objectHandle,
-        call(methodId, ...args) {
-            return callBridge("typed.object.call", {
-                target: objectHandle,
-                typedClassId: classId,
-                classId,
-                typedObjectHandle: objectHandle,
-                objectHandle,
-                methodId,
-                args: args.map(normalizeBridgeArgument),
-            });
-        },
-        getProperty(propertyId) {
-            return callBridge("typed.object.get", {
-                target: objectHandle,
-                typedClassId: classId,
-                classId,
-                typedObjectHandle: objectHandle,
-                objectHandle,
-                propertyId,
-            });
-        },
-        setProperty(propertyId, value) {
-            return callBridge("typed.object.set", {
-                target: objectHandle,
-                typedClassId: classId,
-                classId,
-                typedObjectHandle: objectHandle,
-                objectHandle,
-                propertyId,
-                value: normalizeBridgeArgument(value),
-            });
-        },
-        connectSignal(signalId, callbackId) {
-            return callBridge("typed.object.connect_signal", {
-                target: objectHandle,
-                typedClassId: classId,
-                classId,
-                typedObjectHandle: objectHandle,
-                objectHandle,
-                signalId,
-                callbackId,
-            });
-        },
-        free() {
-            return callBridge("typed.object.free", {
-                objectHandle,
-                typedObjectHandle: objectHandle,
-                target: objectHandle,
-            });
-        },
-    });
-    return {
-        directNativeObjectInstances: false,
-        wrapTypedObject,
-        constructObject(classId, className) {
-            const constructed = callBridge("typed.object.construct", { classId, className });
-            if (isNativeTypedGodotObject(constructed)) {
-                return constructed;
-            }
-            const handle = readTypedObjectHandle(constructed);
-            if (handle === undefined) {
-                throw new Error(`JSB_TYPE_MISMATCH: typed constructor did not return a handle for ${className}.`);
-            }
-            return wrapTypedObject(classId, handle);
-        },
-        freeObject(objectHandle) {
-            callBridge("typed.object.free", { objectHandle, typedObjectHandle: objectHandle, target: objectHandle });
-        },
-        queueFreeObject(objectHandle) {
-            callBridge("typed.object.queue_free", { objectHandle, typedObjectHandle: objectHandle, target: objectHandle });
-        },
-        callTypedMethod(classId, objectHandle, methodId, args) {
-            return wrapTypedObject(classId, objectHandle).call(methodId, ...args);
-        },
-        getTypedProperty(classId, objectHandle, propertyId) {
-            return wrapTypedObject(classId, objectHandle).getProperty?.(propertyId);
-        },
-        setTypedProperty(classId, objectHandle, propertyId, value) {
-            return wrapTypedObject(classId, objectHandle).setProperty?.(propertyId, value);
-        },
-        connectTypedSignal(classId, objectHandle, signalId, callbackId) {
-            return wrapTypedObject(classId, objectHandle).connectSignal?.(signalId, callbackId);
-        },
-        callSingletonTypedMethod(classId, methodId, args) {
-            const target = singletonTargets[classId] ?? String(classId);
-            return callBridge("typed.object.call", {
-                target,
-                typedClassId: classId,
-                classId,
-                methodId,
-                args: args.map(normalizeBridgeArgument),
-            });
-        },
-        callUtilityFunction(functionId, args) {
-            return callBridge("typed.utility.call", {
-                functionId,
-                args: args.map(normalizeBridgeArgument),
-            });
-        },
-        callBuiltinMethod(builtinClassId, methodId, base, args) {
-            return callBridge("typed.builtin.call", {
-                builtinClassId,
-                methodId,
-                base: normalizeBridgeArgument(base),
-                args: args.map(normalizeBridgeArgument),
-            });
-        },
-    };
-}
 export function createGlobalTypedBindingBridge(globalScope = globalThis) {
     const namespace = globalScope.__jsbradgeTypedGodot;
-    if (!namespace || typeof namespace.wrap !== "function") {
+    if (!namespace) {
         throw new Error("JSB_METHOD_NOT_BOUND: global __jsbradgeTypedGodot typed bridge is not installed.");
     }
+    const nativeConstructorCache = new Map();
     return {
-        directNativeObjectInstances: true,
-        wrapTypedObject(classId, objectHandle) {
-            const object = namespace.wrap(classId, objectHandle);
-            if (!isNativeTypedGodotObject(object)) {
-                throw new Error("JSB_TYPE_MISMATCH: native typed bridge returned an invalid object wrapper.");
-            }
-            return object;
-        },
+        directNativeObjectInstances: namespace.directNativeObjectInstances === true,
         constructObject(classId, className) {
-            const directConstructor = namespace[className];
-            if (typeof directConstructor === "function") {
-                const object = new directConstructor();
-                if (!isNativeTypedGodotObject(object)) {
-                    throw new Error("JSB_TYPE_MISMATCH: native typed constructor returned an invalid object wrapper.");
-                }
-                return object;
+            let directConstructor = nativeConstructorCache.get(classId);
+            if (!nativeConstructorCache.has(classId)) {
+                const candidate = namespace[className];
+                directConstructor = typeof candidate === "function"
+                    ? candidate
+                    : null;
+                nativeConstructorCache.set(classId, directConstructor);
+            }
+            if (directConstructor !== null && directConstructor !== undefined) {
+                return new directConstructor();
             }
             if (typeof namespace.constructObject !== "function") {
                 throw new Error("JSB_METHOD_NOT_BOUND: native typed object constructor is not installed.");
@@ -930,47 +945,17 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             }
             return object;
         },
-        freeObject(objectHandle) {
-            if (typeof namespace.freeObject !== "function") {
-                throw new Error("JSB_METHOD_NOT_BOUND: native typed object free is not installed.");
-            }
-            namespace.freeObject(objectHandle);
-        },
-        queueFreeObject(objectHandle) {
-            if (typeof namespace.queueFreeObject !== "function") {
-                throw new Error("JSB_METHOD_NOT_BOUND: native typed object queueFree is not installed.");
-            }
-            namespace.queueFreeObject(objectHandle);
-        },
-        callTypedMethod(classId, objectHandle, methodId, args) {
-            return this.wrapTypedObject(classId, objectHandle).call(methodId, ...args);
-        },
-        getTypedProperty(classId, objectHandle, propertyId) {
-            const object = this.wrapTypedObject(classId, objectHandle);
-            if (typeof object.getProperty !== "function") {
-                throw new Error("JSB_METHOD_NOT_BOUND: native typed property getter is not installed.");
-            }
-            return object.getProperty(propertyId);
-        },
-        setTypedProperty(classId, objectHandle, propertyId, value) {
-            const object = this.wrapTypedObject(classId, objectHandle);
-            if (typeof object.setProperty !== "function") {
-                throw new Error("JSB_METHOD_NOT_BOUND: native typed property setter is not installed.");
-            }
-            return object.setProperty(propertyId, normalizeTypedArgument(value));
-        },
-        connectTypedSignal(classId, objectHandle, signalId, callbackId) {
-            const object = this.wrapTypedObject(classId, objectHandle);
-            if (typeof object.connectSignal !== "function") {
-                throw new Error("JSB_METHOD_NOT_BOUND: native typed signal bridge is not installed.");
-            }
-            return object.connectSignal(signalId, callbackId);
-        },
         callSingletonTypedMethod(classId, methodId, args) {
             if (typeof namespace.callSingletonTypedMethod !== "function") {
                 throw new Error("JSB_METHOD_NOT_BOUND: native typed singleton method bridge is not installed.");
             }
             return namespace.callSingletonTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
+        },
+        callStaticTypedMethod(classId, methodId, args) {
+            if (typeof namespace.callStaticTypedMethod !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed static method bridge is not installed.");
+            }
+            return namespace.callStaticTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
         },
         callUtilityFunction(functionId, args) {
             if (typeof namespace.callUtilityFunction !== "function") {
@@ -984,61 +969,69 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             }
             return namespace.callBuiltinMethod(builtinClassId, methodId, normalizeTypedArgument(base), args.map(normalizeTypedArgument));
         },
+        callStaticBuiltinMethod(builtinClassId, methodId, args) {
+            if (typeof namespace.callStaticBuiltinMethod !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native typed static builtin method bridge is not installed.");
+            }
+            return namespace.callStaticBuiltinMethod(builtinClassId, methodId, args.map(normalizeTypedArgument));
+        },
     };
 }
 export class MemoryTypedBindingBridge {
     constructor() {
+        _MemoryTypedBindingBridge_instances.add(this);
         this.directNativeObjectInstances = false;
-        this.nextObjectHandle = 1;
+        this.nextObjectIdentity = 1;
+        this.objectIdentities = new WeakMap();
         this.calls = [];
         this.propertyGets = [];
         this.propertySets = [];
         this.signalConnections = [];
+        this.activeSignalConnections = new Set();
         this.singletonCalls = [];
+        this.staticCalls = [];
         this.utilityCalls = [];
         this.builtinCalls = [];
+        this.staticBuiltinCalls = [];
         this.constructedObjects = [];
-        this.freedObjects = [];
-        this.queuedFreeObjects = [];
-    }
-    wrapTypedObject(classId, objectHandle) {
-        return {
-            objectHandle,
-            call: (methodId, ...args) => this.callTypedMethod(classId, objectHandle, methodId, args),
-            getProperty: (propertyId) => this.getTypedProperty(classId, objectHandle, propertyId),
-            setProperty: (propertyId, value) => this.setTypedProperty(classId, objectHandle, propertyId, value),
-            connectSignal: (signalId, callbackId) => this.connectTypedSignal(classId, objectHandle, signalId, callbackId),
-        };
+        this.freedObjectCount = 0;
     }
     constructObject(classId, className) {
-        const objectHandle = this.nextObjectHandle++;
-        this.constructedObjects.push({ classId, className, objectHandle });
-        return this.wrapTypedObject(classId, objectHandle);
+        const objectIdentity = this.nextObjectIdentity++;
+        this.constructedObjects.push({ classId, className });
+        let freed = false;
+        const object = {
+            call: (methodId, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, methodId, args),
+            getProperty: (propertyId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_getTypedProperty).call(this, classId, propertyId),
+            setProperty: (propertyId, value) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_setTypedProperty).call(this, classId, propertyId, value),
+            connectSignal: (signalId, callbackId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_connectTypedSignal).call(this, classId, objectIdentity, signalId, callbackId),
+            isSignalConnected: (signalId, callbackId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_isTypedSignalConnected).call(this, objectIdentity, signalId, callbackId),
+            disconnectSignal: (signalId, callbackId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_disconnectTypedSignal).call(this, objectIdentity, signalId, callbackId),
+            free: () => {
+                if (freed)
+                    return;
+                freed = true;
+                __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_releaseObjectSignalConnections).call(this, objectIdentity);
+                releaseTypedSignalCallbacksForTarget(object);
+                this.freedObjectCount += 1;
+            },
+        };
+        this.objectIdentities.set(object, objectIdentity);
+        return object;
     }
-    freeObject(objectHandle) {
-        this.freedObjects.push(objectHandle);
-    }
-    queueFreeObject(objectHandle) {
-        this.queuedFreeObjects.push(objectHandle);
-    }
-    callTypedMethod(classId, objectHandle, methodId, args) {
-        this.calls.push({ classId, methodId, objectHandle, args });
-        return undefined;
-    }
-    getTypedProperty(classId, objectHandle, propertyId) {
-        this.propertyGets.push({ classId, propertyId, objectHandle });
-        return undefined;
-    }
-    setTypedProperty(classId, objectHandle, propertyId, value) {
-        this.propertySets.push({ classId, propertyId, objectHandle, value });
-        return undefined;
-    }
-    connectTypedSignal(classId, objectHandle, signalId, callbackId) {
-        this.signalConnections.push({ classId, signalId, objectHandle, callbackId });
-        return undefined;
+    disconnectObjectSignal(object, signalId, callbackId) {
+        const objectIdentity = this.objectIdentities.get(object);
+        if (objectIdentity === undefined) {
+            return false;
+        }
+        return __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_disconnectTypedSignal).call(this, objectIdentity, signalId, callbackId);
     }
     callSingletonTypedMethod(classId, methodId, args) {
         this.singletonCalls.push({ classId, methodId, args: args.map(normalizeTypedArgument) });
+        return undefined;
+    }
+    callStaticTypedMethod(classId, methodId, args) {
+        this.staticCalls.push({ classId, methodId, args: args.map(normalizeTypedArgument) });
         return undefined;
     }
     callUtilityFunction(functionId, args) {
@@ -1049,12 +1042,50 @@ export class MemoryTypedBindingBridge {
         this.builtinCalls.push({
             builtinClassId,
             methodId,
-            base: normalizeBridgeArgument(base),
-            args: args.map(normalizeBridgeArgument),
+            base: normalizeTypedArgument(base),
+            args: args.map(normalizeTypedArgument),
+        });
+        return undefined;
+    }
+    callStaticBuiltinMethod(builtinClassId, methodId, args) {
+        this.staticBuiltinCalls.push({
+            builtinClassId,
+            methodId,
+            args: args.map(normalizeTypedArgument),
         });
         return undefined;
     }
 }
+_MemoryTypedBindingBridge_instances = new WeakSet(), _MemoryTypedBindingBridge_callTypedMethod = function _MemoryTypedBindingBridge_callTypedMethod(classId, methodId, args) {
+    this.calls.push({ classId, methodId, args });
+    return undefined;
+}, _MemoryTypedBindingBridge_getTypedProperty = function _MemoryTypedBindingBridge_getTypedProperty(classId, propertyId) {
+    this.propertyGets.push({ classId, propertyId });
+    return undefined;
+}, _MemoryTypedBindingBridge_setTypedProperty = function _MemoryTypedBindingBridge_setTypedProperty(classId, propertyId, value) {
+    this.propertySets.push({ classId, propertyId, value });
+    return undefined;
+}, _MemoryTypedBindingBridge_connectTypedSignal = function _MemoryTypedBindingBridge_connectTypedSignal(classId, objectIdentity, signalId, callbackId) {
+    const key = __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_signalConnectionKey).call(this, objectIdentity, signalId, callbackId);
+    if (this.activeSignalConnections.has(key)) {
+        return undefined;
+    }
+    this.activeSignalConnections.add(key);
+    this.signalConnections.push({ classId, signalId, callbackId });
+    return undefined;
+}, _MemoryTypedBindingBridge_isTypedSignalConnected = function _MemoryTypedBindingBridge_isTypedSignalConnected(objectIdentity, signalId, callbackId) {
+    return this.activeSignalConnections.has(__classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_signalConnectionKey).call(this, objectIdentity, signalId, callbackId));
+}, _MemoryTypedBindingBridge_disconnectTypedSignal = function _MemoryTypedBindingBridge_disconnectTypedSignal(objectIdentity, signalId, callbackId) {
+    return this.activeSignalConnections.delete(__classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_signalConnectionKey).call(this, objectIdentity, signalId, callbackId));
+}, _MemoryTypedBindingBridge_signalConnectionKey = function _MemoryTypedBindingBridge_signalConnectionKey(objectIdentity, signalId, callbackId) {
+    return `${objectIdentity}:${typedSignalCallbackIdentity(signalId)}:${callbackId}`;
+}, _MemoryTypedBindingBridge_releaseObjectSignalConnections = function _MemoryTypedBindingBridge_releaseObjectSignalConnections(objectIdentity) {
+    const prefix = `${objectIdentity}:`;
+    for (const key of this.activeSignalConnections) {
+        if (key.startsWith(prefix))
+            this.activeSignalConnections.delete(key);
+    }
+};
 export function createMemoryTypedBindingBridge() {
     return new MemoryTypedBindingBridge();
 }
@@ -1063,8 +1094,17 @@ export class GodotTypedApi {
         this.bridge = bridge;
         setGodotRuntimeBridge(bridge);
     }
-    wrapObject(ctor, objectHandle) {
+    unwrapObject(value) {
+        const nativeObject = value instanceof TypedGodotObject
+            ? value.toNativeTypedObject()
+            : value;
+        if (!isNativeTypedGodotObject(nativeObject)) {
+            throw new Error("JSB_TYPE_MISMATCH: typed Godot object requires native backing.");
+        }
+        return nativeObject;
+    }
+    wrapObject(ctor, value) {
         setGodotRuntimeBridge(this.bridge);
-        return constructTypedGodotObject(ctor, objectHandle);
+        return constructTypedGodotObject(ctor, this.unwrapObject(value));
     }
 }

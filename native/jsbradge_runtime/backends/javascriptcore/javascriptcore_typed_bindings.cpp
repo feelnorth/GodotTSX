@@ -1391,6 +1391,21 @@ JSValueRef typed_return_to_jsc_value(
       return make_jsc_packed_color_array_object(context, typed.packed_color_array_value);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_jsc_typed_godot_object(context, registry, typed.object_class_id, typed.object_handle, true);
+    case JsBradgeTypedReturnKind::OBJECT_POINTER: {
+      if (typed.object_ptr == nullptr) return JSValueMakeNull(context);
+      const uint64_t object_handle = registry->bind_object(
+          typed.object_ptr,
+          typed.object_class_id,
+          false);
+      return object_handle == 0
+          ? JSValueMakeNull(context)
+          : make_jsc_typed_godot_object(
+                context,
+                registry,
+                typed.object_class_id,
+                object_handle,
+                true);
+    }
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
       return variant_to_jsc_value(context, registry, value.variant_slow_path);
     default:

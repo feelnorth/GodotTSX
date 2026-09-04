@@ -1,0 +1,488 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const packageJson = readJson("package.json");
+
+const expectedScriptNames = [
+  "apply:godot-cpp-patches",
+  "benchmark:windows-v8-canonical-mechanisms",
+  "bootstrap:v8-backend",
+  "build",
+  "build:engine-typed-host-windows-editor",
+  "build:engine-typed-host-windows-template-release",
+  "build:native-runtime-windows-release-v8",
+  "build:native-runtime-windows-release-v8-test-probes",
+  "build:windows-benchmark-evidence-extension",
+  "build:windows-v8-canonical-common-host",
+  "check",
+  "create:jsbradge-script",
+  "generate:engine-typed-host-signature-analysis",
+  "generate:godot-full-api",
+  "generate:godot-full-api-registry",
+  "generate:godot-ptrcall-bindings",
+  "generate:godot-typed-bindings",
+  "generate:godot-typed-fast-path",
+  "test",
+  "test:engine-object-host",
+  "test:engine-object-host-arena",
+  "test:engine-object-host-runtime",
+  "test:engine-typed-host-full-property",
+  "test:engine-typed-host-runtime",
+  "test:engine-typed-host-windows-stage",
+  "test:godot-methodbind-ptrcall-binding-generation",
+  "test:godot-methodbind-ptrcall-binding-metadata",
+  "test:godot-methodbind-ptrcall-resolver",
+  "test:godot-ptrcall-bindings",
+  "test:high-performance-path-gates",
+  "test:native-runtime-build-output-isolation",
+  "test:project-doc-status",
+  "test:release-resource-purity",
+  "test:source-chinese-readability",
+  "test:v8-backend-bootstrap",
+  "test:v8-single-validated-receiver",
+  "test:v8-wrapper-brand-separation",
+  "test:windows-v8-active-route",
+  "test:windows-v8-commonjs-script-instance-lifecycle",
+  "test:windows-v8-development-stage",
+  "test:windows-v8-generated-host-wrapperless",
+  "test:windows-v8-generated-source-idempotence",
+  "test:windows-v8-runtime-long-session",
+  "test:windows-v8-runtime-reload-transaction",
+  "test:windows-v8-runtime-soak",
+  "test:windows-v8-runtime-stability",
+  "validate:engine-typed-host-windows-editor",
+  "validate:engine-typed-host-windows-stage-artifacts",
+  "validate:engine-typed-host-windows-template-release",
+  "validate:windows-v8-canonical-admission",
+  "validate:windows-v8-canonical-common-host",
+  "verify:godot-cpp-patch",
+];
+
+assert.deepEqual(
+  Object.keys(packageJson.scripts).sort(),
+  expectedScriptNames,
+  "package.json 只能暴露当前 Windows V8 构建、正确性门禁和唯一正式性能入口。",
+);
+
+const expectedDocs = [
+  "docs/SKILL.md",
+  "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
+  "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+  "docs/project/windows-v8-object-lifecycle-architecture.md",
+  "docs/project/windows-v8-performance-acceptance.md",
+  "docs/project/windows-v8-runtime-status.md",
+];
+assert.deepEqual(
+  walkFiles("docs").sort(),
+  expectedDocs,
+  "活动文档必须与当前三份项目事实加两份路线裁决/交接文档一一对应。",
+);
+
+const generatedDirectoryNames = readDirectoryNames(".generated").sort();
+if (generatedDirectoryNames.length > 0) {
+  assert.deepEqual(
+    generatedDirectoryNames,
+    ["godot-full-api-registry", "godot-typed-bindings", "godot-typed-fast-path"],
+    ".generated 一旦存在，只能保存当前 API registry、typed bindings 与 fast-path 生成物。",
+  );
+}
+
+assert.equal(packageJson.scripts.test, "npm run test:windows-v8-development-stage");
+assert.match(
+  packageJson.scripts["test:windows-v8-development-stage"],
+  /npm run test:windows-v8-active-route/u,
+);
+
+validatePackageScriptClosure();
+validateDefaultTestScope();
+validateCurrentObjectHostSourceClosure();
+validateFormalBenchmarkRouteClosure();
+validateRejectedRouteResidue();
+validateRepositoryRejectedRouteResidue();
+
+console.log("Windows V8 唯一活动主线门禁通过。");
+
+function validatePackageScriptClosure() {
+  const scriptNames = new Set(Object.keys(packageJson.scripts));
+  for (const [scriptName, command] of Object.entries(packageJson.scripts)) {
+    for (const match of String(command).matchAll(/\bnpm run ([A-Za-z0-9:_-]+)/g)) {
+      assert.equal(
+        scriptNames.has(match[1]),
+        true,
+        `package.json 脚本引用不存在：${scriptName} -> ${match[1]}`,
+      );
+    }
+    for (const match of String(command).matchAll(/\b(?:tests|tools)\/[A-Za-z0-9_./-]+\.(?:cjs|mjs|json|js|py)\b/g)) {
+      assert.equal(
+        fs.existsSync(path.join(root, match[0])),
+        true,
+        `package.json 文件引用不存在：${scriptName} -> ${match[0]}`,
+      );
+    }
+  }
+}
+
+function validateDefaultTestScope() {
+  const closure = collectScriptClosure(["test"]);
+  for (const scriptName of closure) {
+    const command = packageJson.scripts[scriptName];
+    assert.doesNotMatch(
+      `${scriptName} ${command}`,
+      /(?:^|[^a-z])(?:android|wechat|douyin|ios|macos|javascriptcore|quickjs|jsc|web)(?:[^a-z]|$)/i,
+      `默认测试闭包只能构建和验证 Windows V8：${scriptName}`,
+    );
+  }
+}
+
+function validateCurrentObjectHostSourceClosure() {
+  const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
+  const engineModule = read("native/jsbradge_engine_typed_host/SCsub");
+  const buildTool = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
+  const buildDescriptor = read("tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+  const workload = readJson("tools/windows-v8-canonical-commercial/workload-contract.json");
+
+  for (const source of [
+    "core/jsbradge_engine_object_host_client.cpp",
+    "backends/v8/v8_typed_object_arena.cpp",
+    "backends/v8/v8_typed_bindings.cpp",
+  ]) {
+    assert.match(runtimeSources, new RegExp(escapeRegExp(source)));
+  }
+  assert.match(engineModule, /engine_object_host\.cpp/u);
+  assert.match(buildDescriptor, /lifetimeBackend: "engine-object-host-v1"/u);
+  assert.equal(workload.runtime.lifetimeBackend, "engine-object-host-v1");
+  assert.equal(workload.sampling.singleFormalProcessPerEngine, true);
+  assert.equal(workload.sampling.rawTimingRequired, true);
+  assert.equal(workload.sampling.requireArtifactProvenance, true);
+  assert.deepEqual(
+    Object.keys(workload.sampling).sort(),
+    [
+      "commonGodotHostPathOverridesEnabled",
+      "commonGodotHostTarget",
+      "commonGodotHostVersion",
+      "processPairs",
+      "rawTimingRequired",
+      "requireArtifactProvenance",
+      "sampleRounds",
+      "singleFormalProcessPerEngine",
+      "warmupRounds",
+    ].sort(),
+  );
+  assert.doesNotMatch(
+    `${buildTool}\n${runtimeSources}`,
+    /--(?:expected-)?lifetime-backend|JSBRADGE_LIFETIME_BACKEND/u,
+    "Windows V8 构建不能暴露生命周期路线选择参数。",
+  );
+}
+
+function validateFormalBenchmarkRouteClosure() {
+  const runner = read("tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs");
+  const evidenceHeader = read("native/jsbradge_benchmark_evidence/src/jsbradge_benchmark_evidence.h");
+  const evidenceSource = read("native/jsbradge_benchmark_evidence/src/jsbradge_benchmark_evidence.cpp");
+  const godotJsRunner = read("tools/windows-v8-benchmark-core/godotjs-runner.cjs");
+  const jsbradgeRunner = read("tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+  const canonicalReportWriter = read("tools/windows-v8-canonical-commercial/report-writer.cjs");
+  const workload = readJson("tools/windows-v8-canonical-commercial/workload-contract.json");
+
+  assert.equal(
+    packageJson.scripts["validate:windows-v8-canonical-admission"],
+    "npm run validate:engine-typed-host-windows-stage-artifacts && npm run validate:windows-v8-canonical-common-host",
+    "统一五产物准入必须先验证四份 Engine Typed Host 产物，再验证 canonical 共同宿主。",
+  );
+
+  assert.equal((runner.match(/runWindowsBenchmark\s*\(\s*\{/gu) || []).length, 1);
+  assert.doesNotMatch(
+    runner,
+    /batch-count|prior-input|priorInput|combineCanonicalInputs|mechanismSampleDistributionObservations|SAMPLE_P95_P50/u,
+    "正式性能入口不得恢复追加采样、波动筛选或多批线路。",
+  );
+  assert.doesNotMatch(
+    `${evidenceHeader}\n${evidenceSource}\n${godotJsRunner}\n${jsbradgeRunner}`,
+    /measure_native_node3d|nativeObjectLifecycleControl|BENCHMARK_MAX_SAMPLE_ROUNDS|BENCHMARK_ITERATION_MULTIPLIER/u,
+    "正式性能链不得恢复 native 控制微基准、可变采样轮次或迭代倍率。",
+  );
+  assert.doesNotMatch(
+    `${godotJsRunner}\n${jsbradgeRunner}`,
+    /require\.main\s*===\s*module|case "--run"|stock-gdextension/u,
+    "两侧 core runner 只能由唯一 canonical 入口调用，不得保留直接采样 CLI 或 stock 执行模式。",
+  );
+  assert.equal(workload.sampling.processPairs, 5);
+  assert.match(runner, /longSession:\s*null/u);
+  assert.match(canonicalReportWriter, /windowsCanonicalPerformanceClosed/u);
+  assert.match(
+    canonicalReportWriter,
+    /windowsCanonicalCommercialClosed\s*=\s*[\s\S]*longSessionAbsoluteMemoryClosed/u,
+    "正式性能入口不得把缺失的长会话证据伪装成商业闭合。",
+  );
+  assert.deepEqual(workload.budgets.objectDomainParity, {
+    geometricMeanMaximum: 1.05,
+    bootstrapUpperMaximum: 1.1,
+  });
+  assert.deepEqual(workload.budgets.structuralAdvantage, { bootstrapLowerMinimum: 1.2 });
+  assert.deepEqual(workload.budgets.containerAdvantage, { bootstrapLowerMinimum: 1.05 });
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(workload.budgets, "lifecycleSpeedup"),
+    false,
+    "生命周期 family 领先 20% 的门禁已被判定不可满足，不得复活。",
+  );
+  assert.deepEqual(
+    workload.mechanismFamilies.find(item => item.id === "object_lifecycle"),
+    {
+      id: "object_lifecycle",
+      budget: "objectDomainParity",
+      coreScenarios: [
+        "object_create_free",
+        "object_return_first_materialization",
+        "object_identity_cache_hit",
+        "object_explicit_free",
+        "node_parent_destroy",
+      ],
+    },
+  );
+}
+
+function validateRejectedRouteResidue() {
+  const rejectedPaths = [
+    "artifacts",
+    "docs/superpowers",
+    "for-ai/superpowers-workflow.md",
+    "tools/godotjs-direct-benchmark",
+    "tools/godot-commercial-benchmark",
+    "tools/high-performance-benchmark",
+    "tools/commercial-gdscript-boundary",
+    "tools/native-runtime-build-toolchain/scan-native-runtime-build-toolchain.cjs",
+    "tests/commercial-gdscript-boundary-regression.cjs",
+    "tests/web-commercial-gdscript-free-runtime-regression.cjs",
+    "tests/native-runtime-build-toolchain-regression.cjs",
+    "tests/web-native-runtime-artifact-chain-regression.cjs",
+    ".generated-checks/native-runtime-build-toolchain",
+    "tests/run-godot-v8-benchmark-provenance-validation.cjs",
+    "tools/commercial-final-acceptance-report",
+    "tools/validate-superpowers-workflow",
+    "puerts",
+    "godot-js-bridge-demo/scenes/main.tscn",
+    "godot-js-bridge-demo/scripts/main_scene.gd",
+    "godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd",
+    "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd",
+    "godot-js-bridge-demo/scripts/bridge/js_behaviour_host.gd",
+    "godot-js-bridge-demo/scripts/bridge/editor_ts_host_client.gd",
+    "godot-js-bridge-demo/addons/jsbradge_runtime/js_script_component.gd",
+    "native/jsbradge_runtime/core/jsbradge_generic_binding_registry.cpp",
+    "native/jsbradge_runtime/core/jsbradge_generic_binding_registry.h",
+    "native/jsbradge_runtime/core/jsbradge_generic_variant_codec.cpp",
+    "native/jsbradge_runtime/core/jsbradge_generic_variant_codec.h",
+    "native/jsbradge_runtime/core/native_godot_object_store.cpp",
+    "native/jsbradge_runtime/core/native_godot_object_store.h",
+    "native/jsbradge_runtime/generated/godot_generic_bindings.cpp",
+    "native/jsbradge_runtime/generated/godot_generic_bindings.h",
+    ".generated-checks/godot-cpp-lifetime-direct-link",
+    ".generated-checks/godot-cpp-lifetime-listener",
+    ".generated-checks/windows-v8-wrapped-direct-link",
+    ".generated-checks/windows-v8-legacy",
+    ".generated-checks/native-runtime-object-host-candidate",
+    ".generated-checks/windows-v8-runtime-reload-transaction-object-host-candidate",
+    ".generated-checks/windows-v8-canonical-commercial/common-host-aa-v2",
+    ".generated-checks/windows-v8-benchmark-registration-preflight",
+  ];
+  for (const relativePath of rejectedPaths) {
+    assert.equal(
+      fs.existsSync(path.join(root, relativePath)),
+      false,
+      `已否决路线残留不得重新出现：${relativePath}`,
+    );
+  }
+
+  const activeImplementationRoots = [
+    "native/jsbradge_engine_typed_host",
+    "native/jsbradge_runtime/core",
+    "native/jsbradge_runtime/backends/v8",
+    "native/jsbradge_runtime/build",
+    "native/jsbradge_benchmark_evidence/src",
+    "tools/engine-typed-host-build",
+    "tools/native-runtime-build-toolchain",
+    "tools/windows-v8-benchmark-core",
+    "tools/windows-v8-canonical-commercial",
+    "tools/windows-v8-runtime-validation",
+  ];
+  const activeImplementation = activeImplementationRoots
+    .flatMap(relativePath => walkTextFiles(relativePath))
+    .map(relativePath => read(relativePath))
+    .join("\n");
+  assert.doesNotMatch(
+    activeImplementation,
+    /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runJsBradgeRegistrationPreflight|JSBRADGE_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|JSBRADGE_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|GodotJsDirectComparison|finalGodotJs/iu,
+    "活动实现不得重新引入 ABI 4、listener/observer、direct-link、ObjectDB sidecar、PAPI/JSON 或 GDScript fallback 路线。",
+  );
+}
+
+function validateRepositoryRejectedRouteResidue() {
+  const allowedDecisionRecords = new Set([
+    "SKILL.md",
+    "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
+    "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+    "docs/project/windows-v8-object-lifecycle-architecture.md",
+    "docs/project/windows-v8-performance-acceptance.md",
+    "docs/project/windows-v8-runtime-status.md",
+    "tests/engine-typed-host-regression.cjs",
+    "tests/native-runtime-artifact-freshness-gate-regression.cjs",
+    "tests/project-doc-status-regression.cjs",
+    "tests/windows-v8-active-route-regression.cjs",
+    "tests/windows-v8-benchmark-core-regression.cjs",
+    "tests/windows-v8-benchmark-godotjs-runner-regression.cjs",
+    "tests/windows-v8-benchmark-jsbradge-runner-regression.cjs",
+    "tests/windows-v8-canonical-common-host-mechanism-runner-regression.cjs",
+  ]);
+  const repositoryRoots = [
+    "native",
+    "tools",
+    "tests",
+    "docs",
+    "js-core",
+    "src",
+    "godot-js-bridge-demo",
+    "sample-game",
+    "mini-game-host",
+    "wechat-host",
+    "douyin-host",
+  ];
+  const rejectedPattern = /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|papiVisualDemoTickCount|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runJsBradgeRegistrationPreflight|JSBRADGE_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|JSBRADGE_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|godotjs[-_ ]direct|GodotJsDirectComparison|finalGodotJs|common-host-aa-v2/iu;
+  const repositoryFiles = repositoryRoots.flatMap(relativePath => walkFiles(relativePath));
+  const rejectedPathResidues = repositoryFiles
+    .filter(relativePath => !allowedDecisionRecords.has(relativePath))
+    .filter(relativePath => rejectedPattern.test(relativePath));
+  assert.deepEqual(
+    rejectedPathResidues,
+    [],
+    `已否决路线不得继续出现在活动文件名中：${rejectedPathResidues.join(", ")}`,
+  );
+
+  const residues = repositoryFiles
+    .filter(isAuditableTextFile)
+    .filter(hasTextContent)
+    .filter(relativePath => !allowedDecisionRecords.has(relativePath))
+    .filter(relativePath => rejectedPattern.test(read(relativePath)));
+  assert.deepEqual(
+    residues,
+    [],
+    `已否决路线只能出现在中文决策记录和负向门禁中：${residues.join(", ")}`,
+  );
+}
+
+function collectScriptClosure(entryNames) {
+  const visited = new Set();
+  const pending = [...entryNames];
+  while (pending.length > 0) {
+    const scriptName = pending.shift();
+    if (visited.has(scriptName)) continue;
+    assert.equal(typeof packageJson.scripts[scriptName], "string", `活动脚本不存在：${scriptName}`);
+    visited.add(scriptName);
+    for (const match of packageJson.scripts[scriptName].matchAll(/\bnpm run ([A-Za-z0-9:_-]+)/g)) {
+      pending.push(match[1]);
+    }
+  }
+  return visited;
+}
+
+function walkFiles(relativeDirectory) {
+  const absoluteDirectory = path.join(root, relativeDirectory);
+  if (!fs.existsSync(absoluteDirectory)) return [];
+  const files = [];
+  for (const entry of fs.readdirSync(absoluteDirectory, { withFileTypes: true })) {
+    const relativePath = path.join(relativeDirectory, entry.name).replace(/\\/g, "/");
+    if (entry.isDirectory()) files.push(...walkFiles(relativePath));
+    else files.push(relativePath);
+  }
+  return files;
+}
+
+function walkTextFiles(relativeDirectory) {
+  return walkFiles(relativeDirectory).filter(isAuditableTextFile);
+}
+
+function isAuditableTextFile(relativePath) {
+  const textExtensions = new Set([
+    ".asmdef",
+    ".bat",
+    ".c",
+    ".cc",
+    ".cfg",
+    ".cjs",
+    ".cmake",
+    ".cmd",
+    ".cpp",
+    ".cs",
+    ".csproj",
+    ".css",
+    ".def",
+    ".gd",
+    ".gdextension",
+    ".gdshader",
+    ".h",
+    ".hpp",
+    ".html",
+    ".in",
+    ".ini",
+    ".java",
+    ".js",
+    ".json",
+    ".kt",
+    ".m",
+    ".md",
+    ".mjs",
+    ".mm",
+    ".props",
+    ".ps1",
+    ".py",
+    ".scsub",
+    ".scons",
+    ".sh",
+    ".swift",
+    ".targets",
+    ".toml",
+    ".tres",
+    ".ts",
+    ".tscn",
+    ".txt",
+    ".xml",
+    ".yaml",
+    ".yml",
+  ]);
+  const extension = path.extname(relativePath).toLowerCase();
+  if (textExtensions.has(extension)) return true;
+  return new Set(["Dockerfile", "Makefile", "SCsub", "SConscript", "SConstruct"])
+    .has(path.basename(relativePath));
+}
+
+function hasTextContent(relativePath) {
+  const absolutePath = path.join(root, relativePath);
+  const descriptor = fs.openSync(absolutePath, "r");
+  try {
+    const buffer = Buffer.allocUnsafe(8192);
+    const bytesRead = fs.readSync(descriptor, buffer, 0, buffer.length, 0);
+    return buffer.subarray(0, bytesRead).indexOf(0) === -1;
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function readJson(relativePath) {
+  return JSON.parse(read(relativePath));
+}
+
+function readDirectoryNames(relativeDirectory) {
+  const absoluteDirectory = path.join(root, relativeDirectory);
+  return fs.existsSync(absoluteDirectory) ? fs.readdirSync(absoluteDirectory) : [];
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

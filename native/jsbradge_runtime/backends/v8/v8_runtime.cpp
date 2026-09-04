@@ -1,6 +1,12 @@
 #include "v8_runtime.h"
 
+#include "v8_native_variant_container_methods.h"
+#include "v8_native_variant_wrapper.h"
+#include "v8_string_conversion.h"
 #include "v8_typed_bindings.h"
+#include "v8_typed_object_arena.h"
+
+#include "../../core/jsbradge_engine_object_host_client.h"
 
 #include <godot_cpp/classes/json.hpp>
 
@@ -11,10 +17,12 @@
 #endif
 
 #include <cstring>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <vector>
 
 namespace godot {
@@ -22,8 +30,113 @@ namespace godot {
 #if defined(JSBRADGE_WITH_V8)
 namespace {
 
-std::once_flag g_v8_platform_once;
+std::mutex g_v8_platform_mutex;
 std::unique_ptr<v8::Platform> g_v8_platform;
+uint64_t g_v8_active_isolate_count = 0;
+bool g_v8_platform_initialized = false;
+bool g_v8_platform_shutdown = false;
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+struct V8GcProbeState {
+  uint64_t prologue_count = 0;
+  uint64_t epilogue_count = 0;
+  uint64_t scavenge_count = 0;
+  uint64_t minor_mark_sweep_count = 0;
+  uint64_t mark_sweep_compact_count = 0;
+  uint64_t incremental_marking_count = 0;
+  uint64_t process_weak_callbacks_count = 0;
+  uint64_t total_pause_ns = 0;
+  uint64_t max_pause_ns = 0;
+  int64_t active_started_ns = 0;
+  uint64_t last_heap_before_bytes = 0;
+  uint64_t last_heap_after_bytes = 0;
+  uint64_t max_used_heap_bytes = 0;
+};
+
+int64_t v8_gc_probe_now_ns() {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void v8_gc_probe_note_type(V8GcProbeState *state, v8::GCType type) {
+  if ((type & v8::kGCTypeScavenge) != 0) state->scavenge_count += 1;
+  if ((type & v8::kGCTypeMinorMarkSweep) != 0) {
+    state->minor_mark_sweep_count += 1;
+  }
+  if ((type & v8::kGCTypeMarkSweepCompact) != 0) {
+    state->mark_sweep_compact_count += 1;
+  }
+  if ((type & v8::kGCTypeIncrementalMarking) != 0) {
+    state->incremental_marking_count += 1;
+  }
+  if ((type & v8::kGCTypeProcessWeakCallbacks) != 0) {
+    state->process_weak_callbacks_count += 1;
+  }
+}
+
+uint64_t v8_gc_probe_used_heap(v8::Isolate *isolate) {
+  v8::HeapStatistics statistics;
+  isolate->GetHeapStatistics(&statistics);
+  return uint64_t(statistics.used_heap_size());
+}
+
+void v8_gc_probe_prologue(
+    v8::Isolate *isolate,
+    v8::GCType type,
+    v8::GCCallbackFlags,
+    void *data) {
+  V8GcProbeState *state = static_cast<V8GcProbeState *>(data);
+  if (state == nullptr) return;
+  state->prologue_count += 1;
+  v8_gc_probe_note_type(state, type);
+  state->last_heap_before_bytes = v8_gc_probe_used_heap(isolate);
+  if (state->last_heap_before_bytes > state->max_used_heap_bytes) {
+    state->max_used_heap_bytes = state->last_heap_before_bytes;
+  }
+  state->active_started_ns = v8_gc_probe_now_ns();
+}
+
+void v8_gc_probe_epilogue(
+    v8::Isolate *isolate,
+    v8::GCType,
+    v8::GCCallbackFlags,
+    void *data) {
+  V8GcProbeState *state = static_cast<V8GcProbeState *>(data);
+  if (state == nullptr) return;
+  state->epilogue_count += 1;
+  const int64_t finished_ns = v8_gc_probe_now_ns();
+  if (state->active_started_ns > 0 && finished_ns >= state->active_started_ns) {
+    const uint64_t elapsed_ns = uint64_t(finished_ns - state->active_started_ns);
+    state->total_pause_ns += elapsed_ns;
+    if (elapsed_ns > state->max_pause_ns) state->max_pause_ns = elapsed_ns;
+  }
+  state->active_started_ns = 0;
+  state->last_heap_after_bytes = v8_gc_probe_used_heap(isolate);
+  if (state->last_heap_after_bytes > state->max_used_heap_bytes) {
+    state->max_used_heap_bytes = state->last_heap_after_bytes;
+  }
+}
+
+Dictionary v8_gc_probe_snapshot(const V8GcProbeState *state) {
+  Dictionary result;
+  result["available"] = state != nullptr;
+  if (state == nullptr) return result;
+  result["prologueCount"] = int64_t(state->prologue_count);
+  result["epilogueCount"] = int64_t(state->epilogue_count);
+  result["scavengeCount"] = int64_t(state->scavenge_count);
+  result["minorMarkSweepCount"] = int64_t(state->minor_mark_sweep_count);
+  result["markSweepCompactCount"] = int64_t(state->mark_sweep_compact_count);
+  result["incrementalMarkingCount"] = int64_t(state->incremental_marking_count);
+  result["processWeakCallbacksCount"] =
+      int64_t(state->process_weak_callbacks_count);
+  result["totalPauseNs"] = int64_t(state->total_pause_ns);
+  result["maxPauseNs"] = int64_t(state->max_pause_ns);
+  result["lastHeapBeforeBytes"] = int64_t(state->last_heap_before_bytes);
+  result["lastHeapAfterBytes"] = int64_t(state->last_heap_after_bytes);
+  result["maxUsedHeapBytes"] = int64_t(state->max_used_heap_bytes);
+  return result;
+}
+#endif
 
 void v8_native_trace(const char *message) {
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
@@ -57,24 +170,62 @@ std::string make_v8_startup_flags() {
   return std::string("--stack_size=856 --max_old_space_size=") + std::to_string(configured_v8_max_old_space_mb());
 }
 
-void ensure_v8_platform_initialized() {
-  std::call_once(g_v8_platform_once, []() {
+Dictionary v8_platform_lifecycle_status(bool ok, const char *error_code = "") {
+  Dictionary status;
+  status["ok"] = ok;
+  status["activeIsolateCount"] = int64_t(g_v8_active_isolate_count);
+  status["lifecycle"] = g_v8_platform_shutdown ? "shutdown" : "running";
+  status["platformInitialized"] = g_v8_platform_initialized;
+  if (error_code[0] != '\0') {
+    status["errorCode"] = error_code;
+  }
+  return status;
+}
+
+// Callers must hold g_v8_platform_mutex so initialization, isolate creation,
+// and shutdown cannot observe a partially transitioned platform.
+bool ensure_v8_platform_initialized() {
+  if (g_v8_platform_shutdown) {
+    return false;
+  }
+  if (g_v8_platform_initialized && g_v8_platform != nullptr) {
+    return true;
+  }
+  bool platform_initialized = false;
+  bool v8_initialized = false;
+  try {
     v8_native_trace("platform:flags-before");
     const std::string flags = make_v8_startup_flags();
     v8::V8::SetFlagsFromString(flags.c_str(), static_cast<int>(flags.size()));
     v8_native_trace("platform:new-default-before");
     g_v8_platform = v8::platform::NewDefaultPlatform();
+    if (g_v8_platform == nullptr) {
+      return false;
+    }
     v8_native_trace("platform:initialize-platform-before");
     v8::V8::InitializePlatform(g_v8_platform.get());
+    platform_initialized = true;
     v8_native_trace("platform:initialize-v8-before");
-    v8::V8::Initialize();
+    if (!v8::V8::Initialize()) {
+      v8::V8::DisposePlatform();
+      g_v8_platform.reset();
+      return false;
+    }
+    v8_initialized = true;
+    g_v8_platform_initialized = true;
     v8_native_trace("platform:initialized");
-  });
-}
-
-v8::Local<v8::String> make_v8_string(v8::Isolate *isolate, const String &value) {
-  CharString utf8 = value.utf8();
-  return v8::String::NewFromUtf8(isolate, utf8.get_data(), v8::NewStringType::kNormal).ToLocalChecked();
+    return true;
+  } catch (...) {
+    if (v8_initialized) {
+      v8::V8::Dispose();
+    }
+    if (platform_initialized) {
+      v8::V8::DisposePlatform();
+    }
+    g_v8_platform.reset();
+    g_v8_platform_initialized = false;
+    return false;
+  }
 }
 
 String v8_string_to_godot(v8::Isolate *isolate, v8::Local<v8::Value> value) {
@@ -156,26 +307,6 @@ private:
   V8Runtime *owner = nullptr;
 };
 
-void jsbradge_v8_bridge_call_json(const v8::FunctionCallbackInfo<v8::Value> &args) {
-  v8::Isolate *isolate = args.GetIsolate();
-  v8::HandleScope handle_scope(isolate);
-  V8Runtime *runtime = nullptr;
-  if (!args.Data().IsEmpty() && args.Data()->IsExternal()) {
-    runtime = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
-  }
-  Dictionary result;
-  if (runtime == nullptr || args.Length() < 1) {
-    result["ok"] = false;
-    result["errorCode"] = "native_bridge_callback_missing";
-  } else {
-    result = runtime->dispatch_bridge_call_json(v8_string_to_godot(isolate, args[0]));
-  }
-  v8::Local<v8::Context> local_context = isolate->GetCurrentContext();
-  v8::Local<v8::Value> parsed;
-  if (v8::JSON::Parse(local_context, make_v8_string(isolate, JSON::stringify(result))).ToLocal(&parsed)) {
-    args.GetReturnValue().Set(parsed);
-  }
-}
 #endif
 
 V8Runtime::V8Runtime() = default;
@@ -184,8 +315,36 @@ V8Runtime::~V8Runtime() {
   dispose();
 }
 
-void V8Runtime::set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) {
-  bridge_dispatcher = dispatcher;
+Dictionary shutdown_v8_runtime_platform() {
+#if defined(JSBRADGE_WITH_V8)
+  std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+  if (g_v8_active_isolate_count != 0) {
+    v8_native_trace("platform:shutdown-blocked-active-isolates");
+    return v8_platform_lifecycle_status(false, "v8_platform_active_isolates");
+  }
+  if (g_v8_platform_shutdown) {
+    return v8_platform_lifecycle_status(true);
+  }
+  g_v8_platform_shutdown = true;
+  if (g_v8_platform_initialized && g_v8_platform != nullptr) {
+    v8_native_trace("platform:dispose-v8-before");
+    v8::V8::Dispose();
+    v8_native_trace("platform:dispose-platform-before");
+    v8::V8::DisposePlatform();
+    g_v8_platform.reset();
+    g_v8_platform_initialized = false;
+  }
+  v8_native_trace("platform:disposed");
+  return v8_platform_lifecycle_status(true);
+#else
+  Dictionary status;
+  status["ok"] = true;
+  status["activeIsolateCount"] = int64_t(0);
+  status["lifecycle"] = "shutdown";
+  status["platformInitialized"] = false;
+  status["dependencyStatus"] = "missing";
+  return status;
+#endif
 }
 
 bool V8Runtime::initialize() {
@@ -195,28 +354,101 @@ bool V8Runtime::initialize() {
     v8_native_trace("initialize:already-ready");
     return true;
   }
-  ensure_v8_platform_initialized();
-  v8_native_trace("initialize:platform-ready");
-  platform = g_v8_platform.get();
-  allocator = v8::ArrayBuffer::Allocator::NewDefaultAllocator();
-  v8::Isolate::CreateParams create_params;
-  create_params.array_buffer_allocator = static_cast<v8::ArrayBuffer::Allocator *>(allocator);
-  v8_native_trace("initialize:isolate-new-before");
-  isolate = v8::Isolate::New(create_params);
-  v8_native_trace("initialize:isolate-new-after");
-  if (isolate == nullptr) {
-    last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
+  {
+    std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+    if (isolate != nullptr && context != nullptr) {
+      v8_native_trace("initialize:already-ready");
+      return true;
+    }
+    if (g_v8_platform_shutdown) {
+      last_error = make_error("v8_platform_shutdown", "V8 platform shutdown is terminal for this module lifecycle.");
+      return false;
+    }
+    if (!ensure_v8_platform_initialized()) {
+      last_error = make_error("v8_platform_initialize_failed", "V8 platform cannot be initialized.");
+      return false;
+    }
+    v8_native_trace("initialize:platform-ready");
+    platform = g_v8_platform.get();
+    try {
+      allocator = v8::ArrayBuffer::Allocator::NewDefaultAllocator();
+      if (allocator == nullptr) {
+        platform = nullptr;
+        last_error = make_error("v8_allocator_create_failed", "V8 array buffer allocator cannot be created.");
+        return false;
+      }
+      v8::Isolate::CreateParams create_params;
+      create_params.array_buffer_allocator = static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+      v8_native_trace("initialize:isolate-new-before");
+      isolate = v8::Isolate::New(create_params);
+      v8_native_trace("initialize:isolate-new-after");
+      if (isolate == nullptr) {
+        delete static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+        allocator = nullptr;
+        platform = nullptr;
+        last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
+        return false;
+      }
+#if JSBRADGE_ENABLE_TEST_PROBES
+      gc_probe_state = new (std::nothrow) V8GcProbeState();
+      if (gc_probe_state == nullptr) {
+        static_cast<v8::Isolate *>(isolate)->Dispose();
+        isolate = nullptr;
+        delete static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+        allocator = nullptr;
+        platform = nullptr;
+        last_error = make_error(
+            "v8_gc_probe_create_failed",
+            "V8 test-probe GC state cannot be allocated.");
+        return false;
+      }
+      static_cast<v8::Isolate *>(isolate)->AddGCPrologueCallback(
+          v8_gc_probe_prologue,
+          gc_probe_state);
+      static_cast<v8::Isolate *>(isolate)->AddGCEpilogueCallback(
+          v8_gc_probe_epilogue,
+          gc_probe_state);
+#endif
+    } catch (...) {
+      if (allocator != nullptr) {
+        delete static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+      }
+      allocator = nullptr;
+      platform = nullptr;
+      last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
+      return false;
+    }
+    g_v8_active_isolate_count += 1;
+    isolate_counted = true;
+  }
+  bool context_created = false;
+  try {
+    v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    {
+      v8::Isolate::Scope isolate_scope(v8_isolate);
+      v8::HandleScope handle_scope(v8_isolate);
+      v8_native_trace("initialize:context-new-before");
+      v8::Local<v8::Context> local_context = v8::Context::New(v8_isolate);
+      if (!local_context.IsEmpty()) {
+        context = new v8::Global<v8::Context>(v8_isolate, local_context);
+        context_created = true;
+      }
+    }
+  } catch (...) {
+  }
+  if (!context_created) {
+    dispose();
+    last_error = make_error("v8_context_create_failed", "V8 context cannot be created.");
     return false;
   }
-  v8::Isolate::Scope isolate_scope(static_cast<v8::Isolate *>(isolate));
-  v8::HandleScope handle_scope(static_cast<v8::Isolate *>(isolate));
-  v8_native_trace("initialize:context-new-before");
-  v8::Local<v8::Context> local_context = v8::Context::New(static_cast<v8::Isolate *>(isolate));
-  context = new v8::Global<v8::Context>(static_cast<v8::Isolate *>(isolate), local_context);
-  v8_native_trace("initialize:bridge-callback-before");
-  install_bridge_callback();
-  v8_native_trace("initialize:console-capture-before");
-  inject_console_capture();
+  try {
+    v8_native_trace("initialize:console-capture-before");
+    inject_console_capture();
+  } catch (...) {
+    dispose();
+    last_error = make_error("v8_runtime_initialize_failed", "V8 runtime setup cannot be completed.");
+    return false;
+  }
   v8_native_trace("initialize:end");
   return true;
 #else
@@ -225,25 +457,320 @@ bool V8Runtime::initialize() {
 #endif
 }
 
-void V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
 #if defined(JSBRADGE_WITH_V8)
   if (isolate == nullptr || context == nullptr || registry == nullptr) {
-    return;
+    last_error = make_error(
+        "v8_typed_binding_install_input_invalid",
+        "V8 typed binding installation requires a live isolate, context, and registry.");
+    return false;
+  }
+  const JsBradgeEngineObjectHostClientSnapshot object_host =
+      jsbradge_engine_object_host_client_snapshot();
+  if (!object_host.available) {
+    last_error = make_error(
+        "v8_engine_object_host_unavailable",
+        "The Engine Object Host interface is required before V8 typed bindings can start.");
+    return false;
+  }
+  if (!object_host.abi_valid) {
+    last_error = make_error(
+        "v8_engine_object_host_abi_invalid",
+        "The Engine Object Host ABI, capabilities, version, or build fingerprint does not match this Runtime.");
+    return false;
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
   v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
   v8::Context::Scope context_scope(local_context);
-  register_typed_godot_bindings(isolate, &local_context, registry);
+  if (native_variant_wrapper_state == nullptr) {
+    native_variant_wrapper_state = create_v8_native_variant_wrapper_state(
+        v8_isolate,
+        registry);
+    if (native_variant_wrapper_state == nullptr) {
+      last_error = make_error(
+          "v8_native_variant_wrapper_state_create_failed",
+          "V8 native Variant wrapper state could not be created.");
+      return false;
+    }
+  }
+  if (typed_object_arena == nullptr) {
+    typed_object_arena = create_v8_typed_object_arena(v8_isolate, registry);
+    if (typed_object_arena == nullptr) {
+      last_error = make_error(
+          "v8_typed_object_arena_create_failed",
+          "V8 typed object arena could not be created.");
+      return false;
+    }
+  }
+  if (!install_v8_native_container_factory(
+          native_variant_wrapper_state,
+          v8_isolate,
+          local_context)) {
+    const bool rollback_ok =
+        teardown_v8_typed_object_arena(typed_object_arena);
+    last_error = make_error(
+        rollback_ok
+            ? String("v8_native_container_factory_install_failed")
+            : String("v8_native_container_factory_install_rollback_failed"),
+        rollback_ok
+            ? String("V8 native container factory installation failed before typed registration.")
+            : String("V8 native container factory installation failed and the fresh typed arena could not roll back."));
+    return false;
+  }
+  String registration_diagnostic;
+  if (!register_typed_godot_bindings(
+          isolate,
+          &local_context,
+          registry,
+          native_variant_wrapper_state,
+          typed_object_arena,
+          &registration_diagnostic)) {
+    last_error = make_error(
+        "typed_binding_registration_failed",
+        registration_diagnostic.is_empty()
+            ? String("Typed binding registration failed without a diagnostic.")
+            : registration_diagnostic);
+    return false;
+  }
+  typed_binding_registry = registry;
+  last_error.clear();
+  return true;
 #else
   (void)registry;
+  return false;
 #endif
 }
 
-void V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
-  dispose_v8_typed_godot_bindings(registry);
+bool V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+#if defined(JSBRADGE_WITH_V8)
+  if (typed_object_arena != nullptr && !typed_object_arena->is_owner_thread()) {
+    last_error = make_error(
+        "v8_typed_binding_teardown_failed",
+        "V8 typed binding teardown must run on the Godot main owner thread.");
+    return false;
+  }
+  if (native_variant_wrapper_state != nullptr && isolate != nullptr && context != nullptr) {
+    v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    v8::Isolate::Scope isolate_scope(v8_isolate);
+    v8::HandleScope handle_scope(v8_isolate);
+    v8::Local<v8::Context> local_context =
+        static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+    v8::Context::Scope context_scope(local_context);
+    if (!uninstall_v8_native_container_factory(
+            native_variant_wrapper_state,
+            v8_isolate,
+            local_context)) {
+      return false;
+    }
+  }
+#endif
+  if (!dispose_v8_typed_godot_bindings(registry, typed_object_arena)) {
+    last_error = make_error(
+        "v8_typed_binding_teardown_failed",
+        "V8 typed binding teardown failed before the arena could be released.");
+    return false;
+  }
+  if (typed_binding_registry == registry) {
+    typed_binding_registry = nullptr;
+  }
+  return true;
 }
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+Dictionary V8Runtime::run_native_variant_cross_runtime_typed_call_probe(
+    V8Runtime *source_runtime,
+    JsBradgeTypedBindingRegistry *source_registry,
+    JsBradgeTypedBindingRegistry *target_registry) {
+  if (source_runtime == nullptr || source_runtime == this ||
+      source_registry == nullptr || target_registry == nullptr ||
+      source_runtime->isolate == nullptr || source_runtime->context == nullptr ||
+      isolate == nullptr || context == nullptr ||
+      source_runtime->typed_binding_registry != source_registry ||
+      typed_binding_registry != target_registry) {
+    Dictionary report;
+    report["ok"] = false;
+    report["attempted"] = false;
+    report["errorCode"] = "JSB_V8_CROSS_RUNTIME_PROBE_UNAVAILABLE";
+    return report;
+  }
+  return ::godot::run_v8_native_variant_cross_runtime_typed_call_probe(
+      source_runtime->isolate,
+      source_runtime->context,
+      source_registry,
+      isolate,
+      context,
+      target_registry);
+}
+
+Dictionary V8Runtime::run_typed_object_arena_probe(
+    V8Runtime *other_runtime,
+    JsBradgeTypedBindingRegistry *target_registry,
+    JsBradgeTypedBindingRegistry *other_registry,
+    Object *signal_reconnect_target) {
+  if (other_runtime == nullptr || other_runtime == this ||
+      target_registry == nullptr || other_registry == nullptr ||
+      isolate == nullptr || context == nullptr || typed_object_arena == nullptr ||
+      other_runtime->isolate == nullptr || other_runtime->context == nullptr ||
+      other_runtime->typed_object_arena == nullptr) {
+    Dictionary report;
+    report["ok"] = false;
+    report["errorCode"] = "JSB_TASK7_TYPED_OBJECT_PROBE_UNAVAILABLE";
+    return report;
+  }
+  Dictionary report = ::godot::run_v8_typed_object_arena_probe(
+      isolate,
+      context,
+      target_registry,
+      typed_object_arena,
+      other_runtime->isolate,
+      other_runtime->context,
+      other_registry,
+      other_runtime->typed_object_arena,
+      signal_reconnect_target);
+  const Dictionary callable_dispose =
+      ::godot::run_v8_runtime_function_callable_dispose_probe();
+  report["directBackendDisposeClosesFunctionCallablesBeforeIsolate"] =
+      callable_dispose.get(
+          "directBackendDisposeClosesFunctionCallablesBeforeIsolate",
+          false);
+  report["coreTypedThenRuntimeDoubleDisposeIdempotent"] =
+      callable_dispose.get(
+          "coreTypedThenRuntimeDoubleDisposeIdempotent",
+          false);
+  report["ordinaryCallableReturnPreserved"] =
+      callable_dispose.get("ordinaryCallableReturnPreserved", false);
+  report["ordinaryCallableForeignContextFallback"] =
+      callable_dispose.get(
+          "ordinaryCallableForeignContextFallback",
+          false);
+  report["signalCallableReturnDiscarded"] =
+      callable_dispose.get("signalCallableReturnDiscarded", false);
+  report["ok"] = bool(Variant(report.get("ok", false))) &&
+      bool(Variant(callable_dispose.get("ok", false)));
+  return report;
+}
+
+#endif
+
+#if defined(DEBUG_ENABLED) || JSBRADGE_ENABLE_TEST_PROBES
+Dictionary V8Runtime::run_native_variant_container_self_test(
+    JsBradgeTypedBindingRegistry *registry,
+    int stress_wrapper_count) {
+  Dictionary report;
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate == nullptr || context == nullptr || registry == nullptr ||
+      native_variant_wrapper_state == nullptr ||
+      typed_binding_registry != registry) {
+    report["ok"] = false;
+    report["errorCode"] =
+        "JSB_V8_NATIVE_VARIANT_CONTAINER_FIXTURE_UNAVAILABLE";
+    return report;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context =
+      static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+  return ::godot::run_v8_native_variant_container_self_test(
+      native_variant_wrapper_state,
+      v8_isolate,
+      local_context,
+      registry,
+      stress_wrapper_count);
+#else
+  (void)registry;
+  (void)stress_wrapper_count;
+  report["ok"] = false;
+  report["errorCode"] = "JSB_V8_BACKEND_UNAVAILABLE";
+  return report;
+#endif
+}
+
+#endif
+
+#ifdef DEBUG_ENABLED
+Dictionary V8Runtime::run_native_variant_lifetime_self_test(
+    JsBradgeTypedBindingRegistry *registry) {
+  Dictionary report;
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate == nullptr || context == nullptr || registry == nullptr ||
+      native_variant_wrapper_state == nullptr || typed_binding_registry != registry) {
+    report["ok"] = false;
+    report["errorCode"] = "JSB_V8_NATIVE_VARIANT_FIXTURE_UNAVAILABLE";
+    return report;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context =
+      static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+  report = ::godot::run_v8_native_variant_lifetime_self_test(
+      native_variant_wrapper_state,
+      v8_isolate,
+      local_context,
+      registry);
+  const Dictionary registration_failure =
+      run_v8_typed_binding_registration_failure_probe(
+          v8_isolate,
+          registry);
+  for (const char *key : {
+           "typedRegistrationFailureReturnsFalse",
+           "typedRegistrationFailurePreservesStaleGlobal",
+           "typedRegistrationFailureArenaZeroResidual",
+           "typedRegistrationFailureDeactivatesFactory",
+           "registrationFailureDiagnosticHasStage",
+           "registrationFailureDiagnosticHasException",
+           "registrationFailureClearsPendingException",
+       }) {
+    report[key] = registration_failure.get(key, false);
+  }
+  report["ok"] = bool(Variant(report.get("ok", false))) &&
+      bool(Variant(registration_failure.get("ok", false)));
+  return report;
+#else
+  (void)registry;
+  report["ok"] = false;
+  report["errorCode"] = "v8_runtime_dependency_missing";
+  return report;
+#endif
+}
+
+Dictionary V8Runtime::prepare_native_variant_teardown_fixture(
+    JsBradgeTypedBindingRegistry *registry,
+    int wrapper_count) {
+  Dictionary report;
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate == nullptr || context == nullptr || registry == nullptr ||
+      native_variant_wrapper_state == nullptr || typed_binding_registry != registry) {
+    report["ok"] = false;
+    report["errorCode"] = "JSB_V8_NATIVE_VARIANT_FIXTURE_UNAVAILABLE";
+    return report;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context =
+      static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+  return ::godot::prepare_v8_native_variant_teardown_fixture(
+      native_variant_wrapper_state,
+      v8_isolate,
+      local_context,
+      registry,
+      wrapper_count);
+#else
+  (void)registry;
+  (void)wrapper_count;
+  report["ok"] = false;
+  report["errorCode"] = "v8_runtime_dependency_missing";
+  return report;
+#endif
+}
+#endif
 
 Dictionary V8Runtime::get_backend_descriptor() const {
   Dictionary descriptor;
@@ -253,7 +780,7 @@ Dictionary V8Runtime::get_backend_descriptor() const {
   descriptor["selectionStatus"] = isolate != nullptr && context != nullptr ? String("selected") : String("available");
   descriptor["selectionPolicy"] = "no-fallback";
 #if defined(JSBRADGE_WITH_V8)
-  descriptor["commercialSelectable"] = true;
+  descriptor["commercialSelectable"] = false;
   descriptor["dependencyStatus"] = "present";
 #else
   descriptor["commercialSelectable"] = false;
@@ -261,7 +788,7 @@ Dictionary V8Runtime::get_backend_descriptor() const {
   descriptor["selectionStatus"] = "v8_runtime_dependency_missing";
 #endif
   descriptor["artifactKind"] = "gdextension-dynamic-library";
-  descriptor["buildGate"] = "test:native-v8-runtime";
+  descriptor["buildGate"] = "test:windows-v8-development-stage";
   descriptor["fallbackAllowed"] = false;
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = true;
@@ -286,6 +813,7 @@ Dictionary V8Runtime::get_backend_descriptor() const {
 
 String V8Runtime::evaluate(const String &source, const String &filename) {
 #if defined(JSBRADGE_WITH_V8)
+  last_error.clear();
   if (isolate == nullptr || context == nullptr) {
     if (!initialize()) {
       return "v8_runtime_not_initialized";
@@ -296,6 +824,9 @@ String V8Runtime::evaluate(const String &source, const String &filename) {
   v8::HandleScope handle_scope(v8_isolate);
   v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
   v8::Context::Scope context_scope(local_context);
+  if (!drain_pending_jobs()) {
+    return String(last_error.get("message", "v8_typed_object_safepoint_failed"));
+  }
   v8::TryCatch try_catch(v8_isolate);
   v8::ScriptOrigin origin(make_v8_string(v8_isolate, filename));
   v8::Local<v8::Script> script;
@@ -308,7 +839,9 @@ String V8Runtime::evaluate(const String &source, const String &filename) {
     last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), filename);
     return String(last_error.get("message", "v8_exception"));
   }
-  drain_pending_jobs();
+  if (!drain_pending_jobs()) {
+    return String(last_error.get("message", "v8_typed_object_safepoint_failed"));
+  }
   evaluation_count += 1;
   return v8_string_to_godot(v8_isolate, value);
 #else
@@ -329,6 +862,9 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
   v8::HandleScope handle_scope(v8_isolate);
   v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
   v8::Context::Scope context_scope(local_context);
+  if (!drain_pending_jobs()) {
+    return last_error.duplicate(true);
+  }
   v8::TryCatch try_catch(v8_isolate);
   v8::Local<v8::Value> raw_function;
   if (!local_context->Global()->Get(local_context, make_v8_string(v8_isolate, function_name)).ToLocal(&raw_function) || !raw_function->IsFunction()) {
@@ -338,13 +874,29 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
   if (!v8::JSON::Parse(local_context, make_v8_string(v8_isolate, dictionary_to_json(payload))).ToLocal(&argument)) {
     return make_error("v8_payload_parse_failed", "Failed to parse payload JSON.", function_name);
   }
+  v8::Local<v8::Value> materialized_argument;
+  if (typed_binding_registry != nullptr &&
+      !materialize_v8_backend_typed_object_payload(
+           v8_isolate,
+           local_context,
+           typed_binding_registry,
+           argument)
+           .ToLocal(&materialized_argument)) {
+    return make_error(
+        "v8_payload_typed_object_materialization_failed",
+        "Failed to materialize a backend-private typed object payload.",
+        function_name);
+  }
+  if (!materialized_argument.IsEmpty()) argument = materialized_argument;
   v8::Local<v8::Value> argv[1] = { argument };
   v8::Local<v8::Value> call_result;
   if (!raw_function.As<v8::Function>()->Call(local_context, local_context->Global(), 1, argv).ToLocal(&call_result)) {
     last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), function_name);
     return last_error.duplicate(true);
   }
-  drain_pending_jobs();
+  if (!drain_pending_jobs()) {
+    return last_error.duplicate(true);
+  }
   v8::Local<v8::String> json_result;
   if (!v8::JSON::Stringify(local_context, call_result).ToLocal(&json_result)) {
     return make_error("v8_result_stringify_failed", "Failed to stringify V8 result.", function_name);
@@ -359,33 +911,10 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
 #endif
 }
 
-Dictionary V8Runtime::dispatch_bridge_call_json(const String &request_json) {
-  Variant parsed = JSON::parse_string(request_json);
-  if (parsed.get_type() != Variant::DICTIONARY) {
-    return make_error("native_bridge_request_invalid", "Native bridge request must be a JSON object.");
-  }
-  Dictionary request = parsed;
-  const String op = String(request.get("op", ""));
-  Dictionary params;
-  if (request.has("params") && Variant(request["params"]).get_type() == Variant::DICTIONARY) {
-    params = request["params"];
-  }
-  if (op.is_empty()) {
-    return make_error("native_bridge_op_missing", "Native bridge request op is required.");
-  }
-  if (bridge_dispatcher == nullptr) {
-    return make_error("native_bridge_dispatcher_missing", "Native bridge dispatcher is not installed.", op);
-  }
-  return bridge_dispatcher->dispatch_api_call(op, params);
-}
-
 Dictionary V8Runtime::set_global_json(const String &name, const Dictionary &value) {
 #if defined(JSBRADGE_WITH_V8)
   const String source = "globalThis[" + JSON::stringify(name) + "] = " + dictionary_to_json(value) + "; ({ ok: true })";
-  evaluate(source, "jsbradge-v8-set-global-json.js");
-  Dictionary result;
-  result["ok"] = true;
-  return result;
+  return evaluate_checked(source, "jsbradge-v8-set-global-json.js");
 #else
   return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.", name);
 #endif
@@ -966,19 +1495,67 @@ Dictionary V8Runtime::find_generated_source_map_mapping(
 }
 
 void V8Runtime::run_gc() {
+  if (typed_binding_registry != nullptr) {
+    drain_v8_function_callable_cleanup(typed_binding_registry);
+  }
 #if defined(JSBRADGE_WITH_V8)
   if (isolate != nullptr) {
-    static_cast<v8::Isolate *>(isolate)->RequestGarbageCollectionForTesting(v8::Isolate::kFullGarbageCollection);
+    static_cast<v8::Isolate *>(isolate)->LowMemoryNotification();
   }
 #endif
+  if (typed_binding_registry != nullptr) {
+    typed_binding_registry->native_variant_safepoint();
+  }
+#if defined(JSBRADGE_WITH_V8)
+  if (typed_object_arena != nullptr) typed_object_arena->drain_gc_queue_at_safepoint();
+#endif
+}
+
+Dictionary V8Runtime::evaluate_checked(
+    const String &source,
+    const String &filename) {
+  const String value = evaluate(source, filename);
+  if (!last_error.is_empty()) {
+    return last_error.duplicate(true);
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["value"] = value;
+  result["filename"] = filename;
+  return result;
 }
 
 Dictionary V8Runtime::get_runtime_stats() const {
   Dictionary stats;
   stats["engine"] = "v8";
   stats["initialized"] = isolate != nullptr && context != nullptr;
+#if defined(JSBRADGE_WITH_V8)
+  stats["version"] = String("v8 ") + String(v8::V8::GetVersion());
+  {
+    std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+    stats["platformLifecycle"] = v8_platform_lifecycle_status(true);
+  }
+#else
+  Dictionary platform_lifecycle;
+  platform_lifecycle["ok"] = true;
+  platform_lifecycle["activeIsolateCount"] = int64_t(0);
+  platform_lifecycle["lifecycle"] = "dependency_missing";
+  platform_lifecycle["platformInitialized"] = false;
+  stats["platformLifecycle"] = platform_lifecycle;
+#endif
   stats["evaluationCount"] = int64_t(evaluation_count);
   stats["functionCallCount"] = int64_t(function_call_count);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  stats["v8GcProbe"] = v8_gc_probe_snapshot(
+      static_cast<const V8GcProbeState *>(gc_probe_state));
+#endif
+#if defined(JSBRADGE_WITH_V8)
+  stats["typedObjectArena"] = typed_object_arena == nullptr
+      ? last_typed_object_arena_teardown.duplicate(true)
+      : typed_object_arena->snapshot();
+#else
+  stats["typedObjectArena"] = last_typed_object_arena_teardown.duplicate(true);
+#endif
   stats["sourceMapCount"] = source_maps.size();
   Dictionary debug_hook;
   debug_hook["enabled"] = debug_hook_enabled;
@@ -1009,50 +1586,109 @@ Dictionary V8Runtime::get_memory_usage() const {
   if (isolate != nullptr) {
     v8::HeapStatistics statistics;
     static_cast<v8::Isolate *>(isolate)->GetHeapStatistics(&statistics);
-    memory["totalHeapSize"] = int64_t(statistics.total_heap_size());
+    const int64_t total_heap_size = int64_t(statistics.total_heap_size());
+    const int64_t total_physical_size = int64_t(statistics.total_physical_size());
+    const int64_t used_heap_size = int64_t(statistics.used_heap_size());
+    const int64_t malloced_memory = int64_t(statistics.malloced_memory());
+    const int64_t external_memory = int64_t(statistics.external_memory());
+    memory["memorySchemaVersion"] = "jsbradge-runtime-memory-v1";
+    memory["memoryUsedSize"] = used_heap_size;
+    memory["mallocSize"] = total_physical_size + malloced_memory + external_memory;
+    memory["memoryUsedMetric"] = "v8.used_heap_size";
+    memory["mallocMetric"] = "v8.total_physical_size+malloced_memory+external_memory";
+    memory["totalHeapSize"] = total_heap_size;
     memory["totalHeapSizeExecutable"] = int64_t(statistics.total_heap_size_executable());
-    memory["totalPhysicalSize"] = int64_t(statistics.total_physical_size());
+    memory["totalPhysicalSize"] = total_physical_size;
     memory["totalAvailableSize"] = int64_t(statistics.total_available_size());
-    memory["usedHeapSize"] = int64_t(statistics.used_heap_size());
+    memory["usedHeapSize"] = used_heap_size;
     memory["heapSizeLimit"] = int64_t(statistics.heap_size_limit());
-    memory["mallocedMemory"] = int64_t(statistics.malloced_memory());
-    memory["externalMemory"] = int64_t(statistics.external_memory());
+    memory["mallocedMemory"] = malloced_memory;
+    memory["externalMemory"] = external_memory;
   }
 #endif
   return memory;
 }
 
-void V8Runtime::install_bridge_callback() {
-#if defined(JSBRADGE_WITH_V8)
-  if (isolate == nullptr || context == nullptr) {
-    return;
+bool V8Runtime::drain_pending_jobs() {
+  if (typed_binding_registry != nullptr &&
+      !drain_v8_function_callable_cleanup(typed_binding_registry)) {
+    last_error = make_error(
+        "v8_function_callable_safepoint_failed",
+        "V8 function callable cleanup must run on the runtime owner thread.");
+    return false;
   }
-  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
-  v8::Local<v8::Function> callback = v8::Function::New(
-      local_context,
-      jsbradge_v8_bridge_call_json,
-      v8::External::New(v8_isolate, this))
-                                      .ToLocalChecked();
-  local_context->Global()
-      ->Set(local_context, make_v8_string(v8_isolate, "__jsbradgeNativeBridgeCallJson"), callback)
-      .Check();
+#if defined(JSBRADGE_WITH_V8)
+  if (typed_object_arena != nullptr &&
+      !typed_object_arena->refresh_js_owned_node_states_at_safepoint()) {
+    last_error = make_error(
+        "v8_typed_node_state_safepoint_failed",
+        "V8 JS-owned Node states must converge before entering JavaScript.");
+    return false;
+  }
+  if (typed_object_arena != nullptr &&
+      !typed_object_arena->drain_gc_queue_at_safepoint()) {
+    last_error = make_error(
+        "v8_typed_object_safepoint_failed",
+        "V8 typed object safepoints must run on the Godot main owner thread.");
+    return false;
+  }
 #endif
-}
-
-void V8Runtime::drain_pending_jobs() {
+  if (typed_binding_registry != nullptr) {
+    typed_binding_registry->native_variant_safepoint();
+  }
 #if defined(JSBRADGE_WITH_V8)
   if (isolate != nullptr) {
     static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
   }
+  if (typed_object_arena != nullptr &&
+      !typed_object_arena->drain_gc_queue_at_safepoint()) {
+    last_error = make_error(
+        "v8_typed_object_safepoint_failed",
+        "V8 typed object safepoints must run on the Godot main owner thread.");
+    return false;
+  }
 #endif
+  if (typed_binding_registry != nullptr) {
+    typed_binding_registry->native_variant_safepoint();
+  }
+  if (typed_binding_registry != nullptr &&
+      !drain_v8_function_callable_cleanup(typed_binding_registry)) {
+    last_error = make_error(
+        "v8_function_callable_safepoint_failed",
+        "V8 function callable cleanup must run on the runtime owner thread.");
+    return false;
+  }
+  return true;
 }
 
 void V8Runtime::dispose() {
 #if defined(JSBRADGE_WITH_V8)
+  V8TypedObjectArena *arena_after_isolate_dispose = typed_object_arena;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  bool isolate_dispose_completed = false;
+#endif
+  if (typed_object_arena != nullptr || typed_binding_registry != nullptr) {
+    if (!dispose_v8_typed_godot_bindings(
+            typed_binding_registry,
+            typed_object_arena)) {
+      last_error = make_error(
+          "v8_typed_object_arena_teardown_failed",
+          "V8 native signals, function callables, and typed object arena must tear down in order on the Godot main owner thread.");
+      return;
+    }
+  }
+  if (typed_object_arena != nullptr) {
+    last_typed_object_arena_teardown = typed_object_arena->snapshot();
+    if (!typed_object_arena->detach_for_isolate_dispose()) {
+      last_error = make_error(
+          "v8_typed_object_arena_detach_failed",
+          "V8 typed object arena detach must complete before isolate disposal.");
+      return;
+    }
+#if JSBRADGE_ENABLE_TEST_PROBES
+    slot_storage_detached_before_isolate_dispose = true;
+#endif
+  }
   if (inspector != nullptr && context != nullptr && isolate != nullptr) {
     v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
     v8::Isolate::Scope isolate_scope(v8_isolate);
@@ -1072,23 +1708,98 @@ void V8Runtime::dispose() {
   if (inspector_client != nullptr) {
     delete static_cast<V8InspectorClientBridge *>(inspector_client);
   }
+  if (native_variant_wrapper_state != nullptr && isolate != nullptr) {
+    v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    v8::Isolate::Scope isolate_scope(v8_isolate);
+    v8::HandleScope handle_scope(v8_isolate);
+    if (context != nullptr) {
+      v8::Local<v8::Context> local_context =
+          static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+      v8::Context::Scope context_scope(local_context);
+      uninstall_v8_native_container_factory(
+          native_variant_wrapper_state,
+          v8_isolate,
+          local_context);
+    }
+    dispose_v8_native_variant_wrapper_state(native_variant_wrapper_state);
+    native_variant_wrapper_state = nullptr;
+  }
   if (context != nullptr && isolate != nullptr) {
     delete static_cast<v8::Global<v8::Context> *>(context);
   }
   if (isolate != nullptr) {
-    static_cast<v8::Isolate *>(isolate)->Dispose();
+    v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+#if JSBRADGE_ENABLE_TEST_PROBES
+    if (gc_probe_state != nullptr) {
+      v8_isolate->RemoveGCPrologueCallback(
+          v8_gc_probe_prologue,
+          gc_probe_state);
+      v8_isolate->RemoveGCEpilogueCallback(
+          v8_gc_probe_epilogue,
+          gc_probe_state);
+    }
+#endif
+    if (platform != nullptr) {
+      v8::platform::NotifyIsolateShutdown(static_cast<v8::Platform *>(platform), v8_isolate);
+    }
+    v8_isolate->Dispose();
+#if JSBRADGE_ENABLE_TEST_PROBES
+    delete static_cast<V8GcProbeState *>(gc_probe_state);
+    gc_probe_state = nullptr;
+#endif
+#if JSBRADGE_ENABLE_TEST_PROBES
+    isolate_dispose_completed = true;
+#endif
+  }
+  if (arena_after_isolate_dispose != nullptr) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+    isolate_dispose_completed_before_slot_storage_destroy =
+        isolate_dispose_completed;
+#endif
+    if (!destroy_v8_typed_object_arena(arena_after_isolate_dispose)) {
+      last_error = make_error(
+          "v8_typed_object_arena_destroy_failed",
+          "Detached V8 typed object arena destruction failed after isolate disposal.");
+      return;
+    }
+    typed_object_arena = nullptr;
+#if JSBRADGE_ENABLE_TEST_PROBES
+    slot_storage_destroyed_after_isolate_dispose =
+        isolate_dispose_completed &&
+        isolate_dispose_completed_before_slot_storage_destroy;
+    last_typed_object_arena_teardown[
+        "slotStorageDetachedBeforeIsolateDispose"] =
+        slot_storage_detached_before_isolate_dispose;
+    last_typed_object_arena_teardown[
+        "isolateDisposeCompletedBeforeSlotStorageDestroy"] =
+        isolate_dispose_completed_before_slot_storage_destroy;
+    last_typed_object_arena_teardown[
+        "slotStorageDestroyedAfterIsolateDispose"] =
+        slot_storage_destroyed_after_isolate_dispose;
+#endif
   }
   if (allocator != nullptr) {
     delete static_cast<v8::ArrayBuffer::Allocator *>(allocator);
   }
+  if (isolate_counted) {
+    std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+    if (g_v8_active_isolate_count > 0) {
+      g_v8_active_isolate_count -= 1;
+    }
+  }
 #endif
   context = nullptr;
   isolate = nullptr;
+  platform = nullptr;
   allocator = nullptr;
+  isolate_counted = false;
+  typed_binding_registry = nullptr;
   inspector_client = nullptr;
   inspector_channel = nullptr;
   inspector = nullptr;
   inspector_session = nullptr;
+  native_variant_wrapper_state = nullptr;
+  typed_object_arena = nullptr;
   last_error.clear();
   source_maps.clear();
   debug_hook_enabled = false;

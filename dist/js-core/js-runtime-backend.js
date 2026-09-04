@@ -107,26 +107,27 @@ export function validateRuntimeBackendDescriptor(value) {
 export function getNativeRuntimeBackendCapabilities() {
     return [
         {
-            engine: "quickjs-ng",
-            implemented: true,
-            commercialSelectable: true,
-            selectionPolicy: "default-native-commercial",
-            fallbackAllowed: false,
-            dependencyProbe: "native-runtime-backend-dependencies",
-            dependencyGate: "test:native-runtime-backend-dependencies",
-            dependencyStatus: "present",
-            defaultEngine: true,
-        },
-        {
             engine: "v8",
             implemented: true,
             commercialSelectable: false,
             selectionPolicy: "no-fallback",
             fallbackAllowed: false,
             dependencyProbe: "native-runtime-backend-dependencies",
-            dependencyGate: "test:native-runtime-backend-dependencies",
-            dependencyStatus: "missing",
-            reason: "V8 原生运行时后端实现由 JSBRADGE_WITH_V8 启用；Puerts backend-v8 可作为依赖证据来源；商业可选仍需要 Windows/Android 目标证据。",
+            dependencyGate: "test:windows-v8-development-stage",
+            dependencyStatus: "present",
+            defaultEngine: true,
+            reason: "Windows V8 是当前唯一正式主线；正确性与正式性能门禁闭合前不得标记为商业可选。",
+        },
+        {
+            engine: "quickjs-ng",
+            implemented: true,
+            commercialSelectable: false,
+            selectionPolicy: "no-fallback",
+            fallbackAllowed: false,
+            dependencyProbe: "native-runtime-backend-dependencies",
+            dependencyGate: "",
+            dependencyStatus: "present",
+            reason: "QuickJS 实现保留但不属于当前 Windows V8 冻结阶段，也不是正式 fallback。",
         },
         {
             engine: "javascriptcore",
@@ -135,9 +136,9 @@ export function getNativeRuntimeBackendCapabilities() {
             selectionPolicy: "no-fallback",
             fallbackAllowed: false,
             dependencyProbe: "native-runtime-backend-dependencies",
-            dependencyGate: "test:native-runtime-backend-dependencies",
+            dependencyGate: "",
             dependencyStatus: "missing",
-            reason: "JavaScriptCore 原生运行时后端已面向 Apple 目标平台实现，并使用系统 JavaScriptCore framework 链接规则；商业可选仍需要 iOS/macOS 目标证据。",
+            reason: "JavaScriptCore 实现保留，但 iOS 与 macOS 不属于当前阶段。",
         },
     ];
 }

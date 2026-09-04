@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -39,9 +39,9 @@ for (const member of [
   assert.ok(members.has(member), `${member} must be generated as a MethodBind Variant call candidate.`);
 }
 
-assertStaticMethodBindHotspot(generatedCpp, "Object", "call");
-assertStaticMethodBindHotspot(generatedCpp, "Object", "emit_signal");
-assertStaticMethodBindHotspot(generatedCpp, "Node", "rpc");
+assertStaticMethodBindBinding(generatedCpp, "Object", "call");
+assertStaticMethodBindBinding(generatedCpp, "Object", "emit_signal");
+assertStaticMethodBindBinding(generatedCpp, "Node", "rpc");
 assert.match(generatedCpp, /variant_call/);
 assert.match(generatedCpp, /true,\s*\/\/ variant_call/);
 
@@ -50,16 +50,16 @@ assert.match(registryHeader, /method_bind_call_dispatch_count/);
 assert.match(registryCpp, /object_method_bind_call/);
 assert.match(registryCpp, /dispatch_methodbind_variant_call/);
 assert.match(registryCpp, /methodBindVariantCallDispatchCount/);
+assert.match(
+  registryCpp,
+  /if \(\(!binding->variant_call && arg_count != int\(binding->argument_count\)\) \|\|[\s\S]*?\(binding->variant_call && arg_count < int\(binding->argument_count\)\)\)/,
+  "Variant-call MethodBind 必须允许固定参数之后继续携带 vararg。",
+);
 assert.doesNotMatch(registryCpp, /target->callv\(StringName/);
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-variant-call-vararg"],
-  "package.json must expose test:godot-methodbind-variant-call-vararg.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-variant-call-vararg/,
-  "vararg MethodBind Variant call validation must be part of the MethodBind aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-variant-call-vararg-regression/,
 );
 
 console.log("Godot MethodBind Variant call vararg regression passed.");

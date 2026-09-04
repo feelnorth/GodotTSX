@@ -12,7 +12,7 @@ const RULES = [
   },
   {
     code: "VISUAL_FALLBACK_PATH",
-    pattern: /startPapiVisualDemo|startBasketballCanvasValidationDemo|DirectVisual|marker fallback|visualSpec|fallbackSpec/i,
+    pattern: /startBasketballCanvasValidationDemo|DirectVisual|marker fallback|visualSpec|fallbackSpec/i,
     message: "Commercial packages must not include visual fallback paths."
   },
   {

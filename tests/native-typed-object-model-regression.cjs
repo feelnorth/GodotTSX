@@ -45,7 +45,6 @@ for (const [label, source] of [
   ["typed value codec header", read("core/jsbradge_typed_value_codec.h")],
   ["typed value codec implementation", codecImpl],
 ]) {
-  assert.doesNotMatch(source, /papi\.object/i, `${label} must not use PAPI object string protocol.`);
   assert.doesNotMatch(source, /Dictionary/, `${label} must not use Dictionary string protocol traces.`);
 }
 

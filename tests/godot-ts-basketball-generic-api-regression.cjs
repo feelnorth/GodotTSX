@@ -11,25 +11,26 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const requireFromRoot = createRequire(path.join(root, "package.json"));
 const { buildMiniGameJsResources } = requireFromRoot("./tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
 
-const gameManager = read("sample-game/puerts-basketball/JSGameManager.ts");
+const gameManager = read("sample-game/basketball/JSGameManager.ts");
 assert.match(gameManager, /from ["']jsbradge\/godot["']/);
-for (const token of ["new RigidBody3D", "new Node3D", "Vector3", "applyCentralImpulse", "addChild"]) {
-  assert.match(gameManager, new RegExp(token));
+for (const token of ["GodotTypedApi", "wrapObject(RigidBody3D", "wrapObject(Node3D", "Vector3", "applyCentralImpulse", "addChild"]) {
+  assert.ok(gameManager.includes(token), `JSGameManager.ts must use ${token}`);
 }
-assert.doesNotMatch(gameManager, /shoot_ball|basketball_manager|papi\.|callPapi|invokePapi/);
+assert.doesNotMatch(gameManager, /shoot_ball|basketball_manager/);
+assert.doesNotMatch(gameManager, /\.(?:typedObjectHandle|objectHandle|handle)\b/);
 
-const ballBehaviour = read("sample-game/puerts-basketball/JSBallBehaviour.ts");
+const ballBehaviour = read("sample-game/basketball/JSBallBehaviour.ts");
 assert.match(ballBehaviour, /from ["']jsbradge\/godot["']/);
-assert.doesNotMatch(ballBehaviour, /record_score|record_prescore|papi\.|callPapi|invokePapi/);
+assert.doesNotMatch(ballBehaviour, /record_score|record_prescore/);
 
-const entry = read("sample-game/puerts-basketball/entry.ts");
+const entry = read("sample-game/basketball/entry.ts");
 assert.match(entry, /from ["']jsbradge\/godot["']/);
 
 const outputDir = path.join(root, ".generated-checks", "godot-ts-basketball-generic-api");
 fs.rmSync(outputDir, { recursive: true, force: true });
 buildMiniGameJsResources({
   root,
-  sourceDir: "sample-game/puerts-basketball",
+  sourceDir: "sample-game/basketball",
   outputDir,
   commercial: true,
 });
@@ -40,6 +41,7 @@ for (const resource of [
   "JSGameManager.js",
   "JSBallBehaviour.js",
   "jsbradge/godot.js",
+  "node_modules/jsbradge/godot.js",
   "jsbradge/godot-typed-api.js",
   "jsbradge/behaviour-runtime.js",
   "jsbradge/worker-runtime.js",
@@ -51,12 +53,13 @@ for (const resource of [
 
 for (const resource of ["entry.js", "JSGameManager.js", "JSBallBehaviour.js"]) {
   const text = fs.readFileSync(path.join(outputDir, resource), "utf8");
-  assert.doesNotMatch(text, /require\(["']jsbradge\/godot["']\)/, `${resource} must not keep an unresolved bare jsbradge/godot require.`);
+  assert.match(text, /require\(["']jsbradge\/godot["']\)/, `${resource} 必须保留业务源码中的 jsbradge/godot 模块请求。`);
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "jsbradge.minigame-resources.json"), "utf8"));
 for (const resource of [
   "jsbradge/godot.js",
+  "node_modules/jsbradge/godot.js",
   "jsbradge/worker-runtime.js",
   "jsbradge/async-module-loader.js",
   "jsbradge/generated/godot.typed.generated.js",

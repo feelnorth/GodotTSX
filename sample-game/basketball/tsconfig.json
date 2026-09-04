@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "lib": ["ES2020", "DOM"],
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": "../../.generated-checks/basketball-resources",
+    "baseUrl": ".",
+    "paths": {
+      "jsbradge/godot": ["jsbradge/godot"]
+    },
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["**/*.ts"]
+}

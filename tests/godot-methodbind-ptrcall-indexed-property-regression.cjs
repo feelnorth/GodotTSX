@@ -14,7 +14,6 @@ const generator = read("tools/godot-ptrcall-bindings/generate-godot-ptrcall-bind
 const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
 const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
 const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const audit = read("docs/project/full-commercial-framework-final-audit.md");
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
 
 for (const member of [
@@ -41,7 +40,5 @@ assert.match(generatedPtrcall, /property_index/);
 assert.match(registryHeader, /has_property_index/);
 assert.match(registryHeader, /property_index/);
 assert.match(registryCpp, /indexed_property/);
-assert.match(audit, /indexedPropertyPtrcallEvidence=true/);
-assert.match(audit, /indexedPropertyPtrcallMembers=TextureProgressBar\.stretch_margin_left, NinePatchRect\.patch_margin_left, Camera2D\.limit_left/);
 
 console.log("Godot MethodBind ptrcall indexed property regression passed.");

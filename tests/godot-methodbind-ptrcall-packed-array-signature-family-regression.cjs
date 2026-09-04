@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -136,7 +136,7 @@ for (const [className, memberName] of [
   ["OggPacketSequence", "set_packet_granule_positions"],
   ["AudioStreamWAV", "set_data"],
 ]) {
-  assertStaticMethodBindHotspot(generatedCpp, className, memberName);
+  assertStaticMethodBindBinding(generatedCpp, className, memberName);
 }
 
 for (const token of [
@@ -160,19 +160,13 @@ assert.match(registryCpp, /decode_ptrcall_packed_array_arg/);
 assert.match(registryCpp, /encode_ptrcall_packed_array_return/);
 assert.match(functionBody(registryCpp, "decode_ptrcall_packed_array_arg"), /JsBradgeTypedValueCodec::decode_packed_float32_array/);
 assert.match(functionBody(registryCpp, "encode_ptrcall_packed_array_return"), /JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY/);
-assert.match(functionBody(runtimeCpp, "encode_typed_return_value"), /JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY/);
 assert.match(registryCpp, /Variant::PACKED_FLOAT32_ARRAY/);
 assert.match(registryCpp, /PackedVector3Array/);
 assert.match(registryCpp, /PackedVector4Array/);
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-packed-array-signature-family"],
-  "package.json must expose test:godot-methodbind-ptrcall-packed-array-signature-family.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-packed-array-signature-family/,
-  "PackedArray signature-family validation must be part of the ptrcall dispatch aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-packed-array-signature-family-regression/,
 );
 
 console.log("Godot MethodBind ptrcall PackedArray signature-family regression passed.");

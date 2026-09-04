@@ -1,0 +1,15 @@
+diff --git a/core/extension/gdextension.cpp b/core/extension/gdextension.cpp
+--- a/core/extension/gdextension.cpp
++++ b/core/extension/gdextension.cpp
+@@ -219,9 +219,9 @@ public:
+ 		_set_returns(p_method_info->has_return_value);
+ 		_set_const(p_method_info->method_flags & GDEXTENSION_METHOD_FLAG_CONST);
+ 		_set_static(p_method_info->method_flags & GDEXTENSION_METHOD_FLAG_STATIC);
+-#ifdef DEBUG_ENABLED
++		// Runtime engine modules such as GodotJS require the cached argument types in release templates too.
+ 		_generate_argument_types(p_method_info->argument_count);
+-#endif // DEBUG_ENABLED
++
+ 		set_argument_count(p_method_info->argument_count);
+ 
+ 		Vector<Variant> defargs;

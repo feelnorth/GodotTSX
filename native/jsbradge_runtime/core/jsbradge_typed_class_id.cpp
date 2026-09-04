@@ -3,12 +3,6 @@
 #include "../generated/godot_typed_binding_ids.h"
 #include "../generated/godot_typed_bindings.h"
 
-#include <godot_cpp/classes/node.hpp>
-#include <godot_cpp/classes/node3d.hpp>
-#include <godot_cpp/classes/packed_scene.hpp>
-#include <godot_cpp/classes/resource.hpp>
-#include <godot_cpp/classes/resource_loader.hpp>
-#include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 
 namespace godot {
@@ -48,30 +42,7 @@ uint32_t jsbradge_typed_class_id_for_object(Object *object) {
     return JSB_CLASS_OBJECT;
   }
 
-  const uint32_t generated_class_id = jsbradge_generated_typed_class_id_for_name(object->get_class());
-  if (generated_class_id != 0) {
-    return generated_class_id;
-  }
-
-  if (Object::cast_to<ResourceLoader>(object) != nullptr) {
-    return JSB_CLASS_RESOURCELOADER;
-  }
-  if (Object::cast_to<PackedScene>(object) != nullptr) {
-    return JSB_CLASS_PACKEDSCENE;
-  }
-  if (Object::cast_to<Resource>(object) != nullptr) {
-    return JSB_CLASS_RESOURCE;
-  }
-  if (Object::cast_to<RigidBody3D>(object) != nullptr) {
-    return JSB_CLASS_RIGIDBODY3D;
-  }
-  if (Object::cast_to<Node3D>(object) != nullptr) {
-    return JSB_CLASS_NODE3D;
-  }
-  if (Object::cast_to<Node>(object) != nullptr) {
-    return JSB_CLASS_NODE;
-  }
-  return JSB_CLASS_OBJECT;
+  return jsbradge_generated_typed_class_id_for_name(object->get_class());
 }
 
 } // namespace godot

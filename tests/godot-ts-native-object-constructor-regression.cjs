@@ -15,14 +15,19 @@ assert.match(context, /clearGodotRuntimeBridge/);
 
 const api = read("js-core/godot-typed-api.ts");
 assert.match(api, /constructObject\s*\(/);
-assert.match(api, /freeObject\s*\(/);
-assert.match(api, /queueFreeObject\s*\(/);
+assert.match(api, /free\?\(\):\s*GodotVariant/);
+assert.match(api, /queueFree\?\(\):\s*GodotVariant/);
+assert.doesNotMatch(api, /freeObject\s*\(|queueFreeObject\s*\(/);
 assert.match(api, /NativeTypedBindingBridge/);
+assert.match(api, /nativeConstructorCache\.get\(classId\)/);
+assert.match(api, /return new directConstructor\(\)/);
 
 const generated = read("js-core/generated/godot.typed.generated.ts");
 assert.match(generated, /getGodotRuntimeBridge/);
-assert.match(generated, /constructor\s*\(\s*objectHandle\?:/);
+assert.match(generated, /constructor\s*\(\s*\)/);
+assert.doesNotMatch(generated, /constructor\s*\([^)]*(?:objectHandle|typedObjectHandle|handle\s*:)/);
 assert.doesNotMatch(generated, /constructor\s*\(\s*bridge:\s*NativeTypedBindingBridge/);
+assert.match(generated, /peekTypedObjectMaterialization\(new\.target\)/);
 assert.match(generated, /const bridge = getGodotRuntimeBridge\(\);[\s\S]*bridge\.constructObject/);
 assert.match(generated, /export class Node3D/);
 assert.match(generated, /export class RigidBody3D/);

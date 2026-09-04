@@ -80,12 +80,6 @@ assert.strictEqual(
   0,
   "runtime report basketballCanvasValidationReadyCount must be 0.",
 );
-assert.strictEqual(
-  runtimeReport.papiVisualDemoTickCount || 0,
-  0,
-  "runtime report papiVisualDemoTickCount must be 0.",
-);
-
 const screenshotReport = analyzeScreenshot(path.join(evidenceDir, "screenshot.png"), {
   visualMode: "godot-basketball-commercial",
   requireDevToolsWindow: false,

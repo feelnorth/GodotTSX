@@ -9,7 +9,7 @@ import {
 } from "../dist/js-core/js-runtime-backend.js";
 
 const manifest = createJsBundleManifest({
-  name: "puerts-basketball",
+  name: "basketball",
   entry: "entry.js",
   factory: "createGodotJsBehaviourHost",
   moduleFormat: "commonjs",
@@ -39,7 +39,7 @@ const nativeSnapshot = createRuntimeSnapshot({
     engine: "quickjs-ng",
   },
   initialized: true,
-  bundleName: "puerts-basketball",
+  bundleName: "basketball",
   instanceCount: 2,
   recentLogs: [],
 });
@@ -75,22 +75,19 @@ assert.deepEqual(
     capability.selectionPolicy,
   ]),
   [
-    ["quickjs-ng", true, true, "default-native-commercial"],
     ["v8", true, false, "no-fallback"],
+    ["quickjs-ng", true, false, "no-fallback"],
     ["javascriptcore", true, false, "no-fallback"],
   ],
 );
 assert.equal(nativeCapabilities[0].defaultEngine, true);
-assert.match(nativeCapabilities[1].reason, /JSBRADGE_WITH_V8/i);
-assert.match(nativeCapabilities[1].reason, /Puerts backend-v8/i);
-assert.match(nativeCapabilities[1].reason, /Windows\/Android 目标证据/);
-assert.match(nativeCapabilities[2].reason, /Apple 目标平台/);
-assert.match(nativeCapabilities[2].reason, /系统 JavaScriptCore framework/);
-assert.match(nativeCapabilities[2].reason, /iOS\/macOS 目标证据/);
+assert.match(nativeCapabilities[0].reason, /Windows V8 是当前唯一正式主线/);
+assert.match(nativeCapabilities[1].reason, /不属于当前 Windows V8 冻结阶段/);
+assert.match(nativeCapabilities[2].reason, /不属于当前阶段/);
 assert.deepEqual(assertNativeRuntimeEngineImplemented("quickjs-ng"), {
   ok: true,
   engine: "quickjs-ng",
-  selectionPolicy: "default-native-commercial",
+  selectionPolicy: "no-fallback",
 });
 assert.deepEqual(assertNativeRuntimeEngineImplemented("v8"), {
   ok: true,

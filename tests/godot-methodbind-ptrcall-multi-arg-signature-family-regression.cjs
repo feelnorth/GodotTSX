@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -65,11 +65,11 @@ for (const member of ["Node2D.move_local_x", "Node3D.look_at", "Control.get_them
     `${member} must be generated from multi-arg signature-family expansion.`,
   );
   const [className, memberName] = member.split(".");
-  assertStaticMethodBindHotspot(
+  assertStaticMethodBindBinding(
     generatedCpp,
     className,
     memberName,
-    `${member} must be registered as MethodBind hotspot metadata.`,
+    `${member} must be registered as MethodBind binding metadata.`,
   );
 }
 
@@ -83,22 +83,12 @@ assert.match(registryCpp, /struct\s+PtrcallMethodSignature/, "runtime must parse
 assert.match(registryCpp, /parse_method_signature/, "runtime must use a generic method signature parser.");
 assert.doesNotMatch(registryCpp, /method_signature_single_argument_type/, "single-argument-only parser must be removed.");
 assert.doesNotMatch(registryCpp, /GDExtensionConstTypePtr\s+active_args\[1\]/, "ptrcall dispatch must not be limited to one argument.");
-assert.doesNotMatch(registryCpp, /is_void_vector3_vector3_bool_method_hotspot/, "Node3D.look_at must not require a per-API multi-arg helper.");
+assert.doesNotMatch(registryCpp, /is_void_vector3_vector3_bool_method_binding/, "Node3D.look_at must not require a per-API multi-arg helper.");
 assert.match(methodDispatchBody, /dispatch_signature_family_methodbind_ptrcall/, "method dispatch must keep the generic signature-family entrypoint.");
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-multi-arg-signature-family"],
-  "package.json must expose test:godot-methodbind-ptrcall-multi-arg-signature-family.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-multi-arg-signature-family"],
-  /build:native-runtime-windows-debug/,
-  "multi-arg runtime validation must rebuild the Windows debug GDExtension before Godot headless runs.",
-);
-assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-multi-arg-signature-family/,
-  "multi-arg signature-family validation must be part of the ptrcall dispatch aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-multi-arg-signature-family-regression/,
 );
 
 console.log("Godot MethodBind ptrcall multi-arg signature-family regression passed.");

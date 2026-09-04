@@ -11,16 +11,41 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/^
 const ts = read("js-core/generated/godot.full.generated.ts");
 const dts = read("js-core/generated/godot.full.generated.d.ts");
 const variantTypes = read("js-core/godot-variant-types.ts");
+const nativeContainers = read("js-core/godot-native-containers.ts");
 const typedApi = read("js-core/godot-typed-api.ts");
 const propertyTypePattern = (name, type) => new RegExp(`(?:get\\s+)?${name}(?:\\(\\))?: ${type}`);
 
-for (const token of ["PackedByteArray", "PackedInt64Array", "PackedStringArray", "PackedVector4Array"]) {
-  assert.match(variantTypes, new RegExp(`export type ${token}\\b`));
+const packedContracts = [
+  ["PackedByteArray", "GodotPackedByteArrayRef", "number", "Uint8Array"],
+  ["PackedInt32Array", "GodotPackedInt32ArrayRef", "number", "Int32Array"],
+  ["PackedInt64Array", "GodotPackedInt64ArrayRef", "bigint", "BigInt64Array"],
+  ["PackedFloat32Array", "GodotPackedFloat32ArrayRef", "number", "Float32Array"],
+  ["PackedFloat64Array", "GodotPackedFloat64ArrayRef", "number", "Float64Array"],
+  ["PackedStringArray", "GodotPackedStringArrayRef", "string", "readonly string[]"],
+  ["PackedVector2Array", "GodotPackedVector2ArrayRef", "Vector2", "readonly Vector2[]"],
+  ["PackedVector3Array", "GodotPackedVector3ArrayRef", "Vector3", "readonly Vector3[]"],
+  ["PackedVector4Array", "GodotPackedVector4ArrayRef", "Vector4", "readonly Vector4[]"],
+  ["PackedColorArray", "GodotPackedColorArrayRef", "Color", "readonly Color[]"],
+];
+
+for (const [typeName, refName, elementType, snapshotType] of packedContracts) {
+  assert.match(
+    variantTypes,
+    new RegExp(`export type \\{[\\s\\S]*?\\b${typeName}\\b[\\s\\S]*?\\} from "\\./godot-native-containers\\.js";`),
+    `${typeName} must be re-exported from the native container module`,
+  );
+  assert.doesNotMatch(variantTypes, new RegExp(`export type ${typeName} = ${snapshotType.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};`), `${typeName} must not regress to a snapshot alias`);
+  assert.match(
+    nativeContainers,
+    new RegExp(`export class ${typeName}\\s+extends GodotPackedArrayBase<${elementType.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, ${snapshotType.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, ${typeName}>`),
+    `${typeName} must be the public runtime class with its exact element and snapshot contract`,
+  );
+  assert.match(nativeContainers, new RegExp(`export type ${refName} = ${typeName};`), `${refName} must alias the public runtime class`);
+  assert.match(nativeContainers, new RegExp(`${typeName} as Godot${typeName}`), `Godot${typeName} must remain a compatibility runtime alias`);
 }
 for (const token of ["Vector4", "Quaternion", "Basis", "Transform3D", "Rect2"]) {
   assert.match(typedApi, new RegExp(`export class ${token}\\b`));
 }
-assert.match(variantTypes, /export type PackedVector4Array = readonly Vector4\[];/);
 
 for (const source of [ts, dts]) {
   assert.match(source, /import type \{[^}]*GodotArray/);
@@ -35,6 +60,19 @@ for (const source of [ts, dts]) {
   assert.match(source, /import \{[^}]*Basis/);
   assert.match(source, /import \{[^}]*Transform3D/);
   assert.match(source, /import \{[^}]*Rect2/);
+  for (const [typeName, , , snapshotType] of packedContracts) {
+    assert.match(source, new RegExp(`import type \\{[^}]*${typeName}`), `full facade must import the live ${typeName} alias`);
+    assert.doesNotMatch(
+      source,
+      new RegExp(`set\\s+\\w+\\(value: ${typeName} \\| ${snapshotType.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)`),
+      `${typeName} snapshot unions must not spread to property setters`,
+    );
+    assert.doesNotMatch(
+      source,
+      new RegExp(`\\): ${typeName} \\| ${snapshotType.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+      `${typeName} snapshot unions must not spread to return types`,
+    );
+  }
   assert.match(source, /getAnimationLibraryList\(\): GodotArray<string>/);
   assert.match(source, /setConnections\(connections: GodotArray<GodotGraphEditConnectionDictionary>\): void/);
   assert.match(source, propertyTypePattern("connections", "GodotArray<GodotGraphEditConnectionDictionary>"));

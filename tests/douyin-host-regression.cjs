@@ -26,12 +26,6 @@ const sandbox = {
   console,
   setTimeout,
   clearTimeout,
-  __jsbradgeDispatchedCommands: [],
-  __jsbradgeDispatchJson(json) {
-    const command = JSON.parse(json);
-    this.__jsbradgeDispatchedCommands.push(command);
-    return JSON.stringify({ ok: true, command: "minigame_input" });
-  },
   require(request) {
     if (request === "./godot-sdk/index.js") return {};
     if (request === "./adapter/douyin-godot-adapter.js") return {};
@@ -76,7 +70,6 @@ sandbox.tt.__callbacks.touchstart({
   touches: [{ identifier: 7, x: 12, y: 34 }],
   changedTouches: [{ identifier: 7, x: 12, y: 34 }],
 });
-assert.deepEqual(sandbox.__jsbradgeDispatchedCommands, []);
 assert.ok(dispatchedEvents.some(event => event.target === "canvas" && event.type === "touchstart" && event.x === 12));
 assert.ok(dispatchedEvents.some(event => event.target === "window" && event.type === "touchstart" && event.x === 12));
 const fsManager = sandbox.tt.getFileSystemManager();

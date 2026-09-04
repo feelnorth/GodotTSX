@@ -11,10 +11,35 @@ function normalizeType(value) {
 }
 
 function normalizeArguments(args) {
-  return (Array.isArray(args) ? args : []).map((arg, index) => ({
-    name: arg.name || `arg${index}`,
-    type: normalizeType(arg.type),
-    defaultValue: Object.hasOwn(arg, "default_value") ? String(arg.default_value) : null,
+  return (Array.isArray(args) ? args : []).map((arg, index) => {
+    const normalized = {
+      name: arg.name || `arg${index}`,
+      type: normalizeType(arg.type),
+      defaultValue: Object.hasOwn(arg, "default_value") ? String(arg.default_value) : null,
+    };
+    if (Object.hasOwn(arg, "meta")) {
+      normalized.meta = String(arg.meta);
+    }
+    return normalized;
+  });
+}
+
+function normalizeReturn(method) {
+  const value = method.return_value || method.return_type ||
+    method.returnValue || method.returnType;
+  const normalized = {
+    returnType: normalizeType(value),
+  };
+  if (value && typeof value === "object" && Object.hasOwn(value, "meta")) {
+    normalized.returnMeta = String(value.meta);
+  }
+  return normalized;
+}
+
+function normalizeConstructors(constructors) {
+  return (Array.isArray(constructors) ? constructors : []).map((constructor, index) => ({
+    index: Number.isInteger(constructor.index) ? constructor.index : index,
+    arguments: normalizeArguments(constructor.arguments),
   }));
 }
 
@@ -40,7 +65,7 @@ function normalizeConstant(constant) {
 function normalizeUtilityFunction(fn) {
   return {
     name: fn.name,
-    returnType: normalizeType(fn.return_value || fn.return_type || fn.returnType),
+    ...normalizeReturn(fn),
     category: fn.category || "general",
     arguments: normalizeArguments(fn.arguments),
     isVararg: Boolean(fn.is_vararg || fn.isVararg),
@@ -51,6 +76,7 @@ function normalizeUtilityFunction(fn) {
 function normalizeBuiltinClass(cls) {
   return {
     name: cls.name,
+    constructors: normalizeConstructors(cls.constructors),
     members: (cls.members || []).map((member) => ({
       name: member.name,
       type: normalizeType(member.type),
@@ -59,7 +85,7 @@ function normalizeBuiltinClass(cls) {
     enums: (cls.enums || []).map(normalizeEnum),
     methods: (cls.methods || []).map((method) => ({
       name: method.name,
-      returnType: normalizeType(method.return_value || method.return_type || method.returnValue),
+      ...normalizeReturn(method),
       arguments: normalizeArguments(method.arguments),
       isConst: Boolean(method.is_const || method.isConst),
       isStatic: Boolean(method.is_static || method.isStatic),
@@ -79,7 +105,7 @@ function normalizeClass(cls) {
     isRefcounted: Boolean(cls.is_refcounted || cls.isRefcounted),
     methods: (cls.methods || []).map((method) => ({
       name: method.name,
-      returnType: normalizeType(method.return_value || method.return_type || method.returnValue),
+      ...normalizeReturn(method),
       arguments: normalizeArguments(method.arguments),
       isConst: Boolean(method.is_const || method.isConst),
       isVararg: Boolean(method.is_vararg || method.isVararg),

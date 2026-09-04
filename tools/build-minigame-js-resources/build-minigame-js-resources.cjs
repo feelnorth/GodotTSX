@@ -3,18 +3,43 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
+const NATIVE_CONTAINER_CONSTRUCTORS = Object.freeze([
+  "GodotArray",
+  "GodotDictionary",
+  "PackedByteArray",
+  "PackedInt32Array",
+  "PackedInt64Array",
+  "PackedFloat32Array",
+  "PackedFloat64Array",
+  "PackedStringArray",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedVector4Array",
+  "PackedColorArray",
+  "GodotPackedByteArray",
+  "GodotPackedInt32Array",
+  "GodotPackedInt64Array",
+  "GodotPackedFloat32Array",
+  "GodotPackedFloat64Array",
+  "GodotPackedStringArray",
+  "GodotPackedVector2Array",
+  "GodotPackedVector3Array",
+  "GodotPackedVector4Array",
+  "GodotPackedColorArray",
+]);
+
 function buildMiniGameJsResources(options = {}) {
   const root = options.root || path.resolve(__dirname, "..", "..");
-  const sourceDir = path.resolve(root, options.sourceDir || process.env.JSBRADGE_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/puerts-basketball");
-  const outputDir = path.resolve(root, options.outputDir || process.env.JSBRADGE_MINIGAME_RESOURCE_OUTPUT_DIR || "godot-js-bridge-demo/build/wechatgame/puerts_minigame_js_resources");
+  const sourceDir = path.resolve(root, options.sourceDir || process.env.JSBRADGE_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/basketball");
+  const outputDir = path.resolve(root, options.outputDir || process.env.JSBRADGE_MINIGAME_RESOURCE_OUTPUT_DIR || "godot-js-bridge-demo/build/wechatgame/jsbradge_minigame_js_resources");
   const logger = typeof options.logger === "function" ? options.logger : () => {};
   const commercial = options.commercial === true;
 
-  fs.mkdirSync(outputDir, { recursive: true });
   if (!fs.existsSync(sourceDir)) {
-    const prefix = commercial ? "Commercial mini-game" : "Mini-game";
-    throw new Error(`${prefix} JS resources source directory is missing: ${sourceDir}`);
+    const prefix = commercial ? "商业小游戏" : "小游戏";
+    throw new Error(`${prefix} JS 资源源目录不存在：${sourceDir}`);
   }
+  fs.mkdirSync(outputDir, { recursive: true });
 
   const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-minigame-resources-"));
   try {
@@ -28,11 +53,11 @@ function buildMiniGameJsResources(options = {}) {
     }
 
     const resources = copyJavaScriptResources(compiledDir, outputDir);
+    installCommonJsPackageBoundary(outputDir);
     installJsBradgeGodotSdkModules(root, outputDir, resources);
-    rewriteJsBradgeGodotRequires(outputDir, resources);
     if (resources.length === 0) {
-      const prefix = commercial ? "Commercial mini-game" : "Mini-game";
-      throw new Error(`${prefix} JS resources build produced no JavaScript files: ${sourceDir}`);
+      const prefix = commercial ? "商业小游戏" : "小游戏";
+      throw new Error(`${prefix} JS 资源构建未生成任何 JavaScript 文件：${sourceDir}`);
     }
     ensurePuertsMjsEntryAlias(outputDir, resources);
     writeManifest(outputDir, {
@@ -49,6 +74,14 @@ function buildMiniGameJsResources(options = {}) {
   }
 }
 
+function installCommonJsPackageBoundary(outputDir) {
+  fs.writeFileSync(
+    path.join(outputDir, "package.json"),
+    `${JSON.stringify({ private: true, type: "commonjs" }, null, 2)}\n`,
+    "utf8",
+  );
+}
+
 function runTsc(root, sourceDir, buildDir, tsconfigPath) {
   const result = runFirstAvailableTsc(root, ["-p", tsconfigPath, "--outDir", buildDir, "--rootDir", sourceDir]);
   if (result.stdout) {
@@ -58,10 +91,10 @@ function runTsc(root, sourceDir, buildDir, tsconfigPath) {
     process.stderr.write(result.stderr);
   }
   if (result.error) {
-    throw result.error;
+    throw new Error(`TypeScript 小游戏资源编译器启动失败：${result.error.message || result.error}`);
   }
   if (result.status !== 0) {
-    throw new Error(`TypeScript mini-game resource build failed with exit code ${result.status}.`);
+    throw new Error(`TypeScript 小游戏资源构建失败，退出码：${result.status}。`);
   }
 }
 
@@ -80,11 +113,11 @@ function runFirstAvailableTsc(root, args) {
       continue;
     }
     if (result.error) {
-      throw result.error;
+      throw new Error(`TypeScript 编译器执行失败：${result.error.message || result.error}`);
     }
     return result;
   }
-  throw lastError || new Error("Unable to find a TypeScript compiler executable.");
+  throw new Error(`找不到可用的 TypeScript 编译器：${lastError && lastError.message ? lastError.message : "未发现可执行文件"}。`);
 }
 
 function createTscCandidates(root) {
@@ -135,14 +168,42 @@ function copyJavaScriptResources(sourceDir, outputDir) {
 
 function installJsBradgeGodotSdkModules(root, outputDir, resources) {
   const ts = require(path.join(root, "node_modules", "typescript"));
-  for (const relativePath of discoverSdkRuntimeModules(root, ts, "index")) {
+  const runtimeModules = discoverSdkRuntimeModules(root, ts, "index");
+  if (!runtimeModules.includes("godot-native-containers")) {
+    throw new Error("小游戏 JsBradge SDK 模块图缺少 godot-native-containers 源模块。");
+  }
+  for (const relativePath of runtimeModules) {
     transpileSdkResource(root, outputDir, resources, ts, `js-core/${relativePath}.ts`, `${relativePath}.js`);
   }
+  assertNativeContainerConstructorsGenerated(outputDir);
 
   const godotEntry = path.join(outputDir, "jsbradge", "godot.js");
   fs.mkdirSync(path.dirname(godotEntry), { recursive: true });
   fs.writeFileSync(godotEntry, `"use strict";\nmodule.exports = require("./index.js");\n`, "utf8");
   pushUniqueResource(resources, "jsbradge/godot.js");
+
+  const packageGodotEntry = path.join(outputDir, "node_modules", "jsbradge", "godot.js");
+  fs.mkdirSync(path.dirname(packageGodotEntry), { recursive: true });
+  fs.writeFileSync(packageGodotEntry, `"use strict";\nmodule.exports = require("../../jsbradge/godot.js");\n`, "utf8");
+  pushUniqueResource(resources, "node_modules/jsbradge/godot.js");
+}
+
+function assertNativeContainerConstructorsGenerated(outputDir) {
+  for (const relativePath of [
+    "jsbradge/godot-native-containers.js",
+    "jsbradge/generated/godot.typed.generated.js",
+  ]) {
+    const filePath = path.join(outputDir, relativePath);
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`小游戏 JsBradge SDK 缺少构造器生成产物：${relativePath}`);
+    }
+    const source = fs.readFileSync(filePath, "utf8");
+    for (const constructorName of NATIVE_CONTAINER_CONSTRUCTORS) {
+      if (!source.includes(constructorName)) {
+        throw new Error(`小游戏 JsBradge SDK 产物 ${relativePath} 缺少构造器 ${constructorName}。`);
+      }
+    }
+  }
 }
 
 function discoverSdkRuntimeModules(root, ts, entryModule) {
@@ -159,7 +220,7 @@ function discoverSdkRuntimeModules(root, ts, entryModule) {
     const sourceRelative = `js-core/${normalizedModule}.ts`;
     const sourcePath = path.join(root, sourceRelative);
     if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) {
-      throw new Error(`JsBradge Godot SDK source module missing: ${sourceRelative}`);
+      throw new Error(`缺少 JsBradge Godot SDK 源模块：${sourceRelative}`);
     }
 
     discovered.push(normalizedModule);
@@ -220,7 +281,7 @@ function resolveSdkModuleSpecifier(sourceDir, specifier) {
 function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, outputRelative) {
   const source = path.join(root, sourceRelative);
   if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
-    throw new Error(`JsBradge Godot SDK source module missing: ${sourceRelative}`);
+    throw new Error(`缺少 JsBradge Godot SDK 源模块：${sourceRelative}`);
   }
   const output = ts.transpileModule(fs.readFileSync(source, "utf8"), {
     compilerOptions: {
@@ -236,7 +297,7 @@ function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, ou
   const blockingDiagnostic = (output.diagnostics || []).find((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error);
   if (blockingDiagnostic) {
     const message = ts.flattenDiagnosticMessageText(blockingDiagnostic.messageText, "\n");
-    throw new Error(`JsBradge Godot SDK transpile failed for ${sourceRelative}: ${message}`);
+    throw new Error(`JsBradge Godot SDK 模块转译失败：${sourceRelative}：${message}`);
   }
   const targetRelative = normalizePath(path.posix.join("jsbradge", outputRelative));
   const target = path.join(outputDir, targetRelative);
@@ -245,31 +306,6 @@ function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, ou
   const outputText = output.outputText.replace(/\bObject\.defineProperty\(exports,/g, "globalThis.Object.defineProperty(exports,");
   fs.writeFileSync(target, outputText, "utf8");
   pushUniqueResource(resources, targetRelative);
-}
-
-function rewriteJsBradgeGodotRequires(outputDir, resources) {
-  for (const resource of resources) {
-    if (!resource.endsWith(".js") || resource.startsWith("jsbradge/")) {
-      continue;
-    }
-    const filePath = path.join(outputDir, resource);
-    const source = fs.readFileSync(filePath, "utf8");
-    const rewritten = source
-      .replace(/require\("jsbradge\/godot"\)/g, `require("${relativeRequirePath(resource, "jsbradge/godot")}")`)
-      .replace(/require\('jsbradge\/godot'\)/g, `require('${relativeRequirePath(resource, "jsbradge/godot")}')`);
-    if (rewritten !== source) {
-      fs.writeFileSync(filePath, rewritten, "utf8");
-    }
-  }
-}
-
-function relativeRequirePath(fromResource, targetWithoutExtension) {
-  const fromDir = path.posix.dirname(normalizePath(fromResource));
-  let relativePath = path.posix.relative(fromDir, targetWithoutExtension);
-  if (!relativePath.startsWith(".")) {
-    relativePath = `./${relativePath}`;
-  }
-  return relativePath;
 }
 
 function pushUniqueResource(resources, resource) {
@@ -321,7 +357,7 @@ function walkFiles(dir) {
 function assertInside(target, container) {
   const relative = path.relative(container, target);
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
-    throw new Error(`Refusing to write outside ${container}: ${target}`);
+    throw new Error(`拒绝写入目标目录之外：目标目录 ${container}；待写入路径 ${target}。`);
   }
 }
 
@@ -354,7 +390,7 @@ function parseArgs(args) {
       console.log("用法：node tools/build-minigame-js-resources/build-minigame-js-resources.cjs [--src DIR] [--out DIR]");
       process.exit(0);
     } else {
-      throw new Error(`Unknown argument: ${arg}`);
+      throw new Error(`未知命令行参数：${arg}`);
     }
   }
   return parsed;

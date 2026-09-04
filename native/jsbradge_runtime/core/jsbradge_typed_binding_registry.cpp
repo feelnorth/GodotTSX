@@ -2,14 +2,18 @@
 
 #include "../generated/godot_builtin_method_bindings.h"
 #include "../generated/godot_typed_binding_ids.h"
+#include "../generated/godot_typed_bindings.h"
 #include "jsbradge_typed_class_id.h"
 #include "jsbradge_typed_return.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/method_ptrcall.hpp>
 #include <godot_cpp/godot.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/variant_internal.hpp>
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/basis.hpp>
@@ -50,12 +54,81 @@
 
 namespace godot {
 
+JsBradgeEngineObjectV1 jsbradge_validated_engine_object(
+    const JsBradgeValidatedObject &object) {
+  if (object.engine_object_ptr != nullptr) return object.engine_object_ptr;
+  Object *native = object.native_ptr;
+  if (native == nullptr && object.native_ptr_slot != nullptr) {
+    native = *object.native_ptr_slot;
+  }
+  return native == nullptr
+      ? nullptr
+      : reinterpret_cast<JsBradgeEngineObjectV1>(native->_owner);
+}
+
+Object *jsbradge_require_validated_native_ptr(
+    const JsBradgeValidatedObject &object) {
+  if (object.native_ptr != nullptr) return object.native_ptr;
+  if (object.native_ptr_slot != nullptr && *object.native_ptr_slot != nullptr) {
+    return *object.native_ptr_slot;
+  }
+  const JsBradgeEngineObjectV1 engine_object =
+      jsbradge_validated_engine_object(object);
+  if (!object.resolved || engine_object == nullptr) return nullptr;
+  Object *wrapper = internal::get_object_instance_binding(
+      static_cast<GodotObject *>(engine_object));
+  if (wrapper != nullptr && object.native_ptr_slot != nullptr) {
+    *object.native_ptr_slot = wrapper;
+  }
+  return wrapper;
+}
+
 namespace {
 
 constexpr int kMaxMethodBindPtrcallArgs = JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS;
 
 bool has_text(const char *value) {
   return value != nullptr && value[0] != '\0';
+}
+
+bool same_variant_cell_handle(
+    const JsBradgeVariantCellHandle &left,
+    const JsBradgeVariantCellHandle &right) {
+  return left.runtime_id == right.runtime_id &&
+      left.slot == right.slot &&
+      left.generation == right.generation &&
+      left.kind == right.kind;
+}
+
+bool same_mutation_alias_value(const Variant &left, const Variant &right) {
+  if (left.get_type() == right.get_type() &&
+      jsbradge_is_packed_array_variant_type(left.get_type())) {
+    return left == right;
+  }
+  return UtilityFunctions::is_same(left, right);
+}
+
+JsBradgeTypedCallResult mutation_cell_error(JsBradgeVariantCellError error) {
+  JsBradgeTypedCallResult result;
+  result.error = error == JSB_VARIANT_CELL_WRONG_KIND || error == JSB_VARIANT_CELL_WRONG_THREAD
+      ? JsBradgeTypedError::JSB_TYPE_MISMATCH
+      : JsBradgeTypedError::JSB_OBJECT_DISPOSED;
+  result.message = JsBradgeTypedHandleStore::error_message(result.error);
+  return result;
+}
+
+JsBradgeTypedCallResult packed_signature_error() {
+  JsBradgeTypedCallResult result;
+  result.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+  result.message = JsBradgeTypedHandleStore::error_message(result.error);
+  return result;
+}
+
+bool variant_matches_cell_kind(const Variant &value, uint32_t kind) {
+  if (kind == JSB_VARIANT_CELL_KIND_ARRAY) return value.get_type() == Variant::ARRAY;
+  if (kind == JSB_VARIANT_CELL_KIND_DICTIONARY) return value.get_type() == Variant::DICTIONARY;
+  if (kind == JSB_VARIANT_CELL_KIND_PACKED_ARRAY) return jsbradge_is_packed_array_variant_type(value.get_type());
+  return kind == JSB_VARIANT_CELL_KIND_VARIANT;
 }
 
 GDExtensionMethodBindPtr resolve_godot_method_bind(
@@ -65,9 +138,14 @@ GDExtensionMethodBindPtr resolve_godot_method_bind(
   if (!has_text(class_name) || !has_text(method_name) || method_hash == 0 || gdextension_interface::classdb_get_method_bind == nullptr) {
     return nullptr;
   }
+  const StringName class_name_value(class_name);
+  const StringName method_name_value(method_name);
+  if (!ClassDB::class_exists(class_name_value) || !ClassDB::class_has_method(class_name_value, method_name_value)) {
+    return nullptr;
+  }
   return gdextension_interface::classdb_get_method_bind(
-      StringName(class_name)._native_ptr(),
-      StringName(method_name)._native_ptr(),
+      class_name_value._native_ptr(),
+      method_name_value._native_ptr(),
       method_hash);
 }
 
@@ -394,6 +472,60 @@ bool prepare_builtin_call_value(const Variant &value, const String &type_name, B
     return true;
   }
   return false;
+}
+
+bool prepare_generated_builtin_default(
+    const JsBradgeGeneratedBuiltinDefaultArgument &argument,
+    const String &type_name,
+    BuiltinCallValueStorage &storage) {
+  Variant value;
+  switch (argument.kind) {
+    case JsBradgeGeneratedBuiltinDefaultKind::NIL:
+      value = Variant();
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::BOOL:
+      value = argument.bool_value;
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::INT:
+      value = argument.int_value;
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::FLOAT:
+      value = argument.components[0];
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::STRING:
+      value = String(argument.string_value == nullptr ? "" : argument.string_value);
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::VECTOR2:
+      value = Vector2(argument.components[0], argument.components[1]);
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::VECTOR3:
+      value = Vector3(
+          argument.components[0],
+          argument.components[1],
+          argument.components[2]);
+      break;
+    case JsBradgeGeneratedBuiltinDefaultKind::COLOR:
+      value = Color(
+          argument.components[0],
+          argument.components[1],
+          argument.components[2],
+          argument.components[3]);
+      break;
+    default:
+      return false;
+  }
+  return prepare_builtin_call_value(value, type_name, storage);
+}
+
+const JsBradgeGeneratedBuiltinDefaultArgument *find_generated_builtin_default(
+    const JsBradgeGeneratedBuiltinMethodBinding &binding,
+    int argument_index) {
+  for (int index = 0; index < binding.default_argument_count; index += 1) {
+    const JsBradgeGeneratedBuiltinDefaultArgument &argument =
+        binding.default_arguments[index];
+    if (argument.argument_index == argument_index) return &argument;
+  }
+  return nullptr;
 }
 
 bool prepare_builtin_return_value(const String &type_name, BuiltinCallValueStorage &storage) {
@@ -910,14 +1042,14 @@ bool parse_method_signature(const String &signature_key, PtrcallMethodSignature 
   return true;
 }
 
-bool is_signature_family_key_supported(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  const String signature_key = stable_text(hotspot.signature_key);
+bool is_signature_family_key_supported(const JsBradgeMethodBindPtrcallBinding &binding) {
+  const String signature_key = stable_text(binding.signature_key);
   PtrcallMethodSignature signature;
-  if (!parse_method_signature(signature_key, signature) || !is_ptrcall_return_type(signature.return_type, hotspot.return_class_id)) {
+  if (!parse_method_signature(signature_key, signature) || !is_ptrcall_return_type(signature.return_type, binding.return_class_id)) {
     return false;
   }
   for (int index = 0; index < signature.argument_count; index += 1) {
-    if (!is_ptrcall_argument_type(signature.argument_types[index], hotspot.argument_class_ids[index])) {
+    if (!is_ptrcall_argument_type(signature.argument_types[index], binding.argument_class_ids[index])) {
       return false;
     }
   }
@@ -925,7 +1057,9 @@ bool is_signature_family_key_supported(const JsBradgeMethodBindPtrcallHotspot &h
 }
 
 bool decode_ptrcall_object_arg(
-    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeTypedBindingRegistry &registry,
+    const JsBradgeValidatedObjectCall &validated,
+    int argument_index,
     const JsBradgeTypedValue &value,
     const String &expected_type,
     uint32_t expected_class_id,
@@ -934,22 +1068,20 @@ bool decode_ptrcall_object_arg(
     return false;
   }
 
-  if (value.object_handle == 0) {
-    slot.object_value = nullptr;
-    slot.ptr = &slot.object_value;
-    return true;
-  }
-
-  JsBradgeTypedObjectHandle *handle = handle_store.resolve(value.object_handle, 0);
-  Object *object = handle == nullptr ? nullptr : handle->native_ptr;
-  if (object == nullptr) {
+  if (argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS) {
     return false;
   }
-  if (expected_class_id != 0 && !expected_type.is_empty() && !object->is_class(StringName(expected_type))) {
+  const JsBradgeValidatedObject &argument = validated.arguments[argument_index];
+  if (!argument.resolved ||
+      (argument.native_ptr != nullptr && expected_class_id != 0 &&
+       !registry.is_typed_object_compatible(
+           argument.native_ptr,
+           argument.class_id,
+           expected_class_id))) {
     return false;
   }
 
-  slot.object_value = object->_owner;
+  slot.object_value = argument.native_ptr == nullptr ? nullptr : argument.native_ptr->_owner;
   slot.ptr = &slot.object_value;
   return true;
 }
@@ -974,17 +1106,47 @@ bool decode_ptrcall_callable_arg(const JsBradgeTypedValue &value, PtrcallArgSlot
 }
 
 bool decode_ptrcall_variant_container_arg(
-    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeValidatedObjectCall &validated,
+    int argument_index,
     const JsBradgeTypedValue &value,
     const String &type,
+    const JsBradgeNativeVariantView *native_view,
     PtrcallArgSlot &slot) {
+  if (native_view != nullptr) {
+    if (native_view->input == nullptr ||
+        native_view->type != native_view->input->get_type()) {
+      return false;
+    }
+    if (type == "Variant") {
+      slot.ptr = native_view->input;
+      return true;
+    }
+    if (type == "Array" && native_view->type == Variant::ARRAY) {
+      slot.array_value = Array(*native_view->input);
+      slot.ptr = &slot.array_value;
+      return true;
+    }
+    if (type == "Dictionary" && native_view->type == Variant::DICTIONARY) {
+      slot.dictionary_value = Dictionary(*native_view->input);
+      slot.ptr = &slot.dictionary_value;
+      return true;
+    }
+    return false;
+  }
   if (type == "Variant") {
     if (value.kind == JsBradgeTypedValueKind::OBJECT) {
-      JsBradgeTypedObjectHandle *handle = handle_store.resolve(value.object_handle, value.object_class_id);
-      if (handle == nullptr || handle->native_ptr == nullptr) {
+      if (argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS ||
+          !validated.arguments[argument_index].resolved) {
         return false;
       }
-      slot.variant_value = Variant(handle->native_ptr);
+      const JsBradgeValidatedObject &argument =
+          validated.arguments[argument_index];
+      Object *native = jsbradge_require_validated_native_ptr(argument);
+      if (native == nullptr &&
+          jsbradge_validated_engine_object(argument) != nullptr) {
+        return false;
+      }
+      slot.variant_value = Variant(native);
     } else {
       slot.variant_value = JsBradgeTypedValueCodec::to_variant(value);
     }
@@ -1013,7 +1175,41 @@ bool decode_ptrcall_variant_container_arg(
   return false;
 }
 
-bool decode_ptrcall_packed_array_arg(const JsBradgeTypedValue &value, const String &type, PtrcallArgSlot &slot) {
+bool decode_ptrcall_packed_array_arg(
+    const JsBradgeTypedValue &value,
+    const String &type,
+    const JsBradgeNativeVariantView *native_view,
+    PtrcallArgSlot &slot) {
+  if (native_view != nullptr) {
+    if (native_view->input == nullptr ||
+        native_view->type != native_view->input->get_type() ||
+        native_view->type != builtin_variant_type_for_class(type)) {
+      return false;
+    }
+    if (type == "PackedByteArray") slot.packed_byte_array_value = PackedByteArray(*native_view->input);
+    else if (type == "PackedInt32Array") slot.packed_int32_array_value = PackedInt32Array(*native_view->input);
+    else if (type == "PackedInt64Array") slot.packed_int64_array_value = PackedInt64Array(*native_view->input);
+    else if (type == "PackedFloat32Array") slot.packed_float32_array_value = PackedFloat32Array(*native_view->input);
+    else if (type == "PackedFloat64Array") slot.packed_float64_array_value = PackedFloat64Array(*native_view->input);
+    else if (type == "PackedStringArray") slot.packed_string_array_value = PackedStringArray(*native_view->input);
+    else if (type == "PackedVector2Array") slot.packed_vector2_array_value = PackedVector2Array(*native_view->input);
+    else if (type == "PackedVector3Array") slot.packed_vector3_array_value = PackedVector3Array(*native_view->input);
+    else if (type == "PackedVector4Array") slot.packed_vector4_array_value = PackedVector4Array(*native_view->input);
+    else if (type == "PackedColorArray") slot.packed_color_array_value = PackedColorArray(*native_view->input);
+    else return false;
+
+    if (type == "PackedByteArray") slot.ptr = &slot.packed_byte_array_value;
+    else if (type == "PackedInt32Array") slot.ptr = &slot.packed_int32_array_value;
+    else if (type == "PackedInt64Array") slot.ptr = &slot.packed_int64_array_value;
+    else if (type == "PackedFloat32Array") slot.ptr = &slot.packed_float32_array_value;
+    else if (type == "PackedFloat64Array") slot.ptr = &slot.packed_float64_array_value;
+    else if (type == "PackedStringArray") slot.ptr = &slot.packed_string_array_value;
+    else if (type == "PackedVector2Array") slot.ptr = &slot.packed_vector2_array_value;
+    else if (type == "PackedVector3Array") slot.ptr = &slot.packed_vector3_array_value;
+    else if (type == "PackedVector4Array") slot.ptr = &slot.packed_vector4_array_value;
+    else slot.ptr = &slot.packed_color_array_value;
+    return true;
+  }
   if (type == "PackedByteArray") {
     if (!JsBradgeTypedValueCodec::decode_packed_byte_array(value, slot.packed_byte_array_value)) {
       return false;
@@ -1088,13 +1284,22 @@ bool decode_ptrcall_packed_array_arg(const JsBradgeTypedValue &value, const Stri
 }
 
 bool decode_ptrcall_arg(
-    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeTypedBindingRegistry &registry,
+    const JsBradgeValidatedObjectCall &validated,
+    int argument_index,
     const JsBradgeTypedValue &value,
     const String &type,
     uint32_t argument_class_id,
+    const JsBradgeNativeVariantView *native_view,
     PtrcallArgSlot &slot) {
+  if (native_view != nullptr &&
+      !is_ptrcall_variant_container_type(type) &&
+      !is_ptrcall_packed_array_type(type)) {
+    return false;
+  }
   if (is_ptrcall_object_type(type, argument_class_id)) {
-    return decode_ptrcall_object_arg(handle_store, value, type, argument_class_id, slot);
+    return decode_ptrcall_object_arg(
+        registry, validated, argument_index, value, type, argument_class_id, slot);
   }
   if (is_ptrcall_enum_type(type)) {
     if (!JsBradgeTypedValueCodec::decode_int(value, slot.int_value)) {
@@ -1110,10 +1315,11 @@ bool decode_ptrcall_arg(
     return decode_ptrcall_callable_arg(value, slot);
   }
   if (is_ptrcall_variant_container_type(type)) {
-    return decode_ptrcall_variant_container_arg(handle_store, value, type, slot);
+    return decode_ptrcall_variant_container_arg(
+        validated, argument_index, value, type, native_view, slot);
   }
   if (is_ptrcall_packed_array_type(type)) {
-    return decode_ptrcall_packed_array_arg(value, type, slot);
+    return decode_ptrcall_packed_array_arg(value, type, native_view, slot);
   }
   if (type == "bool") {
     bool decoded = false;
@@ -1489,10 +1695,14 @@ bool encode_ptrcall_object_return(
     class_id = JSB_CLASS_OBJECT;
   }
 
-  out_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;
-  out_return.typed = JsBradgeTypedValueCodec::encode_object(
-      class_id,
-      object == nullptr ? 0 : handle_store.bind_object(object, class_id, false));
+  (void)handle_store;
+  out_return.kind = JsBradgeTypedReturnKind::OBJECT_POINTER;
+  out_return.typed = JsBradgeTypedValueCodec::encode_object_pointer(class_id, object);
+  if (object != nullptr &&
+      generated_godot_typed_class_compatibility(class_id, JSB_CLASS_REFCOUNTED) == 1) {
+    out_return.object_lifetime_guard = Ref<RefCounted>(
+        static_cast<RefCounted *>(object));
+  }
   return true;
 }
 
@@ -1718,23 +1928,26 @@ bool encode_ptrcall_return(
 }
 
 bool dispatch_signature_family_methodbind_ptrcall(
-    const JsBradgeMethodBindPtrcallHotspot &hotspot,
+    const JsBradgeMethodBindPtrcallBinding &binding,
+    const JsBradgeTypedBindingRegistry &registry,
     JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeValidatedObjectCall &validated,
     Object *target,
     const JsBradgeTypedValue *args,
     int arg_count,
+    const JsBradgeTypedCallFrame *call_frame,
     JsBradgeTypedCallResult &out_result) {
-  if (!is_signature_family_key_supported(hotspot) || target == nullptr) {
+  if (!is_signature_family_key_supported(binding) || target == nullptr) {
     return false;
   }
 
   PtrcallMethodSignature signature;
-  if (!parse_method_signature(stable_text(hotspot.signature_key), signature)) {
+  if (!parse_method_signature(stable_text(binding.signature_key), signature)) {
     return false;
   }
 
   const int expected_arg_count = signature.argument_count;
-  if (arg_count != expected_arg_count || int(hotspot.argument_count) != expected_arg_count || (expected_arg_count > 0 && args == nullptr)) {
+  if (arg_count != expected_arg_count || int(binding.argument_count) != expected_arg_count || (expected_arg_count > 0 && args == nullptr)) {
     out_result = make_ptrcall_type_mismatch();
     return true;
   }
@@ -1742,7 +1955,18 @@ bool dispatch_signature_family_methodbind_ptrcall(
   PtrcallArgSlot arg_slots[kMaxMethodBindPtrcallArgs];
   GDExtensionConstTypePtr active_args[kMaxMethodBindPtrcallArgs] = {};
   for (int index = 0; index < expected_arg_count; index += 1) {
-    if (!decode_ptrcall_arg(handle_store, args[index], signature.argument_types[index], hotspot.argument_class_ids[index], arg_slots[index])) {
+    const JsBradgeNativeVariantView *native_view = call_frame == nullptr
+        ? nullptr
+        : call_frame->native_variant_view(index);
+    if (!decode_ptrcall_arg(
+            registry,
+            validated,
+            index,
+            args[index],
+            signature.argument_types[index],
+            binding.argument_class_ids[index],
+            native_view,
+            arg_slots[index])) {
       out_result = make_ptrcall_type_mismatch();
       return true;
     }
@@ -1750,18 +1974,18 @@ bool dispatch_signature_family_methodbind_ptrcall(
   }
 
   PtrcallReturnSlot return_slot;
-  if (!prepare_ptrcall_return_slot(signature.return_type, hotspot.return_class_id, return_slot)) {
+  if (!prepare_ptrcall_return_slot(signature.return_type, binding.return_class_id, return_slot)) {
     return false;
   }
 
   gdextension_interface::object_method_bind_ptrcall(
-      hotspot.method_bind,
+      binding.method_bind,
       target->_owner,
       expected_arg_count == 0 ? nullptr : active_args,
       return_slot.ptr);
 
   JsBradgeTypedReturnValue typed_return;
-  if (!encode_ptrcall_return(handle_store, signature.return_type, hotspot.return_class_id, return_slot, typed_return)) {
+  if (!encode_ptrcall_return(handle_store, signature.return_type, binding.return_class_id, return_slot, typed_return)) {
     return false;
   }
 
@@ -1770,116 +1994,92 @@ bool dispatch_signature_family_methodbind_ptrcall(
   return true;
 }
 
-bool is_vector3_property_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "property" &&
-      stable_text(hotspot.return_kind) == "Vector3" &&
-      has_text(hotspot.getter_name) &&
-      has_text(hotspot.setter_name);
-}
-
-bool is_int_no_arg_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "method" &&
-      stable_text(hotspot.class_name) == "Object" &&
-      stable_text(hotspot.member_name) == "get_instance_id" &&
-      stable_text(hotspot.return_kind) == "int" &&
-      hotspot.argument_count == 0 &&
-      has_text(hotspot.method_bind_name);
-}
-
-bool is_void_vector3_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "method" &&
-      stable_text(hotspot.class_name) == "RigidBody3D" &&
-      stable_text(hotspot.member_name) == "apply_central_impulse" &&
-      stable_text(hotspot.return_kind) == "void" &&
-      hotspot.argument_count == 1 &&
-      has_text(hotspot.method_bind_name);
-}
-
-bool is_basic_method_signature_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  if (stable_text(hotspot.kind) != "method" || !has_text(hotspot.method_bind_name)) {
+bool is_basic_method_signature_binding(const JsBradgeMethodBindPtrcallBinding &binding) {
+  if (stable_text(binding.kind) != "method" || !has_text(binding.method_bind_name)) {
     return false;
   }
 
-  return is_signature_family_key_supported(hotspot);
+  return is_signature_family_key_supported(binding);
 }
 
-bool is_object_base_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.class_name) == "Object";
+bool is_object_base_method_binding(const JsBradgeMethodBindPtrcallBinding &binding) {
+  return stable_text(binding.class_name) == "Object";
 }
 
-bool is_profile_method_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return is_int_no_arg_method_hotspot(hotspot) ||
-      is_void_vector3_method_hotspot(hotspot) ||
-      is_basic_method_signature_hotspot(hotspot);
-}
-
-bool is_property_getter_signature_family_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  const String property_type = stable_text(hotspot.return_kind);
-  if (stable_text(hotspot.kind) != "property" || property_type.is_empty()) {
+bool is_property_getter_signature_family_binding(const JsBradgeMethodBindPtrcallBinding &binding) {
+  const String property_type = stable_text(binding.return_kind);
+  if (stable_text(binding.kind) != "property" || property_type.is_empty()) {
     return false;
   }
-  return has_text(hotspot.getter_name) &&
-      is_ptrcall_return_type(property_type, hotspot.return_class_id);
+  return has_text(binding.getter_name) &&
+      is_ptrcall_return_type(property_type, binding.return_class_id);
 }
 
-bool is_property_setter_signature_family_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  const String property_type = stable_text(hotspot.return_kind);
-  if (stable_text(hotspot.kind) != "property" || property_type.is_empty()) {
+bool is_property_setter_signature_family_binding(const JsBradgeMethodBindPtrcallBinding &binding) {
+  const String property_type = stable_text(binding.return_kind);
+  if (stable_text(binding.kind) != "property" || property_type.is_empty()) {
     return false;
   }
-  return has_text(hotspot.setter_name) &&
-      is_ptrcall_argument_type(property_type, hotspot.return_class_id);
+  return has_text(binding.setter_name) &&
+      is_ptrcall_argument_type(property_type, binding.return_class_id);
 }
 
 bool dispatch_property_getter_methodbind_ptrcall(
-    const JsBradgeMethodBindPtrcallHotspot &hotspot,
+    const JsBradgeMethodBindPtrcallBinding &binding,
+    const JsBradgeTypedBindingRegistry &registry,
     JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeValidatedObjectCall &validated,
     Object *target,
     JsBradgeTypedCallResult &out_result) {
-  if (!is_property_getter_signature_family_hotspot(hotspot) || hotspot.getter_method_bind == nullptr) {
+  if (!is_property_getter_signature_family_binding(binding) || binding.getter_method_bind == nullptr) {
     return false;
   }
 
   JsBradgeTypedValue indexed_property_args[1];
-  const bool indexed_property = hotspot.has_property_index;
+  const bool indexed_property = binding.has_property_index;
   const String signature_key = indexed_property
-      ? String("method:") + stable_text(hotspot.return_kind) + "(int)"
-      : String("method:") + stable_text(hotspot.return_kind) + "()";
+      ? String("method:") + stable_text(binding.return_kind) + "(int)"
+      : String("method:") + stable_text(binding.return_kind) + "()";
   const CharString signature_key_utf8 = signature_key.utf8();
-  JsBradgeMethodBindPtrcallHotspot getter_hotspot = hotspot;
-  getter_hotspot.kind = "method";
-  getter_hotspot.signature_key = signature_key_utf8.get_data();
-  getter_hotspot.method_bind = hotspot.getter_method_bind;
-  getter_hotspot.method_bind_name = hotspot.getter_name;
-  getter_hotspot.method_bind_hash = hotspot.getter_hash;
-  getter_hotspot.argument_count = indexed_property ? 1 : 0;
+  JsBradgeMethodBindPtrcallBinding getter_binding = binding;
+  getter_binding.kind = "method";
+  getter_binding.signature_key = signature_key_utf8.get_data();
+  getter_binding.method_bind = binding.getter_method_bind;
+  getter_binding.method_bind_name = binding.getter_name;
+  getter_binding.method_bind_hash = binding.getter_hash;
+  getter_binding.argument_count = indexed_property ? 1 : 0;
   if (indexed_property) {
-    indexed_property_args[0] = JsBradgeTypedValueCodec::encode_int(hotspot.property_index);
-    getter_hotspot.argument_class_ids[0] = 0;
+    indexed_property_args[0] = JsBradgeTypedValueCodec::encode_int(binding.property_index);
+    getter_binding.argument_class_ids[0] = 0;
   }
   return dispatch_signature_family_methodbind_ptrcall(
-      getter_hotspot,
+      getter_binding,
+      registry,
       handle_store,
+      validated,
       target,
       indexed_property ? indexed_property_args : nullptr,
       indexed_property ? 1 : 0,
+      nullptr,
       out_result);
 }
 
 bool dispatch_property_setter_methodbind_ptrcall(
-    const JsBradgeMethodBindPtrcallHotspot &hotspot,
+    const JsBradgeMethodBindPtrcallBinding &binding,
+    const JsBradgeTypedBindingRegistry &registry,
     JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeValidatedObjectCall &validated,
     Object *target,
     const JsBradgeTypedValue *args,
     int arg_count,
     JsBradgeTypedCallResult &out_result) {
-  if (!is_property_setter_signature_family_hotspot(hotspot) || hotspot.setter_method_bind == nullptr) {
+  if (!is_property_setter_signature_family_binding(binding) || binding.setter_method_bind == nullptr) {
     return false;
   }
 
-  const String property_type = stable_text(hotspot.return_kind);
+  const String property_type = stable_text(binding.return_kind);
   JsBradgeTypedValue indexed_property_args[2];
-  const bool indexed_property = hotspot.has_property_index;
+  const bool indexed_property = binding.has_property_index;
   if (indexed_property && (arg_count != 1 || args == nullptr)) {
     out_result = make_ptrcall_type_mismatch();
     return true;
@@ -1888,69 +2088,81 @@ bool dispatch_property_setter_methodbind_ptrcall(
       ? String("method:void(int,") + property_type + ")"
       : String("method:void(") + property_type + ")";
   const CharString signature_key_utf8 = signature_key.utf8();
-  JsBradgeMethodBindPtrcallHotspot setter_hotspot = hotspot;
-  setter_hotspot.kind = "method";
-  setter_hotspot.signature_key = signature_key_utf8.get_data();
-  setter_hotspot.method_bind = hotspot.setter_method_bind;
-  setter_hotspot.method_bind_name = hotspot.setter_name;
-  setter_hotspot.method_bind_hash = hotspot.setter_hash;
-  setter_hotspot.return_kind = "void";
-  setter_hotspot.return_class_id = 0;
-  setter_hotspot.argument_count = indexed_property ? 2 : 1;
+  JsBradgeMethodBindPtrcallBinding setter_binding = binding;
+  setter_binding.kind = "method";
+  setter_binding.signature_key = signature_key_utf8.get_data();
+  setter_binding.method_bind = binding.setter_method_bind;
+  setter_binding.method_bind_name = binding.setter_name;
+  setter_binding.method_bind_hash = binding.setter_hash;
+  setter_binding.return_kind = "void";
+  setter_binding.return_class_id = 0;
+  setter_binding.argument_count = indexed_property ? 2 : 1;
   if (indexed_property) {
-    indexed_property_args[0] = JsBradgeTypedValueCodec::encode_int(hotspot.property_index);
+    indexed_property_args[0] = JsBradgeTypedValueCodec::encode_int(binding.property_index);
     indexed_property_args[1] = args[0];
-    setter_hotspot.argument_class_ids[0] = 0;
-    setter_hotspot.argument_class_ids[1] = hotspot.return_class_id;
+    setter_binding.argument_class_ids[0] = 0;
+    setter_binding.argument_class_ids[1] = binding.return_class_id;
   } else {
-    setter_hotspot.argument_class_ids[0] = hotspot.return_class_id;
+    setter_binding.argument_class_ids[0] = binding.return_class_id;
+  }
+  JsBradgeValidatedObjectCall indexed_validated = validated;
+  if (indexed_property) {
+    indexed_validated.arguments[1] = validated.arguments[0];
+    indexed_validated.arguments[0] = JsBradgeValidatedObject();
   }
   return dispatch_signature_family_methodbind_ptrcall(
-      setter_hotspot,
+      setter_binding,
+      registry,
       handle_store,
+      indexed_validated,
       target,
       indexed_property ? indexed_property_args : args,
       indexed_property ? 2 : arg_count,
+      nullptr,
       out_result);
 }
 
-bool is_methodbind_variant_call_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  return stable_text(hotspot.kind) == "method" && hotspot.variant_call && has_text(hotspot.method_bind_name);
+bool is_methodbind_variant_call_binding(const JsBradgeMethodBindPtrcallBinding &binding) {
+  return stable_text(binding.kind) == "method" && binding.variant_call && has_text(binding.method_bind_name);
 }
 
-bool is_dispatch_ready_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  if (!hotspot.methodbind_resolved) {
+bool is_dispatch_ready_binding(const JsBradgeMethodBindPtrcallBinding &binding) {
+  if (!binding.methodbind_resolved) {
     return false;
   }
-  if (is_methodbind_variant_call_hotspot(hotspot)) {
-    return hotspot.method_bind != nullptr && is_methodbind_variant_call_interface_available();
+  if (is_methodbind_variant_call_binding(binding)) {
+    return binding.method_bind != nullptr && is_methodbind_variant_call_interface_available();
   }
   if (!is_methodbind_dispatch_interface_available()) {
     return false;
   }
-  if (is_property_getter_signature_family_hotspot(hotspot) || is_property_setter_signature_family_hotspot(hotspot)) {
-    return hotspot.getter_method_bind != nullptr || hotspot.setter_method_bind != nullptr;
+  if (is_property_getter_signature_family_binding(binding) || is_property_setter_signature_family_binding(binding)) {
+    return binding.getter_method_bind != nullptr || binding.setter_method_bind != nullptr;
   }
-  if (is_basic_method_signature_hotspot(hotspot)) {
-    return hotspot.method_bind != nullptr;
+  if (is_basic_method_signature_binding(binding)) {
+    return binding.method_bind != nullptr;
   }
   return false;
 }
 
 bool methodbind_call_arg_to_variant(
-    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeValidatedObjectCall &validated,
+    int argument_index,
     const JsBradgeTypedValue &value,
     Variant &out_variant) {
   if (value.kind == JsBradgeTypedValueKind::OBJECT) {
-    if (value.object_handle == 0) {
-      out_variant = Variant();
-      return true;
-    }
-    JsBradgeTypedObjectHandle *handle = handle_store.resolve(value.object_handle, value.object_class_id);
-    if (handle == nullptr || handle->native_ptr == nullptr) {
+    if (argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS ||
+        !validated.arguments[argument_index].resolved) {
       return false;
     }
-    out_variant = Variant(handle->native_ptr);
+    const JsBradgeValidatedObject &argument =
+        validated.arguments[argument_index];
+    Object *native = jsbradge_require_validated_native_ptr(argument);
+    if (native == nullptr &&
+        jsbradge_validated_engine_object(argument) != nullptr) {
+      return false;
+    }
+    out_variant = Variant(native);
     return true;
   }
 
@@ -1959,20 +2171,21 @@ bool methodbind_call_arg_to_variant(
 }
 
 bool dispatch_methodbind_variant_call(
-    const JsBradgeMethodBindPtrcallHotspot &hotspot,
-    JsBradgeTypedHandleStore &handle_store,
+    const JsBradgeMethodBindPtrcallBinding &binding,
+    const JsBradgeValidatedObjectCall &validated,
     Object *target,
     const JsBradgeTypedValue *args,
     int arg_count,
+    const JsBradgeTypedCallFrame *call_frame,
     JsBradgeTypedCallResult &out_result) {
-  if (!is_methodbind_variant_call_hotspot(hotspot) || target == nullptr || hotspot.method_bind == nullptr) {
+  if (!is_methodbind_variant_call_binding(binding) || target == nullptr || binding.method_bind == nullptr) {
     return false;
   }
   if (!is_methodbind_variant_call_interface_available()) {
     out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_call is unavailable.");
     return true;
   }
-  if (arg_count < int(hotspot.argument_count) || (arg_count > 0 && args == nullptr)) {
+  if (arg_count < int(binding.argument_count) || (arg_count > 0 && args == nullptr)) {
     out_result = make_ptrcall_type_mismatch();
     return true;
   }
@@ -1981,7 +2194,17 @@ bool dispatch_methodbind_variant_call(
   variant_args.reserve(arg_count);
   for (int index = 0; index < arg_count; index += 1) {
     Variant value;
-    if (!methodbind_call_arg_to_variant(handle_store, args[index], value)) {
+    const JsBradgeNativeVariantView *native_view = call_frame == nullptr
+        ? nullptr
+        : call_frame->native_variant_view(index);
+    if (native_view != nullptr) {
+      if (native_view->input == nullptr ||
+          native_view->type != native_view->input->get_type()) {
+        out_result = make_ptrcall_type_mismatch();
+        return true;
+      }
+      value = *native_view->input;
+    } else if (!methodbind_call_arg_to_variant(validated, index, args[index], value)) {
       out_result = make_ptrcall_type_mismatch();
       return true;
     }
@@ -1997,7 +2220,7 @@ bool dispatch_methodbind_variant_call(
   Variant ret;
   GDExtensionCallError call_error = {};
   gdextension_interface::object_method_bind_call(
-      hotspot.method_bind,
+      binding.method_bind,
       target->_owner,
       arg_count == 0 ? nullptr : arg_ptrs.data(),
       arg_count,
@@ -2020,6 +2243,9 @@ bool dispatch_methodbind_variant_call(
 
 } // namespace
 
+JsBradgeTypedBindingRegistry::JsBradgeTypedBindingRegistry()
+    : handle_store(this), native_variant_arena(this) {}
+
 void JsBradgeTypedBindingRegistry::register_constructor(uint32_t class_id, JsBradgeTypedConstructorThunk thunk) {
   if (thunk == nullptr) {
     return;
@@ -2031,212 +2257,635 @@ void JsBradgeTypedBindingRegistry::register_constructor(uint32_t class_id, JsBra
 void JsBradgeTypedBindingRegistry::register_typed_method(
     uint32_t class_id,
     uint32_t method_id,
-    JsBradgeTypedMethodThunk thunk) {
+    JsBradgeTypedMethodThunk thunk,
+    uint64_t packed_array_signature,
+    uint32_t declaring_class_id,
+    JsBradgeTypedDisposalMode disposal_mode,
+    bool is_static) {
   if (thunk == nullptr) {
     return;
   }
 
-  methods.insert(key(class_id, method_id), thunk);
+  if (declaring_class_id == 0) declaring_class_id = class_id;
+  if (!is_typed_class_compatible(class_id, declaring_class_id)) return;
+
+  methods.insert(key(class_id, method_id), {thunk, declaring_class_id, disposal_mode, is_static});
+  if (disposal_mode != JsBradgeTypedDisposalMode::NONE) {
+    method_disposal_modes_by_id.insert(method_id, disposal_mode);
+  }
+  method_packed_array_signatures.insert(key(class_id, method_id), packed_array_signature);
 }
 
 void JsBradgeTypedBindingRegistry::register_typed_property_getter(
     uint32_t class_id,
     uint32_t property_id,
-    JsBradgeTypedMethodThunk thunk) {
+    JsBradgeTypedPropertyThunk thunk,
+    uint32_t declaring_class_id) {
   if (thunk == nullptr) {
     return;
   }
 
-  property_getters.insert(key(class_id, property_id), thunk);
+  if (declaring_class_id == 0) declaring_class_id = class_id;
+  if (!is_typed_class_compatible(class_id, declaring_class_id)) return;
+
+  property_getters.insert(key(class_id, property_id), {thunk, declaring_class_id});
 }
 
 void JsBradgeTypedBindingRegistry::register_typed_property_setter(
     uint32_t class_id,
     uint32_t property_id,
-    JsBradgeTypedMethodThunk thunk) {
+    JsBradgeTypedPropertyThunk thunk,
+    JsBradgePackedArrayKind packed_array_kind,
+    uint32_t declaring_class_id) {
   if (thunk == nullptr) {
     return;
   }
 
-  property_setters.insert(key(class_id, property_id), thunk);
+  if (declaring_class_id == 0) declaring_class_id = class_id;
+  if (!is_typed_class_compatible(class_id, declaring_class_id)) return;
+
+  property_setters.insert(key(class_id, property_id), {thunk, declaring_class_id});
+  property_packed_array_kinds.insert(
+      key(class_id, property_id),
+      jsbradge_normalize_packed_array_kind(static_cast<uint8_t>(packed_array_kind)));
 }
 
 void JsBradgeTypedBindingRegistry::register_typed_signal(
     uint32_t class_id,
     uint32_t signal_id,
-    JsBradgeTypedSignalThunk thunk) {
+    JsBradgeTypedSignalThunk thunk,
+    uint32_t declaring_class_id) {
   if (thunk == nullptr) {
     return;
   }
 
-  signals.insert(key(class_id, signal_id), thunk);
+  if (declaring_class_id == 0) declaring_class_id = class_id;
+  if (!is_typed_class_compatible(class_id, declaring_class_id)) return;
+
+  signals.insert(key(class_id, signal_id), {thunk, declaring_class_id});
 }
 
-void JsBradgeTypedBindingRegistry::register_utility_function(uint32_t function_id, JsBradgeTypedUtilityThunk thunk) {
+void JsBradgeTypedBindingRegistry::register_typed_class(
+    uint32_t class_id,
+    uint32_t parent_class_id,
+    const char *class_name) {
+  if (class_id == 0 || class_name == nullptr || class_name[0] == '\0') return;
+  typed_class_parents.insert(class_id, parent_class_id);
+  typed_class_names.insert(class_id, StringName(class_name));
+}
+
+bool JsBradgeTypedBindingRegistry::is_typed_class_compatible(
+    uint32_t class_id,
+    uint32_t declaring_class_id) const {
+  if (class_id == 0 || declaring_class_id == 0) return false;
+  const int generated_compatibility =
+      generated_godot_typed_class_compatibility(
+          class_id,
+          declaring_class_id);
+  if (generated_compatibility >= 0) {
+    return generated_compatibility != 0;
+  }
+  uint32_t current = class_id;
+  for (int depth = 0; current != 0 && depth < 4096; depth += 1) {
+    if (current == declaring_class_id) return true;
+    const uint32_t *parent = typed_class_parents.getptr(current);
+    if (parent == nullptr || *parent == current) return false;
+    current = *parent;
+  }
+  return false;
+}
+
+bool JsBradgeTypedBindingRegistry::is_typed_object_compatible(
+    Object *object,
+    uint32_t class_id,
+    uint32_t declaring_class_id) const {
+  if (object == nullptr ||
+      !is_typed_class_compatible(class_id, declaring_class_id)) {
+    return false;
+  }
+#if defined(DEBUG_ENABLED) || JSBRADGE_ENABLE_TEST_PROBES
+  const StringName *class_name = typed_class_names.getptr(class_id);
+  const StringName *declaring_class_name =
+      typed_class_names.getptr(declaring_class_id);
+  return class_name != nullptr && declaring_class_name != nullptr &&
+      object->is_class(String(*class_name)) &&
+      object->is_class(String(*declaring_class_name));
+#else
+  return true;
+#endif
+}
+
+bool JsBradgeTypedBindingRegistry::is_typed_object_ref_counted(
+    Object *object,
+    uint32_t class_id) const {
+  return is_typed_object_compatible(
+      object,
+      class_id,
+      JSB_CLASS_REFCOUNTED);
+}
+
+bool JsBradgeTypedBindingRegistry::is_typed_object_class_consistent(
+    Object *object,
+    uint32_t class_id) const {
+  if (object == nullptr || class_id == 0 || !typed_class_names.has(class_id)) return false;
+  const uint32_t dynamic_class_id = jsbradge_typed_class_id_for_object(object);
+  return dynamic_class_id == class_id;
+}
+
+void JsBradgeTypedBindingRegistry::register_utility_function(
+    uint32_t function_id,
+    JsBradgeTypedUtilityThunk thunk,
+    uint64_t packed_array_signature) {
   if (function_id == 0 || thunk == nullptr) {
     return;
   }
 
   utility_functions.insert(function_id, thunk);
+  utility_packed_array_signatures.insert(function_id, packed_array_signature);
 }
 
-void JsBradgeTypedBindingRegistry::register_methodbind_ptrcall_hotspot(
-    const JsBradgeMethodBindPtrcallHotspot &hotspot) {
-  if (hotspot.class_name == nullptr || hotspot.member_name == nullptr || hotspot.member_name[0] == '\0') {
+JsBradgePackedArrayKind JsBradgeTypedBindingRegistry::typed_method_packed_array_kind(
+    uint32_t class_id,
+    uint32_t method_id,
+    int argument_index) const {
+  const uint64_t *signature = method_packed_array_signatures.getptr(key(class_id, method_id));
+  return signature == nullptr
+      ? JsBradgePackedArrayKind::NONE
+      : jsbradge_packed_array_kind_at(*signature, argument_index);
+}
+
+uint64_t JsBradgeTypedBindingRegistry::typed_method_packed_array_signature(
+    uint32_t class_id,
+    uint32_t method_id) const {
+  const uint64_t *signature = method_packed_array_signatures.getptr(key(class_id, method_id));
+  return signature == nullptr ? 0 : *signature;
+}
+
+JsBradgeTypedDisposalMode JsBradgeTypedBindingRegistry::typed_method_disposal_mode(
+    uint32_t class_id,
+    uint32_t method_id) const {
+  const TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+  return entry == nullptr
+      ? JsBradgeTypedDisposalMode::NONE
+      : entry->disposal_mode;
+}
+
+JsBradgeTypedDisposalMode JsBradgeTypedBindingRegistry::typed_method_disposal_mode(
+    uint32_t method_id) const {
+  const JsBradgeTypedDisposalMode *mode =
+      method_disposal_modes_by_id.getptr(method_id);
+  return mode == nullptr ? JsBradgeTypedDisposalMode::NONE : *mode;
+}
+
+JsBradgeTypedMethodThunk JsBradgeTypedBindingRegistry::resolve_typed_method_thunk(
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t declaring_class_id,
+    JsBradgeTypedDisposalMode disposal_mode) const {
+  const TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+  if (entry == nullptr || entry->thunk == nullptr ||
+      entry->declaring_class_id != declaring_class_id ||
+      entry->disposal_mode != disposal_mode) {
+    return nullptr;
+  }
+  return entry->thunk;
+}
+
+bool JsBradgeTypedBindingRegistry::resolve_typed_property_binding(
+    uint32_t class_id,
+    uint32_t property_id,
+    JsBradgeTypedPropertyThunk &out_getter_thunk,
+    JsBradgeTypedPropertyThunk &out_setter_thunk,
+    uint32_t &out_declaring_class_id,
+    JsBradgePackedArrayKind &out_packed_array_kind) const {
+  out_getter_thunk = nullptr;
+  out_setter_thunk = nullptr;
+  out_declaring_class_id = 0;
+  out_packed_array_kind = JsBradgePackedArrayKind::NONE;
+  if (class_id == 0 || property_id == 0) return false;
+
+  const uint64_t property_key = key(class_id, property_id);
+  const TypedPropertyEntry *getter = property_getters.getptr(property_key);
+  const TypedPropertyEntry *setter = property_setters.getptr(property_key);
+  if (getter == nullptr || getter->thunk == nullptr ||
+      getter->declaring_class_id == 0 ||
+      !is_typed_class_compatible(class_id, getter->declaring_class_id)) {
+    return false;
+  }
+  if (setter != nullptr &&
+      (setter->thunk == nullptr ||
+       setter->declaring_class_id != getter->declaring_class_id ||
+       !is_typed_class_compatible(class_id, setter->declaring_class_id))) {
+    return false;
+  }
+
+  JsBradgePackedArrayKind packed_array_kind = JsBradgePackedArrayKind::NONE;
+  if (setter != nullptr) {
+    const JsBradgePackedArrayKind *registered_kind =
+        property_packed_array_kinds.getptr(property_key);
+    if (registered_kind == nullptr ||
+        *registered_kind == JsBradgePackedArrayKind::INVALID) {
+      return false;
+    }
+    packed_array_kind = *registered_kind;
+  }
+  out_getter_thunk = getter->thunk;
+  out_setter_thunk = setter == nullptr ? nullptr : setter->thunk;
+  out_declaring_class_id = getter->declaring_class_id;
+  out_packed_array_kind = packed_array_kind;
+  return true;
+}
+
+JsBradgePackedArrayKind JsBradgeTypedBindingRegistry::typed_property_packed_array_kind(
+    uint32_t class_id,
+    uint32_t property_id) const {
+  const JsBradgePackedArrayKind *kind = property_packed_array_kinds.getptr(key(class_id, property_id));
+  return kind == nullptr
+      ? JsBradgePackedArrayKind::NONE
+      : jsbradge_normalize_packed_array_kind(static_cast<uint8_t>(*kind));
+}
+
+JsBradgePackedArrayKind JsBradgeTypedBindingRegistry::utility_packed_array_kind(
+    uint32_t function_id,
+    int argument_index) const {
+  const uint64_t *signature = utility_packed_array_signatures.getptr(function_id);
+  return signature == nullptr
+      ? JsBradgePackedArrayKind::NONE
+      : jsbradge_packed_array_kind_at(*signature, argument_index);
+}
+
+uint64_t JsBradgeTypedBindingRegistry::utility_packed_array_signature(uint32_t function_id) const {
+  const uint64_t *signature = utility_packed_array_signatures.getptr(function_id);
+  return signature == nullptr ? 0 : *signature;
+}
+
+#ifdef DEBUG_ENABLED
+bool JsBradgeTypedBindingRegistry::test_override_typed_method_packed_array_signature(
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t packed_array_signature) {
+  const uint64_t member_key = key(class_id, method_id);
+  if (methods.getptr(member_key) == nullptr || method_packed_array_signatures.getptr(member_key) == nullptr) {
+    return false;
+  }
+  method_packed_array_signatures[member_key] = packed_array_signature;
+  return true;
+}
+
+bool JsBradgeTypedBindingRegistry::test_override_typed_property_packed_array_kind(
+    uint32_t class_id,
+    uint32_t property_id,
+    uint8_t raw_kind) {
+  const uint64_t member_key = key(class_id, property_id);
+  if (property_setters.getptr(member_key) == nullptr || property_packed_array_kinds.getptr(member_key) == nullptr) {
+    return false;
+  }
+  property_packed_array_kinds[member_key] = static_cast<JsBradgePackedArrayKind>(raw_kind);
+  return true;
+}
+#endif
+
+void JsBradgeTypedBindingRegistry::register_methodbind_ptrcall_binding(
+    const JsBradgeMethodBindPtrcallBinding &binding) {
+  if (binding.class_name == nullptr || binding.member_name == nullptr || binding.member_name[0] == '\0') {
     return;
   }
 
-  const String hotspot_key = String(hotspot.class_name) + "." + String(hotspot.member_name);
-  JsBradgeMethodBindPtrcallHotspot resolved_hotspot = hotspot;
-  resolve_methodbind_ptrcall_hotspot(resolved_hotspot);
-  methodbind_ptrcall_hotspots.insert(hotspot_key, resolved_hotspot);
-  const String kind = stable_text(hotspot.kind);
-  if (hotspot.member_id != 0) {
+  const String binding_key = String(binding.class_name) + "." + String(binding.member_name);
+  JsBradgeMethodBindPtrcallBinding resolved_binding = binding;
+  if (resolved_binding.declaring_class_id == 0) {
+    resolved_binding.declaring_class_id = resolved_binding.class_id;
+  }
+  if (!is_typed_class_compatible(
+          resolved_binding.class_id,
+          resolved_binding.declaring_class_id)) {
+    return;
+  }
+  resolve_methodbind_ptrcall_binding(resolved_binding);
+  methodbind_ptrcall_bindings.insert(binding_key, resolved_binding);
+  const String kind = stable_text(binding.kind);
+  if (binding.member_id != 0) {
     if (kind == "property") {
-      methodbind_property_hotspots_by_member_id.insert(hotspot.member_id, hotspot_key);
+      methodbind_property_bindings_by_member_id.insert(binding.member_id, binding_key);
     } else {
-      methodbind_method_hotspots_by_member_id.insert(hotspot.member_id, hotspot_key);
+      methodbind_method_bindings_by_member_id.insert(binding.member_id, binding_key);
     }
   }
-  ptrcall_candidates.insert(hotspot_key, true);
 }
 
-bool JsBradgeTypedBindingRegistry::resolve_methodbind_ptrcall_hotspot(
-    JsBradgeMethodBindPtrcallHotspot &hotspot) const {
-  hotspot.methodbind_resolved = false;
-  hotspot.method_bind = nullptr;
-  hotspot.getter_method_bind = nullptr;
-  hotspot.setter_method_bind = nullptr;
-  hotspot.resolution_error = nullptr;
+bool JsBradgeTypedBindingRegistry::resolve_methodbind_ptrcall_binding(
+    JsBradgeMethodBindPtrcallBinding &binding) const {
+  binding.methodbind_resolved = false;
+  binding.method_bind = nullptr;
+  binding.getter_method_bind = nullptr;
+  binding.setter_method_bind = nullptr;
+  binding.resolution_error = nullptr;
 
-  if (!has_text(hotspot.class_name) || !has_text(hotspot.member_name)) {
-    hotspot.resolution_error = "missing_class_or_member";
+  if (!has_text(binding.class_name) || !has_text(binding.member_name)) {
+    binding.resolution_error = "missing_class_or_member";
     return false;
   }
   if (gdextension_interface::classdb_get_method_bind == nullptr) {
-    hotspot.resolution_error = "classdb_get_method_bind_unavailable";
+    binding.resolution_error = "classdb_get_method_bind_unavailable";
     return false;
   }
 
-  const String kind = stable_text(hotspot.kind);
+  const String kind = stable_text(binding.kind);
   if (kind == "property") {
-    if (has_text(hotspot.getter_name) && hotspot.getter_hash != 0) {
-      hotspot.getter_method_bind = resolve_godot_method_bind(
-          hotspot.class_name,
-          hotspot.getter_name,
-          hotspot.getter_hash);
+    if (has_text(binding.getter_name) && binding.getter_hash != 0) {
+      binding.getter_method_bind = resolve_godot_method_bind(
+          binding.class_name,
+          binding.getter_name,
+          binding.getter_hash);
     }
-    if (has_text(hotspot.setter_name) && hotspot.setter_hash != 0) {
-      hotspot.setter_method_bind = resolve_godot_method_bind(
-          hotspot.class_name,
-          hotspot.setter_name,
-          hotspot.setter_hash);
+    if (has_text(binding.setter_name) && binding.setter_hash != 0) {
+      binding.setter_method_bind = resolve_godot_method_bind(
+          binding.class_name,
+          binding.setter_name,
+          binding.setter_hash);
     }
-    hotspot.methodbind_resolved = hotspot.getter_method_bind != nullptr || hotspot.setter_method_bind != nullptr;
-    if (!hotspot.methodbind_resolved) {
-      hotspot.resolution_error = "property_accessor_method_bind_not_found";
+    binding.methodbind_resolved = binding.getter_method_bind != nullptr || binding.setter_method_bind != nullptr;
+    if (!binding.methodbind_resolved) {
+      binding.resolution_error = "property_accessor_method_bind_not_found";
     }
-    return hotspot.methodbind_resolved;
+    return binding.methodbind_resolved;
   }
 
-  const char *method_name = has_text(hotspot.method_bind_name) ? hotspot.method_bind_name : hotspot.member_name;
-  const uint32_t method_hash = hotspot.method_bind_hash != 0 ? hotspot.method_bind_hash : hotspot.member_id;
-  hotspot.method_bind = resolve_godot_method_bind(hotspot.class_name, method_name, method_hash);
-  hotspot.methodbind_resolved = hotspot.method_bind != nullptr;
-  if (!hotspot.methodbind_resolved) {
-    hotspot.resolution_error = "method_bind_not_found";
+  const char *method_name = has_text(binding.method_bind_name) ? binding.method_bind_name : binding.member_name;
+  const uint32_t method_hash = binding.method_bind_hash != 0 ? binding.method_bind_hash : binding.member_id;
+  binding.method_bind = resolve_godot_method_bind(binding.class_name, method_name, method_hash);
+  binding.methodbind_resolved = binding.method_bind != nullptr;
+  if (!binding.methodbind_resolved) {
+    binding.resolution_error = "method_bind_not_found";
   }
-  return hotspot.methodbind_resolved;
+  return binding.methodbind_resolved;
 }
 
 Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
   Dictionary report;
-  Array hotspots;
-  Array unresolved_hotspots;
+  Array bindings;
+  Array unresolved_bindings;
   int64_t resolved_count = 0;
   int64_t dispatch_ready_count = 0;
 
-  for (const KeyValue<String, JsBradgeMethodBindPtrcallHotspot> &item : methodbind_ptrcall_hotspots) {
-    const JsBradgeMethodBindPtrcallHotspot &hotspot = item.value;
-    const bool dispatch_ready = is_dispatch_ready_hotspot(hotspot);
+  for (const KeyValue<String, JsBradgeMethodBindPtrcallBinding> &item : methodbind_ptrcall_bindings) {
+    const JsBradgeMethodBindPtrcallBinding &binding = item.value;
+    const bool dispatch_ready = is_dispatch_ready_binding(binding);
     Dictionary entry;
     entry["member"] = item.key;
-    entry["className"] = stable_text(hotspot.class_name);
-    entry["memberName"] = stable_text(hotspot.member_name);
-    entry["kind"] = stable_text(hotspot.kind);
-    entry["classId"] = int64_t(hotspot.class_id);
-    entry["memberId"] = int64_t(hotspot.member_id);
-    entry["argumentCount"] = int64_t(hotspot.argument_count);
-    entry["returnKind"] = stable_text(hotspot.return_kind);
-    entry["signatureKey"] = stable_text(hotspot.signature_key);
-    entry["resolved"] = hotspot.methodbind_resolved;
-    entry["methodBindAvailable"] = hotspot.method_bind != nullptr;
-    entry["methodBindName"] = stable_text(hotspot.method_bind_name);
-    entry["methodBindHash"] = int64_t(hotspot.method_bind_hash);
-    entry["getterName"] = stable_text(hotspot.getter_name);
-    entry["getterHash"] = int64_t(hotspot.getter_hash);
-    entry["getterResolved"] = hotspot.getter_method_bind != nullptr;
-    entry["setterName"] = stable_text(hotspot.setter_name);
-    entry["setterHash"] = int64_t(hotspot.setter_hash);
-    entry["setterResolved"] = hotspot.setter_method_bind != nullptr;
-    entry["hasPropertyIndex"] = hotspot.has_property_index;
-    entry["propertyIndex"] = int64_t(hotspot.property_index);
-    entry["variantCall"] = hotspot.variant_call;
+    entry["className"] = stable_text(binding.class_name);
+    entry["memberName"] = stable_text(binding.member_name);
+    entry["kind"] = stable_text(binding.kind);
+    entry["classId"] = int64_t(binding.class_id);
+    entry["memberId"] = int64_t(binding.member_id);
+    entry["argumentCount"] = int64_t(binding.argument_count);
+    entry["returnKind"] = stable_text(binding.return_kind);
+    entry["signatureKey"] = stable_text(binding.signature_key);
+    entry["resolved"] = binding.methodbind_resolved;
+    entry["methodBindAvailable"] = binding.method_bind != nullptr;
+    entry["methodBindName"] = stable_text(binding.method_bind_name);
+    entry["methodBindHash"] = int64_t(binding.method_bind_hash);
+    entry["getterName"] = stable_text(binding.getter_name);
+    entry["getterHash"] = int64_t(binding.getter_hash);
+    entry["getterResolved"] = binding.getter_method_bind != nullptr;
+    entry["setterName"] = stable_text(binding.setter_name);
+    entry["setterHash"] = int64_t(binding.setter_hash);
+    entry["setterResolved"] = binding.setter_method_bind != nullptr;
+    entry["hasPropertyIndex"] = binding.has_property_index;
+    entry["propertyIndex"] = int64_t(binding.property_index);
+    entry["variantCall"] = binding.variant_call;
     entry["dispatchReady"] = dispatch_ready;
-    entry["dispatchCount"] = int64_t(hotspot.dispatch_count);
-    entry["error"] = stable_text(hotspot.resolution_error);
-    hotspots.push_back(entry);
-    if (hotspot.methodbind_resolved) {
+    entry["dispatchCount"] = int64_t(binding.dispatch_count);
+    entry["error"] = stable_text(binding.resolution_error);
+    bindings.push_back(entry);
+    if (binding.methodbind_resolved) {
       resolved_count += 1;
     } else {
-      unresolved_hotspots.push_back(entry);
+      unresolved_bindings.push_back(entry);
     }
     if (dispatch_ready) {
       dispatch_ready_count += 1;
     }
   }
 
-  report["schemaVersion"] = "jsbradge-methodbind-ptrcall-v1";
-  report["hotspotCount"] = int64_t(methodbind_ptrcall_hotspots.size());
-  report["resolvedHotspotCount"] = resolved_count;
-  report["unresolvedHotspotCount"] = int64_t(unresolved_hotspots.size());
-  report["hotspots"] = hotspots;
-  report["unresolvedHotspots"] = unresolved_hotspots;
+  report["schemaVersion"] = "jsbradge-methodbind-ptrcall-bindings-v2";
+  report["bindingCount"] = int64_t(methodbind_ptrcall_bindings.size());
+  report["resolvedBindingCount"] = resolved_count;
+  report["unresolvedBindingCount"] = int64_t(unresolved_bindings.size());
+  report["bindings"] = bindings;
+  report["unresolvedBindings"] = unresolved_bindings;
   report["resolverEntrypoint"] = "classdb_get_method_bind";
   report["dispatchEntrypoint"] = "object_method_bind_ptrcall";
   report["dispatchInstalled"] = is_methodbind_dispatch_interface_available();
-  report["dispatchCoverageHotspotCount"] = dispatch_ready_count;
+  report["dispatchCoverageBindingCount"] = dispatch_ready_count;
   report["ptrcallDispatchCount"] = int64_t(method_ptrcall_dispatch_count + property_ptrcall_dispatch_count);
   report["methodPtrcallDispatchCount"] = int64_t(method_ptrcall_dispatch_count);
   report["propertyPtrcallDispatchCount"] = int64_t(property_ptrcall_dispatch_count);
   report["methodBindVariantCallDispatchCount"] = int64_t(method_bind_call_dispatch_count);
+  report["generatedMethodDispatchCount"] = int64_t(generated_method_dispatch_count);
+  report["generatedPropertyDispatchCount"] = int64_t(generated_property_dispatch_count);
   report["ptrcallDispatchMissCount"] = int64_t(ptrcall_dispatch_miss_count);
+  report["activeHandleCount"] = int64_t(handle_store.active_handle_count());
+  report["totalHandleLeaseCount"] = int64_t(handle_store.total_lease_count());
+  report["handleAllocationExhausted"] = handle_store.allocation_exhausted();
   return report;
 }
 
-void JsBradgeTypedBindingRegistry::mark_ptrcall_candidate(const char *member) {
-  if (member == nullptr || member[0] == '\0') {
-    return;
-  }
+void JsBradgeTypedBindingRegistry::note_generated_property_dispatch() {
+  generated_property_dispatch_count += 1;
+}
 
-  ptrcall_candidates.insert(String(member), true);
+void JsBradgeTypedBindingRegistry::note_generated_method_dispatch() {
+  generated_method_dispatch_count += 1;
+}
+
+JsBradgeNativeVariantArena &JsBradgeTypedBindingRegistry::native_variants() {
+  return native_variant_arena;
+}
+
+const JsBradgeNativeVariantArena &JsBradgeTypedBindingRegistry::native_variants() const {
+  return native_variant_arena;
+}
+
+JsBradgeNativeVariantError JsBradgeTypedBindingRegistry::start_native_variant_session() {
+  return native_variant_arena.start_session();
+}
+
+JsBradgeNativeVariantError JsBradgeTypedBindingRegistry::native_variant_safepoint() {
+  return native_variant_arena.drain_gc_queue_at_safepoint();
+}
+
+JsBradgeNativeVariantError JsBradgeTypedBindingRegistry::teardown_native_variants() {
+  return native_variant_arena.teardown();
+}
+
+JsBradgeVariantCellStore &JsBradgeTypedBindingRegistry::variant_cells() {
+  return variant_cell_store;
+}
+
+const JsBradgeVariantCellStore &JsBradgeTypedBindingRegistry::variant_cells() const {
+  return variant_cell_store;
 }
 
 void JsBradgeTypedBindingRegistry::set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data) {
   handle_store.set_signal_connector(connector, user_data);
 }
 
+void JsBradgeTypedBindingRegistry::set_signal_disconnector(
+    JsBradgeTypedSignalDisconnector disconnector,
+    void *user_data) {
+  handle_store.set_signal_disconnector(disconnector, user_data);
+}
+
+void JsBradgeTypedBindingRegistry::set_signal_query(JsBradgeTypedSignalQuery query, void *user_data) {
+  handle_store.set_signal_query(query, user_data);
+}
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+void JsBradgeTypedBindingRegistry::set_before_ref_release_hook_for_test(
+    JsBradgeTypedBeforeRefReleaseTestHook hook,
+    void *user_data) {
+  handle_store.set_before_ref_release_hook_for_test(hook, user_data);
+}
+#endif
+
 uint64_t JsBradgeTypedBindingRegistry::bind_object(Object *object, uint32_t class_id, bool js_owned) {
   return handle_store.bind_object(object, class_id, js_owned);
+}
+
+uint64_t JsBradgeTypedBindingRegistry::bind_object_with_lifetime_guard(
+    Object *object,
+    uint32_t class_id,
+    bool js_owned,
+    const JsBradgeTypedObjectLifetimeGuard &lifetime_guard) {
+  return handle_store.bind_object_with_lifetime_guard(
+      object,
+      class_id,
+      js_owned,
+      lifetime_guard);
+}
+
+bool JsBradgeTypedBindingRegistry::attach_object_lifetime_guard(
+    uint64_t object_handle,
+    const JsBradgeTypedObjectLifetimeGuard &lifetime_guard) {
+  return handle_store.attach_lifetime_guard(object_handle, lifetime_guard);
+}
+
+Object *JsBradgeTypedBindingRegistry::resolve_object_ptr_for_lifetime_guard(
+    uint64_t object_handle,
+    uint32_t expected_class_id) {
+  return handle_store.resolve_cached_object_for_lifetime_guard(
+      object_handle,
+      expected_class_id);
+}
+
+bool JsBradgeTypedBindingRegistry::retain_object(uint64_t object_handle) {
+  return handle_store.retain(object_handle);
 }
 
 bool JsBradgeTypedBindingRegistry::release_object(uint64_t object_handle) {
   return handle_store.release(object_handle);
 }
 
+bool JsBradgeTypedBindingRegistry::release_validated_object(
+    uint64_t object_handle,
+    Object *validated_native_ptr,
+    bool native_destroyed) {
+  return handle_store.release_validated(
+      object_handle,
+      validated_native_ptr,
+      native_destroyed);
+}
+
+bool JsBradgeTypedBindingRegistry::dispose_object(uint64_t object_handle) {
+  return handle_store.dispose(object_handle);
+}
+
+void JsBradgeTypedBindingRegistry::clear_object_handles() {
+  handle_store.clear();
+}
+
 Object *JsBradgeTypedBindingRegistry::resolve_object_ptr(uint64_t object_handle, uint32_t expected_class_id) {
   JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, expected_class_id);
   return handle == nullptr ? nullptr : handle->native_ptr;
+}
+
+bool JsBradgeTypedBindingRegistry::make_validated_call_from_handles(
+    uint32_t class_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count,
+    JsBradgeValidatedObjectCall &out) {
+  out = JsBradgeValidatedObjectCall();
+  out.registry = this;
+  if (arg_count < 0 || arg_count > JSBRADGE_TYPED_MAX_ARGS ||
+      (arg_count > 0 && args == nullptr)) {
+    return false;
+  }
+  out.receiver.class_id = class_id;
+  out.receiver.resolved = true;
+  if (object_handle != 0) {
+    JsBradgeTypedObjectHandle *receiver = handle_store.resolve(object_handle, 0);
+    if (receiver == nullptr || receiver->native_ptr == nullptr ||
+        receiver->class_id != class_id) {
+      return false;
+    }
+    out.receiver.native_ptr = receiver->native_ptr;
+    out.receiver.class_id = receiver->class_id;
+    out.receiver.engine_object_ptr = reinterpret_cast<JsBradgeEngineObjectV1>(
+        receiver->native_ptr->_owner);
+  }
+  for (int index = 0; index < arg_count; index += 1) {
+    if (args[index].kind != JsBradgeTypedValueKind::OBJECT) continue;
+    JsBradgeValidatedObject &argument = out.arguments[index];
+    argument.resolved = true;
+    argument.class_id = args[index].object_class_id;
+    if (args[index].object_handle == 0) continue;
+    JsBradgeTypedObjectHandle *handle =
+        handle_store.resolve(args[index].object_handle, 0);
+    if (handle == nullptr || handle->native_ptr == nullptr ||
+        (argument.class_id != 0 && handle->class_id != argument.class_id)) {
+      return false;
+    }
+    argument.native_ptr = handle->native_ptr;
+    argument.class_id = handle->class_id;
+    argument.engine_object_ptr = reinterpret_cast<JsBradgeEngineObjectV1>(
+        handle->native_ptr->_owner);
+  }
+  return true;
+}
+
+bool JsBradgeTypedBindingRegistry::validate_receiver(
+    uint32_t class_id,
+    uint32_t declaring_class_id,
+    const JsBradgeValidatedObjectCall &validated) const {
+  if (validated.method_call_kind != JsBradgeTypedMethodCallKind::INSTANCE ||
+      validated.registry != this || !validated.receiver.resolved ||
+      validated.receiver.class_id != class_id ||
+      !is_typed_class_compatible(class_id, declaring_class_id) ||
+      jsbradge_validated_engine_object(validated.receiver) == nullptr) {
+    return false;
+  }
+  Object *native = validated.receiver.native_ptr;
+  if (native == nullptr && validated.receiver.native_ptr_slot != nullptr) {
+    native = *validated.receiver.native_ptr_slot;
+  }
+  return native == nullptr ||
+      is_typed_object_compatible(native, class_id, declaring_class_id);
+}
+
+bool JsBradgeTypedBindingRegistry::validate_singleton_receiver(
+    uint32_t class_id,
+    uint32_t declaring_class_id,
+    const JsBradgeValidatedObjectCall &validated) const {
+  return validated.method_call_kind ==
+          JsBradgeTypedMethodCallKind::SINGLETON &&
+      validated.registry == this && validated.receiver.resolved &&
+      validated.receiver.class_id == class_id &&
+      is_typed_class_compatible(class_id, declaring_class_id) &&
+      validated.receiver.native_ptr == nullptr &&
+      validated.receiver.native_ptr_slot == nullptr &&
+      jsbradge_validated_engine_object(validated.receiver) == nullptr;
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_constructor(uint32_t class_id) {
@@ -2252,36 +2901,518 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method(
     uint32_t class_id,
     uint32_t method_id,
     uint64_t object_handle,
-      const JsBradgeTypedValue *args,
-      int arg_count) {
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  JsBradgeTypedCallFrame frame;
+  for (int index = 0; index < arg_count; index += 1) {
+    if (args == nullptr || !frame.push(args[index])) {
+      JsBradgeTypedCallResult error;
+      error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+      error.message = JsBradgeTypedHandleStore::error_message(error.error);
+      return error;
+    }
+  }
+  return call_typed_method_v2(class_id, method_id, object_handle, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2(
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    JsBradgeTypedCallFrame &frame) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id,
+          object_handle,
+          frame.data(),
+          frame.size(),
+          validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  validated.method_call_kind = JsBradgeTypedMethodCallKind::INSTANCE;
+  return call_typed_method_v2_validated(class_id, method_id, validated, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2_validated(
+    uint32_t class_id,
+    uint32_t method_id,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame) {
+  return call_typed_method_v2_validated_internal(
+      class_id,
+      method_id,
+      validated,
+      frame,
+      JsBradgeTypedMethodCallKind::INSTANCE);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_singleton_typed_method_v2(
+    uint32_t class_id,
+    uint32_t method_id,
+    JsBradgeTypedCallFrame &frame) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id,
+          0,
+          frame.data(),
+          frame.size(),
+          validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  validated.method_call_kind = JsBradgeTypedMethodCallKind::SINGLETON;
+  return call_singleton_typed_method_v2_validated(
+      class_id, method_id, validated, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_singleton_typed_method_v2_validated(
+    uint32_t class_id,
+    uint32_t method_id,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame) {
+  return call_typed_method_v2_validated_internal(
+      class_id,
+      method_id,
+      validated,
+      frame,
+      JsBradgeTypedMethodCallKind::SINGLETON);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_static_typed_method_v2(
+    uint32_t class_id,
+    uint32_t method_id,
+    JsBradgeTypedCallFrame &frame) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id,
+          0,
+          frame.data(),
+          frame.size(),
+          validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  validated.method_call_kind = JsBradgeTypedMethodCallKind::STATIC;
+  return call_static_typed_method_v2_validated(
+      class_id, method_id, validated, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_static_typed_method_v2_validated(
+    uint32_t class_id,
+    uint32_t method_id,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame) {
+  return call_typed_method_v2_validated_internal(
+      class_id,
+      method_id,
+      validated,
+      frame,
+      JsBradgeTypedMethodCallKind::STATIC);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal(
+    uint32_t class_id,
+    uint32_t method_id,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame,
+    JsBradgeTypedMethodCallKind call_kind) {
+  frame.clear_mutations();
+  for (int index = 0; index < frame.size(); index += 1) {
+    if (typed_method_packed_array_kind(class_id, method_id, index) == JsBradgePackedArrayKind::INVALID) {
+      return packed_signature_error();
+    }
+  }
+  const bool has_output_descriptors = frame.has_output_descriptors();
+  if (has_output_descriptors) {
+    for (int index = 0; index < frame.size(); index += 1) {
+      const JsBradgeTypedArgDescriptorV2 *descriptor = frame.descriptor(index);
+      if (descriptor == nullptr || (descriptor->flags & JSBRADGE_TYPED_ARG_OUTPUT) == 0) {
+        continue;
+      }
+      if ((descriptor->flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0) {
+        JsBradgeNativeVariantRecord *record =
+            descriptor->native_variant_record;
+        if (!native_variant_arena.owns_record(record) ||
+            record->registry != this ||
+            record->runtime_id != native_variant_arena.runtime_id() ||
+            !record->active ||
+            descriptor->native_variant_view.input != &record->value ||
+            descriptor->native_variant_view.inout != &record->value ||
+            descriptor->native_variant_view.type != record->value.get_type()) {
+          JsBradgeTypedCallResult error;
+          error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+          error.message = JsBradgeTypedHandleStore::error_message(error.error);
+          return error;
+        }
+        continue;
+      }
+      if ((descriptor->flags & JSBRADGE_TYPED_ARG_HANDLE) == 0 || !descriptor->handle.is_valid()) {
+        JsBradgeTypedCallResult error;
+        error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+        error.message = JsBradgeTypedHandleStore::error_message(error.error);
+        return error;
+      }
+      Variant current;
+      const JsBradgeVariantCellError cell_error = variant_cell_store.read(descriptor->handle, current);
+      if (cell_error != JSB_VARIANT_CELL_OK) {
+        return mutation_cell_error(cell_error);
+      }
+      if (!variant_matches_cell_kind(current, descriptor->handle.kind)) {
+        return mutation_cell_error(JSB_VARIANT_CELL_WRONG_KIND);
+      }
+    }
+  }
+
+  TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
+    return make_not_bound_error();
+  }
+  if (validated.method_call_kind != call_kind) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "JSB_METHOD_CALL_KIND_MISMATCH");
+  }
+  const bool static_call = call_kind == JsBradgeTypedMethodCallKind::STATIC;
+  if (entry->is_static != static_call) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        static_call
+            ? "JSB_STATIC_METHOD_REQUIRED"
+            : "JSB_INSTANCE_METHOD_REQUIRED");
+  }
+  if (entry->disposal_mode != JsBradgeTypedDisposalMode::NONE) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "JSB_DESTRUCTIVE_METHOD_REQUIRES_DISPOSAL_TICKET");
+  }
+
   JsBradgeTypedCallResult ptrcall_result;
-  if (try_call_methodbind_ptrcall_method(class_id, method_id, object_handle, args, arg_count, ptrcall_result)) {
+  if (call_kind == JsBradgeTypedMethodCallKind::INSTANCE &&
+      !has_output_descriptors && try_call_methodbind_ptrcall_method(
+          class_id,
+          method_id,
+          validated,
+          frame,
+          ptrcall_result)) {
     return ptrcall_result;
   }
 
-  JsBradgeTypedMethodThunk *thunk = methods.getptr(key(class_id, method_id));
-  if (thunk == nullptr || *thunk == nullptr) {
-    return make_not_bound_error();
+  bool receiver_valid = false;
+  switch (call_kind) {
+    case JsBradgeTypedMethodCallKind::INSTANCE:
+      receiver_valid = validate_receiver(
+          class_id, entry->declaring_class_id, validated);
+      break;
+    case JsBradgeTypedMethodCallKind::SINGLETON:
+      receiver_valid = validate_singleton_receiver(
+          class_id, entry->declaring_class_id, validated);
+      break;
+    case JsBradgeTypedMethodCallKind::STATIC:
+      receiver_valid = validated.registry == this &&
+          validated.receiver.resolved &&
+          validated.receiver.class_id == class_id &&
+          entry->declaring_class_id == class_id &&
+          validated.receiver.native_ptr == nullptr &&
+          validated.receiver.native_ptr_slot == nullptr &&
+          jsbradge_validated_engine_object(validated.receiver) == nullptr;
+      break;
+  }
+  if (!receiver_valid) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
   }
 
-  return (*thunk)(handle_store, object_handle, args, arg_count);
+  generated_method_dispatch_count += 1;
+  JsBradgeTypedCallResult result = entry->thunk(handle_store, validated, frame);
+  if (result.error != JsBradgeTypedError::OK) {
+    frame.clear_mutations();
+    return result;
+  }
+  if (!has_output_descriptors) {
+    return result;
+  }
+  JsBradgeTypedCallResult commit_result = commit_mutations(frame);
+  if (commit_result.error != JsBradgeTypedError::OK) {
+    frame.clear_mutations();
+    return commit_result;
+  }
+  return result;
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_cached_typed_method_v2_validated(
+    JsBradgeTypedMethodThunk thunk,
+    uint32_t class_id,
+    uint32_t declaring_class_id,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame) {
+  frame.clear_mutations();
+  // Direct V8 dispatch has already resolved the stable record. Keep this check
+  // local so the hot path does not repeat the registry lookup/compatibility walk.
+  if (thunk == nullptr || class_id == 0 || declaring_class_id == 0 ||
+      validated.method_call_kind != JsBradgeTypedMethodCallKind::INSTANCE ||
+      validated.registry != this || !validated.receiver.resolved ||
+      validated.receiver.class_id != class_id ||
+      jsbradge_validated_engine_object(validated.receiver) == nullptr ||
+      frame.has_output_descriptors()) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH));
+  }
+  generated_method_dispatch_count += 1;
+  return thunk(handle_store, validated, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_destructive_method_validated(
+    uint32_t class_id,
+    uint32_t method_id,
+    JsBradgeTypedDisposalMode disposal_mode,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame) {
+  frame.clear_mutations();
+  TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
+    return make_not_bound_error();
+  }
+  if (disposal_mode == JsBradgeTypedDisposalMode::NONE ||
+      entry->disposal_mode != disposal_mode || frame.has_output_descriptors()) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "JSB_DESTRUCTIVE_METHOD_DISPOSAL_MODE_MISMATCH");
+  }
+  for (int index = 0; index < frame.size(); index += 1) {
+    if (typed_method_packed_array_kind(class_id, method_id, index) ==
+        JsBradgePackedArrayKind::INVALID) {
+      return packed_signature_error();
+    }
+  }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH));
+  }
+
+  generated_method_dispatch_count += 1;
+  return entry->thunk(handle_store, validated, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::commit_mutations(JsBradgeTypedCallFrame &frame) {
+  JsBradgeTypedCallResult error;
+  if (!validate_mutation_batch(frame, error)) {
+    return error;
+  }
+  if (!commit_mutation_batch(frame, error)) {
+    return error;
+  }
+  return JsBradgeTypedCallResult();
+}
+
+bool JsBradgeTypedBindingRegistry::validate_mutation_batch(
+    const JsBradgeTypedCallFrame &frame,
+    JsBradgeTypedCallResult &out_error) const {
+  std::array<bool, JSBRADGE_TYPED_MAX_ARGS> mutation_seen = {};
+  for (int index = 0; index < frame.mutation_size(); index += 1) {
+    const JsBradgeTypedMutationRecordV2 &mutation = frame.mutations()[index];
+    if (mutation.argument_index >= uint32_t(frame.size()) ||
+        mutation_seen[mutation.argument_index]) {
+      out_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+      out_error.message = JsBradgeTypedHandleStore::error_message(out_error.error);
+      return false;
+    }
+    mutation_seen[mutation.argument_index] = true;
+    const JsBradgeTypedArgDescriptorV2 *source = frame.descriptor(int(mutation.argument_index));
+    const bool native_target = source != nullptr &&
+        (source->flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0;
+    const bool handle_target = source != nullptr &&
+        (source->flags & JSBRADGE_TYPED_ARG_HANDLE) != 0;
+    const bool same_target = native_target
+        ? mutation.value.native_variant_record == source->native_variant_record
+        : handle_target && same_variant_cell_handle(
+            source->handle,
+            mutation.value.handle);
+    if (source == nullptr ||
+        (source->flags & JSBRADGE_TYPED_ARG_OUTPUT) == 0 ||
+        !same_target) {
+      out_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+      out_error.message = JsBradgeTypedHandleStore::error_message(out_error.error);
+      return false;
+    }
+    Variant current;
+    if (native_target) {
+      JsBradgeNativeVariantRecord *record = source->native_variant_record;
+      if (!native_variant_arena.owns_record(record) ||
+          record->registry != this ||
+          record->runtime_id != native_variant_arena.runtime_id() ||
+          !record->active ||
+          source->native_variant_view.input != &record->value ||
+          source->native_variant_view.inout != &record->value ||
+          source->native_variant_view.type != record->value.get_type()) {
+        out_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+        out_error.message = JsBradgeTypedHandleStore::error_message(out_error.error);
+        return false;
+      }
+      current = *source->native_variant_view.input;
+    } else {
+      const JsBradgeVariantCellError cell_error =
+          variant_cell_store.read(source->handle, current);
+      if (cell_error != JSB_VARIANT_CELL_OK) {
+        out_error = mutation_cell_error(cell_error);
+        return false;
+      }
+    }
+    const Variant staged = native_target
+        ? mutation.native_variant_value
+        : JsBradgeTypedValueCodec::to_variant(mutation.value.value);
+    if ((native_target && staged.get_type() != current.get_type()) ||
+        (!native_target &&
+         !variant_matches_cell_kind(staged, source->handle.kind))) {
+      out_error = mutation_cell_error(JSB_VARIANT_CELL_WRONG_KIND);
+      return false;
+    }
+    for (int previous = 0; previous < index; previous += 1) {
+      const JsBradgeTypedMutationRecordV2 &candidate = frame.mutations()[previous];
+      const bool same_alias = native_target
+          ? candidate.value.native_variant_record ==
+              mutation.value.native_variant_record
+          : same_variant_cell_handle(
+              candidate.value.handle,
+              mutation.value.handle);
+      if (!same_alias) {
+        continue;
+      }
+      const Variant previous_value = native_target
+          ? candidate.native_variant_value
+          : JsBradgeTypedValueCodec::to_variant(candidate.value.value);
+      if (!same_mutation_alias_value(previous_value, staged)) {
+        out_error.error = JsBradgeTypedError::JSB_MUTATION_ALIAS_CONFLICT;
+        out_error.message = "JSB_MUTATION_ALIAS_CONFLICT";
+        return false;
+      }
+    }
+  }
+  for (int index = 0; index < frame.size(); index += 1) {
+    const JsBradgeTypedArgDescriptorV2 *source = frame.descriptor(index);
+    if (source != nullptr &&
+        (source->flags & JSBRADGE_TYPED_ARG_OUTPUT) != 0 &&
+        !mutation_seen[size_t(index)]) {
+      out_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+      out_error.message = JsBradgeTypedHandleStore::error_message(out_error.error);
+      return false;
+    }
+  }
+  return true;
+}
+
+bool JsBradgeTypedBindingRegistry::commit_mutation_batch(
+    const JsBradgeTypedCallFrame &frame,
+    JsBradgeTypedCallResult &out_error) {
+  for (int index = 0; index < frame.mutation_size(); index += 1) {
+    const JsBradgeTypedMutationRecordV2 &mutation = frame.mutations()[index];
+    bool duplicate = false;
+    const bool native_target =
+        (mutation.value.flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0;
+    for (int previous = 0; previous < index; previous += 1) {
+      const JsBradgeTypedArgDescriptorV2 &previous_value =
+          frame.mutations()[previous].value;
+      const bool same_target = native_target
+          ? previous_value.native_variant_record ==
+              mutation.value.native_variant_record
+          : same_variant_cell_handle(
+              previous_value.handle,
+              mutation.value.handle);
+      if (same_target) {
+        duplicate = true;
+        break;
+      }
+    }
+    if (duplicate) {
+      continue;
+    }
+    const Variant staged = native_target
+        ? mutation.native_variant_value
+        : JsBradgeTypedValueCodec::to_variant(mutation.value.value);
+    if (native_target) {
+      JsBradgeNativeVariantRecord *record =
+          mutation.value.native_variant_record;
+      if (!native_variant_arena.owns_record(record) ||
+          record->registry != this ||
+          record->runtime_id != native_variant_arena.runtime_id() ||
+          !record->active ||
+          mutation.value.native_variant_view.inout != &record->value ||
+          mutation.value.native_variant_view.type != staged.get_type() ||
+          record->value.get_type() != staged.get_type()) {
+        out_error.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+        out_error.message = JsBradgeTypedHandleStore::error_message(out_error.error);
+        return false;
+      }
+      *mutation.value.native_variant_view.inout = staged;
+      continue;
+    }
+    const JsBradgeVariantCellError cell_error = variant_cell_store.write(mutation.value.handle, staged);
+    if (cell_error != JSB_VARIANT_CELL_OK) {
+      out_error = mutation_cell_error(cell_error);
+      return false;
+    }
+  }
+  return true;
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_get(
     uint32_t class_id,
     uint32_t property_id,
     uint64_t object_handle) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id, object_handle, nullptr, 0, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_typed_property_get_validated(class_id, property_id, validated);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_get_validated(
+    uint32_t class_id,
+    uint32_t property_id,
+    const JsBradgeValidatedObjectCall &validated) {
   JsBradgeTypedCallResult ptrcall_result;
-  if (try_call_methodbind_ptrcall_property_get(class_id, property_id, object_handle, ptrcall_result)) {
+  if (try_call_methodbind_ptrcall_property_get(class_id, property_id, validated, ptrcall_result)) {
     return ptrcall_result;
   }
 
-  JsBradgeTypedMethodThunk *thunk = property_getters.getptr(key(class_id, property_id));
-  if (thunk == nullptr || *thunk == nullptr) {
+  TypedPropertyEntry *entry = property_getters.getptr(key(class_id, property_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
     return make_not_bound_error();
   }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, "JSB_TYPE_MISMATCH");
+  }
 
-  return (*thunk)(handle_store, object_handle, nullptr, 0);
+  return entry->thunk(handle_store, validated, nullptr, 0);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_cached_typed_property_get_validated(
+    JsBradgeTypedPropertyThunk thunk,
+    uint32_t class_id,
+    uint32_t declaring_class_id,
+    const JsBradgeValidatedObjectCall &validated) {
+  if (thunk == nullptr || class_id == 0 || declaring_class_id == 0 ||
+      !validate_receiver(class_id, declaring_class_id, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH));
+  }
+  generated_property_dispatch_count += 1;
+  return thunk(handle_store, validated, nullptr, 0);
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_set(
@@ -2290,17 +3421,59 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_set(
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id, object_handle, args, arg_count, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_typed_property_set_validated(
+      class_id, property_id, validated, args, arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_property_set_validated(
+    uint32_t class_id,
+    uint32_t property_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  if (typed_property_packed_array_kind(class_id, property_id) == JsBradgePackedArrayKind::INVALID) {
+    return packed_signature_error();
+  }
   JsBradgeTypedCallResult ptrcall_result;
-  if (try_call_methodbind_ptrcall_property_set(class_id, property_id, object_handle, args, arg_count, ptrcall_result)) {
+  if (try_call_methodbind_ptrcall_property_set(class_id, property_id, validated, args, arg_count, ptrcall_result)) {
     return ptrcall_result;
   }
 
-  JsBradgeTypedMethodThunk *thunk = property_setters.getptr(key(class_id, property_id));
-  if (thunk == nullptr || *thunk == nullptr) {
+  TypedPropertyEntry *entry = property_setters.getptr(key(class_id, property_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
     return make_not_bound_error();
   }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, "JSB_TYPE_MISMATCH");
+  }
 
-  return (*thunk)(handle_store, object_handle, args, arg_count);
+  return entry->thunk(handle_store, validated, args, arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_cached_typed_property_set_validated(
+    JsBradgeTypedPropertyThunk thunk,
+    uint32_t class_id,
+    uint32_t declaring_class_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  if (thunk == nullptr || class_id == 0 || declaring_class_id == 0 ||
+      !validate_receiver(class_id, declaring_class_id, validated) ||
+      args == nullptr || arg_count != 1) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH));
+  }
+  generated_property_dispatch_count += 1;
+  return thunk(handle_store, validated, args, arg_count);
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_connect(
@@ -2309,24 +3482,215 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_connect(
     uint64_t object_handle,
     const JsBradgeTypedValue *args,
     int arg_count) {
-  JsBradgeTypedSignalThunk *thunk = signals.getptr(key(class_id, signal_id));
-  if (thunk == nullptr || *thunk == nullptr) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id, object_handle, args, arg_count, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_typed_signal_connect_validated(
+      class_id, signal_id, validated, args, arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_connect_validated(
+    uint32_t class_id,
+    uint32_t signal_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  TypedSignalEntry *entry = signals.getptr(key(class_id, signal_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
     return make_not_bound_error();
   }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, "JSB_TYPE_MISMATCH");
+  }
 
-  return (*thunk)(handle_store, object_handle, signal_id, args, arg_count);
+  return entry->thunk(
+      handle_store,
+      validated,
+      signal_id,
+      JsBradgeTypedSignalOperation::CONNECT,
+      args,
+      arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_is_connected(
+    uint32_t class_id,
+    uint32_t signal_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id, object_handle, args, arg_count, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_typed_signal_is_connected_validated(
+      class_id, signal_id, validated, args, arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_is_connected_validated(
+    uint32_t class_id,
+    uint32_t signal_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  TypedSignalEntry *entry = signals.getptr(key(class_id, signal_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
+    return make_not_bound_error();
+  }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, "JSB_TYPE_MISMATCH");
+  }
+
+  return entry->thunk(
+      handle_store,
+      validated,
+      signal_id,
+      JsBradgeTypedSignalOperation::IS_CONNECTED,
+      args,
+      arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_disconnect(
+    uint32_t class_id,
+    uint32_t signal_id,
+    uint64_t object_handle,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          class_id, object_handle, args, arg_count, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_typed_signal_disconnect_validated(
+      class_id, signal_id, validated, args, arg_count);
+}
+
+JsBradgeTypedCallResult
+JsBradgeTypedBindingRegistry::call_typed_signal_disconnect_validated(
+    uint32_t class_id,
+    uint32_t signal_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedValue *args,
+    int arg_count) {
+  TypedSignalEntry *entry = signals.getptr(key(class_id, signal_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
+    return make_not_bound_error();
+  }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "JSB_TYPE_MISMATCH");
+  }
+
+  return entry->thunk(
+      handle_store,
+      validated,
+      signal_id,
+      JsBradgeTypedSignalOperation::DISCONNECT,
+      args,
+      arg_count);
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_utility_function(
     uint32_t function_id,
     const JsBradgeTypedValue *args,
     int arg_count) {
+  if (arg_count < 0 || arg_count > JSBRADGE_TYPED_MAX_ARGS ||
+      (arg_count > 0 && args == nullptr)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "Typed utility argument frame is invalid.");
+  }
+  JsBradgeTypedCallFrame frame;
+  for (int index = 0; index < arg_count; index += 1) {
+    if (!frame.push(args[index])) {
+      return make_ptrcall_error(
+          JsBradgeTypedError::JSB_TYPE_MISMATCH,
+          "Typed utility argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    }
+  }
+  return call_utility_function_v2(function_id, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_utility_function_v2(
+    uint32_t function_id,
+    const JsBradgeTypedCallFrame &frame) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          0,
+          0,
+          frame.data(),
+          frame.size(),
+          validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_utility_function_v2_validated(function_id, validated, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_utility_function_v2_validated(
+    uint32_t function_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &frame) {
+  const int arg_count = frame.size();
+  if (validated.registry != this || arg_count < 0 ||
+      arg_count > JSBRADGE_TYPED_MAX_ARGS || frame.overflowed()) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "Typed utility argument frame is invalid.");
+  }
+
+  JsBradgeTypedValue resolved_args[JSBRADGE_TYPED_MAX_ARGS];
+  for (int index = 0; index < arg_count; index += 1) {
+    const JsBradgeTypedArgDescriptorV2 *descriptor = frame.descriptor(index);
+    if (descriptor == nullptr) {
+      return make_ptrcall_error(
+          JsBradgeTypedError::JSB_TYPE_MISMATCH,
+          "Typed utility argument descriptor is missing.");
+    }
+    const JsBradgeNativeVariantView *native_view = frame.native_variant_view(index);
+    if (native_view != nullptr) {
+      if (native_view->input == nullptr || native_view->input->get_type() != native_view->type) {
+        return make_ptrcall_error(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH,
+            "Typed utility native Variant input is invalid.");
+      }
+      resolved_args[index] = JsBradgeTypedValueCodec::encode_variant(*native_view->input);
+    } else {
+      resolved_args[index] = descriptor->value;
+    }
+    if (resolved_args[index].kind == JsBradgeTypedValueKind::OBJECT &&
+        !validated.arguments[index].resolved) {
+      return make_ptrcall_error(
+          JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+          JsBradgeTypedHandleStore::error_message(
+              JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+    }
+    if (utility_packed_array_kind(function_id, index) ==
+        JsBradgePackedArrayKind::INVALID) {
+      return packed_signature_error();
+    }
+  }
   JsBradgeTypedUtilityThunk *thunk = utility_functions.getptr(function_id);
   if (thunk == nullptr || *thunk == nullptr) {
     return make_not_bound_error();
   }
-
-  return (*thunk)(handle_store, args, arg_count);
+  return (*thunk)(
+      handle_store,
+      validated,
+      arg_count == 0 ? nullptr : resolved_args,
+      arg_count);
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(
@@ -2335,7 +3699,127 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(
     const JsBradgeTypedValue &base,
     const JsBradgeTypedValue *args,
     int arg_count) {
-  if (builtin_class_id == 0 || method_id == 0) {
+  if (arg_count < 0 || arg_count > JSBRADGE_TYPED_MAX_ARGS || (arg_count > 0 && args == nullptr)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        "Typed builtin argument frame is invalid.");
+  }
+  JsBradgeTypedCallFrame frame;
+  for (int index = 0; index < arg_count; index += 1) {
+    if (!frame.push(args[index])) {
+      return make_ptrcall_error(
+          JsBradgeTypedError::JSB_TYPE_MISMATCH,
+          "Typed builtin argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    }
+  }
+  return call_builtin_method_v2(builtin_class_id, method_id, base, frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method_v2(
+    uint32_t builtin_class_id,
+    uint32_t method_id,
+    const JsBradgeTypedValue &base,
+    const JsBradgeTypedCallFrame &frame) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          0,
+          0,
+          frame.data(),
+          frame.size(),
+          validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_builtin_method_v2_validated(
+      builtin_class_id,
+      method_id,
+      base,
+      validated,
+      frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method_v2_validated(
+    uint32_t builtin_class_id,
+    uint32_t method_id,
+    const JsBradgeTypedValue &base,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &frame) {
+  return call_builtin_method_v2_validated_internal(
+      builtin_class_id,
+      method_id,
+      &base,
+      nullptr,
+      validated,
+      frame,
+      false);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method_v2_validated_native_base(
+    uint32_t builtin_class_id,
+    uint32_t method_id,
+    Variant &base,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &frame) {
+  return call_builtin_method_v2_validated_internal(
+      builtin_class_id,
+      method_id,
+      nullptr,
+      &base,
+      validated,
+      frame,
+      false);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_static_builtin_method_v2(
+    uint32_t builtin_class_id,
+    uint32_t method_id,
+    const JsBradgeTypedCallFrame &frame) {
+  JsBradgeValidatedObjectCall validated;
+  if (!make_validated_call_from_handles(
+          0,
+          0,
+          frame.data(),
+          frame.size(),
+          validated)) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+        JsBradgeTypedHandleStore::error_message(
+            JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+  }
+  return call_static_builtin_method_v2_validated(
+      builtin_class_id,
+      method_id,
+      validated,
+      frame);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_static_builtin_method_v2_validated(
+    uint32_t builtin_class_id,
+    uint32_t method_id,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &frame) {
+  return call_builtin_method_v2_validated_internal(
+      builtin_class_id,
+      method_id,
+      nullptr,
+      nullptr,
+      validated,
+      frame,
+      true);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method_v2_validated_internal(
+    uint32_t builtin_class_id,
+    uint32_t method_id,
+    const JsBradgeTypedValue *base,
+    Variant *native_base,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &frame,
+    bool static_call) {
+  const int arg_count = frame.size();
+  if (validated.registry != this || builtin_class_id == 0 || method_id == 0) {
     return make_ptrcall_error(
         JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
         "typed builtin call requires builtin class and method ids.");
@@ -2354,7 +3838,15 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(
         JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
         "Generated builtin method binding was not found for builtinClassId/methodId.");
   }
-  if (binding->argument_count != arg_count) {
+  if (binding->is_static != static_call) {
+    return make_ptrcall_error(
+        JsBradgeTypedError::JSB_TYPE_MISMATCH,
+        static_call
+            ? "Builtin method requires an instance base value."
+            : "Builtin method is static and must be called without a base value.");
+  }
+  if (arg_count < binding->minimum_argument_count ||
+      (!binding->is_vararg && arg_count > binding->argument_count)) {
     return make_ptrcall_error(
         JsBradgeTypedError::JSB_TYPE_MISMATCH,
         "Builtin method argument count does not match the generated signature.");
@@ -2382,22 +3874,102 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(
   }
 
   BuiltinCallValueStorage base_storage;
-  const Variant base_variant = JsBradgeTypedValueCodec::to_variant(base);
-  if (!prepare_builtin_call_value(base_variant, builtin_class, base_storage) || base_storage.ptr == nullptr) {
-    return make_ptrcall_error(
-        JsBradgeTypedError::JSB_TYPE_MISMATCH,
-        "Builtin method base value does not match builtinClass.");
-  }
-
-  std::array<BuiltinCallValueStorage, JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS> arg_storage;
-  std::array<GDExtensionConstTypePtr, JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS> arg_ptrs = {};
-  for (int index = 0; index < arg_count; index += 1) {
-    const String arg_type = String(binding->argument_types[index] == nullptr ? "Variant" : binding->argument_types[index]);
-    const Variant decoded_arg = JsBradgeTypedValueCodec::to_variant(args[index]);
-    if (!prepare_builtin_call_value(decoded_arg, arg_type, arg_storage[index]) || arg_storage[index].ptr == nullptr) {
+  GDExtensionTypePtr base_ptr = nullptr;
+  if (!static_call) {
+    if (native_base != nullptr) {
+      if (native_base->get_type() != builtin_type) {
+        return make_ptrcall_error(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH,
+            "Native builtin method base value does not match builtinClass.");
+      }
+      base_ptr = VariantInternal::get_opaque_pointer(native_base);
+    } else {
+      if (base == nullptr) {
+        return make_ptrcall_error(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH,
+            "Builtin instance method requires a base value.");
+      }
+      const Variant base_variant = JsBradgeTypedValueCodec::to_variant(*base);
+      if (!prepare_builtin_call_value(
+              base_variant,
+              builtin_class,
+              base_storage)) {
+        return make_ptrcall_error(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH,
+            "Builtin method base value does not match builtinClass.");
+      }
+      base_ptr = base_storage.ptr;
+    }
+    if (base_ptr == nullptr) {
       return make_ptrcall_error(
           JsBradgeTypedError::JSB_TYPE_MISMATCH,
-          "Builtin method argument does not match the generated signature.");
+          "Builtin method base pointer is unavailable.");
+    }
+  }
+
+  const int call_arg_count = arg_count > binding->argument_count
+      ? arg_count
+      : binding->argument_count;
+  std::array<BuiltinCallValueStorage, JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS> arg_storage;
+  std::array<GDExtensionConstTypePtr, JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS> arg_ptrs = {};
+  for (int index = 0; index < call_arg_count; index += 1) {
+    const String arg_type = index < binding->argument_count
+        ? String(binding->argument_types[index] == nullptr
+              ? "Variant"
+              : binding->argument_types[index])
+        : String("Variant");
+    if (index >= arg_count) {
+      const JsBradgeGeneratedBuiltinDefaultArgument *default_argument =
+          find_generated_builtin_default(*binding, index);
+      if (default_argument == nullptr ||
+          !prepare_generated_builtin_default(
+              *default_argument,
+              arg_type,
+              arg_storage[index])) {
+        return make_ptrcall_error(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH,
+            "Builtin method default argument could not be materialized.");
+      }
+    } else {
+      const JsBradgeNativeVariantView *native_view =
+          frame.native_variant_view(index);
+      Variant decoded_arg;
+      if (native_view != nullptr && native_view->input != nullptr) {
+        decoded_arg = *native_view->input;
+      } else if (frame.data()[index].kind == JsBradgeTypedValueKind::OBJECT) {
+        if (!validated.arguments[index].resolved) {
+          return make_ptrcall_error(
+              JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+              JsBradgeTypedHandleStore::error_message(
+                  JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+        }
+        const JsBradgeValidatedObject &argument = validated.arguments[index];
+        Object *native = jsbradge_require_validated_native_ptr(argument);
+        if (native == nullptr &&
+            jsbradge_validated_engine_object(argument) != nullptr) {
+          return make_ptrcall_error(
+              JsBradgeTypedError::JSB_OBJECT_DISPOSED,
+              JsBradgeTypedHandleStore::error_message(
+                  JsBradgeTypedError::JSB_OBJECT_DISPOSED));
+        }
+        decoded_arg = Variant(native);
+      } else {
+        decoded_arg = JsBradgeTypedValueCodec::to_variant(
+            frame.data()[index]);
+      }
+      if (!prepare_builtin_call_value(
+              decoded_arg,
+              arg_type,
+              arg_storage[index])) {
+        return make_ptrcall_error(
+            JsBradgeTypedError::JSB_TYPE_MISMATCH,
+            "Builtin method argument does not match the generated signature.");
+      }
+    }
+    if (arg_storage[index].ptr == nullptr) {
+      return make_ptrcall_error(
+          JsBradgeTypedError::JSB_TYPE_MISMATCH,
+          "Builtin method argument pointer is unavailable.");
     }
     arg_ptrs[index] = arg_storage[index].ptr;
   }
@@ -2413,7 +3985,7 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(
     return_ptr = return_storage.ptr;
   }
 
-  method(base_storage.ptr, arg_ptrs.data(), return_ptr, arg_count);
+  method(base_ptr, arg_ptrs.data(), return_ptr, call_arg_count);
 
   JsBradgeTypedCallResult result;
   if (return_type != "void") {
@@ -2425,44 +3997,77 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_builtin_method(
 bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     uint32_t class_id,
     uint32_t method_id,
-    uint64_t object_handle,
-    const JsBradgeTypedValue *args,
-    int arg_count,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &frame,
     JsBradgeTypedCallResult &out_result) {
-  String *hotspot_key = methodbind_method_hotspots_by_member_id.getptr(method_id);
-  if (hotspot_key == nullptr) {
+  const JsBradgeTypedValue *args = frame.data();
+  const int arg_count = frame.size();
+  if (!validated.receiver.resolved) {
+    // Handle-less calls are singleton thunks, not instance ptrcall targets.
+    return false;
+  }
+  Object *receiver = validated.receiver.native_ptr;
+  if (receiver == nullptr && validated.receiver.native_ptr_slot != nullptr) {
+    receiver = *validated.receiver.native_ptr_slot;
+  }
+  if (receiver == nullptr) {
+    // Keep wrapper materialization out of the hot path. Generated thunks can
+    // dispatch directly through the raw Engine owner.
+    return false;
+  }
+  String *binding_key = methodbind_method_bindings_by_member_id.getptr(method_id);
+  if (binding_key == nullptr) {
     return false;
   }
 
-  JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
-  if (hotspot == nullptr) {
+  JsBradgeMethodBindPtrcallBinding *binding = methodbind_ptrcall_bindings.getptr(*binding_key);
+  if (binding == nullptr) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  const bool object_base_method = is_object_base_method_hotspot(*hotspot);
-  if (!object_base_method && class_id != hotspot->class_id) {
+  const bool object_base_method = is_object_base_method_binding(*binding);
+  if ((!object_base_method &&
+       !is_typed_class_compatible(class_id, binding->declaring_class_id)) ||
+      validated.receiver.class_id != class_id) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  if (hotspot->method_bind == nullptr) {
+#if defined(DEBUG_ENABLED) || JSBRADGE_ENABLE_TEST_PROBES
+  if (!is_typed_object_compatible(
+          receiver,
+          class_id,
+          binding->declaring_class_id)) {
+    ptrcall_dispatch_miss_count += 1;
+    return false;
+  }
+#endif
+  if (binding->method_bind == nullptr) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
 
-  const uint32_t expected_class_id = object_base_method ? 0 : hotspot->class_id;
-  JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, expected_class_id);
-  if (handle == nullptr || handle->native_ptr == nullptr) {
-    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
-    return true;
+  // Generated thunks own Godot default-argument construction. Ptrcall remains
+  // available when the caller supplied the complete signature.
+  if ((!binding->variant_call && arg_count != int(binding->argument_count)) ||
+      (binding->variant_call && arg_count < int(binding->argument_count))) {
+    ptrcall_dispatch_miss_count += 1;
+    return false;
   }
 
-  if (is_methodbind_variant_call_hotspot(*hotspot)) {
-    if (!dispatch_methodbind_variant_call(*hotspot, handle_store, handle->native_ptr, args, arg_count, out_result)) {
+  if (is_methodbind_variant_call_binding(*binding)) {
+    if (!dispatch_methodbind_variant_call(
+            *binding,
+            validated,
+            receiver,
+            args,
+            arg_count,
+            &frame,
+            out_result)) {
       ptrcall_dispatch_miss_count += 1;
       return false;
     }
     if (out_result.error == JsBradgeTypedError::OK) {
-      hotspot->dispatch_count += 1;
+      binding->dispatch_count += 1;
       method_bind_call_dispatch_count += 1;
     }
     return true;
@@ -2473,45 +4078,24 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
     return true;
   }
 
-  if (is_basic_method_signature_hotspot(*hotspot)) {
-    if (!dispatch_signature_family_methodbind_ptrcall(*hotspot, handle_store, handle->native_ptr, args, arg_count, out_result)) {
+  if (is_basic_method_signature_binding(*binding)) {
+    if (!dispatch_signature_family_methodbind_ptrcall(
+            *binding,
+            *this,
+            handle_store,
+            validated,
+            receiver,
+            args,
+            arg_count,
+            &frame,
+            out_result)) {
       ptrcall_dispatch_miss_count += 1;
       return false;
     }
     if (out_result.error == JsBradgeTypedError::OK) {
-      hotspot->dispatch_count += 1;
+      binding->dispatch_count += 1;
       method_ptrcall_dispatch_count += 1;
     }
-    return true;
-  }
-
-  if (is_void_vector3_method_hotspot(*hotspot)) {
-    if (arg_count != 1 || args == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-    RigidBody3D *target = Object::cast_to<RigidBody3D>(handle->native_ptr);
-    if (target == nullptr) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    Vector3 value;
-    if (!JsBradgeTypedValueCodec::decode_vector3(args[0], value)) {
-      out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
-      return true;
-    }
-
-    const GDExtensionConstTypePtr ptrcall_args[1] = { &value };
-    gdextension_interface::object_method_bind_ptrcall(
-        hotspot->method_bind,
-        target->_owner,
-        ptrcall_args,
-        nullptr);
-
-    out_result = JsBradgeTypedCallResult();
-    hotspot->dispatch_count += 1;
-    method_ptrcall_dispatch_count += 1;
     return true;
   }
 
@@ -2522,36 +4106,50 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method(
 bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get(
     uint32_t class_id,
     uint32_t property_id,
-    uint64_t object_handle,
+    const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallResult &out_result) {
-  (void)class_id;
-
-  String *hotspot_key = methodbind_property_hotspots_by_member_id.getptr(property_id);
-  if (hotspot_key == nullptr) {
+  String *binding_key = methodbind_property_bindings_by_member_id.getptr(property_id);
+  if (binding_key == nullptr) {
     return false;
   }
 
-  JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
-  if (hotspot == nullptr || !is_property_getter_signature_family_hotspot(*hotspot) || hotspot->getter_method_bind == nullptr) {
+  JsBradgeMethodBindPtrcallBinding *binding = methodbind_ptrcall_bindings.getptr(*binding_key);
+  if (binding == nullptr || !is_property_getter_signature_family_binding(*binding) || binding->getter_method_bind == nullptr) {
     ptrcall_dispatch_miss_count += 1;
     return false;
+  }
+  Object *receiver = validated.receiver.native_ptr;
+  if (receiver == nullptr && validated.receiver.native_ptr_slot != nullptr) {
+    receiver = *validated.receiver.native_ptr_slot;
+  }
+  if (receiver == nullptr) {
+    // Let the generated property thunk use the raw Engine owner.
+    return false;
+  }
+  if (!validated.receiver.resolved || validated.receiver.class_id != class_id ||
+      !is_typed_object_compatible(
+          receiver,
+          class_id,
+          binding->declaring_class_id)) {
+    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, "JSB_OBJECT_DISPOSED");
+    return true;
   }
   if (!is_methodbind_dispatch_interface_available()) {
     out_result = make_ptrcall_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND, "Godot object_method_bind_ptrcall is unavailable.");
     return true;
   }
 
-  JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, 0);
-  if (handle == nullptr || handle->native_ptr == nullptr) {
-    out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
-    return true;
-  }
-
-  if (!dispatch_property_getter_methodbind_ptrcall(*hotspot, handle_store, handle->native_ptr, out_result)) {
+  if (!dispatch_property_getter_methodbind_ptrcall(
+          *binding,
+          *this,
+          handle_store,
+          validated,
+          receiver,
+          out_result)) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  hotspot->dispatch_count += 1;
+  binding->dispatch_count += 1;
   property_ptrcall_dispatch_count += 1;
   return true;
 }
@@ -2559,19 +4157,17 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get(
 bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_set(
     uint32_t class_id,
     uint32_t property_id,
-    uint64_t object_handle,
+    const JsBradgeValidatedObjectCall &validated,
     const JsBradgeTypedValue *args,
     int arg_count,
     JsBradgeTypedCallResult &out_result) {
-  (void)class_id;
-
-  String *hotspot_key = methodbind_property_hotspots_by_member_id.getptr(property_id);
-  if (hotspot_key == nullptr) {
+  String *binding_key = methodbind_property_bindings_by_member_id.getptr(property_id);
+  if (binding_key == nullptr) {
     return false;
   }
 
-  JsBradgeMethodBindPtrcallHotspot *hotspot = methodbind_ptrcall_hotspots.getptr(*hotspot_key);
-  if (hotspot == nullptr || !is_property_setter_signature_family_hotspot(*hotspot) || hotspot->setter_method_bind == nullptr) {
+  JsBradgeMethodBindPtrcallBinding *binding = methodbind_ptrcall_bindings.getptr(*binding_key);
+  if (binding == nullptr || !is_property_setter_signature_family_binding(*binding) || binding->setter_method_bind == nullptr) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
@@ -2583,18 +4179,36 @@ bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_set(
     out_result = make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_TYPE_MISMATCH));
     return true;
   }
-
-  JsBradgeTypedObjectHandle *handle = handle_store.resolve(object_handle, 0);
-  if (handle == nullptr || handle->native_ptr == nullptr) {
+  Object *receiver = validated.receiver.native_ptr;
+  if (receiver == nullptr && validated.receiver.native_ptr_slot != nullptr) {
+    receiver = *validated.receiver.native_ptr_slot;
+  }
+  if (receiver == nullptr) {
+    // Let the generated property thunk use the raw Engine owner.
+    return false;
+  }
+  if (!validated.receiver.resolved || validated.receiver.class_id != class_id ||
+      !is_typed_object_compatible(
+          receiver,
+          class_id,
+          binding->declaring_class_id)) {
     out_result = make_ptrcall_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED, JsBradgeTypedHandleStore::error_message(JsBradgeTypedError::JSB_OBJECT_DISPOSED));
     return true;
   }
 
-  if (!dispatch_property_setter_methodbind_ptrcall(*hotspot, handle_store, handle->native_ptr, args, arg_count, out_result)) {
+  if (!dispatch_property_setter_methodbind_ptrcall(
+          *binding,
+          *this,
+          handle_store,
+          validated,
+          receiver,
+          args,
+          arg_count,
+          out_result)) {
     ptrcall_dispatch_miss_count += 1;
     return false;
   }
-  hotspot->dispatch_count += 1;
+  binding->dispatch_count += 1;
   property_ptrcall_dispatch_count += 1;
   return true;
 }

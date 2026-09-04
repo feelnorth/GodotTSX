@@ -13,7 +13,13 @@ const outPath = path.join(outDir, "godot-full-api-abi.manifest.json");
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const fastPath = JSON.parse(fs.readFileSync(fastPathPath, "utf8"));
 const typedMembers = new Set((fastPath.typedFastPathMembers || []).map((item) => item.member));
-const ptrcallCandidates = new Set((fastPath.ptrcallCandidates || []).map((item) => item.member));
+const methodBindBindingMembers = new Set(
+  [
+    ...(fastPath.methodBindSignatureFamilyCandidates || []),
+    ...(fastPath.nativeDirectPropertyMembers || []),
+    ...(fastPath.methodBindVariantCallCandidates || []),
+  ].map((item) => item.member),
+);
 
 const classes = {};
 let totalMethods = 0;
@@ -64,7 +70,7 @@ const manifest = {
     path: "typed-abi",
     buffer: "typed-array-or-wasm-memory",
     batch: true,
-    ptrcallCandidates: Array.from(ptrcallCandidates).sort(),
+    methodBindBindingMembers: Array.from(methodBindBindingMembers).sort(),
     memberCount: typedAbiMembers,
   },
   genericVariantAbi: {

@@ -35,7 +35,7 @@ func _init() -> void:
 		printerr("embedded_runtime_selection_policy_invalid")
 		quit(1)
 		return
-	if bool(backend.get("commercialSelectable", false)) != true:
+	if bool(backend.get("commercialSelectable", true)) != false:
 		printerr("embedded_runtime_commercial_selectable_invalid")
 		quit(1)
 		return
@@ -43,7 +43,7 @@ func _init() -> void:
 		printerr("embedded_runtime_artifact_kind_invalid")
 		quit(1)
 		return
-	if String(backend.get("buildGate", "")) != "test:godot-editor-commercial-runtime":
+	if String(backend.get("buildGate", "")) != "":
 		printerr("embedded_runtime_build_gate_invalid")
 		quit(1)
 		return

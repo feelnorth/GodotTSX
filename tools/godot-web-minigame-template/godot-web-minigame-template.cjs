@@ -13,6 +13,7 @@ const GODOT_WEB_MINIGAME_PATCH_REGISTRY = Object.freeze([
   { id: "dlink-undefined-symbol-diagnostics", fn: "patchGodotDlinkUndefinedSymbolDiagnostics", category: "diagnostic-only" },
   { id: "dylib-name-resolution", fn: "patchGodotDylibNameResolution", category: "side-module-abi-candidate" },
   { id: "dylib-pending-load-coalescing", fn: "patchGodotDylibPendingLoadCoalescing", category: "side-module-abi-candidate" },
+  { id: "dylib-export-registry", fn: "patchGodotDylibExportRegistry", category: "platform-required" },
   { id: "wasm-eh-tags", fn: "patchGodotWasmEhTags", category: "side-module-abi-candidate" },
   { id: "document-title-write", fn: "patchGodotDocumentTitleWrite", category: "platform-required" },
   { id: "window-icon-set", fn: "patchGodotWindowIconSet", category: "platform-required" },
@@ -47,6 +48,7 @@ function patchGodotRuntimeJs(source) {
   runtimeSource = patchGodotDlinkUndefinedSymbolDiagnostics(runtimeSource);
   runtimeSource = patchGodotDylibNameResolution(runtimeSource);
   runtimeSource = patchGodotDylibPendingLoadCoalescing(runtimeSource);
+  runtimeSource = patchGodotDylibExportRegistry(runtimeSource);
   runtimeSource = patchGodotWasmEhTags(runtimeSource);
   runtimeSource = patchGodotDocumentTitleWrite(runtimeSource);
   runtimeSource = patchGodotWindowIconSet(runtimeSource);
@@ -420,6 +422,41 @@ function patchGodotDylibPendingLoadCoalescing(source) {
   return patched;
 }
 
+function patchGodotDylibExportRegistry(source) {
+  if (source.includes("__jsbradgeRegisterGodotDynamicLibraryExports(Module,libName,exports)")) {
+    return source;
+  }
+  const pattern = "function moduleLoaded(exports){if(dso.global){mergeLibSymbols(exports,libName)}";
+  const replacement = "function moduleLoaded(exports){__jsbradgeRegisterGodotDynamicLibraryExports(Module,libName,exports);if(dso.global){mergeLibSymbols(exports,libName)}";
+  const patched = source.replace(pattern, replacement);
+  if (patched === source) {
+    throw new Error("Unable to patch Godot dynamic library export registry in index.js.");
+  }
+  return `${createGodotDylibExportRegistryPatch()}\n${patched}`;
+}
+
+function createGodotDylibExportRegistryPatch() {
+  return `function __jsbradgeRegisterGodotDynamicLibraryExports(module, library, exports) {
+  if (!module || !exports || typeof exports !== "object") {
+    throw new Error("Godot dynamic library exports are unavailable.");
+  }
+  var registry = module.__jsbradgeDynamicLibraryExports;
+  if (!registry || typeof registry !== "object") {
+    registry = Object.create ? Object.create(null) : {};
+    module.__jsbradgeDynamicLibraryExports = registry;
+  }
+  var normalized = String(library || "").replace(/\\\\/g, "/");
+  if (!normalized) {
+    throw new Error("Godot dynamic library path is empty.");
+  }
+  registry[normalized] = exports;
+  var slash = normalized.lastIndexOf("/");
+  if (slash >= 0) {
+    registry[normalized.slice(slash + 1)] = exports;
+  }
+}`;
+}
+
 function createGodotDylibPendingLoadPatch() {
   return `var __jsbradgeGodotDylibPendingLoads = Object.create ? Object.create(null) : {};
 
@@ -574,12 +611,21 @@ function createGodotWasmEhTagsPatch() {
 function createGodotEngineCompatPatch() {
   return `function __jsbradgeInstallGodotEngineCompat(root, GodotFactory) {
   "use strict";
-  if (!root || typeof root.Engine === "function") {
+  if (!root || (typeof root.Engine === "function" && root.Engine.__jsbradgeGodotEngineCompat === true)) {
     return;
   }
   if (typeof GodotFactory !== "function") {
     emit("error", "godot-engine-compat-install-failed", { reason: "missing-godot-factory" });
     return;
+  }
+
+  function __jsbradgePublishGodotModule(module) {
+    var sharedRoot = getGameGlobal() || root;
+    sharedRoot.__jsbradgeGodotModule = module;
+    if (root !== sharedRoot) {
+      root.__jsbradgeGodotModule = module;
+    }
+    return sharedRoot;
   }
 
   function GodotEngineCompat(config) {
@@ -591,6 +637,7 @@ function createGodotEngineCompatPatch() {
   GodotEngineCompat.getMissingFeatures = function getMissingFeatures() {
     return [];
   };
+  GodotEngineCompat.__jsbradgeGodotEngineCompat = true;
 
   GodotEngineCompat.prototype.installServiceWorker = function installServiceWorker() {
     return Promise.resolve();
@@ -618,7 +665,7 @@ function createGodotEngineCompatPatch() {
       })
       .then(function preloadMainPack(module) {
         self.module = module;
-        root.__jsbradgeGodotModule = module;
+        __jsbradgePublishGodotModule(module);
         return __jsbradgeInitGodotModule(module, moduleArg, config, startOptions)
           .then(function preloadGodotMainPack() {
             return __jsbradgePreloadGodotMainPack(module, config, startOptions);
@@ -1921,7 +1968,6 @@ function createGodotDocumentTitlePatch() {
 
 function patchGodotInstantiateWasm(source) {
   let runtimeSource = source;
-  let needsStreamingProbePatch = false;
   const emscriptenDlinkPattern =
     /async function instantiateAsync\(binary,binaryFile,imports\)\{if\(!binary\)\{try\{var response=fetch\(binaryFile,\{credentials:"same-origin"\}\);var instantiationResult=await WebAssembly\.instantiateStreaming\(response,imports\);return instantiationResult\}catch\(reason\)\{err\(`wasm streaming compile failed: \$\{reason\}`\);err\("falling back to ArrayBuffer instantiation"\)\}\}return instantiateArrayBuffer\(binaryFile,imports\)\}/;
   const emscriptenDlinkReplacement =
@@ -1930,7 +1976,6 @@ function patchGodotInstantiateWasm(source) {
     const emscriptenDlinkPatched = runtimeSource.replace(emscriptenDlinkPattern, emscriptenDlinkReplacement);
     if (emscriptenDlinkPatched !== runtimeSource) {
       runtimeSource = emscriptenDlinkPatched;
-      needsStreamingProbePatch = true;
     }
   }
 
@@ -1953,7 +1998,9 @@ function patchGodotInstantiateWasm(source) {
     }
     runtimeSource = patched;
   }
-  if (needsStreamingProbePatch && !runtimeSource.includes("__jsbradgeCanUseEmscriptenInstantiateStreaming")) {
+  const streamingProbeCall = "__jsbradgeCanUseEmscriptenInstantiateStreaming()";
+  const streamingProbeDefinition = "function __jsbradgeCanUseEmscriptenInstantiateStreaming()";
+  if (runtimeSource.includes(streamingProbeCall) && !runtimeSource.includes(streamingProbeDefinition)) {
     runtimeSource = `${createGodotEmscriptenStreamingProbePatch()}\n${runtimeSource}`;
   }
   return runtimeSource;

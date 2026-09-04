@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, "..");
 const json = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-const exposure = json("tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json");
+const exposure = json("api-fixtures/godot-typed-binding-exposure.sample.json");
 assert.equal(exposure.failClosed, true);
 const requiredClasses = [
   "Object",
@@ -89,7 +89,7 @@ assert.equal(manifest.failClosed, true);
 assert.ok(manifest.classes.Node3D.methods);
 assert.ok(manifest.classes.RigidBody3D.methods.apply_central_impulse || manifest.classes.RigidBody3D.methods.applyCentralImpulse);
 assert.equal(manifest.classes.Button.signals.pressed.path, "typed-fast-path");
-assert.equal(manifest.classes.ProjectSettings.methods.get_setting.path, "variant-slow-path");
+assert.equal(manifest.classes.ProjectSettings.methods.get_setting.path, "typed-fast-path");
 
 const report = json(".generated/godot-typed-bindings/godot-typed-binding-report.json");
 assert.ok(report.generatedClasses >= requiredClasses.length);

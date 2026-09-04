@@ -18,6 +18,15 @@ native/jsbradge_runtime/.sconsign.dblite
 native/jsbradge_runtime/**/*.o
 native/jsbradge_runtime/**/*.os
 native/jsbradge_runtime/**/*.obj
+# 构建中间产物在整个 native/ 下统一忽略。已跟踪的旧中间产物（含
+# jsbradge_benchmark_evidence 的 .sconsign.dblite、.obj、.exp、.lib）仍保持跟踪，
+# 是否 git rm --cached 由后续单独决定；这里只阻止新的中间产物继续入库。
+native/**/.sconsign.dblite
+native/**/*.o
+native/**/*.os
+native/**/*.obj
+native/**/*.exp
+native/**/*.lib
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/ios/
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/~*
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/*.exp

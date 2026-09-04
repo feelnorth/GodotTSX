@@ -7,13 +7,31 @@ const { loadStructuredDictionarySchema } = require("../godot-structured-dictiona
 
 const root = path.resolve(__dirname, "..", "..");
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
-const profilePath = path.join(root, "tools/godot-full-api-registry/full-api.profile.json");
+const generationContractPath = path.join(
+  root,
+  "tools/godot-full-api-registry/full-api-generation-contract.json",
+);
 const outputDir = path.join(root, ".generated/godot-typed-fast-path");
 const outputPath = path.join(outputDir, "godot-typed-fast-path-report.json");
 
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
-const profile = JSON.parse(fs.readFileSync(profilePath, "utf8"));
+const generationContract = JSON.parse(fs.readFileSync(generationContractPath, "utf8"));
+if (
+  generationContract.schemaVersion !== 1 ||
+  generationContract.contractKind !== "full-api-generation" ||
+  generationContract.failClosed !== true
+) {
+  throw new Error("Full API generation contract must be schemaVersion=1, contractKind=full-api-generation, failClosed=true.");
+}
 const structuredDictionarySchema = loadStructuredDictionarySchema(root);
+
+function semanticOverrideSet(name) {
+  const values = generationContract.semanticOverrides?.variantUtilityFamilies?.[name];
+  if (!Array.isArray(values)) {
+    throw new Error(`Full API generation contract is missing semanticOverrides.variantUtilityFamilies.${name}.`);
+  }
+  return new Set(values);
+}
 
 const typedTypes = new Set([
   "void",
@@ -98,28 +116,6 @@ const packedArrayTypes = new Set([
   "PackedColorArray",
 ]);
 const godotClasses = new Set(registry.classes.map((cls) => cls.name));
-const hotMembers = new Set((profile.fastPathProfile && profile.fastPathProfile.hotMembers) || []);
-const nativeDirectMethodAllowlist = new Set([
-  "Object.get_instance_id",
-  "Object.has_signal",
-  "Node.get_node",
-  "Node.add_child",
-  "Node.remove_child",
-  "Node.queue_free",
-  "RigidBody3D.apply_central_impulse",
-  "PackedScene.instantiate",
-  "ResourceLoader.load",
-  "ResourceLoader.exists",
-]);
-const nativeDirectPropertyAllowlist = new Set([
-  "Node.name",
-  "Node3D.position",
-  "RigidBody3D.mass",
-  "RigidBody3D.freeze",
-  "RigidBody3D.linear_velocity",
-  "CharacterBody3D.velocity",
-  "Resource.resource_path",
-]);
 const nativeDirectValueTypes = new Set([
   "bool",
   "int",
@@ -187,125 +183,15 @@ const methodBindPtrcallValueTypes = new Set([
   "Color",
   "Projection",
 ]);
-const nativeUtilityPtrcallAllowlist = new Set([
-  "sin",
-  "cos",
-  "tan",
-  "asin",
-  "acos",
-  "atan",
-  "atan2",
-  "sqrt",
-  "fmod",
-  "fposmod",
-  "posmod",
-  "floorf",
-  "floori",
-  "ceilf",
-  "ceili",
-  "roundf",
-  "roundi",
-  "absf",
-  "absi",
-  "signf",
-  "signi",
-  "snappedf",
-  "snappedi",
-  "pow",
-  "log",
-  "exp",
-  "is_nan",
-  "is_inf",
-  "is_equal_approx",
-  "is_zero_approx",
-  "is_finite",
-  "ease",
-  "step_decimals",
-  "lerpf",
-  "cubic_interpolate",
-  "cubic_interpolate_angle",
-  "cubic_interpolate_in_time",
-  "cubic_interpolate_angle_in_time",
-  "bezier_interpolate",
-  "bezier_derivative",
-  "angle_difference",
-  "lerp_angle",
-  "inverse_lerp",
-  "remap",
-  "smoothstep",
-  "move_toward",
-  "rotate_toward",
-  "deg_to_rad",
-  "rad_to_deg",
-  "linear_to_db",
-  "db_to_linear",
-  "wrapi",
-  "wrapf",
-  "maxi",
-  "maxf",
-  "mini",
-  "minf",
-  "clampi",
-  "clampf",
-  "nearest_po2",
-  "pingpong",
-  "randi",
-  "randf",
-  "randi_range",
-  "randf_range",
-  "randfn",
-  "seed",
-]);
 const classByName = new Map(registry.classes.map((cls) => [cls.name, cls]));
-const nativeVariantMathUtilityAllowlist = new Set([
-  "floor",
-  "ceil",
-  "round",
-  "abs",
-  "sign",
-  "snapped",
-  "lerp",
-  "wrap",
-  "clamp",
-]);
-const nativeVariantQueryUtilityAllowlist = new Set([
-  "typeof",
-  "type_convert",
-  "var_to_str",
-  "str_to_var",
-  "hash",
-]);
-const nativePackedOrRidUtilityAllowlist = new Set([
-  "rand_from_seed",
-  "var_to_bytes",
-  "bytes_to_var",
-  "var_to_bytes_with_objects",
-  "bytes_to_var_with_objects",
-  "rid_from_int64",
-]);
-const nativeObjectUtilityAllowlist = new Set([
-  "weakref",
-  "instance_from_id",
-  "is_instance_valid",
-  "is_same",
-]);
-const nativeVarargUtilityAllowlist = new Set([
-  "max",
-  "min",
-  "str",
-  "print",
-  "print_rich",
-  "printerr",
-  "printt",
-  "prints",
-  "printraw",
-  "print_verbose",
-  "push_error",
-  "push_warning",
-]);
-const objectSemanticVariantReturnMethods = new Set([
-  "WeakRef.get_ref",
-]);
+const variantMathUtilitySemantics = semanticOverrideSet("math");
+const variantQueryUtilitySemantics = semanticOverrideSet("query");
+const packedOrRidUtilitySemantics = semanticOverrideSet("packedOrRid");
+const objectUtilitySemantics = semanticOverrideSet("objectLifecycle");
+const varargUtilitySemantics = semanticOverrideSet("vararg");
+const objectSemanticVariantReturnMethods = new Set(
+  generationContract.semanticOverrides?.objectReturningVariantMethods || [],
+);
 
 function structuredDictionaryContextType(context) {
   if (!context) return undefined;
@@ -345,16 +231,16 @@ function typedArrayElementType(type) {
   return normalizeTypedArrayElementType(normalized.slice("typedarray::".length));
 }
 
-function hasStructuredTypedArrayContext(context) {
-  const structuredType = structuredDictionaryContextType(context);
-  return typeof structuredType === "string" && /^GodotArray<Godot[A-Za-z0-9]+Dictionary>$/.test(structuredType);
-}
-
 function isTypedArrayContainerType(type, context) {
+  void context;
   const elementType = typedArrayElementType(type);
   if (elementType === null) return false;
-  if (elementType === "Array" || elementType === "Variant") return false;
-  if (elementType === "Dictionary") return hasStructuredTypedArrayContext(context);
+  if (
+    elementType === "Array" || elementType === "Variant" ||
+    elementType === "Dictionary"
+  ) {
+    return true;
+  }
   return isTypedType(elementType);
 }
 
@@ -414,6 +300,36 @@ function isTypedArrayAbiMethod(cls, method) {
   }
   const entries = methodSignatureEntries(cls, method);
   return hasTypedArrayContainerEntry(entries) && entries.every(isTypedEntry);
+}
+
+function isEngineTypedHostComplexContainerType(type) {
+  const normalized = String(type || "void");
+  return normalized === "Variant" || normalized === "Array" ||
+    normalized === "Dictionary" || packedArrayTypes.has(normalized) ||
+    /^typedarray::/i.test(normalized) ||
+    /^typeddictionary::/i.test(normalized);
+}
+
+function isEngineTypedHostClosedType(type) {
+  const normalized = String(type || "void");
+  return normalized === "void" || normalized === "Callable" ||
+    isEngineTypedHostComplexContainerType(normalized) ||
+    typedTypes.has(normalized) || isIntegerLikeGodotFlagType(normalized) ||
+    godotClasses.has(normalized);
+}
+
+function isEngineTypedHostComplexContainerMethod(method) {
+  if (
+    method.name.startsWith("_") || method.isStatic || method.is_static ||
+    method.isVararg || method.is_vararg || method.isVirtual ||
+    method.is_virtual || !Number.isInteger(method.hash) || method.hash <= 0 ||
+    (method.arguments || []).length > methodBindPtrcallMaxArgs
+  ) {
+    return false;
+  }
+  const types = memberSignatureTypes(method);
+  return types.some(isEngineTypedHostComplexContainerType) &&
+    types.every(isEngineTypedHostClosedType);
 }
 
 function isTypedType(type, context) {
@@ -476,7 +392,20 @@ function hasCallableVariantSlotSignature(method) {
   return memberSignatureTypes(method).some(isCallableVariantSlotType);
 }
 
+const variantContainerSlotTypes = new Set(["Variant", "Array", "Dictionary"]);
+
+function isVariantContainerSlotType(type) {
+  return variantContainerSlotTypes.has(String(type || ""));
+}
+
+function hasVariantContainerSlotSignature(method) {
+  return memberSignatureTypes(method).some(isVariantContainerSlotType);
+}
+
 function isNativeDirectArgumentType(type) {
+  if (isVariantContainerSlotType(type)) {
+    return true;
+  }
   if (isCallableVariantSlotType(type)) {
     return true;
   }
@@ -490,6 +419,9 @@ function isNativeDirectArgumentType(type) {
 }
 
 function isNativeDirectReturnType(type) {
+  if (isVariantContainerSlotType(type)) {
+    return true;
+  }
   if (isCallableVariantSlotType(type)) {
     return true;
   }
@@ -503,6 +435,9 @@ function isNativeDirectReturnType(type) {
 }
 
 function isNativeDirectPropertyType(type) {
+  if (isEngineTypedHostComplexContainerType(type) || type === "Callable") {
+    return true;
+  }
   if (isIntegerLikeGodotFlagType(type)) {
     return true;
   }
@@ -543,6 +478,20 @@ function isSafeAccessorMethod(method) {
     !method.isVirtual &&
     !method.is_virtual
   );
+}
+
+function findClassMethodInHierarchy(cls, methodName) {
+  let current = cls;
+  const seen = new Set();
+  while (current && !seen.has(current.name)) {
+    seen.add(current.name);
+    const method = (current.methods || []).find((candidate) => candidate.name === methodName);
+    if (method) {
+      return method;
+    }
+    current = classByName.get(current.inherits) || null;
+  }
+  return null;
 }
 
 function isIntegerAbiCompatibleType(a, b) {
@@ -598,9 +547,8 @@ function hasNativeDirectPropertyAccessorProof(cls, property) {
   if (!isNativeDirectPropertyType(property.type)) {
     return false;
   }
-  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
-  const getter = methodsByName.get(propertyGetterName(property));
-  const setter = methodsByName.get(propertySetterName(property));
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  const setter = findClassMethodInHierarchy(cls, propertySetterName(property));
   const getterOk =
     isSafeAccessorMethod(getter) &&
     (getter.arguments || []).length === 0 &&
@@ -621,9 +569,8 @@ function hasNativeDirectSetterReturnIgnoredPropertyAccessorProof(cls, property) 
   if (!isNativeDirectPropertyType(property.type) || Number.isInteger(property.index)) {
     return false;
   }
-  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
-  const getter = methodsByName.get(propertyGetterName(property));
-  const setter = methodsByName.get(propertySetterName(property));
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  const setter = findClassMethodInHierarchy(cls, propertySetterName(property));
   const setterArgs = setter?.arguments || [];
   return (
     isSafeAccessorMethod(getter) &&
@@ -640,9 +587,8 @@ function hasNativeDirectCompatiblePropertyAccessorProof(cls, property) {
   if (!isNativeDirectPropertyType(property.type)) {
     return false;
   }
-  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
-  const getter = methodsByName.get(propertyGetterName(property));
-  const setter = methodsByName.get(propertySetterName(property));
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  const setter = findClassMethodInHierarchy(cls, propertySetterName(property));
   const setterArgs = setter?.arguments || [];
   if (!isSafeAccessorMethod(getter) || !isSafeAccessorMethod(setter) || setterArgs.length !== 1) {
     return false;
@@ -668,9 +614,8 @@ function hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property) {
   if (Number.isInteger(property.index) || !isObjectClassType(property.type)) {
     return false;
   }
-  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
-  const getter = methodsByName.get(propertyGetterName(property));
-  const setter = methodsByName.get(propertySetterName(property));
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  const setter = findClassMethodInHierarchy(cls, propertySetterName(property));
   const setterArgs = setter?.arguments || [];
   if (!isSafeAccessorMethod(getter) || !isSafeAccessorMethod(setter) || setterArgs.length !== 1) {
     return false;
@@ -691,8 +636,7 @@ function hasNativeDirectReadonlyPropertyAccessorProof(cls, property) {
   if (Number.isInteger(property.index) || !isReadonlyProperty(property)) {
     return false;
   }
-  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
-  const getter = methodsByName.get(propertyGetterName(property));
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
   const getterReturnType = getter?.returnType;
   return (
     isSafeAccessorMethod(getter) &&
@@ -710,9 +654,8 @@ function hasNativeDirectIndexedPropertyAccessorProof(cls, property) {
   if (!isNativeDirectPropertyType(property.type) || !Number.isInteger(property.index)) {
     return false;
   }
-  const methodsByName = new Map((cls.methods || []).map((method) => [method.name, method]));
-  const getter = methodsByName.get(propertyGetterName(property));
-  const setter = methodsByName.get(propertySetterName(property));
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  const setter = findClassMethodInHierarchy(cls, propertySetterName(property));
   const getterArgs = getter?.arguments || [];
   const setterArgs = setter?.arguments || [];
   const getterOk =
@@ -727,6 +670,55 @@ function hasNativeDirectIndexedPropertyAccessorProof(cls, property) {
     isIntegerAbiCompatibleType(setterArgs[1].type, property.type) &&
     (setter.returnType === "void" || setter.returnType === "Nil");
   return getterOk && setterOk;
+}
+
+function hasNativeDirectCompletePropertyAccessorProof(cls, property) {
+  const indexed = Number.isInteger(property.index);
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  const setter = hasPropertySetter(property)
+    ? findClassMethodInHierarchy(cls, propertySetterName(property))
+    : null;
+  const getterArgs = getter?.arguments || [];
+  const setterArgs = setter?.arguments || [];
+  const getterReturnType = getter?.returnType || "void";
+  const setterValueType = setterArgs[indexed ? 1 : 0]?.type || "void";
+  const getterOk =
+    isSafeAccessorMethod(getter) &&
+    getterArgs.length === (indexed ? 1 : 0) &&
+    (!indexed || isIndexedAccessorIndexType(getterArgs[0].type)) &&
+    isEngineTypedHostClosedType(getterReturnType) &&
+    getterReturnType !== "void" &&
+    getterReturnType !== "Nil";
+  if (!getterOk) {
+    return false;
+  }
+  if (!hasPropertySetter(property)) {
+    return true;
+  }
+  return (
+    isSafeAccessorMethod(setter) &&
+    setterArgs.length === (indexed ? 2 : 1) &&
+    (!indexed || isIndexedAccessorIndexType(setterArgs[0].type)) &&
+    setterValueType === getterReturnType &&
+    isEngineTypedHostClosedType(setterValueType) &&
+    (setter.returnType === "void" ||
+      setter.returnType === "Nil" ||
+      isIgnorablePropertySetterReturnType(setter.returnType))
+  );
+}
+
+function dynamicSerializedPropertyReason(cls, property) {
+  const getter = findClassMethodInHierarchy(cls, propertyGetterName(property));
+  if (!isSafeAccessorMethod(getter)) {
+    return "missing-public-property-getter";
+  }
+  if (hasPropertySetter(property)) {
+    const setter = findClassMethodInHierarchy(cls, propertySetterName(property));
+    if (!isSafeAccessorMethod(setter)) {
+      return "missing-public-property-setter";
+    }
+  }
+  return null;
 }
 
 function isNativeUtilityType(type) {
@@ -745,7 +737,7 @@ function utilityRejectionReason(fn) {
 
 function isNativeVariantMathUtility(fn) {
   return (
-    nativeVariantMathUtilityAllowlist.has(fn.name) &&
+    variantMathUtilitySemantics.has(fn.name) &&
     !fn.isVararg &&
     !fn.is_vararg &&
     fn.returnType === "Variant" &&
@@ -758,7 +750,7 @@ function isNativeVariantQueryUtility(fn) {
   const safeArgumentTypes = new Set(["Variant", "int", "String"]);
   const safeReturnTypes = new Set(["Variant", "int", "String"]);
   return (
-    nativeVariantQueryUtilityAllowlist.has(fn.name) &&
+    variantQueryUtilitySemantics.has(fn.name) &&
     !fn.isVararg &&
     !fn.is_vararg &&
     safeReturnTypes.has(fn.returnType) &&
@@ -771,7 +763,7 @@ function isNativePackedOrRidUtility(fn) {
   const safeArgumentTypes = new Set(["Variant", "int", "PackedByteArray"]);
   const safeReturnTypes = new Set(["Variant", "PackedByteArray", "PackedInt64Array", "RID"]);
   return (
-    nativePackedOrRidUtilityAllowlist.has(fn.name) &&
+    packedOrRidUtilitySemantics.has(fn.name) &&
     !fn.isVararg &&
     !fn.is_vararg &&
     safeReturnTypes.has(fn.returnType) &&
@@ -783,7 +775,7 @@ function isNativeObjectUtility(fn) {
   const safeArgumentTypes = new Set(["Variant", "int"]);
   const safeReturnTypes = new Set(["Variant", "Object", "bool"]);
   return (
-    nativeObjectUtilityAllowlist.has(fn.name) &&
+    objectUtilitySemantics.has(fn.name) &&
     !fn.isVararg &&
     !fn.is_vararg &&
     safeReturnTypes.has(fn.returnType) &&
@@ -794,7 +786,7 @@ function isNativeObjectUtility(fn) {
 function isNativeVarargUtility(fn) {
   const safeReturnTypes = new Set(["Variant", "String", "void", "Nil"]);
   return (
-    nativeVarargUtilityAllowlist.has(fn.name) &&
+    varargUtilitySemantics.has(fn.name) &&
     (fn.isVararg || fn.is_vararg) &&
     safeReturnTypes.has(fn.returnType || "void") &&
     (fn.arguments || []).length > 0 &&
@@ -802,25 +794,25 @@ function isNativeVarargUtility(fn) {
   );
 }
 
-function isManualNativeDirectArgumentType(type) {
-  return isNativeDirectArgumentType(type) || (godotClasses.has(type) && !isUnsafeNativeDirectType(type));
-}
-
-function isManualNativeDirectReturnType(type) {
-  return isNativeDirectReturnType(type) || (godotClasses.has(type) && !isUnsafeNativeDirectType(type));
-}
-
-function isNativeDirectMethod(method, member) {
-  if (nativeDirectMethodAllowlist.has(member)) {
-    return (
-      !method.isVararg &&
-      !method.is_vararg &&
-      method.arguments.every((arg) => isManualNativeDirectArgumentType(arg.type)) &&
-      isManualNativeDirectReturnType(method.returnType)
-    );
+function isVariantContainerSlotDirectMethod(method, member) {
+  if (!hasVariantContainerSlotSignature(method)) {
+    return false;
+  }
+  if (objectSemanticVariantReturnMethods.has(member)) {
+    return false;
   }
   if (method.name.startsWith("_") || method.isVararg || method.is_vararg || method.isVirtual || method.is_virtual) {
     return false;
+  }
+  return method.arguments.every((arg) => isNativeDirectArgumentType(arg.type)) && isNativeDirectReturnType(method.returnType);
+}
+
+function isNativeDirectMethod(method, member) {
+  if (method.name.startsWith("_") || method.isVararg || method.is_vararg || method.isVirtual || method.is_virtual) {
+    return false;
+  }
+  if (hasVariantContainerSlotSignature(method)) {
+    return isVariantContainerSlotDirectMethod(method, member);
   }
   return method.arguments.every((arg) => isNativeDirectArgumentType(arg.type)) && isNativeDirectReturnType(method.returnType);
 }
@@ -878,7 +870,9 @@ const typedFastPathMembers = [];
 const genericVariantMembers = [];
 const nativeDirectCallMembers = [];
 const nativeDirectPropertyMembers = [];
-const ptrcallCandidates = [];
+const dynamicSerializedPropertyMembers = [];
+const unclassifiedPropertyMembers = [];
+const variantContainerSlotCandidates = [];
 const methodBindSignatureFamilyCandidates = [];
 const methodBindVariantCallCandidates = [];
 const utilityFastPathFunctions = [];
@@ -891,27 +885,64 @@ for (const cls of registry.classes) {
     const member = `${cls.name}.${method.name}`;
     const entries = methodSignatureEntries(cls, method);
     const objectSemanticVariantReturn = objectSemanticVariantReturnMethods.has(member);
+    const variantContainerSlotCandidate = isVariantContainerSlotDirectMethod(method, member);
+    if (variantContainerSlotCandidate) {
+      const abiSafe = true;
+      const returnMaterializable = true;
+      const aliasPreserving = false;
+      const transportSupported = false;
+      variantContainerSlotCandidates.push({
+        member,
+        kind: "method",
+        reason: "generated-direct-variant-container-slot-candidate",
+        signatureKey: methodSignatureKey(method),
+        returnType: method.returnType || "void",
+        argumentTypes: (method.arguments || []).map((arg) => arg.type || "Variant"),
+        argumentCount: (method.arguments || []).length,
+        abiSafe,
+        returnMaterializable,
+        aliasPreserving,
+        transportSupported,
+        commercialSemanticSafe: abiSafe && returnMaterializable && aliasPreserving && transportSupported,
+        semanticBoundary: "native-snapshot-only; typed-abi-v2-container-handles-pending",
+      });
+    }
     const directSafe = isNativeDirectMethod(method, member);
     if (objectSemanticVariantReturn) {
       typedFastPathMembers.push({ member, kind: "method", reason: "object-semantic-variant-return" });
       nativeDirectCallMembers.push({ member, kind: "method", reason: "object-semantic-variant-return" });
     } else if (directSafe) {
+      const variantContainerSlotSignature = hasVariantContainerSlotSignature(method);
       const callableVariantSlotSignature = hasCallableVariantSlotSignature(method);
       typedFastPathMembers.push({
         member,
         kind: "method",
-        reason: callableVariantSlotSignature
+        reason: variantContainerSlotSignature
+          ? "variant-container-slot-signature-is-static"
+          : callableVariantSlotSignature
           ? "callable-variant-slot-signature-is-static"
           : "all-argument-and-return-types-are-static",
       });
       nativeDirectCallMembers.push({
         member,
         kind: "method",
-        reason: callableVariantSlotSignature
+        reason: variantContainerSlotSignature
+          ? "native-direct-variant-container-slot-method-call"
+          : callableVariantSlotSignature
           ? "native-direct-callable-variant-slot-method-call"
           : "native-direct-method-call",
       });
-      if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "method", reason: "profile-hot-member" });
+    } else if (isEngineTypedHostComplexContainerMethod(method)) {
+      typedFastPathMembers.push({
+        member,
+        kind: "method",
+        reason: "engine-typed-host-complex-container-signature-is-static",
+      });
+      nativeDirectCallMembers.push({
+        member,
+        kind: "method",
+        reason: "engine-typed-host-complex-container-method-call",
+      });
     } else if (isTypedArrayAbiMethod(cls, method)) {
       typedFastPathMembers.push({ member, kind: "method", reason: "typedarray-container-signature-is-static" });
     } else {
@@ -958,14 +989,15 @@ for (const cls of registry.classes) {
     const objectCovariantAccessorProof = hasNativeDirectObjectCovariantPropertyAccessorProof(cls, property);
     const readonlyAccessorProof = hasNativeDirectReadonlyPropertyAccessorProof(cls, property);
     const setterReturnIgnoredAccessorProof = hasNativeDirectSetterReturnIgnoredPropertyAccessorProof(cls, property);
+    const completeAccessorProof = hasNativeDirectCompletePropertyAccessorProof(cls, property);
     if (
-      nativeDirectPropertyAllowlist.has(member) ||
       accessorProof ||
       indexedAccessorProof ||
       compatibleAccessorProof ||
       objectCovariantAccessorProof ||
       readonlyAccessorProof ||
-      setterReturnIgnoredAccessorProof
+      setterReturnIgnoredAccessorProof ||
+      completeAccessorProof
     ) {
       typedFastPathMembers.push({ member, kind: "property", reason: "property-type-is-static" });
       nativeDirectPropertyMembers.push({
@@ -983,16 +1015,21 @@ for (const cls of registry.classes) {
                   ? "native-direct-readonly-property-accessor-proof"
                   : setterReturnIgnoredAccessorProof
                     ? "native-direct-setter-return-ignored-property-accessor-proof"
-                    : "native-direct-property-accessor",
+                    : completeAccessorProof
+                      ? "native-direct-complete-property-accessor-proof"
+                      : "native-direct-property-accessor",
       });
-      if (hotMembers.has(member)) ptrcallCandidates.push({ member, kind: "property", reason: "profile-hot-member" });
-    } else if (typedArrayElementType(property.type) !== null && isTypedEntry(entry)) {
-      typedFastPathMembers.push({ member, kind: "property", reason: "typedarray-container-property-is-static" });
     } else {
+      const dynamicReason = dynamicSerializedPropertyReason(cls, property);
       const reason = isTypedEntry(entry)
         ? "requires-native-direct-safety-proof:property-accessor"
         : genericReason("requires-generic-variant-type", [entry]);
       genericVariantMembers.push({ member, kind: "property", reason });
+      if (dynamicReason) {
+        dynamicSerializedPropertyMembers.push({ member, kind: "property", reason: dynamicReason });
+      } else {
+        unclassifiedPropertyMembers.push({ member, kind: "property", reason });
+      }
     }
   }
 
@@ -1031,7 +1068,7 @@ for (const fn of registry.utilityFunctions || []) {
               ? "utility-signature-is-vararg"
               : "utility-signature-is-static";
     utilityFastPathFunctions.push({ function: fn.name, kind: "utility", reason });
-    if (nativeUtilityPtrcallAllowlist.has(fn.name) || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility || isVarargUtility) {
+    if (isStaticUtility || isVariantMathUtility || isVariantQueryUtility || isPackedOrRidUtility || isObjectUtility || isVarargUtility) {
       utilityPtrcallCandidates.push({ function: fn.name, kind: "utility", reason });
     }
   } else {
@@ -1046,13 +1083,18 @@ for (const fn of registry.utilityFunctions || []) {
 const report = {
   schemaVersion: 1,
   generatedFromFullApiRegistry: true,
+  totalProperties: registry.classes.reduce(
+    (total, cls) => total + (cls.properties || []).length,
+    0,
+  ),
   totalMembers: typedFastPathMembers.length + genericVariantMembers.length + unsupportedMembers.length,
   typedFastPathMembers,
   genericVariantMembers,
   nativeDirectCallMembers,
   nativeDirectPropertyMembers,
-  ptrcallCandidates,
-  profilePtrcallCandidates: ptrcallCandidates,
+  dynamicSerializedPropertyMembers,
+  unclassifiedPropertyMembers,
+  variantContainerSlotCandidates,
   methodBindSignatureFamilyMaxArgs: methodBindPtrcallMaxArgs,
   methodBindExtendedArgSignatureFamilyCandidates: methodBindSignatureFamilyCandidates.filter((item) =>
     item.argumentCount >= 4 && item.argumentCount <= methodBindPtrcallMaxArgs).length,

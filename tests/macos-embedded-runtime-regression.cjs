@@ -12,7 +12,6 @@ const gdextension = fs.readFileSync(
 const sconstruct = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "SConstruct"), "utf8");
 const outputPaths = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "build", "scons", "output_paths.py"), "utf8");
 const macosRunner = fs.readFileSync(path.join(root, "tests", "run-godot-macos-embedded-export.cjs"), "utf8");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 const macosPreset = findPresetByName(exportPresets, "macOS Embedded JS");
 assert.ok(macosPreset, "macOS Embedded JS preset not found.");
@@ -32,8 +31,6 @@ assert.match(outputPaths, /libjsbradge_runtime/);
 assert.match(sconstruct, /env\.SharedLibrary\(/);
 assert.match(sconstruct, /runtime_output_path\(platform_name, arch_name, target_name, runtime_variant, env\)/);
 
-assert.equal(packageJson.scripts["test:godot-macos-embedded-export"], "node tests/run-godot-macos-embedded-export.cjs");
-assert.equal(packageJson.scripts["test:macos-embedded-runtime"], "node tests/macos-embedded-runtime-regression.cjs");
 assert.match(macosRunner, /macos_embedded_export_requires_macos_runner/);
 assert.match(macosRunner, /ensureMacosNativeRuntime/);
 assert.match(macosRunner, /validateMacosExport/);

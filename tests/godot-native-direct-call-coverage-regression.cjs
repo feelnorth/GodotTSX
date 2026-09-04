@@ -15,7 +15,8 @@ assert.equal(report.schemaVersion, 1);
 assert.equal(report.generatedFromFullApiRegistry, true);
 assert.ok(Array.isArray(report.nativeDirectCallMembers), "nativeDirectCallMembers must exist");
 assert.ok(Array.isArray(report.nativeDirectPropertyMembers), "nativeDirectPropertyMembers must exist");
-assert.ok(Array.isArray(report.profilePtrcallCandidates), "profilePtrcallCandidates must exist");
+assert.equal("profilePtrcallCandidates" in report, false);
+assert.equal("ptrcallCandidates" in report, false);
 
 assert.ok(
   report.nativeDirectCallMembers.length >= 8000,
@@ -48,12 +49,8 @@ for (const member of ["GraphEdit.zoom", "Label.text", "GraphFrame.tint_color"]) 
   );
 }
 assert.ok(
-  report.profilePtrcallCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"),
-  "profile ptrcall candidates must retain existing hot members",
-);
-assert.ok(
-  report.profilePtrcallCandidates.length < report.nativeDirectCallMembers.length,
-  "profile ptrcall candidates must remain a hot subset, not masquerade as full direct-call coverage",
+  report.methodBindSignatureFamilyCandidates.some((item) => item.member === "RigidBody3D.apply_central_impulse"),
+  "generic MethodBind signature analysis must include RigidBody3D.apply_central_impulse",
 );
 
 console.log("Godot native direct call coverage regression passed.");

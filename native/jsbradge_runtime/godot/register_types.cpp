@@ -5,6 +5,7 @@
 #include "jsbradge_script_language.h"
 #include "jsbradge_script_resource_loader.h"
 #include "jsbradge_script_resource_saver.h"
+#include "../backends/v8/v8_runtime.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/resource_loader.hpp>
@@ -134,6 +135,8 @@ void uninitialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
   jsbradge_register_trace("uninitialize_module:script-language-delete-before");
   JsBradgeRuntime::set_script_language_debug_bridge(nullptr, nullptr, nullptr);
   JsBradgeScriptLanguage::delete_singleton();
+  jsbradge_register_trace("uninitialize_module:v8-platform-dispose-before");
+  shutdown_v8_runtime_platform();
   jsbradge_register_trace("uninitialize_module:done");
 }
 

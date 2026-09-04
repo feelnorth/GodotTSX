@@ -13,7 +13,7 @@ const exportScript = read("tests/run-godot-web-export.cjs");
 const exportPresets = read("godot-js-bridge-demo/export_presets.cfg");
 const singleScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
 const ballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_ball.tscn");
-const gameManagerSource = read("sample-game/puerts-basketball/JSGameManager.ts");
+const gameManagerSource = read("sample-game/basketball/JSGameManager.ts");
 
 assert.match(
   exportPresets,
@@ -79,11 +79,6 @@ assert.doesNotMatch(
   "Basketball scene must not depend on a C++ basketball gameplay service.",
 );
 
-assert.doesNotMatch(
-  singleScene,
-  /\.gd"|js_script_component\.gd|name="JsScriptComponent"|name="JSGameManagerHost"|name="WebPapiDispatcher"/,
-  "Basketball scene must not mount legacy GDScript JS runtime components or the old Web PAPI host.",
-);
 assert.match(
   singleScene,
   /type="JsBradgeRuntime"[\s\S]*\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/,

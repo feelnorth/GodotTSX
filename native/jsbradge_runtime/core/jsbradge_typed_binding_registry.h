@@ -1,7 +1,10 @@
 #pragma once
 
+#include "jsbradge_native_variant_arena.h"
 #include "jsbradge_typed_handles.h"
+#include "jsbradge_typed_call_frame.h"
 #include "jsbradge_typed_value_codec.h"
+#include "jsbradge_variant_cell_store.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/templates/hash_map.hpp>
@@ -14,16 +17,125 @@ namespace godot {
 
 static constexpr int JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS = 14;
 
+class JsBradgeTypedBindingRegistry;
+
+enum class JsBradgeTypedDisposalMode : uint8_t {
+  NONE = 0,
+  IMMEDIATE_FREE = 1,
+  DEFERRED_QUEUE_FREE = 2,
+};
+
+enum class JsBradgeTypedMethodCallKind : uint8_t {
+  INSTANCE = 0,
+  SINGLETON = 1,
+  STATIC = 2,
+};
+
+struct JsBradgeValidatedObject {
+  Object *native_ptr = nullptr;
+  uint32_t class_id = 0;
+  bool resolved = false;
+  JsBradgeEngineObjectV1 engine_object_ptr = nullptr;
+  Object **native_ptr_slot = nullptr;
+};
+
+JsBradgeEngineObjectV1 jsbradge_validated_engine_object(
+    const JsBradgeValidatedObject &object);
+Object *jsbradge_require_validated_native_ptr(
+    const JsBradgeValidatedObject &object);
+
+struct JsBradgeValidatedObjectCall {
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeValidatedObject receiver;
+  JsBradgeValidatedObject arguments[JSBRADGE_TYPED_MAX_ARGS];
+  JsBradgeTypedMethodCallKind method_call_kind =
+      JsBradgeTypedMethodCallKind::INSTANCE;
+};
+
+typedef bool (*JsBradgeTypedDirectObjectMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated);
+typedef bool (*JsBradgeTypedDirectBoolMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    bool &out_value);
+typedef bool (*JsBradgeTypedDirectIntMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    int64_t &out_value);
+typedef bool (*JsBradgeTypedDirectFloatMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    double &out_value);
+typedef bool (*JsBradgeTypedDirectBoolArgVoidMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    bool value);
+typedef bool (*JsBradgeTypedDirectIntArgVoidMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    int64_t value);
+typedef bool (*JsBradgeTypedDirectFloatArgVoidMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    double value);
+typedef bool (*JsBradgeTypedDirectRawArgsVoidMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    const void **arguments);
+typedef bool (*JsBradgeTypedDirectRawArgsScalarMethodThunk)(
+    const JsBradgeValidatedObjectCall &validated,
+    const void **arguments,
+    void *return_value);
+
+enum class JsBradgeTypedSignalOperation : uint8_t {
+  CONNECT = 0,
+  IS_CONNECTED = 1,
+  DISCONNECT = 2,
+};
+
 typedef JsBradgeTypedCallResult (*JsBradgeTypedMethodThunk)(
     JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
+    const JsBradgeValidatedObjectCall &validated,
+    JsBradgeTypedCallFrame &frame);
+
+typedef JsBradgeTypedCallResult (*JsBradgeTypedPropertyThunk)(
+    JsBradgeTypedHandleStore &store,
+    const JsBradgeValidatedObjectCall &validated,
     const JsBradgeTypedValue *args,
     int arg_count);
 
+enum class JsBradgeTypedScalarKind : uint8_t {
+  NONE = 0,
+  BOOL = 1,
+  INT = 2,
+  FLOAT = 3,
+};
+
+struct JsBradgeTypedScalarValue {
+  bool bool_value = false;
+  int64_t int_value = 0;
+  double float_value = 0.0;
+};
+
+typedef bool (*JsBradgeTypedScalarPropertyGetter)(
+    JsBradgeEngineObjectV1 engine_receiver,
+    JsBradgeTypedScalarValue &out_value);
+typedef bool (*JsBradgeTypedScalarPropertySetter)(
+    JsBradgeEngineObjectV1 engine_receiver,
+    const JsBradgeTypedScalarValue &value);
+
+typedef bool (*JsBradgeTypedFlatPropertyGetter)(
+    JsBradgeEngineObjectV1 engine_receiver,
+    JsBradgeTypedFlatValue &out_value);
+typedef bool (*JsBradgeTypedFlatPropertySetter)(
+    JsBradgeEngineObjectV1 engine_receiver,
+    const JsBradgeTypedFlatValue &value);
+
+typedef bool (*JsBradgeTypedNativeVariantPropertyGetter)(
+    JsBradgeEngineObjectV1 engine_receiver,
+    Variant &out_value);
+typedef bool (*JsBradgeTypedNativeVariantPropertySetter)(
+    JsBradgeEngineObjectV1 engine_receiver,
+    const Variant &value);
+
 typedef JsBradgeTypedCallResult (*JsBradgeTypedSignalThunk)(
     JsBradgeTypedHandleStore &store,
-    uint64_t object_handle,
+    const JsBradgeValidatedObjectCall &validated,
     uint32_t signal_id,
+    JsBradgeTypedSignalOperation operation,
     const JsBradgeTypedValue *args,
     int arg_count);
 
@@ -31,10 +143,11 @@ typedef JsBradgeTypedCallResult (*JsBradgeTypedConstructorThunk)(JsBradgeTypedHa
 
 typedef JsBradgeTypedCallResult (*JsBradgeTypedUtilityThunk)(
     JsBradgeTypedHandleStore &store,
+    const JsBradgeValidatedObjectCall &validated,
     const JsBradgeTypedValue *args,
     int arg_count);
 
-struct JsBradgeMethodBindPtrcallHotspot {
+struct JsBradgeMethodBindPtrcallBinding {
   const char *class_name = nullptr;
   const char *member_name = nullptr;
   const char *kind = nullptr;
@@ -60,22 +173,126 @@ struct JsBradgeMethodBindPtrcallHotspot {
   bool has_property_index = false;
   int64_t property_index = 0;
   bool variant_call = false;
+  uint32_t declaring_class_id = 0;
 };
 
 class JsBradgeTypedBindingRegistry {
 public:
+  JsBradgeTypedBindingRegistry();
+
   void register_constructor(uint32_t class_id, JsBradgeTypedConstructorThunk thunk);
-  void register_typed_method(uint32_t class_id, uint32_t method_id, JsBradgeTypedMethodThunk thunk);
-  void register_typed_property_getter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
-  void register_typed_property_setter(uint32_t class_id, uint32_t property_id, JsBradgeTypedMethodThunk thunk);
-  void register_typed_signal(uint32_t class_id, uint32_t signal_id, JsBradgeTypedSignalThunk thunk);
-  void register_utility_function(uint32_t function_id, JsBradgeTypedUtilityThunk thunk);
-  void register_methodbind_ptrcall_hotspot(const JsBradgeMethodBindPtrcallHotspot &hotspot);
+  void register_typed_method(
+      uint32_t class_id,
+      uint32_t method_id,
+      JsBradgeTypedMethodThunk thunk,
+      uint64_t packed_array_signature = 0,
+      uint32_t declaring_class_id = 0,
+      JsBradgeTypedDisposalMode disposal_mode = JsBradgeTypedDisposalMode::NONE,
+      bool is_static = false);
+  void register_typed_property_getter(
+      uint32_t class_id,
+      uint32_t property_id,
+      JsBradgeTypedPropertyThunk thunk,
+      uint32_t declaring_class_id = 0);
+  void register_typed_property_setter(
+      uint32_t class_id,
+      uint32_t property_id,
+      JsBradgeTypedPropertyThunk thunk,
+      JsBradgePackedArrayKind packed_array_kind = JsBradgePackedArrayKind::NONE,
+      uint32_t declaring_class_id = 0);
+  void register_typed_signal(
+      uint32_t class_id,
+      uint32_t signal_id,
+      JsBradgeTypedSignalThunk thunk,
+      uint32_t declaring_class_id = 0);
+  void register_typed_class(
+      uint32_t class_id,
+      uint32_t parent_class_id,
+      const char *class_name);
+  bool is_typed_class_compatible(uint32_t class_id, uint32_t declaring_class_id) const;
+  bool is_typed_object_compatible(
+      Object *object,
+      uint32_t class_id,
+      uint32_t declaring_class_id) const;
+  bool is_typed_object_ref_counted(Object *object, uint32_t class_id) const;
+  bool is_typed_object_class_consistent(Object *object, uint32_t class_id) const;
+  void register_utility_function(
+      uint32_t function_id,
+      JsBradgeTypedUtilityThunk thunk,
+      uint64_t packed_array_signature = 0);
+  JsBradgePackedArrayKind typed_method_packed_array_kind(
+      uint32_t class_id,
+      uint32_t method_id,
+      int argument_index) const;
+  uint64_t typed_method_packed_array_signature(uint32_t class_id, uint32_t method_id) const;
+  JsBradgeTypedDisposalMode typed_method_disposal_mode(
+      uint32_t class_id,
+      uint32_t method_id) const;
+  JsBradgeTypedDisposalMode typed_method_disposal_mode(uint32_t method_id) const;
+  JsBradgeTypedMethodThunk resolve_typed_method_thunk(
+      uint32_t class_id,
+      uint32_t method_id,
+      uint32_t declaring_class_id,
+      JsBradgeTypedDisposalMode disposal_mode) const;
+  bool resolve_typed_property_binding(
+      uint32_t class_id,
+      uint32_t property_id,
+      JsBradgeTypedPropertyThunk &out_getter_thunk,
+      JsBradgeTypedPropertyThunk &out_setter_thunk,
+      uint32_t &out_declaring_class_id,
+      JsBradgePackedArrayKind &out_packed_array_kind) const;
+  JsBradgePackedArrayKind typed_property_packed_array_kind(uint32_t class_id, uint32_t property_id) const;
+  JsBradgePackedArrayKind utility_packed_array_kind(uint32_t function_id, int argument_index) const;
+  uint64_t utility_packed_array_signature(uint32_t function_id) const;
+#ifdef DEBUG_ENABLED
+  bool test_override_typed_method_packed_array_signature(
+      uint32_t class_id,
+      uint32_t method_id,
+      uint64_t packed_array_signature);
+  bool test_override_typed_property_packed_array_kind(
+      uint32_t class_id,
+      uint32_t property_id,
+      uint8_t raw_kind);
+#endif
+  void register_methodbind_ptrcall_binding(const JsBradgeMethodBindPtrcallBinding &binding);
   Dictionary get_methodbind_ptrcall_report() const;
-  void mark_ptrcall_candidate(const char *member);
+  void note_generated_method_dispatch();
+  void note_generated_property_dispatch();
+  JsBradgeNativeVariantArena &native_variants();
+  const JsBradgeNativeVariantArena &native_variants() const;
+  JsBradgeNativeVariantError start_native_variant_session();
+  JsBradgeNativeVariantError native_variant_safepoint();
+  JsBradgeNativeVariantError teardown_native_variants();
+  JsBradgeVariantCellStore &variant_cells();
+  const JsBradgeVariantCellStore &variant_cells() const;
   void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
+  void set_signal_disconnector(JsBradgeTypedSignalDisconnector disconnector, void *user_data);
+  void set_signal_query(JsBradgeTypedSignalQuery query, void *user_data);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  void set_before_ref_release_hook_for_test(
+      JsBradgeTypedBeforeRefReleaseTestHook hook,
+      void *user_data);
+#endif
   uint64_t bind_object(Object *object, uint32_t class_id, bool js_owned = false);
+  uint64_t bind_object_with_lifetime_guard(
+      Object *object,
+      uint32_t class_id,
+      bool js_owned,
+      const JsBradgeTypedObjectLifetimeGuard &lifetime_guard);
+  bool attach_object_lifetime_guard(
+      uint64_t object_handle,
+      const JsBradgeTypedObjectLifetimeGuard &lifetime_guard);
+  Object *resolve_object_ptr_for_lifetime_guard(
+      uint64_t object_handle,
+      uint32_t expected_class_id = 0);
+  bool retain_object(uint64_t object_handle);
   bool release_object(uint64_t object_handle);
+  bool release_validated_object(
+      uint64_t object_handle,
+      Object *validated_native_ptr,
+      bool native_destroyed);
+  bool dispose_object(uint64_t object_handle);
+  void clear_object_handles();
   Object *resolve_object_ptr(uint64_t object_handle, uint32_t expected_class_id = 0);
   JsBradgeTypedCallResult call_constructor(uint32_t class_id);
   JsBradgeTypedCallResult call_typed_method(
@@ -84,10 +301,60 @@ public:
       uint64_t object_handle,
       const JsBradgeTypedValue *args,
       int arg_count);
+  JsBradgeTypedCallResult call_typed_method_v2(
+      uint32_t class_id,
+      uint32_t method_id,
+      uint64_t object_handle,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_typed_method_v2_validated(
+      uint32_t class_id,
+      uint32_t method_id,
+      const JsBradgeValidatedObjectCall &validated,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_singleton_typed_method_v2(
+      uint32_t class_id,
+      uint32_t method_id,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_singleton_typed_method_v2_validated(
+      uint32_t class_id,
+      uint32_t method_id,
+      const JsBradgeValidatedObjectCall &validated,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_static_typed_method_v2(
+      uint32_t class_id,
+      uint32_t method_id,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_static_typed_method_v2_validated(
+      uint32_t class_id,
+      uint32_t method_id,
+      const JsBradgeValidatedObjectCall &validated,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_cached_typed_method_v2_validated(
+      JsBradgeTypedMethodThunk thunk,
+      uint32_t class_id,
+      uint32_t declaring_class_id,
+      const JsBradgeValidatedObjectCall &validated,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_typed_destructive_method_validated(
+      uint32_t class_id,
+      uint32_t method_id,
+      JsBradgeTypedDisposalMode disposal_mode,
+      const JsBradgeValidatedObjectCall &validated,
+      JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult commit_mutations(JsBradgeTypedCallFrame &frame);
   JsBradgeTypedCallResult call_typed_property_get(
       uint32_t class_id,
       uint32_t property_id,
       uint64_t object_handle);
+  JsBradgeTypedCallResult call_typed_property_get_validated(
+      uint32_t class_id,
+      uint32_t property_id,
+      const JsBradgeValidatedObjectCall &validated);
+  JsBradgeTypedCallResult call_cached_typed_property_get_validated(
+      JsBradgeTypedPropertyThunk thunk,
+      uint32_t class_id,
+      uint32_t declaring_class_id,
+      const JsBradgeValidatedObjectCall &validated);
   JsBradgeTypedCallResult call_typed_property_set(
       uint32_t class_id,
       uint32_t property_id,
@@ -100,53 +367,180 @@ public:
       uint64_t object_handle,
       const JsBradgeTypedValue *args,
       int arg_count);
+  JsBradgeTypedCallResult call_typed_property_set_validated(
+      uint32_t class_id,
+      uint32_t property_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_cached_typed_property_set_validated(
+      JsBradgeTypedPropertyThunk thunk,
+      uint32_t class_id,
+      uint32_t declaring_class_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedValue *args,
+      int arg_count);
   JsBradgeTypedCallResult call_utility_function(
       uint32_t function_id,
       const JsBradgeTypedValue *args,
       int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_connect_validated(
+      uint32_t class_id,
+      uint32_t signal_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_is_connected(
+      uint32_t class_id,
+      uint32_t signal_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_is_connected_validated(
+      uint32_t class_id,
+      uint32_t signal_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_disconnect(
+      uint32_t class_id,
+      uint32_t signal_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_disconnect_validated(
+      uint32_t class_id,
+      uint32_t signal_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedValue *args,
+      int arg_count);
+  JsBradgeTypedCallResult call_utility_function_v2(
+      uint32_t function_id,
+      const JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_utility_function_v2_validated(
+      uint32_t function_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &frame);
   JsBradgeTypedCallResult call_builtin_method(
       uint32_t builtin_class_id,
       uint32_t method_id,
       const JsBradgeTypedValue &base,
       const JsBradgeTypedValue *args,
       int arg_count);
-
+  JsBradgeTypedCallResult call_builtin_method_v2(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      const JsBradgeTypedValue &base,
+      const JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_builtin_method_v2_validated(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      const JsBradgeTypedValue &base,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_builtin_method_v2_validated_native_base(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      Variant &base,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_static_builtin_method_v2(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      const JsBradgeTypedCallFrame &frame);
+  JsBradgeTypedCallResult call_static_builtin_method_v2_validated(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &frame);
 private:
+  struct TypedMethodEntry {
+    JsBradgeTypedMethodThunk thunk = nullptr;
+    uint32_t declaring_class_id = 0;
+    JsBradgeTypedDisposalMode disposal_mode = JsBradgeTypedDisposalMode::NONE;
+    bool is_static = false;
+  };
+  struct TypedPropertyEntry {
+    JsBradgeTypedPropertyThunk thunk = nullptr;
+    uint32_t declaring_class_id = 0;
+  };
+  struct TypedSignalEntry {
+    JsBradgeTypedSignalThunk thunk = nullptr;
+    uint32_t declaring_class_id = 0;
+  };
   JsBradgeTypedHandleStore handle_store;
-  HashMap<uint64_t, JsBradgeTypedMethodThunk> methods;
-  HashMap<uint64_t, JsBradgeTypedMethodThunk> property_getters;
-  HashMap<uint64_t, JsBradgeTypedMethodThunk> property_setters;
-  HashMap<uint64_t, JsBradgeTypedSignalThunk> signals;
+  JsBradgeNativeVariantArena native_variant_arena;
+  JsBradgeVariantCellStore variant_cell_store;
+  HashMap<uint64_t, TypedMethodEntry> methods;
+  HashMap<uint32_t, JsBradgeTypedDisposalMode> method_disposal_modes_by_id;
+  HashMap<uint64_t, uint64_t> method_packed_array_signatures;
+  HashMap<uint64_t, TypedPropertyEntry> property_getters;
+  HashMap<uint64_t, TypedPropertyEntry> property_setters;
+  HashMap<uint64_t, JsBradgePackedArrayKind> property_packed_array_kinds;
+  HashMap<uint64_t, TypedSignalEntry> signals;
+  HashMap<uint32_t, uint32_t> typed_class_parents;
+  HashMap<uint32_t, StringName> typed_class_names;
   HashMap<uint32_t, JsBradgeTypedConstructorThunk> constructors;
   HashMap<uint32_t, JsBradgeTypedUtilityThunk> utility_functions;
-  HashMap<String, JsBradgeMethodBindPtrcallHotspot> methodbind_ptrcall_hotspots;
-  HashMap<uint32_t, String> methodbind_method_hotspots_by_member_id;
-  HashMap<uint32_t, String> methodbind_property_hotspots_by_member_id;
-  HashMap<String, bool> ptrcall_candidates;
+  HashMap<uint32_t, uint64_t> utility_packed_array_signatures;
+  HashMap<String, JsBradgeMethodBindPtrcallBinding> methodbind_ptrcall_bindings;
+  HashMap<uint32_t, String> methodbind_method_bindings_by_member_id;
+  HashMap<uint32_t, String> methodbind_property_bindings_by_member_id;
   uint64_t method_ptrcall_dispatch_count = 0;
   uint64_t property_ptrcall_dispatch_count = 0;
   uint64_t method_bind_call_dispatch_count = 0;
+  uint64_t generated_method_dispatch_count = 0;
+  uint64_t generated_property_dispatch_count = 0;
   uint64_t ptrcall_dispatch_miss_count = 0;
-  bool resolve_methodbind_ptrcall_hotspot(JsBradgeMethodBindPtrcallHotspot &hotspot) const;
+  bool resolve_methodbind_ptrcall_binding(JsBradgeMethodBindPtrcallBinding &binding) const;
+  bool validate_mutation_batch(const JsBradgeTypedCallFrame &frame, JsBradgeTypedCallResult &out_error) const;
+  bool commit_mutation_batch(const JsBradgeTypedCallFrame &frame, JsBradgeTypedCallResult &out_error);
   bool try_call_methodbind_ptrcall_method(
       uint32_t class_id,
       uint32_t method_id,
-      uint64_t object_handle,
-      const JsBradgeTypedValue *args,
-      int arg_count,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &frame,
       JsBradgeTypedCallResult &out_result);
   bool try_call_methodbind_ptrcall_property_get(
       uint32_t class_id,
       uint32_t property_id,
-      uint64_t object_handle,
+      const JsBradgeValidatedObjectCall &validated,
       JsBradgeTypedCallResult &out_result);
   bool try_call_methodbind_ptrcall_property_set(
       uint32_t class_id,
       uint32_t property_id,
-      uint64_t object_handle,
+      const JsBradgeValidatedObjectCall &validated,
       const JsBradgeTypedValue *args,
       int arg_count,
       JsBradgeTypedCallResult &out_result);
+  bool make_validated_call_from_handles(
+      uint32_t class_id,
+      uint64_t object_handle,
+      const JsBradgeTypedValue *args,
+      int arg_count,
+      JsBradgeValidatedObjectCall &out);
+  bool validate_receiver(
+      uint32_t class_id,
+      uint32_t declaring_class_id,
+      const JsBradgeValidatedObjectCall &validated) const;
+  bool validate_singleton_receiver(
+      uint32_t class_id,
+      uint32_t declaring_class_id,
+      const JsBradgeValidatedObjectCall &validated) const;
+  JsBradgeTypedCallResult call_typed_method_v2_validated_internal(
+      uint32_t class_id,
+      uint32_t method_id,
+      const JsBradgeValidatedObjectCall &validated,
+      JsBradgeTypedCallFrame &frame,
+      JsBradgeTypedMethodCallKind call_kind);
+  JsBradgeTypedCallResult call_builtin_method_v2_validated_internal(
+      uint32_t builtin_class_id,
+      uint32_t method_id,
+      const JsBradgeTypedValue *base,
+      Variant *native_base,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &frame,
+      bool static_call);
   uint64_t key(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedCallResult make_not_bound_error() const;
 };

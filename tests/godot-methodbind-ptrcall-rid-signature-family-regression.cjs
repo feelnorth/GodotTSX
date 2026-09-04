@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -43,28 +43,20 @@ for (const signatureKey of ["method:RID()", "method:void(RID)"]) {
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
-assertStaticMethodBindHotspot(generatedCpp, "CanvasLayer", "get_canvas");
+assertStaticMethodBindBinding(generatedCpp, "CanvasLayer", "get_canvas");
 assert.match(generatedCpp, /"method:RID\(\)"/);
-assertStaticMethodBindHotspot(generatedCpp, "NavigationAgent3D", "set_navigation_map");
+assertStaticMethodBindBinding(generatedCpp, "NavigationAgent3D", "set_navigation_map");
 assert.match(generatedCpp, /"method:void\(RID\)"/);
-assertStaticMethodBindHotspot(generatedCpp, "NavigationAgent3D", "get_navigation_map");
+assertStaticMethodBindBinding(generatedCpp, "NavigationAgent3D", "get_navigation_map");
 
 assert.match(registryCpp, /is_ptrcall_rid_type/);
 assert.match(registryCpp, /decode_ptrcall_rid_arg/);
 assert.match(registryCpp, /encode_ptrcall_rid_return/);
 assert.match(registryCpp, /Variant::RID/);
-assert.match(runtimeCpp, /case JsBradgeTypedReturnKind::RID:/);
-assert.match(runtimeCpp, /rid\["__godotType"\] = "RID"/);
-assert.match(runtimeCpp, /rid\["valid"\] = value\.typed\.rid_value\.is_valid\(\)/);
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-rid-signature-family"],
-  "package.json must expose test:godot-methodbind-ptrcall-rid-signature-family.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-rid-signature-family/,
-  "RID signature-family validation must be part of the ptrcall dispatch aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-rid-signature-family-regression/,
 );
 
 console.log("Godot MethodBind ptrcall RID signature-family regression passed.");

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "projectId": "jsbradge-commercial-game",
+  "projectName": "jsbradge-commercial-game",
+  "profileName": "basketball",
+  "displayName": "JsBradge 篮球商业验收项目",
+  "mainScene": "res://scenes/basketball/basketball_demo.tscn",
+  "commercialProbe": {
+    "probeId": "basketball-primary-action",
+    "event": "basketball-shoot",
+    "handler": "BasketballController.onPointerPressed",
+    "targetType": "BasketballController",
+    "expectedResult": "ok"
+  },
+  "resourceSourceDir": "../sample-game/basketball",
+  "webBuildDir": "build/web",
+  "scriptSlotScenes": [
+    "res://scenes/basketball/basketball_demo.tscn",
+    "res://scenes/basketball/basketball_ball.tscn"
+  ],
+  "commercialRequiredScripts": [],
+  "nativeTargetSmoke": {
+    "scene": "res://scenes/basketball/basketball_demo.tscn",
+    "script": "res://scripts/bridge/native_target_smoke.gd",
+    "nodeName": "NativeTargetSmoke",
+    "parent": "BasketballRuntimeService",
+    "runtimePath": "../../JsBradgeRuntime",
+    "managerPath": ".."
+  },
+  "commercialPolicy": {
+    "platformOwnsGameplay": false,
+    "godotOwnsSceneAndPhysics": true,
+    "typescriptOwnsBusinessLogic": true,
+    "canvasFallbackAllowed": false,
+    "directVisualOverlayAllowed": false
+  },
+  "platforms": {
+    "wechat": {
+      "appId": "wxddc7f3a7f1c5a60e",
+      "outputDir": "build/wechatgame",
+      "orientation": "landscape"
+    },
+    "douyin": {
+      "appId": "ttd955afe847317fb202",
+      "outputDir": "build/douyingame",
+      "orientation": "landscape"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  assertNativeRuntimeArtifactFresh,
+  createWindowsV8BuildDescriptor,
+  windowsV8RuntimeBuildInputPaths,
+} = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+
+const root = path.resolve(__dirname, "..", "..");
+const buildInputPaths = windowsV8RuntimeBuildInputPaths(root);
+const expectedEngineTypedHostAbiSha256 = sha256(
+  path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h"),
+);
+const expectedEngineObjectHostAbiSha256 = sha256(
+  path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h"),
+);
+const artifacts = [
+  {
+    label: "windows-release-v8",
+    path: path.join(
+      root,
+      "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll",
+    ),
+    testProbes: false,
+  },
+  {
+    label: "windows-release-v8-test-probes",
+    path: path.join(
+      root,
+      ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll",
+    ),
+    testProbes: true,
+  },
+];
+
+const evidence = artifacts.map((artifact) => {
+  const freshness = assertNativeRuntimeArtifactFresh({
+    root,
+    artifactPath: artifact.path,
+    artifactLabel: artifact.label,
+    requireProvenance: true,
+    expectedBuild: createWindowsV8BuildDescriptor({ testProbes: artifact.testProbes }),
+    buildInputPaths,
+  });
+  assert.equal(freshness.fresh, true);
+  assert.equal(freshness.provenanceValid, true);
+  const provenance = readJson(`${artifact.path}.provenance.json`, `${artifact.label} provenance`);
+  assert.equal(provenance.inputFingerprint, freshness.provenance.inputFingerprint);
+  return {
+    label: artifact.label,
+    sha256: sha256(artifact.path),
+    inputFingerprint: provenance.inputFingerprint,
+    provenance,
+  };
+});
+
+assert.notEqual(evidence[0].sha256, evidence[1].sha256, "正式 DLL 与 test-probes DLL 不得相同");
+for (const item of evidence) {
+  assert.equal(item.provenance.engineTypedHostAbiSha256, expectedEngineTypedHostAbiSha256);
+  assert.equal(item.provenance.engineObjectHostAbiSha256, expectedEngineObjectHostAbiSha256);
+  console.log(`${item.label}:sha256=${item.sha256}:input=${item.inputFingerprint}`);
+}
+
+const hostEvidence = [
+  {
+    label: "windows-editor",
+    provenancePath: path.join(
+      root,
+      ".generated-checks/engine-typed-host-build/windows-editor.provenance.json",
+    ),
+  },
+  {
+    label: "windows-template-release",
+    provenancePath: path.join(
+      root,
+      ".generated-checks/engine-typed-host-build/windows-template-release.provenance.json",
+    ),
+  },
+].map((host) => {
+  const provenance = readJson(host.provenancePath, `${host.label} provenance`);
+  assert.equal(provenance.platform, "windows");
+  assert.equal(provenance.arch, "x86_64");
+  assert.equal(provenance.godotJsModule, false);
+  assert.equal(provenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
+  assert.equal(provenance.engineTypedHostAbiSha256, expectedEngineTypedHostAbiSha256);
+  assert.equal(provenance.engineObjectHostAbiSha256, expectedEngineObjectHostAbiSha256);
+  assert.deepEqual(provenance.compilerEnvironment, {
+    CL: "/cgthreads1",
+    _CL_: null,
+  });
+  const artifactPath = path.join(root, provenance.artifact);
+  assert.equal(sha256(artifactPath), provenance.artifactSha256, `${host.label} artifact SHA 不匹配`);
+  return {
+    label: host.label,
+    artifactSha256: provenance.artifactSha256,
+    inputFingerprint: provenance.inputFingerprint,
+  };
+});
+for (const host of hostEvidence) {
+  console.log(`${host.label}:sha256=${host.artifactSha256}:input=${host.inputFingerprint}`);
+}
+console.log("Windows V8 阶段产物新鲜度与来源证明校验通过。");
+
+function readJson(filePath, label) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`无法读取 ${label}：${message}`);
+  }
+}
+
+function sha256(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}

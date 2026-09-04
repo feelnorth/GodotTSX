@@ -13,6 +13,7 @@ const fullTs = read("js-core/generated/godot.full.generated.ts");
 const fullDts = read("js-core/generated/godot.full.generated.d.ts");
 const typedTs = read("js-core/generated/godot.typed.generated.ts");
 const typedDts = read("js-core/generated/godot.typed.generated.d.ts");
+const nativeContainers = read("js-core/godot-native-containers.ts");
 const propertyTypePattern = (name, type) => new RegExp(`(?:get\\s+)?${name}(?:\\(\\))?: ${type}`);
 
 for (const source of [variantTypes]) {
@@ -142,80 +143,81 @@ for (const source of [fullTs, fullDts]) {
 
 assert.match(
   typedTs,
-  /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number = 4.0\): GodotGraphEditConnectionDictionary/,
+  /getClosestConnectionAtPoint\(point: Vector2, maxDistance\?: number\): GodotStructuredDictionaryRef<GodotGraphEditConnectionDictionary>/,
 );
 assert.match(
   typedDts,
-  /getClosestConnectionAtPoint\(point: Vector2, maxDistance\?: number\): GodotGraphEditConnectionDictionary/,
+  /getClosestConnectionAtPoint\(point: Vector2, maxDistance\?: number\): GodotStructuredDictionaryRef<GodotGraphEditConnectionDictionary>/,
 );
+assert.match(nativeContainers, /export interface GodotStructuredDictionaryRef<T extends object>/);
 
 for (const source of [typedTs, typedDts]) {
   assert.match(source, /GodotGraphEditConnectionDictionary/);
-  assert.match(source, /setTypeNames\(value: GodotDictionary<number, string>\): void/);
-  assert.match(source, /setTypeNames2\(typeNames: GodotDictionary<number, string>\): void/);
-  assert.match(source, /getTypeNames\(\): GodotDictionary<number, string>/);
-  assert.match(source, propertyTypePattern("keywordColors", "GodotDictionary<string, Color>"));
-  assert.match(source, propertyTypePattern("names", "GodotDictionary<string, number>"));
-  assert.match(source, /static getDatetimeDictFromUnixTime\(unixTimeVal: number\): GodotDateTimeDictionary/);
-  assert.match(source, /makeRequest\(method: string, params: GodotVariant, id: GodotVariant\): GodotJsonRpcRequestDictionary/);
-  assert.match(source, /getPropertyList\(\): GodotArray<GodotPropertyInfoDictionary>/);
-  assert.match(source, /getMethodList\(\): GodotArray<GodotMethodInfoDictionary>/);
-  assert.match(source, /getSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
-  assert.match(source, /getSignalConnectionList\(signal: string\): GodotArray<GodotSignalConnectionInfoDictionary>/);
-  assert.match(source, /getIncomingConnections\(\): GodotArray<GodotSignalConnectionInfoDictionary>/);
-  assert.match(source, /getScriptPropertyList\(\): GodotArray<GodotPropertyInfoDictionary>/);
-  assert.match(source, /getScriptMethodList\(\): GodotArray<GodotMethodInfoDictionary>/);
-  assert.match(source, /getScriptSignalList\(\): GodotArray<GodotSignalInfoDictionary>/);
-  assert.match(source, /getMethodInfo\(method: string\): GodotMethodInfoDictionary/);
-  assert.match(source, /static classGetSignal\(class_: string, signal: string\): GodotSignalInfoDictionary/);
-  assert.match(source, /getResponseHeadersAsDictionary\(\): GodotHttpHeadersDictionary/);
-  assert.match(source, propertyTypePattern("tags", "GodotAudioTagsDictionary"));
-  assert.match(source, /setTags2\(tags: GodotAudioTagsDictionary\): void/);
-  assert.match(source, /getTags2\(\): GodotAudioTagsDictionary/);
-  assert.match(source, /intersectPoint\(parameters: PhysicsPointQueryParameters3D, maxResults\??: number(?: = 32)?\): GodotArray<GodotPhysicsIntersection3D>/);
-  assert.match(source, /intersectRay\(parameters: PhysicsRayQueryParameters3D\): GodotPhysicsRayResult3D/);
-  assert.match(source, /intersectShape\(parameters: PhysicsShapeQueryParameters3D, maxResults\??: number(?: = 32)?\): GodotArray<GodotPhysicsIntersection3D>/);
-  assert.match(source, /getRestInfo\(parameters: PhysicsShapeQueryParameters3D\): GodotPhysicsRestInfo3D/);
-  assert.match(source, /intersectPoint\(parameters: PhysicsPointQueryParameters2D, maxResults\??: number(?: = 32)?\): GodotArray<GodotPhysicsIntersection2D>/);
-  assert.match(source, /intersectRay\(parameters: PhysicsRayQueryParameters2D\): GodotPhysicsRayResult2D/);
-  assert.match(source, /intersectShape\(parameters: PhysicsShapeQueryParameters2D, maxResults\??: number(?: = 32)?\): GodotArray<GodotPhysicsIntersection2D>/);
-  assert.match(source, /getRestInfo\(parameters: PhysicsShapeQueryParameters2D\): GodotPhysicsRestInfo2D/);
-  assert.match(source, /static getShaderParameterList\(shader: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
-  assert.match(source, /static instanceGeometryGetShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
-  assert.match(source, /static canvasItemGetInstanceShaderParameterList\(instance: RidVariant\): GodotArray<GodotPropertyInfoDictionary>/);
-  assert.match(source, /static getLocalInterfaces\(\): GodotArray<GodotNetworkInterfaceDictionary>/);
-  assert.match(source, /static ttsGetVoices\(\): GodotArray<GodotTextToSpeechVoiceDictionary>/);
-  assert.match(source, /getNodeConnections\(type: number\): GodotArray<GodotVisualShaderNodeConnectionDictionary>/);
-  assert.match(source, /fontGetSizeCacheInfo\(fontRid: RidVariant\): GodotArray<GodotTextServerFontSizeCacheInfoDictionary>/);
-  assert.match(source, /shapedTextGetGlyphs\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
-  assert.match(source, /shapedTextSortLogical\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
-  assert.match(source, /shapedTextGetEllipsisGlyphs\(shaped: RidVariant\): GodotArray<GodotTextServerGlyphDictionary>/);
-  assert.match(source, /getPointDataInRegion\(region: Rect2i\): GodotArray<GodotAStarGridPointDataDictionary>/);
-  assert.match(source, /static getInterfaces\(\): GodotArray<GodotNamedInterfaceDictionary>/);
-  assert.match(source, /static getCopyrightInfo\(\): GodotArray<GodotEngineCopyrightInfoDictionary>/);
-  assert.match(source, /static getGlobalClassList\(\): GodotArray<GodotProjectGlobalClassDictionary>/);
-  assert.match(source, /options: GodotArray<GodotDisplayServerFileDialogOptionDictionary>/);
-  assert.match(source, /getCodeCompletionOptions\(\): GodotArray<GodotCodeCompletionOptionDictionary>/);
-  assert.match(source, /filterCodeCompletionCandidates\(candidates: GodotArray<GodotCodeCompletionOptionDictionary>\): GodotArray<GodotCodeCompletionOptionDictionary>/);
-  assert.match(source, /getJavaMethodList\(\): GodotArray<GodotJavaMethodInfoDictionary>/);
-  assert.match(source, /getParameterList\(\): GodotArray<GodotAudioStreamParameterInfoDictionary>/);
-  assert.match(source, /getViewportCompositionLayerExtensionProperties\(\): GodotArray<GodotPropertyInfoDictionary>/);
-  assert.match(source, /getBuiltInTemplates\(object: string\): GodotArray<GodotScriptTemplateDictionary>/);
-  assert.match(source, /debugGetCurrentStackInfo\(\): GodotArray<GodotScriptStackInfoDictionary>/);
-  assert.match(source, /getPublicFunctions\(\): GodotArray<GodotMethodInfoDictionary>/);
-  assert.match(source, /getPublicAnnotations\(\): GodotArray<GodotMethodInfoDictionary>/);
-  assert.match(source, /getDocumentation\(\): GodotArray<GodotScriptDocumentationClassDictionary>/);
-  assert.match(source, /static meshCreateFromSurfaces\(surfaces: GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount\??: number(?: = 0)?\): RidVariant/);
+  assert.match(source, /setTypeNames\(value: GodotDictionaryRef<number, string> \| GodotDictionary<number, string>\): void/);
+  assert.match(source, /setTypeNames2\(typeNames: GodotDictionaryRef<number, string> \| GodotDictionary<number, string>\): void/);
+  assert.match(source, /getTypeNames\(\): GodotDictionaryRef<number, string>/);
+  assert.match(source, /get keywordColors\(\): GodotDictionaryRef<string, Color>/);
+  assert.match(source, /get names\(\): GodotDictionaryRef<string, number>/);
+  assert.match(source, /static getDatetimeDictFromUnixTime\(unixTimeVal: GodotInt64\): GodotStructuredDictionaryRef<GodotDateTimeDictionary>/);
+  assert.match(source, /makeRequest\(method: string, params: GodotVariant, id: GodotVariant\): GodotStructuredDictionaryRef<GodotJsonRpcRequestDictionary>/);
+  assert.match(source, /getPropertyList\(\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getMethodList\(\): GodotArrayRef<GodotMethodInfoDictionary>/);
+  assert.match(source, /getSignalList\(\): GodotArrayRef<GodotSignalInfoDictionary>/);
+  assert.match(source, /getSignalConnectionList\(signal: string\): GodotArrayRef<GodotSignalConnectionInfoDictionary>/);
+  assert.match(source, /getIncomingConnections\(\): GodotArrayRef<GodotSignalConnectionInfoDictionary>/);
+  assert.match(source, /getScriptPropertyList\(\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getScriptMethodList\(\): GodotArrayRef<GodotMethodInfoDictionary>/);
+  assert.match(source, /getScriptSignalList\(\): GodotArrayRef<GodotSignalInfoDictionary>/);
+  assert.match(source, /getMethodInfo\(method: string\): GodotStructuredDictionaryRef<GodotMethodInfoDictionary>/);
+  assert.match(source, /static classGetSignal\(class_: string, signal: string\): GodotStructuredDictionaryRef<GodotSignalInfoDictionary>/);
+  assert.match(source, /getResponseHeadersAsDictionary\(\): GodotStructuredDictionaryRef<GodotHttpHeadersDictionary>/);
+  assert.match(source, /get tags\(\): GodotStructuredDictionaryRef<GodotAudioTagsDictionary>/);
+  assert.match(source, /setTags2\(tags: GodotStructuredDictionaryRef<GodotAudioTagsDictionary> \| GodotAudioTagsDictionary\): void/);
+  assert.match(source, /getTags2\(\): GodotStructuredDictionaryRef<GodotAudioTagsDictionary>/);
+  assert.match(source, /intersectPoint\(parameters: PhysicsPointQueryParameters3D, maxResults\??: GodotInt64(?: = 32)?\): GodotArrayRef<GodotPhysicsIntersection3D>/);
+  assert.match(source, /intersectRay\(parameters: PhysicsRayQueryParameters3D\): GodotStructuredDictionaryRef<GodotPhysicsRayResult3D>/);
+  assert.match(source, /intersectShape\(parameters: PhysicsShapeQueryParameters3D, maxResults\??: GodotInt64(?: = 32)?\): GodotArrayRef<GodotPhysicsIntersection3D>/);
+  assert.match(source, /getRestInfo\(parameters: PhysicsShapeQueryParameters3D\): GodotStructuredDictionaryRef<GodotPhysicsRestInfo3D>/);
+  assert.match(source, /intersectPoint\(parameters: PhysicsPointQueryParameters2D, maxResults\??: GodotInt64(?: = 32)?\): GodotArrayRef<GodotPhysicsIntersection2D>/);
+  assert.match(source, /intersectRay\(parameters: PhysicsRayQueryParameters2D\): GodotStructuredDictionaryRef<GodotPhysicsRayResult2D>/);
+  assert.match(source, /intersectShape\(parameters: PhysicsShapeQueryParameters2D, maxResults\??: GodotInt64(?: = 32)?\): GodotArrayRef<GodotPhysicsIntersection2D>/);
+  assert.match(source, /getRestInfo\(parameters: PhysicsShapeQueryParameters2D\): GodotStructuredDictionaryRef<GodotPhysicsRestInfo2D>/);
+  assert.match(source, /static getShaderParameterList\(shader: RidVariant\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static instanceGeometryGetShaderParameterList\(instance: RidVariant\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static canvasItemGetInstanceShaderParameterList\(instance: RidVariant\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+  assert.match(source, /static getLocalInterfaces\(\): GodotArrayRef<GodotNetworkInterfaceDictionary>/);
+  assert.match(source, /static ttsGetVoices\(\): GodotArrayRef<GodotTextToSpeechVoiceDictionary>/);
+  assert.match(source, /getNodeConnections\(type: number\): GodotArrayRef<GodotVisualShaderNodeConnectionDictionary>/);
+  assert.match(source, /fontGetSizeCacheInfo\(fontRid: RidVariant\): GodotArrayRef<GodotTextServerFontSizeCacheInfoDictionary>/);
+  assert.match(source, /shapedTextGetGlyphs\(shaped: RidVariant\): GodotArrayRef<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /shapedTextSortLogical\(shaped: RidVariant\): GodotArrayRef<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /shapedTextGetEllipsisGlyphs\(shaped: RidVariant\): GodotArrayRef<GodotTextServerGlyphDictionary>/);
+  assert.match(source, /getPointDataInRegion\(region: Rect2i\): GodotArrayRef<GodotAStarGridPointDataDictionary>/);
+  assert.match(source, /static getInterfaces\(\): GodotArrayRef<GodotNamedInterfaceDictionary>/);
+  assert.match(source, /static getCopyrightInfo\(\): GodotArrayRef<GodotEngineCopyrightInfoDictionary>/);
+  assert.match(source, /static getGlobalClassList\(\): GodotArrayRef<GodotProjectGlobalClassDictionary>/);
+  assert.match(source, /options(?:\(\))?: GodotArrayRef<GodotDisplayServerFileDialogOptionDictionary>/);
+  assert.match(source, /getCodeCompletionOptions\(\): GodotArrayRef<GodotCodeCompletionOptionDictionary>/);
+  assert.match(source, /filterCodeCompletionCandidates\(candidates: GodotArrayRef<GodotCodeCompletionOptionDictionary> \| GodotArray<GodotCodeCompletionOptionDictionary>\): GodotArrayRef<GodotCodeCompletionOptionDictionary>/);
+  assert.match(source, /getJavaMethodList\(\): GodotArrayRef<GodotJavaMethodInfoDictionary>/);
+  assert.match(source, /getParameterList\(\): GodotArrayRef<GodotAudioStreamParameterInfoDictionary>/);
+  assert.match(source, /getViewportCompositionLayerExtensionProperties\(\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+  assert.match(source, /getBuiltInTemplates\(object: string\): GodotArrayRef<GodotScriptTemplateDictionary>/);
+  assert.match(source, /debugGetCurrentStackInfo\(\): GodotArrayRef<GodotScriptStackInfoDictionary>/);
+  assert.match(source, /getPublicFunctions\(\): GodotArrayRef<GodotMethodInfoDictionary>/);
+  assert.match(source, /getPublicAnnotations\(\): GodotArrayRef<GodotMethodInfoDictionary>/);
+  assert.match(source, /getDocumentation\(\): GodotArrayRef<GodotScriptDocumentationClassDictionary>/);
+  assert.match(source, /static meshCreateFromSurfaces\(surfaces: GodotArrayRef<GodotRenderingServerSurfaceDataDictionary> \| GodotArray<GodotRenderingServerSurfaceDataDictionary>, blendShapeCount\??: GodotInt64(?: = 0)?\): RidVariant/);
 }
-assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotSignalInfoDictionary>/);
-assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotPropertyInfoDictionary>/);
-assert.match(typedTs, /static classGetMethodList\(class_: string, noInheritance: boolean = false\): GodotArray<GodotMethodInfoDictionary>/);
-assert.match(typedDts, /static classGetSignalList\(class_: string, noInheritance\?: boolean\): GodotArray<GodotSignalInfoDictionary>/);
-assert.match(typedDts, /static classGetPropertyList\(class_: string, noInheritance\?: boolean\): GodotArray<GodotPropertyInfoDictionary>/);
-assert.match(typedDts, /static classGetMethodList\(class_: string, noInheritance\?: boolean\): GodotArray<GodotMethodInfoDictionary>/);
+assert.match(typedTs, /static classGetSignalList\(class_: string, noInheritance\?: boolean\): GodotArrayRef<GodotSignalInfoDictionary>/);
+assert.match(typedTs, /static classGetPropertyList\(class_: string, noInheritance\?: boolean\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+assert.match(typedTs, /static classGetMethodList\(class_: string, noInheritance\?: boolean\): GodotArrayRef<GodotMethodInfoDictionary>/);
+assert.match(typedDts, /static classGetSignalList\(class_: string, noInheritance\?: boolean\): GodotArrayRef<GodotSignalInfoDictionary>/);
+assert.match(typedDts, /static classGetPropertyList\(class_: string, noInheritance\?: boolean\): GodotArrayRef<GodotPropertyInfoDictionary>/);
+assert.match(typedDts, /static classGetMethodList\(class_: string, noInheritance\?: boolean\): GodotArrayRef<GodotMethodInfoDictionary>/);
 
 assert.doesNotMatch(fullTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number\): GodotDictionary \{/);
-assert.doesNotMatch(typedTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance: number = 4.0\): GodotVariant \{/);
+assert.doesNotMatch(typedTs, /getClosestConnectionAtPoint\(point: Vector2, maxDistance\?: number\): GodotVariant \{/);
 assert.doesNotMatch(fullTs, /getPropertyList\(\): GodotArray<GodotDictionary<string, GodotVariant>>/);
 assert.doesNotMatch(typedTs, /getPropertyList\(\): GodotVariant/);
 assert.doesNotMatch(fullTs, /getResponseHeadersAsDictionary\(\): GodotDictionary \{/);

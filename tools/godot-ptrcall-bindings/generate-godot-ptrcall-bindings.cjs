@@ -8,12 +8,20 @@ const root = path.resolve(__dirname, "..", "..");
 const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
 const typedAbiManifestPath = path.join(root, ".generated/godot-typed-bindings/godot-typed-abi.manifest.json");
+const generationContractPath = path.join(root, "tools/godot-full-api-registry/full-api-generation-contract.json");
 const outDir = path.join(root, "native/jsbradge_runtime/generated");
 
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const typedAbiManifest = JSON.parse(fs.readFileSync(typedAbiManifestPath, "utf8"));
-const candidates = Array.isArray(report.ptrcallCandidates) ? report.ptrcallCandidates : [];
+const generationContract = JSON.parse(fs.readFileSync(generationContractPath, "utf8"));
+if (
+  generationContract.schemaVersion !== 1 ||
+  generationContract.contractKind !== "full-api-generation" ||
+  generationContract.failClosed !== true
+) {
+  throw new Error("Invalid full API generation contract.");
+}
 const signatureFamilyCandidates = Array.isArray(report.methodBindSignatureFamilyCandidates)
   ? report.methodBindSignatureFamilyCandidates
   : [];
@@ -24,7 +32,6 @@ const nativeDirectPropertyMembers = Array.isArray(report.nativeDirectPropertyMem
   ? report.nativeDirectPropertyMembers
   : [];
 const methodBindCandidates = mergeMethodBindCandidates(
-  candidates,
   signatureFamilyCandidates,
   nativeDirectPropertyMembers,
   variantCallCandidates,
@@ -34,14 +41,43 @@ const classByName = new Map((registry.classes || []).map((cls) => [cls.name, cls
 const typedAbiClasses = typedAbiManifest.classes || {};
 const utilityFunctionIds = Object.fromEntries((registry.utilityFunctions || []).map((fn, index) => [fn.name, 720000 + index]));
 const utilityFunctionsByName = new Map((registry.utilityFunctions || []).map((fn) => [fn.name, fn]));
-const objectSemanticVariantReturnMethods = new Set([
-  "WeakRef.get_ref",
-]);
+const semanticOverrides = generationContract.semanticOverrides || {};
+const utilitySemantics = semanticOverrides.variantUtilityFamilies || {};
+const objectSemanticVariantReturnMethods = new Set(
+  semanticOverrides.objectReturningVariantMethods || [],
+);
 const methodBindPtrcallMaxArgs = 14;
 const utilityCandidateFunctions = utilityCandidates
   .map((item) => utilityFunctionsByName.get(item.function))
   .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
-const methodBindHotspots = methodBindCandidates.map(methodBindHotspotMetadata).filter(Boolean);
+const methodBindBindings = methodBindCandidates.map(methodBindBindingMetadata).filter(Boolean);
+const packedArraySignatureKinds = new Map([
+  ["PackedByteArray", 1n],
+  ["PackedInt32Array", 2n],
+  ["PackedInt64Array", 3n],
+  ["PackedFloat32Array", 4n],
+  ["PackedFloat64Array", 5n],
+  ["PackedStringArray", 6n],
+  ["PackedVector2Array", 7n],
+  ["PackedVector3Array", 8n],
+  ["PackedVector4Array", 9n],
+  ["PackedColorArray", 10n],
+]);
+
+function packedArrayArgumentSignature(arguments_) {
+  if ((arguments_ || []).length > 16) {
+    throw new Error("PackedArray signature supports at most 16 arguments.");
+  }
+  let signature = 0n;
+  for (const [index, argument] of (arguments_ || []).entries()) {
+    const type = String(argument.type || "Variant");
+    if (/^Packed[A-Za-z0-9_]*Array$/.test(type) && !packedArraySignatureKinds.has(type)) {
+      throw new Error(`Unsupported PackedArray signature type '${type}'.`);
+    }
+    signature |= (packedArraySignatureKinds.get(type) || 0n) << BigInt(index * 4);
+  }
+  return `${signature}ull`;
+}
 
 function writeIfChanged(filePath, content) {
   if (fs.existsSync(filePath) && fs.readFileSync(filePath, "utf8") === content) {
@@ -171,6 +207,20 @@ function isReadonlyProperty(property) {
   return hasPropertyGetter(property) && !hasPropertySetter(property);
 }
 
+function findMethodInClassHierarchy(className, methodName) {
+  if (!methodName) return null;
+  let currentName = className;
+  const visited = new Set();
+  while (currentName && !visited.has(currentName)) {
+    visited.add(currentName);
+    const currentClass = classByName.get(currentName);
+    const method = (currentClass?.methods || []).find((item) => item.name === methodName);
+    if (method) return method;
+    currentName = currentClass?.inherits || null;
+  }
+  return null;
+}
+
 function isIgnorablePropertySetterReturnType(type) {
   const normalized = String(type || "void");
   return normalized === "enum::Error" || normalized === "bool";
@@ -253,7 +303,7 @@ function cppStringLiteral(value) {
   return JSON.stringify(String(value || ""));
 }
 
-function methodBindHotspotMetadata(candidate) {
+function methodBindBindingMetadata(candidate) {
   const memberPath = String(candidate.member || "");
   if (objectSemanticVariantReturnMethods.has(memberPath)) {
     return null;
@@ -273,8 +323,12 @@ function methodBindHotspotMetadata(candidate) {
   const method = (cls.methods || []).find((item) => item.name === memberName);
   const propertyListIndex = (cls.properties || []).findIndex((item) => item.name === memberName);
   const property = propertyListIndex >= 0 ? cls.properties[propertyListIndex] : null;
-  const getter = hasPropertyGetter(property) ? (cls.methods || []).find((item) => item.name === propertyGetterName(property)) : null;
-  const setter = hasPropertySetter(property) ? (cls.methods || []).find((item) => item.name === propertySetterName(property)) : null;
+  const getter = hasPropertyGetter(property)
+    ? findMethodInClassHierarchy(className, propertyGetterName(property))
+    : null;
+  const setter = hasPropertySetter(property)
+    ? findMethodInClassHierarchy(className, propertySetterName(property))
+    : null;
   const kind = method ? "method" : property ? "property" : String(candidate.kind || "member");
   const hasPropertyIndex = property != null && Number.isInteger(property.index);
   const typedClass = typedAbiClasses[className] || {};
@@ -340,34 +394,16 @@ function fixedMethodBindArgumentClassIds(argumentTypes) {
   return ids.slice(0, methodBindPtrcallMaxArgs);
 }
 
-const objectAwareUtilityAllowlist = new Set([
-  "weakref",
-  "instance_from_id",
-  "is_instance_valid",
-  "is_same",
-]);
-const nativeVarargUtilityAllowlist = new Set([
-  "max",
-  "min",
-  "str",
-  "print",
-  "print_rich",
-  "printerr",
-  "printt",
-  "prints",
-  "printraw",
-  "print_verbose",
-  "push_error",
-  "push_warning",
-]);
+const objectAwareUtilitySemantics = new Set(utilitySemantics.objectLifecycle || []);
+const nativeVarargUtilitySemantics = new Set(utilitySemantics.vararg || []);
 const utilityVarargMaxArgs = 16;
 
 function isObjectAwareUtility(fn) {
-  return objectAwareUtilityAllowlist.has(fn.name);
+  return objectAwareUtilitySemantics.has(fn.name);
 }
 
 function isNativeVarargUtility(fn) {
-  return nativeVarargUtilityAllowlist.has(fn.name) && (fn.isVararg || fn.is_vararg);
+  return nativeVarargUtilitySemantics.has(fn.name) && (fn.isVararg || fn.is_vararg);
 }
 
 function utilityMinimumArgCount(fn) {
@@ -556,28 +592,28 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
-    "static bool decode_object(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, Object *&out_value) {",
+    "static bool decode_object(const JsBradgeValidatedObjectCall &validated, int argument_index, const JsBradgeTypedValue &value, Object *&out_value) {",
     "  if (value.kind == JsBradgeTypedValueKind::NIL) {",
     "    out_value = nullptr;",
     "    return true;",
     "  }",
-    "  if (value.kind != JsBradgeTypedValueKind::OBJECT || value.object_handle == 0) {",
+    "  if (value.kind != JsBradgeTypedValueKind::OBJECT || argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS) {",
     "    return false;",
     "  }",
-    "  JsBradgeTypedObjectHandle *handle = store.resolve_object(value.object_handle, value.object_class_id);",
-    "  if (handle == nullptr) {",
+    "  const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
+    "  if (!argument.resolved) {",
     "    return false;",
     "  }",
-    "  out_value = handle->native_ptr;",
+    "  out_value = argument.native_ptr;",
     "  return out_value != nullptr;",
     "}",
     "",
-    "static bool decode_variant_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue &value, Variant &out_value) {",
+    "static bool decode_variant_with_objects(const JsBradgeValidatedObjectCall &validated, int argument_index, const JsBradgeTypedValue &value, Variant &out_value) {",
     "  if (value.kind != JsBradgeTypedValueKind::OBJECT) {",
     "    return decode_variant(value, out_value);",
     "  }",
     "  Object *object = nullptr;",
-    "  if (!decode_object(store, value, object)) {",
+    "  if (!decode_object(validated, argument_index, value, object)) {",
     "    return false;",
     "  }",
     "  out_value = object;",
@@ -586,12 +622,12 @@ function emitUtilityDecodeHelpers() {
     "",
     `static constexpr int JSBRADGE_UTILITY_VARARG_MAX_ARGS = ${utilityVarargMaxArgs};`,
     "",
-    "static bool decode_vararg_variants_with_objects(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count, Variant *out_values) {",
+    "static bool decode_vararg_variants_with_objects(const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count, Variant *out_values) {",
     "  if (arg_count < 0 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {",
     "    return false;",
     "  }",
     "  for (int index = 0; index < arg_count; index += 1) {",
-    "    if (!decode_variant_with_objects(store, args[index], out_values[index])) {",
+    "    if (!decode_variant_with_objects(validated, index, args[index], out_values[index])) {",
     "      return false;",
     "    }",
     "  }",
@@ -620,13 +656,14 @@ function emitUtilityVarargThunk(fn) {
   if (!returnKind || (!isVoid && !utilityCppType(fn.returnType))) {
     return "";
   }
-  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {`);
+  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count) {`);
   lines.push("  JsBradgeTypedCallResult result;");
+  lines.push("  (void)store;");
   lines.push(`  if (arg_count < ${minArgs} || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {`);
   lines.push("    return make_utility_type_mismatch();");
   lines.push("  }");
   lines.push("  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];");
-  lines.push("  if (!decode_vararg_variants_with_objects(store, args, arg_count, variant_args)) {");
+  lines.push("  if (!decode_vararg_variants_with_objects(validated, args, arg_count, variant_args)) {");
   lines.push("    return make_utility_type_mismatch();");
   lines.push("  }");
   if (isVoid) {
@@ -641,6 +678,47 @@ function emitUtilityVarargThunk(fn) {
   return lines.join("\n");
 }
 
+function directUtilityArgumentPointer(type, name, lines) {
+  const normalized = String(type || "Variant");
+  if (["Variant", "String", "StringName", "NodePath", "PackedByteArray", "PackedInt64Array", "RID"].includes(normalized)) {
+    return `&${name}`;
+  }
+  if (["bool", "int", "float"].includes(normalized)) {
+    const cppType = utilityCppType(normalized);
+    lines.push(`  ${cppType} ${name}_encoded;`);
+    lines.push(`  PtrToArg<${cppType}>::encode(${name}, &${name}_encoded);`);
+    return `&${name}_encoded`;
+  }
+  return "";
+}
+
+function emitObjectAwareUtilityInvocation(fn, args, argNames, lines) {
+  const pointers = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const pointer = directUtilityArgumentPointer(args[index].type, argNames[index], lines);
+    if (!pointer) return false;
+    pointers.push(pointer);
+  }
+  lines.push(
+    `  static GDExtensionPtrUtilityFunction utility_function = ::godot::gdextension_interface::variant_get_ptr_utility_function(StringName(${cppStringLiteral(utilityCppCallName(fn))})._native_ptr(), ${Number(fn.hash || 0)});`,
+  );
+  lines.push("  if (utility_function == nullptr) {");
+  lines.push("    return make_utility_type_mismatch();");
+  lines.push("  }");
+  const callArgs = pointers.length > 0 ? `, ${pointers.join(", ")}` : "";
+  if (fn.returnType === "void" || fn.returnType === "Nil") {
+    lines.push(`  ::godot::internal::_call_utility_no_ret(utility_function${callArgs});`);
+  } else if (fn.returnType === "Object") {
+    lines.push(`  Object *ret = ::godot::internal::_call_utility_ret_obj(utility_function${callArgs});`);
+  } else {
+    const cppType = utilityCppType(fn.returnType);
+    const abiType = fn.returnType === "bool" ? "int8_t" : cppType;
+    if (!cppType || !abiType) return false;
+    lines.push(`  const ${cppType} ret = ::godot::internal::_call_utility_ret<${abiType}>(utility_function${callArgs});`);
+  }
+  return true;
+}
+
 function emitUtilityThunk(fn) {
   const lines = [];
   const args = fn.arguments || [];
@@ -652,10 +730,13 @@ function emitUtilityThunk(fn) {
   if (isNativeVarargUtility(fn)) {
     return emitUtilityVarargThunk(fn);
   }
-  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeTypedValue *args, int arg_count) {`);
+  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count) {`);
   lines.push("  JsBradgeTypedCallResult result;");
-  if (!objectAware && fn.returnType !== "Object") {
+  if (fn.returnType !== "Object") {
     lines.push("  (void)store;");
+  }
+  if (!objectAware) {
+    lines.push("  (void)validated;");
   }
   lines.push(`  if (arg_count != ${args.length}) {`);
   lines.push("    return make_utility_type_mismatch();");
@@ -673,20 +754,21 @@ function emitUtilityThunk(fn) {
     const defaultValue = utilityDefaultValue(arg.type);
     lines.push(defaultValue ? `  ${type} ${name} = ${defaultValue};` : `  ${type} ${name};`);
     const decodeArgs = decoder === "decode_object" || decoder === "decode_variant_with_objects"
-      ? `store, args[${index}], ${name}`
+      ? `validated, ${index}, args[${index}], ${name}`
       : `args[${index}], ${name}`;
     lines.push(`  if (!${decoder}(${decodeArgs})) {`);
     lines.push("    return make_utility_type_mismatch();");
     lines.push("  }");
   }
-  const call = `UtilityFunctions::${utilityCppCallName(fn)}(${argNames.join(", ")})`;
-  if (fn.returnType === "void" || fn.returnType === "Nil") {
-    lines.push(`  ${call};`);
-  } else if (fn.name === "is_instance_valid") {
-    lines.push(`  Object *instance_object = ${argNames[0]};`);
-    lines.push("  const bool ret = instance_object != nullptr && UtilityFunctions::is_instance_id_valid(static_cast<int64_t>(instance_object->get_instance_id()));");
+  if (objectAware) {
+    if (!emitObjectAwareUtilityInvocation(fn, args, argNames, lines)) return "";
   } else {
-    lines.push(utilityReturnDeclaration(fn, call));
+    const call = `UtilityFunctions::${utilityCppCallName(fn)}(${argNames.join(", ")})`;
+    if (fn.returnType === "void" || fn.returnType === "Nil") {
+      lines.push(`  ${call};`);
+    } else {
+      lines.push(utilityReturnDeclaration(fn, call));
+    }
   }
   lines.push(`  result.value.kind = ${returnKind};`);
   lines.push(...utilityEncodeReturn(fn, "ret"));
@@ -695,34 +777,35 @@ function emitUtilityThunk(fn) {
   return lines.join("\n");
 }
 
-function emitMethodBindHotspotInitializer(hotspot) {
+function emitMethodBindBindingInitializer(binding) {
   return [
     "  {",
-    `      ${cppStringLiteral(hotspot.className)},`,
-    `      ${cppStringLiteral(hotspot.memberName)},`,
-    `      ${cppStringLiteral(hotspot.kind)},`,
-    `      ${hotspot.classId},`,
-    `      ${hotspot.memberId},`,
-    `      ${hotspot.argumentCount},`,
-    `      ${cppStringLiteral(hotspot.returnKind)},`,
-    `      ${cppStringLiteral(hotspot.signatureKey)},`,
-    `      ${hotspot.returnClassId},`,
-    `      { ${hotspot.argumentClassIds.join(", ")} },`,
-    `      ${hotspot.methodbindResolved ? "true" : "false"},`,
+    `      ${cppStringLiteral(binding.className)},`,
+    `      ${cppStringLiteral(binding.memberName)},`,
+    `      ${cppStringLiteral(binding.kind)},`,
+    `      ${binding.classId},`,
+    `      ${binding.memberId},`,
+    `      ${binding.argumentCount},`,
+    `      ${cppStringLiteral(binding.returnKind)},`,
+    `      ${cppStringLiteral(binding.signatureKey)},`,
+    `      ${binding.returnClassId},`,
+    `      { ${binding.argumentClassIds.join(", ")} },`,
+    `      ${binding.methodbindResolved ? "true" : "false"},`,
     "      nullptr,",
-    `      ${cppStringLiteral(hotspot.methodBindName)},`,
-    `      ${hotspot.methodBindHash},`,
-    `      ${cppStringLiteral(hotspot.getterName)},`,
-    `      ${hotspot.getterHash},`,
+    `      ${cppStringLiteral(binding.methodBindName)},`,
+    `      ${binding.methodBindHash},`,
+    `      ${cppStringLiteral(binding.getterName)},`,
+    `      ${binding.getterHash},`,
     "      nullptr,",
-    `      ${cppStringLiteral(hotspot.setterName)},`,
-    `      ${hotspot.setterHash},`,
+    `      ${cppStringLiteral(binding.setterName)},`,
+    `      ${binding.setterHash},`,
     "      nullptr,",
     "      nullptr,",
     "      0,",
-    `      ${hotspot.hasPropertyIndex ? "true" : "false"}, // has_property_index`,
-    `      ${hotspot.propertyIndex}, // property_index`,
-    `      ${hotspot.variantCall ? "true" : "false"}, // variant_call`,
+    `      ${binding.hasPropertyIndex ? "true" : "false"}, // has_property_index`,
+    `      ${binding.propertyIndex}, // property_index`,
+    `      ${binding.variantCall ? "true" : "false"}, // variant_call`,
+    `      ${binding.classId}, // declaring_class_id consumed with the validated receiver batch`,
     "  },",
   ].join("\n");
 }
@@ -745,6 +828,7 @@ const body = [
   "#include \"godot_typed_binding_ids.h\"",
   "#include \"../core/jsbradge_typed_class_id.h\"",
   "",
+  "#include <godot_cpp/core/engine_ptrcall.hpp>",
   "#include <godot_cpp/classes/object.hpp>",
   "#include <godot_cpp/variant/node_path.hpp>",
   "#include <godot_cpp/variant/packed_byte_array.hpp>",
@@ -761,21 +845,19 @@ const body = [
   ...utilityCandidateFunctions.map(emitUtilityVarargCallHelper).filter(Boolean),
   ...utilityCandidateFunctions.map(emitUtilityThunk).filter(Boolean),
   "",
-  "static constexpr JsBradgeMethodBindPtrcallHotspot kGeneratedMethodBindPtrcallHotspots[] = {",
-  ...methodBindHotspots.map(emitMethodBindHotspotInitializer),
+  "static constexpr JsBradgeMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {",
+  ...methodBindBindings.map(emitMethodBindBindingInitializer),
   "};",
   "",
   "} // namespace",
   "",
   "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {",
-  "  // generated MethodBind::ptrcall hotspot metadata registrations",
-  "  for (const JsBradgeMethodBindPtrcallHotspot &hotspot : kGeneratedMethodBindPtrcallHotspots) {",
-  "    registry.register_methodbind_ptrcall_hotspot(hotspot);",
+  "  // generated MethodBind::ptrcall metadata consumes validated receiver/Object batches",
+  "  for (const JsBradgeMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings) {",
+  "    registry.register_methodbind_ptrcall_binding(binding);",
   "  }",
-  "  // generated direct_call / ptrcall candidate compatibility registrations",
-  ...candidates.map((item) => `  registry.mark_ptrcall_candidate(${JSON.stringify(item.member)});`),
   "  // generated utility function native fast path registrations",
-  ...utilityCandidateFunctions.map((fn) => `  registry.register_utility_function(${utilityFunctionIds[fn.name]}, ${utilityThunkName(fn)});`),
+  ...utilityCandidateFunctions.map((fn) => `  registry.register_utility_function(${utilityFunctionIds[fn.name]}, ${utilityThunkName(fn)}, ${packedArrayArgumentSignature(fn.arguments)});`),
   "}",
   "",
   "} // namespace godot",

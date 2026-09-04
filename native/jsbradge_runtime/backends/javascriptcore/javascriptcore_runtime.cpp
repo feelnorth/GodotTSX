@@ -47,6 +47,21 @@ String js_value_to_string(JSContextRef context, JSValueRef value) {
 using JSGlobalContextSetInspectableFn = void (*)(JSGlobalContextRef, bool);
 using JSGlobalContextSetNameFn = void (*)(JSGlobalContextRef, JSStringRef);
 
+bool javascriptcore_typed_bindings_installed(JSContextRef context) {
+  if (context == nullptr) return false;
+  JSStringRef property_name =
+      JSStringCreateWithUTF8CString("__jsbradgeTypedGodot");
+  JSValueRef exception = nullptr;
+  JSValueRef typed_namespace = JSObjectGetProperty(
+      context,
+      JSContextGetGlobalObject(context),
+      property_name,
+      &exception);
+  JSStringRelease(property_name);
+  return exception == nullptr && typed_namespace != nullptr &&
+      JSValueIsObject(context, typed_namespace);
+}
+
 } // namespace
 #endif
 
@@ -79,19 +94,24 @@ bool JavaScriptCoreRuntime::initialize() {
 #endif
 }
 
-void JavaScriptCoreRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+bool JavaScriptCoreRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
 #if defined(__APPLE__)
   if (context == nullptr || registry == nullptr) {
-    return;
+    return false;
   }
   register_typed_godot_bindings(static_cast<JSContextRef>(context), registry);
+  return javascriptcore_typed_bindings_installed(
+      static_cast<JSContextRef>(context));
 #else
   (void)registry;
+  return false;
 #endif
 }
 
-void JavaScriptCoreRuntime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+bool JavaScriptCoreRuntime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  if (registry == nullptr) return false;
   dispose_javascriptcore_typed_godot_bindings(registry);
+  return true;
 }
 
 Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
@@ -102,7 +122,7 @@ Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
   descriptor["selectionStatus"] = context != nullptr ? String("selected") : String("available");
   descriptor["selectionPolicy"] = "no-fallback";
 #if defined(__APPLE__)
-  descriptor["commercialSelectable"] = true;
+  descriptor["commercialSelectable"] = false;
   descriptor["dependencyStatus"] = "present";
 #else
   descriptor["commercialSelectable"] = false;
@@ -110,7 +130,7 @@ Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
   descriptor["selectionStatus"] = "javascriptcore_runtime_not_available_on_this_platform";
 #endif
   descriptor["artifactKind"] = "system-framework";
-  descriptor["buildGate"] = "test:native-javascriptcore-runtime";
+  descriptor["buildGate"] = "";
   descriptor["fallbackAllowed"] = false;
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = true;
@@ -120,6 +140,7 @@ Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
 
 String JavaScriptCoreRuntime::evaluate(const String &source, const String &filename) {
 #if defined(__APPLE__)
+  last_error.clear();
   if (context == nullptr && !initialize()) {
     return "javascriptcore_runtime_not_initialized";
   }
@@ -146,6 +167,20 @@ String JavaScriptCoreRuntime::evaluate(const String &source, const String &filen
       filename);
   return "javascriptcore_runtime_not_available_on_this_platform";
 #endif
+}
+
+Dictionary JavaScriptCoreRuntime::evaluate_checked(
+    const String &source,
+    const String &filename) {
+  const String value = evaluate(source, filename);
+  if (!last_error.is_empty()) {
+    return last_error.duplicate(true);
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["value"] = value;
+  result["filename"] = filename;
+  return result;
 }
 
 Dictionary JavaScriptCoreRuntime::call_function(const String &function_name, const Dictionary &payload) {

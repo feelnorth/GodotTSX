@@ -32,7 +32,7 @@ for (const symbol of [
 ]) {
   assert.match(ts, new RegExp(`\\b${symbol}\\b`));
 }
-for (const symbol of [
+const nativeComplexKinds = [
   "ARRAY",
   "DICTIONARY",
   "CALLABLE",
@@ -49,9 +49,35 @@ for (const symbol of [
   "PACKED_VECTOR4_ARRAY",
   "PACKED_COLOR_ARRAY",
   "TRANSFORM3D",
-]) {
+];
+for (const symbol of nativeComplexKinds) {
   assert.match(native, new RegExp(symbol));
+}
+for (const symbol of [
+  "VARIANT_HANDLE",
+  "RID",
+  "PACKED_BYTE_ARRAY",
+  "PACKED_INT32_ARRAY",
+  "PACKED_INT64_ARRAY",
+  "PACKED_FLOAT32_ARRAY",
+  "PACKED_FLOAT64_ARRAY",
+  "PACKED_STRING_ARRAY",
+  "PACKED_VECTOR2_ARRAY",
+  "PACKED_VECTOR3_ARRAY",
+  "PACKED_VECTOR4_ARRAY",
+  "PACKED_COLOR_ARRAY",
+  "TRANSFORM3D",
+]) {
   assert.match(abi, new RegExp(symbol));
 }
+assert.match(abi, /class GodotVariantRef/);
+assert.match(abi, /class GodotContainerRefBase extends GodotVariantRef/);
+assert.match(abi, /if \(handle\.kind === 2\) wrapper = new GodotArrayRef/);
+assert.match(abi, /else if \(handle\.kind === 3\) wrapper = new GodotDictionaryRef/);
+assert.match(abi, /else wrapper = new GodotVariantRef\(bridge, handle\)/);
+assert.match(abi, /const VARIANT_HANDLE = Symbol\(/);
+assert.match(abi, /function getHandle\(/);
+assert.doesNotMatch(abi, /this\.handle\b|Symbol\.for\(/);
+assert.match(abi, /GodotVariantRef,[\s\S]*VALUE_KIND/);
 
 console.log("Godot complex variant types regression passed.");

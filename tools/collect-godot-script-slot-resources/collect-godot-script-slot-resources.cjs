@@ -144,6 +144,11 @@ function collectBundleManifestResources(projectPath, manifestFile) {
   if (typeof manifest.entry === "string" && manifest.entry) {
     resourceValues.set(manifest.entry, false);
   }
+  for (const value of Array.isArray(manifest.modules) ? manifest.modules : []) {
+    if (typeof value === "string" && value) {
+      resourceValues.set(value, false);
+    }
+  }
   for (const value of Array.isArray(manifest.resources) ? manifest.resources : []) {
     if (typeof value === "string" && value) {
       resourceValues.set(value, false);

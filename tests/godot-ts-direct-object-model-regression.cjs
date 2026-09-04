@@ -4,12 +4,15 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 const api = read("js-core/godot-typed-api.ts");
-assert.match(api, /getInstanceId\?\(\):\s*number/, "Native typed object must expose direct Object.get_instance_id.");
+assert.match(api, /export type GodotInt64 = number \| bigint;/, "Godot int values must preserve the commercial number-or-bigint contract.");
+assert.match(api, /getInstanceId\?\(\):\s*GodotInt64/, "Native typed object must expose direct Object.get_instance_id as GodotInt64.");
+assert.doesNotMatch(api, /getInstanceId\?\(\):\s*number/, "Object.get_instance_id must not narrow GodotInt64 back to number.");
 assert.match(
   api,
   /addChild\?\(node:\s*GodotTypedValue,\s*forceReadableName\?:\s*boolean,\s*internal\?:\s*GodotTypedValue\):\s*GodotVariant/,
@@ -19,7 +22,7 @@ assert.match(api, /removeChild\?\(node:\s*GodotTypedValue\):\s*GodotVariant/, "N
 assert.match(api, /free\?\(\):\s*GodotVariant/, "Native typed object must expose direct Object.free for immediate JS-owned object disposal.");
 assert.match(api, /queueFree\?\(\):\s*GodotVariant/, "Native typed object must expose direct Node.queue_free.");
 assert.match(api, /free\(\):\s*void[\s\S]*this\.nativeObject\.free/, "TypedGodotObject must prefer direct native Object.free when available.");
-assert.match(api, /this\.bridge\.freeObject\(this\.typedObjectHandle\)/, "TypedGodotObject free fallback must release the typed object handle.");
+assert.doesNotMatch(api, /this\.bridge\.freeObject|readonly\s+typedObjectHandle/, "TypedGodotObject must not expose a numeric handle fallback.");
 assert.match(api, /callDirectTypedMethod/, "TypedGodotObject must prefer direct native methods when available.");
 assert.match(api, /getDirectNativeObject/, "Generated facades need direct native object access without per-call argument array dispatch.");
 assert.match(api, /isDirectNativeTypedGodotObject/, "Generated facades must be able to detect direct native V8 objects.");
@@ -28,8 +31,8 @@ assert.match(api, /getDirectTypedProperty/, "TypedGodotObject must prefer direct
 assert.match(api, /setDirectTypedProperty/, "TypedGodotObject must prefer direct native property accessors when available.");
 assert.match(
   api,
-  /this\.nativeObject\s*=\s*bridge\.wrapTypedObject\(classId,\s*objectHandle\)/,
-  "TypedGodotObject must wrap numeric handles into native typed objects so external scene nodes use direct callbacks.",
+  /materializeTypedObject\(ctor as unknown as Function, nativeObject, classId \?\? ctor\.typedClassId\)/,
+  "Engine-returned objects must use the module-private native-backing materializer.",
 );
 assert.match(
   api,
@@ -43,28 +46,32 @@ assert.match(
 );
 assert.match(
   api,
-  /directNativeObjectInstances:\s*true/,
-  "Global native typed bridge must mark direct native instances without probing every constructed object.",
+  /directNativeObjectInstances:\s*namespace\.directNativeObjectInstances === true/,
+  "Global typed bridge must preserve the backend's direct-instance capability without probing constructed objects.",
 );
 
 const generatedTs = read("js-core/generated/godot.typed.generated.ts");
 assert.match(generatedTs, /bridge\.directNativeObjectInstances === true/);
 assert.match(
   generatedTs,
-  /return nativeObject as unknown as this/,
+  /return resolvedNativeObject as unknown as this/,
   "Generated constructors must return direct native objects to avoid a second JS wrapper in new Godot class hot paths.",
 );
 assert.match(
   generatedTs,
-  /bridge\.wrapTypedObject\(classId,\s*objectHandle\)/,
-  "Generated constructors must also unwrap numeric handles into direct native objects when the native backend supports it.",
+  /peekTypedObjectMaterialization\(new\.target\)/,
+  "Generated constructors must consume native backing only from the module-private materialization context.",
 );
 assert.match(generatedTs, /const nativeObject = this\.getDirectNativeObject\(\);/);
-assert.match(generatedTs, /\["getInstanceId"\][\s\S]*nativeMethod\.call\(nativeObject\) as number/);
+assert.match(generatedTs, /getInstanceId\(\): GodotInt64[\s\S]*?\["getInstanceId"\][\s\S]*?nativeMethod\.call\(nativeObject\) as GodotInt64/);
 assert.match(generatedTs, /\["getName"\][\s\S]*nativeMethod\.call\(nativeObject\) as string/);
 assert.match(generatedTs, /\["setName"\][\s\S]*nativeMethod\.call\(nativeObject,\s*name\)/);
-assert.match(generatedTs, /\["addChild"\][\s\S]*nativeMethod\.call\(nativeObject,\s*node\.toNativeTypedObject\(\),\s*forceReadableName,\s*internal\)/);
-assert.match(generatedTs, /\["removeChild"\][\s\S]*nativeMethod\.call\(nativeObject,\s*node\.toNativeTypedObject\(\)\)/);
+assert.match(
+  generatedTs,
+  /\["addChild"\][\s\S]*?nativeMethod\.apply\(nativeObject,\s*\[node == null \? node : node\.toNativeTypedObject\(\),\s*forceReadableName,\s*internal\]\.slice\(0, arguments\.length\)\)/,
+  "Generated direct calls must preserve default arity while unwrapping live typed objects.",
+);
+assert.match(generatedTs, /\["removeChild"\][\s\S]*?nativeMethod\.call\(nativeObject,\s*node == null \? node : node\.toNativeTypedObject\(\)\)/);
 assert.match(generatedTs, /\["queueFree"\][\s\S]*nativeMethod\.call\(nativeObject\)/);
 assert.match(generatedTs, /\["hasSignal"\][\s\S]*nativeMethod\.call\(nativeObject,\s*signal\) as boolean/);
 assert.match(generatedTs, /return nativeObject\.name as string/);
@@ -74,17 +81,36 @@ assert.match(generatedTs, /nativeObject\.position = value/);
 
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 assert.match(generator, /bridge\.directNativeObjectInstances === true/, "Generated TS facade template must emit bridge-level direct native constructor returns.");
-assert.match(generator, /return nativeObject as unknown as this/, "Generated TS constructors must avoid TS wrapper allocation on native direct objects.");
+assert.match(generator, /return resolvedNativeObject as unknown as this/, "Generated TS constructors must avoid TS wrapper allocation on native direct objects.");
 assert.match(generator, /callDirectTypedMethod/, "Generated TS facade template must emit direct method calls.");
 assert.match(generator, /getDirectNativeObject/, "Generated TS facade template must emit inline direct native object reads.");
 assert.match(generator, /visit_generated_godot_typed_methods/, "Generator must expose generated method metadata to native backends.");
 assert.match(generator, /visit_generated_godot_typed_properties/, "Generator must expose generated property metadata to native backends.");
+assert.match(generator, /function allocateClassTsMemberNames\(/, "Generator must allocate one public member-name model for every output surface.");
+assert.match(
+  generator,
+  /const memberNamePlan = buildClassTsMemberNamePlan\(classes, inheritsByClassName\)/,
+  "TS, declarations, and native generation must share one deterministic public-name plan.",
+);
+for (const emitter of ["emitTsFacade", "emitTsDeclarations", "emitCpp"]) {
+  assert.match(
+    generator,
+    new RegExp(`${emitter}\\([\\s\\S]*?memberNamePlan`, "u"),
+    `${emitter} must consume the shared deterministic public-name plan.`,
+  );
+}
+assert.match(
+  generator,
+  /function emitCpp\([^)]*memberNamePlan\)[\s\S]*?const memberNames = memberNamePlan\.get\(cls\.name\)[\s\S]*?JsBradgeGeneratedTypedMethodInfo\{\$\{JSON\.stringify\(memberNames\.methodNames\.get\(method\)\)\}[\s\S]*?requiredArgumentCount\(method/,
+  "Native visitor metadata must reuse generated public method names and real default-argument arity.",
+);
 
 const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const generatedCpp = readRepositoryGeneratedTypedBindings(root);
 assert.match(generatedHeader, /JsBradgeGeneratedTypedMethodInfo/);
 assert.match(generatedHeader, /JsBradgeGeneratedTypedPropertyInfo/);
 assert.match(generatedHeader, /JsBradgeGeneratedTypedSignalInfo/);
+assert.match(generatedHeader, /int required_argument_count = 0/);
 assert.match(generatedHeader, /int argument_count = 0/);
 assert.match(generatedHeader, /visit_generated_godot_typed_methods/);
 assert.match(generatedHeader, /visit_generated_godot_typed_properties/);
@@ -102,41 +128,136 @@ assert.match(runtimeCpp, /typed_signal_callable_cache/);
 assert.match(runtimeCpp, /clear_typed_signal_callable_cache_for_runtime\(this\)/);
 
 const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8Header = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.h");
-assert.match(v8Header, /Object \*native_ptr/, "V8 typed objects must keep the native Godot pointer for direct callbacks.");
+const v8ArenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+const v8Arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+assert.match(v8, /"directNativeObjectInstances"[\s\S]*?v8::Boolean::New\(v8_isolate, true\)/, "V8 must publish direct native object instances.");
+assert.match(quickjs, /"directNativeObjectInstances", JS_NewBool\(ctx, false\)/, "QuickJS must publish its wrapper-based object materialization mode.");
+assert.match(v8ArenaHeader, /Object \*native_ptr/, "V8 typed objects must keep the native Godot pointer for direct callbacks.");
 assert.match(v8, /direct_v8_typed_method_to_native/);
 assert.match(v8, /direct_v8_typed_property_get_to_native/);
 assert.match(v8, /direct_v8_typed_property_set_to_native/);
-assert.match(v8, /direct_v8_construct_typed_godot_object/);
-assert.match(v8, /memnew\(Node3D\)/);
+assert.match(v8, /v8_construct_typed_godot_object_for_class/);
+assert.match(v8, /constructor_data->direct_constructor\(\)/);
 assert.match(v8, /ensure_v8_typed_object_handle/, "V8 direct objects must lazily allocate typed handles only when fallback paths need them.");
 assert.match(
   v8,
-  /class_id,\s*0,\s*true,\s*object,\s*true\)/,
-  "Direct constructors must pass the freshly allocated Godot object pointer into the V8 wrapper without eagerly binding a handle.",
+  /bind_v8_typed_object_receiver\([\s\S]*?class_id,\s*0,\s*false,\s*direct,\s*true\)/,
+  "Direct constructors must bind the freshly allocated Godot object to the V8 receiver without eagerly allocating a handle.",
 );
 assert.doesNotMatch(
   v8,
   /const uint64_t handle = registry->bind_object\(object,\s*class_id,\s*true\);/,
   "Direct constructors must not pay handle-store insertion cost on every new Godot class object.",
 );
-assert.match(v8, /target->get_instance_id\(\)/);
-assert.match(v8, /case JSB_METHOD_NODE_GET_NAME/);
-assert.match(v8, /target->get_name\(\)/);
-assert.match(v8, /case JSB_METHOD_NODE_SET_NAME/);
-assert.match(v8, /target->set_name\(godot_name\)/);
-assert.match(v8, /target->set_position\(vector\)/);
+assert.match(
+  generatedCpp,
+  /jsb_typed_direct_zero_arg_int_call_Object_get_instance_id[\s\S]*?target->get_instance_id\(\)/,
+  "Object.getInstanceId must use its generated direct native binding.",
+);
+assert.match(
+  generatedCpp,
+  /jsb_typed_call_Node_get_name[\s\S]*?target->get_name\(\)/,
+  "Node.getName must be emitted by the full generated binding set and call Godot C++ directly.",
+);
+assert.match(
+  generatedCpp,
+  /jsb_typed_call_Node_set_name[\s\S]*?target->set_name\(name\)/,
+  "Node.setName must be emitted by the full generated binding set and call Godot C++ directly.",
+);
+assert.match(
+  generatedCpp,
+  /jsb_typed_call_Node3D_set_position[\s\S]*?target->set_position\(position\)/,
+  "Node3D.setPosition must be emitted by the full generated binding set and call Godot C++ directly.",
+);
 assert.match(v8, /make_v8_string\(isolate,\s*"free"\)/, "V8 typed object template must expose direct Object.free.");
 assert.match(v8, /v8_free_direct_typed_godot_object/, "V8 direct Object.free must use a dedicated immediate disposal callback.");
-assert.match(v8Header, /void \*owner_record/, "V8 typed opaque must point back to its owned wrapper record.");
-assert.match(v8, /opaque\.owner_record = record/, "V8 typed object creation must not scan wrapper records to find itself.");
+assert.match(
+  v8,
+  /v8_callback_for_generated_method[\s\S]*?info\.disposal_mode == JsBradgeTypedDisposalMode::DEFERRED_QUEUE_FREE[\s\S]*?v8_direct_typed_destructive_method_call/,
+  "Every generated destructive method must select the dedicated transactional callback from disposal metadata.",
+);
+assert.match(
+  v8,
+  /v8_fast_c_function_for_generated_method[\s\S]*?info\.disposal_mode != JsBradgeTypedDisposalMode::NONE\) return nullptr/,
+  "Destructive methods must not attach an incompatible V8 Fast API entry point.",
+);
+assert.equal(
+  Array.from(v8.matchAll(/v8_callback_for_generated_method\(info\)/g)).length,
+  2,
+  "Prototype-backed and ObjectTemplate-backed wrappers must use the same generated method selector.",
+);
+assert.match(
+  v8,
+  /v8_direct_typed_destructive_method_call[\s\S]*?dispatch_snapshot\.method_count != 1[\s\S]*?method_data\.required_argument_count != 0[\s\S]*?method_data\.argument_count != 0[\s\S]*?method_data\.is_vararg/,
+  "The dedicated destructive callback must fail closed unless metadata identifies one zero-argument generated method.",
+);
+assert.match(
+  v8,
+  /v8_direct_typed_destructive_method_call[\s\S]*?dispatch_v8_generated_destructive_method/,
+  "The dedicated destructive callback must retain the existing validated disposal transaction.",
+);
+assert.match(
+  v8,
+  /v8_direct_typed_destructive_method_call[\s\S]*?method_data\.direct_destructive_thunk[\s\S]*?method_data\.disposal_mode/,
+  "The dedicated destructive callback must dispatch through its generated direct thunk without a per-call method lookup.",
+);
+const dedicatedDestructiveDefinition = v8.lastIndexOf(
+  "void v8_direct_typed_destructive_method_call(",
+);
+assert.notEqual(
+  dedicatedDestructiveDefinition,
+  -1,
+  "The dedicated destructive callback definition must exist.",
+);
+const dedicatedDestructiveEnd = v8.indexOf(
+  "\n}\n\nvoid ",
+  dedicatedDestructiveDefinition,
+);
+assert.notEqual(
+  dedicatedDestructiveEnd,
+  -1,
+  "The dedicated destructive callback definition must have a complete body.",
+);
+assert.doesNotMatch(
+  v8.slice(dedicatedDestructiveDefinition, dedicatedDestructiveEnd + 2),
+  /resolve_typed_method_thunk|call_cached_typed_method|call_typed_destructive_method_validated|JsBradgeTypedCallFrame/,
+  "The dedicated destructive callback must not re-enter the generic registry/call-frame path.",
+);
+assert.match(v8ArenaHeader, /V8TypedObjectRecord \*owner_record/, "V8 typed opaque must point back to its Runtime-private wrapper record.");
+assert.match(v8Arena, /record->opaque\.owner_record = record/, "V8 typed object creation must not scan wrapper records to find itself.");
 assert.match(v8, /cached_v8_name_x/, "V8 Vector3 conversion must reuse cached field names.");
 assert.match(v8, /v8_known_signal_to_string_name/, "Generated signal hot paths must avoid repeated string conversion for known signals.");
 assert.match(v8, /class_has_known_generated_signal/, "Known generated signals must avoid Object::has_signal on hot paths.");
-assert.match(v8, /cached_node_name/, "Node.name hot path must cache JS strings while checking native name consistency.");
-assert.match(v8, /opaque->registry->release_object\(opaque->object_handle\)/, "queueFree must release the typed handle immediately.");
-assert.match(v8, /SetAlignedPointerInInternalField\(0,\s*nullptr\)/, "queueFree must clear JS object native pointer after disposal.");
-assert.match(v8, /dispose_v8_owned_typed_object_record/, "queueFree and weak GC must share owned wrapper cleanup.");
+assert.match(
+  generatedCpp,
+  /jsb_typed_get_Node_name[\s\S]*?target->get_name\(\)/,
+  "Node.name getter must be part of the generated direct property surface.",
+);
+assert.match(
+  generatedCpp,
+  /jsb_typed_set_Node_name[\s\S]*?target->set_name\(StringName\(arg0_value\)\)/,
+  "Node.name setter must be part of the generated direct property surface.",
+);
+assert.match(v8, /direct_v8_typed_property_get_to_native/, "Generated property getters must share the direct V8-to-native dispatch path.");
+assert.match(v8, /direct_v8_typed_property_set_to_native/, "Generated property setters must share the direct V8-to-native dispatch path.");
+assert.match(
+  v8Arena,
+  /commit_validated_deferred_disposal[\s\S]*?destructive_action\(\)[\s\S]*?retire_validated_deferred_record_on_owner_thread/,
+  "queueFree must retire the arena record only after the generated native destructive action succeeds.",
+);
+assert.match(
+  v8Arena,
+  /retire_validated_deferred_record_on_owner_thread[\s\S]*?record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;[\s\S]*?record->opaque\.owns_native_object = false/,
+  "queueFree retirement must transfer native lifetime ownership away from JavaScript.",
+);
+assert.match(
+  v8,
+  /dispatch_v8_generated_destructive_method[\s\S]*?commit_validated_deferred_disposal[\s\S]*?clear_v8_typed_object_token\(isolate, receiver\)/,
+  "queueFree must clear the V8 receiver token after the arena transaction commits.",
+);
+assert.match(v8, /SetAlignedPointerInInternalField\(0,\s*nullptr\)/, "Disposed direct objects must clear their native record token.");
+assert.match(v8Arena, /release_record_on_owner_thread/, "Explicit disposal and weak GC must converge on owner-thread arena cleanup.");
 assert.match(v8, /v8_direct_typed_method_call/);
 assert.match(v8, /v8_direct_typed_property_get/);
 assert.match(v8, /v8_direct_typed_property_set/);
@@ -158,7 +279,7 @@ assert.match(
 );
 assert.match(
   v8,
-  /property_dispatch->properties/,
+  /for \(int index = 0; index < dispatch_snapshot\.property_count; index \+= 1\)[\s\S]*?dispatch_snapshot\.properties\[index\]/,
   "V8 direct property callbacks must select a candidate at runtime from all generated properties sharing the JS name.",
 );
 assert.match(v8, /visit_generated_godot_typed_methods/);
@@ -167,11 +288,13 @@ assert.match(v8, /visit_generated_godot_typed_signals/);
 assert.match(v8, /v8_direct_typed_signal_connect/);
 assert.match(v8, /v8_direct_signal_connection_cache/);
 assert.match(v8, /StrictEquals/);
-assert.match(v8, /g_v8_typed_object_template_cache/);
+assert.doesNotMatch(v8, /g_v8_typed_object_template_cache/);
+assert.match(v8ArenaHeader, /ObjectTemplateCacheEntry/);
+assert.match(v8ArenaHeader, /object_templates/);
 assert.match(
-  v8,
+  v8ArenaHeader,
   /uint32_t class_id = 0;/,
-  "V8 typed object template cache must be keyed by class id; a single all-API template makes every Godot object too heavy.",
+  "Runtime-private V8 object template cache must be keyed by class id; a single all-API template makes every Godot object too heavy.",
 );
 assert.match(
   v8,
@@ -188,7 +311,7 @@ assert.doesNotMatch(
   /make_v8_typed_object_template\(isolate\)->NewInstance/,
   "V8 typed object creation must not use the old global all-API template.",
 );
-assert.match(v8, /object_template\.Reset\(\)/);
+assert.match(v8Arena, /object_template\.Reset\(\)/);
 assert.match(
   v8,
   /create_v8_typed_namespace_template/,
@@ -196,7 +319,7 @@ assert.match(
 );
 assert.match(
   v8,
-  /v8::Local<v8::ObjectTemplate> namespace_template = create_v8_typed_namespace_template\(v8_isolate\);/,
+  /v8::Local<v8::ObjectTemplate> namespace_template;[\s\S]*?create_v8_typed_namespace_template\(v8_isolate\)\.ToLocal\(&namespace_template\)[\s\S]*?namespace_template->NewInstance\(local_context\)/,
   "V8 register_typed_godot_bindings must not reuse the typed object instance template for the global namespace.",
 );
 assert.doesNotMatch(

@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -72,7 +73,7 @@ assert.doesNotMatch(
   "RID ptrcall return must not use Variant slow path",
 );
 
-const generated = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const generated = readRepositoryGeneratedTypedBindings(root);
 const canvasLayerGetCanvas = extractFunctionBody(generated, "jsb_typed_call_CanvasLayer_get_canvas");
 assert.match(canvasLayerGetCanvas, /RID ret = target->get_canvas\(\)/);
 assert.match(canvasLayerGetCanvas, /JsBradgeTypedReturnKind::RID/);
@@ -97,6 +98,16 @@ for (const [name, text] of [
   assert.match(text, /JsBradgeTypedReturnKind::RID/, `${name} must encode typed RID returns`);
   assert.match(text, /JsBradgeTypedValueCodec::encode_rid/, `${name} must accept typed RID arguments`);
 }
+assert.match(
+  v8,
+  /case JsBradgeTypedReturnKind::RID:\s*return make_v8_typed_rid_object\(isolate, context, typed\.rid_value\);/u,
+  "V8 typed RID returns must use the branded RID wrapper instead of the generic native Variant wrapper",
+);
+assert.match(
+  v8,
+  /make_v8_ascii_string\(isolate, "id"\),\s*v8::BigInt::NewFromUnsigned\(isolate, uint64_t\(rid\.get_id\(\)\)\)/u,
+  "V8 RID ids must preserve the public bigint contract without Number precision loss",
+);
 
 const variantTypes = read("js-core/godot-variant-types.ts");
 assert.match(variantTypes, /class RidVariant[\s\S]*readonly __godotType = "RID"/);

@@ -4,10 +4,11 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const ts = fs.readFileSync(path.join(root, "js-core/generated/godot.typed.generated.ts"), "utf8");
-const cpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_bindings.cpp"), "utf8");
+const cpp = readRepositoryGeneratedTypedBindings(root);
 const v8 = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
 
 assert.match(ts, /get position\(\): Vector3/);
@@ -30,7 +31,6 @@ assert.doesNotMatch(
   /if \(!target->has_signal\([\s\S]*?return JsBradgeTypedCallResult\(\);/,
   "typed signal connect must not stop at has_signal validation.",
 );
-assert.doesNotMatch(cpp, /papi\.object/);
 assert.match(v8, /SetNativeDataProperty/);
 assert.match(v8, /v8_direct_typed_property_get/);
 assert.match(v8, /v8_direct_typed_property_set/);

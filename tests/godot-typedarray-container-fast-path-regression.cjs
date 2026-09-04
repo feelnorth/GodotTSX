@@ -26,6 +26,15 @@ const expectedTypedArrayMembers = [
   "GLTFMesh.get_instance_materials",
   "Camera3D.get_frustum",
   "VisualShader.get_node_connections",
+  "Mesh.surface_get_blend_shape_arrays",
+  "OggPacketSequence.set_packet_data",
+  "OggPacketSequence.get_packet_data",
+  "RenderingServer.mesh_surface_get_blend_shape_arrays",
+  "PhysicsDirectSpaceState2D.intersect_point",
+  "PhysicsDirectSpaceState3D.intersect_shape",
+  "TextServer.shaped_text_add_string",
+  "ImporterMesh.add_surface",
+  "ArrayMesh.add_surface_from_arrays",
 ];
 
 for (const member of expectedTypedArrayMembers) {
@@ -47,10 +56,10 @@ for (const item of report.genericVariantMembers || []) {
 }
 
 const genericReasonText = (report.genericVariantMembers || []).map((item) => item.reason).join("\n");
-assert.match(
+assert.doesNotMatch(
   genericReasonText,
   /typedarray-element:Array|typedarray-element:Variant|typedarray-element:Dictionary/,
-  "unclosed typedarray members must keep an explicit element-level reason",
+  "递归 Array/Variant/Dictionary 元素已由 native Variant wrapper 和 Engine Typed Host 闭合",
 );
 
 console.log("Godot typedarray-container fast path regression passed.");

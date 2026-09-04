@@ -181,6 +181,16 @@ if (fs.existsSync(webRuntimePath)) {
     /__jsbradgeInstantiateWasm\(r, imports, onSuccess, loadPath \+ '\.wasm'\)/,
     "Godot main wasm must instantiate through the mini-game path-aware host hook.",
   );
+  assert.equal(
+    (patchedWebRuntime.match(/function __jsbradgeCanUseEmscriptenInstantiateStreaming\(/g) || []).length,
+    1,
+    "Patched Godot runtime must define the Emscripten streaming probe exactly once, not only reference it.",
+  );
+  assert.match(
+    patchedWebRuntime,
+    /__jsbradgeCanUseEmscriptenInstantiateStreaming\(\)/,
+    "Patched Godot instantiateAsync must call the guarded streaming probe.",
+  );
   assert.doesNotMatch(
     patchedWebRuntime,
     /'instantiateWasm': function \(imports, onSuccess\) \{\s*function done\(result\) \{\s*onSuccess\(result\['instance'\], result\['module'\]\);\s*\}\s*if \(typeof \(WebAssembly\.instantiateStreaming\) !== 'undefined'\)/m,

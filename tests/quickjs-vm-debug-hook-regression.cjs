@@ -6,15 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/third_party/quickjs-ng/quickjs.h"), "utf8");
 const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/third_party/quickjs-ng/quickjs.c"), "utf8");
-const boundary = JSON.parse(fs.readFileSync(path.join(root, "docs/project/commercial-acceptance-boundary.json"), "utf8"));
-
-assert.equal(
-  packageJson.scripts["test:quickjs-vm-debug-hook"],
-  "node tests/quickjs-vm-debug-hook-regression.cjs",
-);
 
 assert.match(quickjsHeader, /typedef struct JSDebugHookInfo/);
 assert.match(quickjsHeader, /int64_t\s+pc/);
@@ -39,17 +32,5 @@ assert.match(quickjsSource, /JSStackFrame \*sf = ctx->rt->current_stack_frame/);
 assert.match(quickjsSource, /sf->var_buf == NULL/);
 assert.match(quickjsSource, /JS_ThrowInternalError\(ctx,\s*"JsBradge QuickJS debug hook pause"/);
 assert.match(quickjsSource, /JS_SetDebugHook\(JSRuntime \*rt, JSDebugHook \*cb, void \*opaque\)/);
-
-assert.ok(
-  !boundary.notClosed.some((entry) => entry.id === "quickjs-vm-step-debugger"),
-  "quickjs-vm-step-debugger must not remain in notClosed once native locals snapshots are exposed.",
-);
-const debuggerEvidence = boundary.closedEvidence.quickjsVmStepDebugger;
-assert.ok(debuggerEvidence, "quickjs-vm-step-debugger closed evidence is required.");
-assert.equal(debuggerEvidence.status, "closed-current-platform-baseline");
-assert.equal(debuggerEvidence.gate, "test:godot-ts-debugger-boundary-controls");
-assert.equal(debuggerEvidence.localVariablesProtocol, "quickjsVmDebugHook.localVariables");
-assert.equal(debuggerEvidence.nativeLocalsAvailable, true);
-assert.equal(debuggerEvidence.nativeLocalsCompleteness, "args-and-locals-readonly-snapshot");
 
 console.log("QuickJS VM debug hook regression passed.");

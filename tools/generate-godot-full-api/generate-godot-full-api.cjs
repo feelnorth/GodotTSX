@@ -85,6 +85,50 @@ const GODOT_TYPED_API_VALUE_TYPES = [
   "Projection",
 ];
 const GODOT_TYPED_API_VALUE_TYPE_SET = new Set(GODOT_TYPED_API_VALUE_TYPES);
+const BUILTIN_VARIANT_RUNTIME_IMPORTS = [
+  "CallableVariant",
+  "NodePathVariant",
+  "RidVariant",
+  "SignalVariant",
+];
+const NATIVE_CONTAINER_RUNTIME_IMPORTS = [
+  "GodotArray",
+  "GodotDictionary",
+  "PackedByteArray",
+  "PackedFloat32Array",
+  "PackedFloat64Array",
+  "PackedInt32Array",
+  "PackedInt64Array",
+  "PackedStringArray",
+  "PackedVector2Array",
+  "PackedVector3Array",
+  "PackedVector4Array",
+  "PackedColorArray",
+];
+const PACKED_ARRAY_SNAPSHOT_TYPES = new Map([
+  ["PackedByteArray", "Uint8Array"],
+  ["PackedInt32Array", "Int32Array"],
+  ["PackedInt64Array", "BigInt64Array"],
+  ["PackedFloat32Array", "Float32Array"],
+  ["PackedFloat64Array", "Float64Array"],
+  ["PackedStringArray", "readonly string[]"],
+  ["PackedVector2Array", "readonly Vector2[]"],
+  ["PackedVector3Array", "readonly Vector3[]"],
+  ["PackedVector4Array", "readonly Vector4[]"],
+  ["PackedColorArray", "readonly Color[]"],
+]);
+const PACKED_ARRAY_SIGNATURE_KIND = new Map([
+  ["PackedByteArray", 1n],
+  ["PackedInt32Array", 2n],
+  ["PackedInt64Array", 3n],
+  ["PackedFloat32Array", 4n],
+  ["PackedFloat64Array", 5n],
+  ["PackedStringArray", 6n],
+  ["PackedVector2Array", 7n],
+  ["PackedVector3Array", 8n],
+  ["PackedVector4Array", 9n],
+  ["PackedColorArray", 10n],
+]);
 const GODOT_VARIANT_TYPE_BY_CODE = new Map([
   [1, "bool"],
   [2, "int"],
@@ -215,6 +259,40 @@ function structuredDictionaryContextType(context) {
   return undefined;
 }
 
+function isPackedArrayType(type) {
+  const normalized = String(type || "Variant");
+  if (PACKED_ARRAY_SNAPSHOT_TYPES.has(normalized)) {
+    return true;
+  }
+  if (/^Packed[A-Za-z0-9_]*Array$/.test(normalized)) {
+    throw new Error(`Unsupported PackedArray type '${normalized}'.`);
+  }
+  return false;
+}
+
+function packedArraySnapshotType(type) {
+  const normalized = String(type || "Variant");
+  const snapshotType = PACKED_ARRAY_SNAPSHOT_TYPES.get(normalized);
+  if (!snapshotType) {
+    throw new Error(`Unsupported PackedArray snapshot input type '${normalized}'.`);
+  }
+  return snapshotType;
+}
+
+function packedArrayArgumentSignature(arguments_) {
+  if ((arguments_ || []).length > 16) {
+    throw new Error("PackedArray signature supports at most 16 arguments.");
+  }
+  let signature = 0n;
+  for (const [index, argument] of (arguments_ || []).entries()) {
+    if (!isPackedArrayType(argument.type)) continue;
+    const kind = PACKED_ARRAY_SIGNATURE_KIND.get(String(argument.type));
+    if (kind === undefined) throw new Error(`Unsupported PackedArray signature type '${argument.type}'.`);
+    signature |= kind << BigInt(index * 4);
+  }
+  return `${signature}ull`;
+}
+
 function tsType(type, context) {
   const structuredType = structuredDictionaryContextType(context);
   if (structuredType) return structuredType;
@@ -226,31 +304,111 @@ function tsType(type, context) {
   if (normalized === "Variant") return "GodotVariant";
   if (normalized === "Array") return "GodotArray";
   if (normalized === "Dictionary") return "GodotDictionary";
-  if (normalized === "Callable") return "CallableVariant";
+  if (normalized === "Callable") return "CallableVariant | GodotCallableFunction";
   if (normalized === "Signal") return "SignalVariant";
   if (normalized === "RID") return "RidVariant";
   if (registryEnumTypeNames.has(normalized)) return registryEnumTypeNames.get(normalized);
   if (normalized.startsWith("typedarray::")) return typedArrayType(normalized.slice("typedarray::".length));
   if (normalized.startsWith("typeddictionary::")) return typedDictionaryType(normalized.slice("typeddictionary::".length));
-  if (normalized === "PackedByteArray") return "PackedByteArray";
-  if (normalized === "PackedStringArray") return "PackedStringArray";
-  if (normalized === "PackedInt32Array") return "PackedInt32Array";
-  if (normalized === "PackedInt64Array") return "PackedInt64Array";
-  if (normalized === "PackedFloat32Array") return "PackedFloat32Array";
-  if (normalized === "PackedFloat64Array") return "PackedFloat64Array";
-  if (normalized === "PackedVector2Array") return "PackedVector2Array";
-  if (normalized === "PackedVector3Array") return "PackedVector3Array";
-  if (normalized === "PackedVector4Array") return "PackedVector4Array";
-  if (normalized === "PackedColorArray") return "PackedColorArray";
+  if (isPackedArrayType(normalized)) return normalized;
   if (GODOT_TYPED_API_VALUE_TYPE_SET.has(normalized)) return normalized;
   if (registryClassNames.has(normalized)) return normalized;
   return "GodotVariant";
 }
 
-function tsArgumentType(type, context) {
+function tsArgumentType(type, context, mode = "normal") {
   const normalized = String(type || "Variant");
   if (normalized === "Callable") return "CallableVariant | GodotCallableFunction";
+  if (isPackedArrayType(normalized)) {
+    const inputType = `${normalized} | ${packedArraySnapshotType(normalized)}`;
+    return mode === "inout" ? `${inputType} | InOut<${normalized}>` : inputType;
+  }
   return tsType(type, context);
+}
+
+function tsPropertyInputType(type, context) {
+  return isPackedArrayType(type) ? tsType(type, context) : tsArgumentType(type, context);
+}
+
+function packedArrayArgumentIndexes(method) {
+  const indexes = [];
+  for (const [index, argument] of (method.arguments || []).entries()) {
+    if (isPackedArrayType(argument.type)) indexes.push(index);
+  }
+  return indexes;
+}
+
+function minimumArgumentCount(method) {
+  const args = method.arguments || [];
+  let minimum = args.length;
+  while (minimum > 0 && args[minimum - 1].defaultValue !== null) minimum -= 1;
+  return minimum;
+}
+
+function tsBuiltinDefaultExpression(argument) {
+  const value = argument.defaultValue;
+  if (value === null) return null;
+  const type = String(argument.type || "Variant");
+  if (type === "Variant" && value === "null") return "null";
+  if (type === "bool" && (value === "true" || value === "false")) return value;
+  if ((type === "int" || type === "float") && Number.isFinite(Number(value))) return value;
+  if (type === "String") return JSON.stringify(JSON.parse(value));
+  for (const vectorType of ["Vector2", "Vector3", "Color"]) {
+    const match = new RegExp(`^${vectorType}\\(([^)]*)\\)$`).exec(value);
+    if (type === vectorType && match) return `new ${vectorType}(${match[1]})`;
+  }
+  throw new Error(`Unsupported builtin default argument '${type} ${value}'.`);
+}
+
+function cppBuiltinDefaultArgument(argument, argumentIndex) {
+  const value = argument.defaultValue;
+  const type = String(argument.type || "Variant");
+  if (value === null) return null;
+  const prefix = `    { ${argumentIndex}, `;
+  if (type === "Variant" && value === "null") {
+    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::NIL, false, 0, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
+  }
+  if (type === "bool" && (value === "true" || value === "false")) {
+    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::BOOL, ${value}, 0, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
+  }
+  if (type === "int" && /^-?\d+$/.test(value)) {
+    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::INT, false, ${value}, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
+  }
+  if (type === "float" && Number.isFinite(Number(value))) {
+    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::FLOAT, false, 0, { ${value}, 0.0, 0.0, 0.0 }, nullptr },`;
+  }
+  if (type === "String") {
+    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::STRING, false, 0, { 0.0, 0.0, 0.0, 0.0 }, ${cppStringLiteral(JSON.parse(value))} },`;
+  }
+  const componentCount = type === "Vector2" ? 2 : type === "Vector3" ? 3 : type === "Color" ? 4 : 0;
+  const match = componentCount > 0 ? new RegExp(`^${type}\\(([^)]*)\\)$`).exec(value) : null;
+  if (match) {
+    const components = match[1].split(",").map((component) => component.trim());
+    if (components.length !== componentCount || components.some((component) => !Number.isFinite(Number(component)))) {
+      throw new Error(`Invalid builtin default argument '${type} ${value}'.`);
+    }
+    while (components.length < 4) components.push("0.0");
+    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::${type.toUpperCase()}, false, 0, { ${components.join(", ")} }, nullptr },`;
+  }
+  throw new Error(`Unsupported native builtin default argument '${type} ${value}'.`);
+}
+
+function methodOutcomeArgsTuple(method, className) {
+  const types = (method.arguments || []).map((argument, index) => {
+    return isPackedArrayType(argument.type)
+      ? argument.type
+      : tsType(argument.type, {
+        kind: "method-arg",
+        className,
+        memberName: method.name,
+        argName: argument.name || `arg${index}`,
+      });
+  });
+  const fixedTypes = types.join(", ");
+  const varargTail = method.isVararg
+    ? `${fixedTypes ? ", " : ""}...GodotVariant[]`
+    : "";
+  return `readonly [${fixedTypes}${varargTail}]`;
 }
 
 function typedArrayType(innerType) {
@@ -291,7 +449,7 @@ function normalizeContainerTypeDescriptor(type) {
 
 function write(fileName, content) {
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, fileName), `${content}\n`, "utf8");
+  writeIfChanged(path.join(outDir, fileName), `${content}\n`);
 }
 
 function writeIfChanged(filePath, content) {
@@ -557,9 +715,9 @@ function emitDeclarationStaticMetadata(cls) {
   return [...enumLines, ...constantLines];
 }
 
-function utilityMethodArgs(fn) {
+function utilityMethodArgs(fn, mode = "normal") {
   const argNames = uniqueArgumentNames(fn.arguments || []);
-  const args = (fn.arguments || []).map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`);
+  const args = (fn.arguments || []).map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, undefined, mode)}`);
   if (fn.isVararg) {
     args.push("...varargs: readonly GodotVariant[]");
   }
@@ -572,7 +730,7 @@ function emitUtilityFunctions(registry) {
   const usedNames = new Set();
   for (const fn of registry.utilityFunctions || []) {
     const publicName = safePublicName(fn.name, usedNames);
-    const { args, argList } = utilityMethodArgs(fn);
+    const { args, argList } = utilityMethodArgs(fn, "normal");
     const returnType = tsType(fn.returnType);
     const key = JSON.stringify(utilityFunctionKey(fn));
     lines.push(`  static ${publicName}(${args}): ${returnType} {`);
@@ -588,7 +746,7 @@ function emitDeclarationUtilityFunctions(registry) {
   const usedNames = new Set();
   for (const fn of registry.utilityFunctions || []) {
     const publicName = safePublicName(fn.name, usedNames);
-    const { args } = utilityMethodArgs(fn);
+    const { args } = utilityMethodArgs(fn, "normal");
     lines.push(`  static ${publicName}(${args}): ${tsType(fn.returnType)};`);
   }
   lines.push("}");
@@ -602,12 +760,29 @@ function normalizeBuiltinMethodMetadata(methods) {
     arguments: (method.arguments || []).map((arg) => ({
       name: arg.name || "",
       type: arg.type || "Variant",
+      ...(isPackedArrayType(arg.type) ? { input_type: tsArgumentType(arg.type) } : {}),
+      ...(Object.hasOwn(arg, "meta") ? { meta: arg.meta } : {}),
       default_value: Object.hasOwn(arg, "defaultValue") ? arg.defaultValue : null,
     })),
     is_const: method.isConst === true,
     is_static: method.isStatic === true,
     is_vararg: method.isVararg === true,
     hash: Number(method.hash || 0),
+  }));
+}
+
+function normalizeBuiltinConstructorMetadata(cls) {
+  return (cls.constructors || []).map((constructor, index) => ({
+    index: Number.isInteger(constructor.index) ? constructor.index : index,
+    return_type: cls.name,
+    return_mode: isPackedArrayType(cls.name) ? "native-wrapper" : "value",
+    arguments: (constructor.arguments || []).map((arg) => ({
+      name: arg.name || "",
+      type: arg.type || "Variant",
+      ...(isPackedArrayType(arg.type) ? { input_type: tsArgumentType(arg.type) } : {}),
+      ...(Object.hasOwn(arg, "meta") ? { meta: arg.meta } : {}),
+      default_value: Object.hasOwn(arg, "defaultValue") ? arg.defaultValue : null,
+    })),
   }));
 }
 
@@ -622,6 +797,7 @@ function emitBuiltinClassMetadata(registry) {
         `    members: ${JSON.stringify(cls.members || [], null, 4).replace(/\n/g, "\n    ")},`,
         `    constants: ${JSON.stringify(cls.constants || [], null, 4).replace(/\n/g, "\n    ")},`,
         `    enums: ${JSON.stringify(cls.enums || [], null, 4).replace(/\n/g, "\n    ")},`,
+        `    constructors: ${JSON.stringify(normalizeBuiltinConstructorMetadata(cls), null, 4).replace(/\n/g, "\n    ")},`,
         `    methods: ${JSON.stringify(normalizeBuiltinMethodMetadata(cls.methods), null, 4).replace(/\n/g, "\n    ")},`,
         "  },",
       ].join("\n");
@@ -638,6 +814,7 @@ function emitDeclarationBuiltinClassMetadata() {
     "  readonly members: readonly unknown[];",
     "  readonly constants: readonly unknown[];",
     "  readonly enums: readonly unknown[];",
+    "  readonly constructors: readonly unknown[];",
     "  readonly methods: readonly unknown[];",
     "}>;",
   ].join("\n");
@@ -645,44 +822,199 @@ function emitDeclarationBuiltinClassMetadata() {
 
 function builtinMethodArgs(method) {
   const argNames = uniqueArgumentNames(method.arguments || []);
-  const args = (method.arguments || []).map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type)}`);
-  const argList = `[${argNames.join(", ")}]`;
-  return { args: args.join(", "), argList };
+  const args = (method.arguments || []).map((arg, index) => {
+    const optional = arg.defaultValue !== null ? "?" : "";
+    return `${argNames[index]}${optional}: ${tsArgumentType(arg.type)}`;
+  });
+  let varargName = "varargs";
+  while (argNames.includes(varargName)) varargName += "_";
+  if (method.isVararg) args.push(`...${varargName}: GodotVariant[]`);
+  const argumentItems = [...argNames, ...(method.isVararg ? [`...${varargName}`] : [])];
+  const rawArgList = `[${argumentItems.join(", ")}]`;
+  const argList = minimumArgumentCount(method) < (method.arguments || []).length
+    ? `${rawArgList}.slice(0, arguments.length)`
+    : rawArgList;
+  return { args: args.join(", "), argList, argNames, varargName };
 }
 
 function builtinFacadeClasses(registry) {
-  return (registry.builtinClasses || []).filter((cls) => GODOT_TYPED_API_VALUE_TYPE_SET.has(cls.name));
+  return (registry.builtinClasses || []).filter((cls) => (cls.methods || []).length > 0);
+}
+
+const BUILTIN_FACADE_HOSTS = new Map([
+  ["NodePath", { exportName: "NodePathVariant", moduleName: "../godot-variant-types.js" }],
+  ["RID", { exportName: "RidVariant", moduleName: "../godot-variant-types.js" }],
+  ["Callable", { exportName: "CallableVariant", moduleName: "../godot-variant-types.js" }],
+  ["Signal", { exportName: "SignalVariant", moduleName: "../godot-variant-types.js" }],
+  ["Array", { exportName: "GodotArray", moduleName: "../godot-native-containers.js" }],
+  ["Dictionary", { exportName: "GodotDictionary", moduleName: "../godot-native-containers.js" }],
+  ...[...PACKED_ARRAY_SNAPSHOT_TYPES.keys()].map((name) => [
+    name,
+    { exportName: name, moduleName: "../godot-native-containers.js" },
+  ]),
+]);
+
+const NATIVE_BUILTIN_FACADE_METHODS = new Map([
+  ["Array.get", "get"],
+  ["Array.set", "set"],
+  ["Array.clear", "clear"],
+  ["Array.erase", "erase"],
+  ["Array.duplicate", "duplicate"],
+  ["Dictionary.get", "get"],
+  ["Dictionary.set", "set"],
+  ["Dictionary.has", "has"],
+  ["Dictionary.clear", "clear"],
+  ["Dictionary.erase", "erase"],
+  ["Dictionary.duplicate", "duplicate"],
+  ...[...PACKED_ARRAY_SNAPSHOT_TYPES.keys()].flatMap((className) => [
+    [`${className}.get`, "get"],
+    [`${className}.set`, "set"],
+    [`${className}.clear`, "clear"],
+    [`${className}.duplicate`, "duplicate"],
+  ]),
+]);
+
+function builtinFacadeHost(cls) {
+  if (GODOT_TYPED_API_VALUE_TYPE_SET.has(cls.name)) {
+    return { exportName: cls.name, moduleName: "../godot-typed-api.js" };
+  }
+  return BUILTIN_FACADE_HOSTS.get(cls.name) || null;
+}
+
+function builtinUtilityFacadeName(className) {
+  if (className === "String") return "GodotString";
+  if (className === "StringName") return "GodotStringName";
+  return null;
+}
+
+function builtinMethodCallArgs(method, callbackArgumentOffset = 0) {
+  const { argNames, varargName } = builtinMethodArgs(method);
+  const items = [...argNames, ...(method.isVararg ? [`...${varargName}`] : [])];
+  const raw = `[${items.join(", ")}]`;
+  if (minimumArgumentCount(method) >= (method.arguments || []).length) return raw;
+  const length = callbackArgumentOffset === 0
+    ? "arguments.length"
+    : `Math.max(0, arguments.length - ${callbackArgumentOffset})`;
+  return `${raw}.slice(0, ${length})`;
+}
+
+function emitBuiltinUtilityFacade(cls) {
+  const facadeName = builtinUtilityFacadeName(cls.name);
+  if (facadeName === null) return [];
+  const lines = [`export class ${facadeName} {`];
+  const usedNames = new Set(["length", "name", "prototype", "caller", "arguments"]);
+  for (const method of cls.methods || []) {
+    const publicName = safePublicName(method.name, usedNames);
+    const { args } = builtinMethodArgs(method);
+    const returnType = tsType(method.returnType);
+    const classKey = JSON.stringify(builtinClassKey(cls));
+    const methodKeyText = JSON.stringify(builtinMethodKey(cls, method));
+    lines.push(`  // @generated-builtin-facade ${builtinMethodKey(cls, method)}`);
+    if (method.isStatic) {
+      lines.push(`  static ${publicName}(${args}): ${returnType} {`);
+      lines.push("    return getGodotRuntimeBridge().callStaticBuiltinMethod(");
+      lines.push(`      GODOT_FULL_BUILTIN_CLASS_IDS[${classKey}],`);
+      lines.push(`      GODOT_FULL_BUILTIN_METHOD_IDS[${methodKeyText}],`);
+      lines.push(`      ${builtinMethodCallArgs(method)},`);
+    } else {
+      const baseType = cls.name === "String" ? "string" : "string";
+      const separator = args.length > 0 ? `, ${args}` : "";
+      lines.push(`  static ${publicName}(value: ${baseType}${separator}): ${returnType} {`);
+      lines.push("    return getGodotRuntimeBridge().callBuiltinMethod(");
+      lines.push(`      GODOT_FULL_BUILTIN_CLASS_IDS[${classKey}],`);
+      lines.push(`      GODOT_FULL_BUILTIN_METHOD_IDS[${methodKeyText}],`);
+      lines.push("      value,");
+      lines.push(`      ${builtinMethodCallArgs(method, 1)},`);
+    }
+    lines.push(`    ) as ${returnType};`);
+    lines.push("  }");
+  }
+  lines.push("}");
+  return lines;
 }
 
 function emitBuiltinMethodFacades(registry) {
   const lines = [
+    ...builtinFacadeClasses(registry).flatMap(emitBuiltinUtilityFacade),
+    "const GODOT_NATIVE_BUILTIN_FACADE_METHODS = new Set<string>([",
+    ...[...NATIVE_BUILTIN_FACADE_METHODS.keys()].map((key) => `  ${JSON.stringify(key)},`),
+    "]);",
+    "",
+    "function installGodotBuiltinMethodFacade(",
+    "  target: object,",
+    "  publicName: string,",
+    "  builtinKey: string,",
+    "  implementation: (...args: never[]) => unknown,",
+    "): void {",
+    "  const existing = globalThis.Object.getOwnPropertyDescriptor(target, publicName);",
+    "  if (existing !== undefined) {",
+    "    const trustedNativeMethod = GODOT_NATIVE_BUILTIN_FACADE_METHODS.has(builtinKey) &&",
+    "      typeof existing.value === \"function\" && existing.writable === false &&",
+    "      existing.configurable === false && existing.enumerable === false;",
+    "    if (trustedNativeMethod) return;",
+    "    throw new Error(`JSB_BUILTIN_FACADE_COLLISION: ${builtinKey} cannot replace ${publicName}.`);",
+    "  }",
+    "  globalThis.Object.defineProperty(target, publicName, {",
+    "    value: implementation,",
+    "    writable: false,",
+    "    configurable: false,",
+    "    enumerable: false,",
+    "  });",
+    "}",
+    "",
     "function installGodotBuiltinMethodFacades(): void {",
   ];
   for (const cls of builtinFacadeClasses(registry)) {
+    const host = builtinFacadeHost(cls);
+    if (host === null) continue;
     const usedNames = new Set(["constructor", "__godotType", "toTypedBuffer", "toArray", "toGodotVariant"]);
     for (const method of cls.methods || []) {
-      if (method.isStatic || method.isVararg) {
-        continue;
-      }
       const publicName = safePublicName(method.name, usedNames);
-      const { args, argList } = builtinMethodArgs(method);
+      const { args } = builtinMethodArgs(method);
       const returnType = tsType(method.returnType);
       const classKey = JSON.stringify(builtinClassKey(cls));
       const methodKeyText = JSON.stringify(builtinMethodKey(cls, method));
+      const target = method.isStatic ? host.exportName : `${host.exportName}.prototype`;
+      const receiverType = host.exportName;
+      const builtinKey = builtinMethodKey(cls, method);
+      const expectedNativePublicName = NATIVE_BUILTIN_FACADE_METHODS.get(builtinKey);
+      if (expectedNativePublicName !== undefined && expectedNativePublicName !== publicName) {
+        throw new Error(`Native builtin facade mapping '${builtinKey}' expected '${expectedNativePublicName}', got '${publicName}'.`);
+      }
+      lines.push(`  // @generated-builtin-facade ${builtinMethodKey(cls, method)}`);
+      if (expectedNativePublicName !== undefined) {
+        lines.push(`  // @generated-native-builtin-facade-reuse ${builtinKey}`);
+      }
+      lines.push("  installGodotBuiltinMethodFacade(");
+      lines.push(`    ${target},`);
+      lines.push(`    ${JSON.stringify(publicName)},`);
+      lines.push(`    ${JSON.stringify(builtinKey)},`);
+      lines.push(`    function(${method.isStatic ? "" : `this: ${receiverType}${args.length > 0 ? ", " : ""}`}${args}): ${returnType} {`);
+      if (method.isStatic) {
+        lines.push("    return getGodotRuntimeBridge().callStaticBuiltinMethod(");
+        lines.push(`      GODOT_FULL_BUILTIN_CLASS_IDS[${classKey}],`);
+        lines.push(`      GODOT_FULL_BUILTIN_METHOD_IDS[${methodKeyText}],`);
+        lines.push(`      ${builtinMethodCallArgs(method)},`);
+        lines.push(`    ) as ${returnType};`);
+        lines.push("    },");
+        lines.push("  );");
+        continue;
+      }
       const jsFastPath = emitBuiltinMethodJsFastPath(cls, method, publicName, returnType);
-      lines.push(`  ((${cls.name}.prototype as unknown) as Record<string, unknown>)[${JSON.stringify(publicName)}] = function(this: ${cls.name}, ${args}): ${returnType} {`);
       if (jsFastPath.length > 0) {
         lines.push(...jsFastPath);
-        lines.push("  };");
+        lines.push("    },");
+        lines.push("  );");
         continue;
       }
       lines.push("    return getGodotRuntimeBridge().callBuiltinMethod(");
       lines.push(`      GODOT_FULL_BUILTIN_CLASS_IDS[${classKey}],`);
       lines.push(`      GODOT_FULL_BUILTIN_METHOD_IDS[${methodKeyText}],`);
       lines.push("      this,");
-      lines.push(`      ${argList},`);
+      lines.push(`      ${builtinMethodCallArgs(method)},`);
       lines.push(`    ) as ${returnType};`);
-      lines.push("  };");
+      lines.push("    },");
+      lines.push("  );");
     }
   }
   lines.push("}");
@@ -918,26 +1250,67 @@ function emitBuiltinMethodJsFastPath(cls, method, publicName, returnType) {
 }
 
 function emitDeclarationBuiltinMethodFacades(registry) {
-  const modules = [];
+  const modulesByName = new Map();
+  const utilityClasses = [];
   for (const cls of builtinFacadeClasses(registry)) {
-    const usedNames = new Set(["constructor", "__godotType", "toTypedBuffer", "toArray", "toGodotVariant"]);
-    const lines = [];
-    for (const method of cls.methods || []) {
-      if (method.isStatic || method.isVararg) {
-        continue;
+    const utilityName = builtinUtilityFacadeName(cls.name);
+    if (utilityName !== null) {
+      const utilityLines = [`export declare class ${utilityName} {`];
+      const utilityUsedNames = new Set(["length", "name", "prototype", "caller", "arguments"]);
+      for (const method of cls.methods || []) {
+        const publicName = safePublicName(method.name, utilityUsedNames);
+        const { args } = builtinMethodArgs(method);
+        const separator = args.length > 0 ? `, ${args}` : "";
+        utilityLines.push(method.isStatic
+          ? `  static ${publicName}(${args}): ${tsType(method.returnType)};`
+          : `  static ${publicName}(value: string${separator}): ${tsType(method.returnType)};`);
       }
+      utilityLines.push("}");
+      utilityClasses.push(utilityLines.join("\n"));
+    }
+    const host = builtinFacadeHost(cls);
+    if (host === null) continue;
+    const usedNames = new Set(["constructor", "__godotType", "toTypedBuffer", "toArray", "toGodotVariant"]);
+    const instanceLines = [];
+    const staticLines = [];
+    for (const method of cls.methods || []) {
       const publicName = safePublicName(method.name, usedNames);
       const { args } = builtinMethodArgs(method);
-      lines.push(`    ${publicName}(${args}): ${tsType(method.returnType)};`);
+      (method.isStatic ? staticLines : instanceLines).push(
+        `    ${method.isStatic ? "function " : ""}${publicName}(${args}): ${tsType(method.returnType)};`,
+      );
     }
-    if (lines.length > 0) {
-      modules.push([`  interface ${cls.name} {`, ...lines, "  }"].join("\n"));
-    }
+    const moduleParts = modulesByName.get(host.moduleName) || [];
+    if (instanceLines.length > 0) moduleParts.push([`  interface ${host.exportName} {`, ...instanceLines, "  }"].join("\n"));
+    if (staticLines.length > 0) moduleParts.push([`  namespace ${host.exportName} {`, ...staticLines, "  }"].join("\n"));
+    modulesByName.set(host.moduleName, moduleParts);
   }
-  if (modules.length === 0) {
-    return "";
+  const modules = [...modulesByName.entries()].map(([moduleName, parts]) => [
+    `declare module ${JSON.stringify(moduleName)} {`,
+    ...parts,
+    "}",
+  ].join("\n"));
+  return [...utilityClasses, ...modules].join("\n\n");
+}
+
+function emitFullPublicExports(fullRuntimeSource, registry) {
+  const classNames = new Set((registry.classes || []).map((cls) => cls.name));
+  const exportedNames = [...fullRuntimeSource.matchAll(
+    /^export\s+(?:class|const)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm,
+  )].map((match) => match[1]);
+  const publicNames = exportedNames.filter((name) => !classNames.has(name));
+  if (new Set(exportedNames).size !== exportedNames.length) {
+    throw new Error("Full API runtime contains duplicate top-level value exports.");
   }
-  return ["declare module \"../godot-typed-api.js\" {", ...modules, "}"].join("\n");
+  if (publicNames.length === 0) {
+    throw new Error("Full API public barrel would be empty.");
+  }
+  return [
+    "// 此文件由 generate-godot-full-api.cjs 生成；仅转出不与 typed class 冲突的公共值。",
+    "export {",
+    ...publicNames.map((name) => `  ${name},`),
+    '} from "./godot.full.generated.js";',
+  ].join("\n");
 }
 
 function cppStringLiteral(value) {
@@ -947,15 +1320,13 @@ function cppStringLiteral(value) {
 function emitNativeBuiltinMethodBindings(registry, ids) {
   const maxArgs = 16;
   const entries = [];
+  const defaultTables = [];
   for (const cls of registry.builtinClasses || []) {
     const builtinClassId = ids.builtinClassIds[builtinClassKey(cls)];
     if (!Number.isFinite(builtinClassId)) {
       continue;
     }
     for (const method of cls.methods || []) {
-      if (method.isStatic || method.isVararg) {
-        continue;
-      }
       const methodId = ids.builtinMethodIds[builtinMethodKey(cls, method)];
       const methodHash = Number(method.hash || 0);
       const argumentTypes = (method.arguments || []).map((arg) => arg.type || "Variant");
@@ -965,6 +1336,17 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       const argumentSlots = Array.from({ length: maxArgs }, (_, index) => {
         return index < argumentTypes.length ? cppStringLiteral(argumentTypes[index]) : "nullptr";
       });
+      const defaults = (method.arguments || [])
+        .map((argument, index) => cppBuiltinDefaultArgument(argument, index))
+        .filter(Boolean);
+      const defaultTableName = `DEFAULTS_${builtinClassId}_${methodId}`;
+      if (defaults.length > 0) {
+        defaultTables.push([
+          `static constexpr JsBradgeGeneratedBuiltinDefaultArgument ${defaultTableName}[] = {`,
+          ...defaults,
+          "};",
+        ].join("\n"));
+      }
       entries.push([
         "  {",
         `    ${builtinClassId}u,`,
@@ -975,6 +1357,13 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
         `    ${cppStringLiteral(method.returnType || "void")},`,
         `    { ${argumentSlots.join(", ")} },`,
         `    ${argumentTypes.length},`,
+        `    ${minimumArgumentCount(method)},`,
+        `    ${method.isStatic === true ? "true" : "false"},`,
+        `    ${method.isVararg === true ? "true" : "false"},`,
+        `    ${method.isConst === true ? "true" : "false"},`,
+        `    ${packedArrayArgumentSignature(method.arguments)},`,
+        `    ${defaults.length > 0 ? defaultTableName : "nullptr"},`,
+        `    ${defaults.length},`,
         "  },",
       ].join("\n"));
     }
@@ -991,6 +1380,26 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       "",
       "static constexpr int JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS = 16;",
       "",
+      "enum class JsBradgeGeneratedBuiltinDefaultKind : uint8_t {",
+      "  NIL = 0,",
+      "  BOOL,",
+      "  INT,",
+      "  FLOAT,",
+      "  STRING,",
+      "  VECTOR2,",
+      "  VECTOR3,",
+      "  COLOR,",
+      "};",
+      "",
+      "struct JsBradgeGeneratedBuiltinDefaultArgument {",
+      "  int argument_index;",
+      "  JsBradgeGeneratedBuiltinDefaultKind kind;",
+      "  bool bool_value;",
+      "  int64_t int_value;",
+      "  double components[4];",
+      "  const char *string_value;",
+      "};",
+      "",
       "struct JsBradgeGeneratedBuiltinMethodBinding {",
       "  uint32_t builtin_class_id;",
       "  uint32_t method_id;",
@@ -1000,6 +1409,13 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       "  const char *return_type;",
       "  const char *argument_types[JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS];",
       "  int argument_count;",
+      "  int minimum_argument_count;",
+      "  bool is_static;",
+      "  bool is_vararg;",
+      "  bool is_const;",
+      "  uint64_t packed_array_signature;",
+      "  const JsBradgeGeneratedBuiltinDefaultArgument *default_arguments;",
+      "  int default_argument_count;",
       "};",
       "",
       "const JsBradgeGeneratedBuiltinMethodBinding *find_generated_godot_builtin_method_binding(",
@@ -1020,6 +1436,8 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       "namespace godot {",
       "namespace {",
       "",
+      ...defaultTables,
+      ...(defaultTables.length > 0 ? [""] : []),
       "static constexpr JsBradgeGeneratedBuiltinMethodBinding GENERATED_GODOT_BUILTIN_METHOD_BINDINGS[] = {",
       ...entries,
       "};",
@@ -1043,40 +1461,67 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
 }
 
 function emitMethod(cls, method, publicName, singleton) {
+  const staticMethod = method.isStatic === true || method.is_static === true;
+  const classMethod = singleton || staticMethod;
   const argNames = uniqueArgumentNames(method.arguments);
-  const args = method.arguments
+  let varargName = "varargs";
+  while (argNames.includes(varargName)) varargName += "_";
+  const normalArguments = method.arguments
     .map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, {
       kind: "method-arg",
       className: cls.name,
       memberName: method.name,
       argName: arg.name || `arg${index}`,
-    })}`)
-    .join(", ");
-  const argList = `[${argNames.join(", ")}]`;
+    }, "normal")}`);
+  if (method.isVararg) normalArguments.push(`...${varargName}: GodotVariant[]`);
+  const normalArgs = normalArguments.join(", ");
+  const packedArgumentIndexes = packedArrayArgumentIndexes(method);
+  const inoutArguments = method.arguments
+    .map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, {
+      kind: "method-arg",
+      className: cls.name,
+      memberName: method.name,
+      argName: arg.name || `arg${index}`,
+    }, "inout")}`);
+  if (method.isVararg) inoutArguments.push(`...${varargName}: GodotVariant[]`);
+  const inoutArgs = inoutArguments.join(", ");
+  const argList = `[${[...argNames, ...(method.isVararg ? [`...${varargName}`] : [])].join(", ")}]`;
   const returnType = tsType(method.returnType, { kind: "method-return", className: cls.name, memberName: method.name });
+  const outcomeType = `CallOutcome<${returnType}, ${methodOutcomeArgsTuple(method, cls.name)}>`;
+  const implementationReturnType = packedArgumentIndexes.length > 0 ? `${returnType} | ${outcomeType}` : returnType;
   const key = JSON.stringify(methodKey(cls, method));
-  if (singleton) {
-    return [
-      `  static ${publicName}(${args}): ${returnType} {`,
-      `    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.${cls.name}, GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${returnType};`,
-      "  }",
-    ].join("\n");
+  const lines = [];
+  if (packedArgumentIndexes.length > 0) {
+    lines.push(`  ${classMethod ? "static " : ""}${publicName}(${normalArgs}): ${returnType};`);
+    lines.push(`  ${classMethod ? "static " : ""}${publicName}(${inoutArgs}): ${outcomeType};`);
   }
-  return [
-    `  ${publicName}(${args}): ${returnType} {`,
-    `    return this.callTypedMethod(GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${returnType};`,
-    "  }",
-  ].join("\n");
+  if (staticMethod) {
+    lines.push(`  static ${publicName}(${inoutArgs}): ${implementationReturnType} {`);
+    lines.push(`    return getGodotRuntimeBridge().callStaticTypedMethod(GODOT_FULL_CLASS_IDS.${cls.name}, GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${implementationReturnType};`);
+    lines.push("  }");
+    return lines.join("\n");
+  }
+  if (singleton) {
+    lines.push(`  static ${publicName}(${inoutArgs}): ${implementationReturnType} {`);
+    lines.push(`    return getGodotRuntimeBridge().callSingletonTypedMethod(GODOT_FULL_CLASS_IDS.${cls.name}, GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${implementationReturnType};`);
+    lines.push("  }");
+    return lines.join("\n");
+  }
+  lines.push(`  ${publicName}(${inoutArgs}): ${implementationReturnType} {`);
+  lines.push(`    return this.callTypedMethod(GODOT_FULL_METHOD_IDS[${key}], ${argList}) as ${implementationReturnType};`);
+  lines.push("  }");
+  return lines.join("\n");
 }
 
 function emitProperty(cls, property, publicName) {
   const type = tsType(property.type, { kind: "property", className: cls.name, memberName: property.name });
+  const inputType = tsPropertyInputType(property.type, { kind: "property", className: cls.name, memberName: property.name });
   const key = JSON.stringify(propertyKey(cls, property));
   return [
     `  get ${publicName}(): ${type} {`,
     `    return this.getTypedProperty(GODOT_FULL_PROPERTY_IDS[${key}]) as ${type};`,
     "  }",
-    `  set ${publicName}(value: ${type}) {`,
+    `  set ${publicName}(value: ${inputType}) {`,
     `    this.setTypedProperty(GODOT_FULL_PROPERTY_IDS[${key}], value);`,
     "  }",
   ].join("\n");
@@ -1123,16 +1568,26 @@ function emitClass(cls, singletonTypes) {
   const lines = [`export class ${cls.name} extends TypedGodotObject {`];
   lines.push(`  static readonly fullClassId: number = GODOT_FULL_CLASS_IDS.${cls.name};`);
   lines.push(`  static readonly typedClassId: number = GODOT_FULL_CLASS_IDS.${cls.name};`);
+  const constructorPrefix = constructible ? "" : "protected ";
+  lines.push(`  ${constructorPrefix}constructor() {`);
+  lines.push("    const bridge = getGodotRuntimeBridge();");
+  lines.push("    const materialization = peekTypedObjectMaterialization(new.target);");
+  lines.push(`    const classId = materialization?.classId ?? GODOT_FULL_CLASS_IDS.${cls.name};`);
   if (constructible) {
-    lines.push(`  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.${cls.name}) {`);
-    lines.push("    const bridge = getGodotRuntimeBridge();");
-    lines.push(`    super(bridge, classId, objectHandle ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)}));`);
-    lines.push("  }");
+    lines.push(`    const resolvedNativeObject = (materialization?.nativeObject as NativeTypedGodotObject | undefined) ?? bridge.constructObject(classId, ${JSON.stringify(cls.name)});`);
   } else {
-    lines.push(`  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId: number = GODOT_FULL_CLASS_IDS.${cls.name}) {`);
-    lines.push("    super(getGodotRuntimeBridge(), classId, objectHandle);");
-    lines.push("  }");
+    lines.push("    if (materialization?.nativeObject === undefined || materialization.nativeObject === null) {");
+    lines.push(`      throw new Error(${JSON.stringify(`Godot class ${cls.name} is not constructible; use an engine-returned object instead.`)});`);
+    lines.push("    }");
+    lines.push("    const resolvedNativeObject = materialization.nativeObject as NativeTypedGodotObject;");
   }
+  lines.push("    if (bridge.directNativeObjectInstances === true) {");
+  lines.push("      finishTypedObjectMaterialization(new.target);");
+  lines.push("      return resolvedNativeObject as unknown as this;");
+  lines.push("    }");
+  lines.push("    super(bridge, classId, resolvedNativeObject);");
+  lines.push("    finishTypedObjectMaterialization(new.target);");
+  lines.push("  }");
 
   for (const metadataLine of emitStaticMetadata(cls)) {
     lines.push(metadataLine);
@@ -1152,19 +1607,6 @@ function emitClass(cls, singletonTypes) {
   return lines.join("\n");
 }
 
-function emitTypedSignalObjectConstructorRegistration(registry) {
-  const classNames = registry.classes.map((cls) => cls.name).filter(Boolean);
-  if (classNames.length === 0) {
-    return "";
-  }
-  const lines = [
-    "registerTypedSignalObjectConstructors([",
-    ...classNames.map((className) => `  ${className},`),
-    "]);",
-  ];
-  return lines.join("\n");
-}
-
 function emitDeclarationClass(cls, singletonTypes) {
   const singleton = isSingleton(cls, singletonTypes);
   const constructible = isConstructible(cls, singletonTypes);
@@ -1173,9 +1615,9 @@ function emitDeclarationClass(cls, singletonTypes) {
   lines.push("  static readonly fullClassId: number;");
   lines.push("  static readonly typedClassId: number;");
   if (constructible) {
-    lines.push("  constructor(objectHandle?: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+    lines.push("  constructor();");
   } else {
-    lines.push("  private constructor(objectHandle: TypedObjectHandle | NativeTypedGodotObject, classId?: number);");
+    lines.push("  protected constructor();");
   }
   for (const metadataLine of emitDeclarationStaticMetadata(cls)) {
     lines.push(metadataLine);
@@ -1183,7 +1625,14 @@ function emitDeclarationClass(cls, singletonTypes) {
   if (!singleton) {
     for (const property of cls.properties) {
       const publicName = safePublicName(property.name, usedNames);
-      lines.push(`  ${publicName}: ${tsType(property.type, { kind: "property", className: cls.name, memberName: property.name })};`);
+      const propertyContext = { kind: "property", className: cls.name, memberName: property.name };
+      const propertyType = tsType(property.type, propertyContext);
+      if (isPackedArrayType(property.type)) {
+        lines.push(`  get ${publicName}(): ${propertyType};`);
+        lines.push(`  set ${publicName}(value: ${tsPropertyInputType(property.type, propertyContext)});`);
+      } else {
+        lines.push(`  ${publicName}: ${propertyType};`);
+      }
     }
     for (const signal of cls.signals) {
       const publicName = safePublicName(`connect_${signal.name}`, usedNames);
@@ -1193,16 +1642,34 @@ function emitDeclarationClass(cls, singletonTypes) {
   for (const method of cls.methods) {
     const publicName = safePublicName(method.name, usedNames);
     const argNames = uniqueArgumentNames(method.arguments);
-    const args = method.arguments
+    let varargName = "varargs";
+    while (argNames.includes(varargName)) varargName += "_";
+    const normalArguments = method.arguments
       .map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, {
         kind: "method-arg",
         className: cls.name,
         memberName: method.name,
         argName: arg.name || `arg${index}`,
-      })}`)
-      .join(", ");
-    const prefix = singleton ? "static " : "";
-    lines.push(`  ${prefix}${publicName}(${args}): ${tsType(method.returnType, { kind: "method-return", className: cls.name, memberName: method.name })};`);
+      }, "normal")}`);
+    if (method.isVararg) normalArguments.push(`...${varargName}: GodotVariant[]`);
+    const normalArgs = normalArguments.join(", ");
+    const prefix = singleton || method.isStatic === true || method.is_static === true
+      ? "static "
+      : "";
+    const returnType = tsType(method.returnType, { kind: "method-return", className: cls.name, memberName: method.name });
+    lines.push(`  ${prefix}${publicName}(${normalArgs}): ${returnType};`);
+    if (packedArrayArgumentIndexes(method).length > 0) {
+      const inoutArguments = method.arguments
+        .map((arg, index) => `${argNames[index]}: ${tsArgumentType(arg.type, {
+          kind: "method-arg",
+          className: cls.name,
+          memberName: method.name,
+          argName: arg.name || `arg${index}`,
+        }, "inout")}`);
+      if (method.isVararg) inoutArguments.push(`...${varargName}: GodotVariant[]`);
+      const inoutArgs = inoutArguments.join(", ");
+      lines.push(`  ${prefix}${publicName}(${inoutArgs}): CallOutcome<${returnType}, ${methodOutcomeArgsTuple(method, cls.name)}>;`);
+    }
   }
   lines.push("}");
   return lines.join("\n");
@@ -1220,7 +1687,7 @@ function main() {
   emitNativeBuiltinMethodBindings(registry, ids);
 
   const typedApiValueImports = GODOT_TYPED_API_VALUE_TYPES.join(", ");
-  const variantTypeImports = [
+  const variantTypeImportNames = [
     "CallableVariant",
     "GodotArray",
     "GodotDictionary",
@@ -1237,11 +1704,17 @@ function main() {
     "PackedColorArray",
     "RidVariant",
     "SignalVariant",
-  ].join(", ");
+  ];
+  const variantTypeImports = variantTypeImportNames.join(", ");
+  const variantOnlyTypeImports = variantTypeImportNames.filter((name) =>
+    !BUILTIN_VARIANT_RUNTIME_IMPORTS.includes(name) &&
+    !NATIVE_CONTAINER_RUNTIME_IMPORTS.includes(name));
   const header = [
-    `import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, ${typedApiValueImports}, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3, registerTypedSignalObjectConstructors } from "../godot-typed-api.js";`,
+    `import { TypedGodotObject, type NativeTypedGodotObject, type GodotVariant, ${typedApiValueImports}, normalizeTypedSignalColor, normalizeTypedSignalVector2, normalizeTypedSignalVector3 } from "../godot-typed-api.js";`,
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
-    `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
+    'import { finishTypedObjectMaterialization, peekTypedObjectMaterialization } from "../godot-typed-internal.js";',
+    `import { ${BUILTIN_VARIANT_RUNTIME_IMPORTS.join(", ")}, type ${variantOnlyTypeImports.join(", ")} } from "../godot-variant-types.js";`,
+    `import { ${NATIVE_CONTAINER_RUNTIME_IMPORTS.join(", ")}, type InOut, type CallOutcome } from "../godot-native-containers.js";`,
     'import { getGodotRuntimeBridge } from "../godot-runtime-context.js";',
     'import { GODOT_FULL_CLASS_IDS, GODOT_FULL_METHOD_IDS, GODOT_FULL_PROPERTY_IDS, GODOT_FULL_SIGNAL_IDS, GODOT_FULL_ENUM_IDS, GODOT_FULL_CONSTANT_IDS, GODOT_FULL_ENUM_BITFIELD_FLAGS, GODOT_FULL_GLOBAL_ENUM_IDS, GODOT_FULL_GLOBAL_CONSTANT_IDS, GODOT_FULL_UTILITY_FUNCTION_IDS, GODOT_FULL_BUILTIN_CLASS_IDS, GODOT_FULL_BUILTIN_METHOD_IDS } from "./godot.full.ids.js";',
     "",
@@ -1265,9 +1738,7 @@ function main() {
     ...registry.classes.flatMap((cls) => [...emitEnumExports(cls), ...emitConstantExports(cls)]),
   ].join("\n\n");
   const signalHandlerTypes = registry.classes.flatMap((cls) => (cls.signals || []).map((signal) => emitSignalHandlerType(cls, signal))).join("\n");
-  write(
-    "godot.full.generated.ts",
-    header +
+  const fullRuntimeSource = header +
       enumConstantExports +
       "\n\n" +
       emitUtilityFunctions(registry) +
@@ -1278,15 +1749,15 @@ function main() {
       "\n\n" +
       signalHandlerTypes +
       "\n\n" +
-      registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n") +
-      "\n\n" +
-      emitTypedSignalObjectConstructorRegistration(registry),
-  );
+      registry.classes.map((cls) => emitClass(cls, singletonTypes)).join("\n\n");
+  write("godot.full.generated.ts", fullRuntimeSource);
+  write("godot.full.public.ts", emitFullPublicExports(fullRuntimeSource, registry));
 
   const declarationHeader = [
-    `import { TypedGodotObject, type NativeTypedGodotObject, type TypedObjectHandle, type GodotVariant, ${typedApiValueImports} } from "../godot-typed-api.js";`,
+    `import { TypedGodotObject, type GodotVariant, ${typedApiValueImports} } from "../godot-typed-api.js";`,
     'import type { GodotCallableFunction } from "../godot-typed-api.js";',
     `import type { ${variantTypeImports} } from "../godot-variant-types.js";`,
+    'import type { InOut, CallOutcome } from "../godot-native-containers.js";',
     "",
   ].join("\n");
   const declarationEnumConstantExports = registry.classes

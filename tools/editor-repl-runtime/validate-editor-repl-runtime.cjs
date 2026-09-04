@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { withUtf8Bom } = require("../commercial-final-acceptance-report/utf8-bom.cjs");
+const { withUtf8Bom } = require("../runtime-evidence-contract/utf8-bom.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const outputDir = path.join(root, ".generated-checks", "editor-repl-runtime");

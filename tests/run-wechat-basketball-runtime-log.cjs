@@ -39,7 +39,7 @@ console.log(
     "Puerts Basketball WeChat runtime gate passed:",
     `${report.received || 0} log(s)`,
     `profile=${report.packageSnapshot?.manifest?.profile?.name || "unknown"}`,
-    `basketballSmoke=${report.papiBasketballSmokePassedCount || 0}`,
+    `typedAbiSmoke=${report.typedAbiBasketballSmokePassedCount || 0}`,
     `commercialSmoke=${report.basketballCommercialSmokePassedCount || 0}`,
     `touch=${report.basketballTouchInputObservedCount || 0}`,
     `shot=${report.basketballShotStateChangedCount || 0}`,

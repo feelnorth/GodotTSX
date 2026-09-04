@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 const assert = require("node:assert/strict");
 
 const root = path.resolve(__dirname, "..");
@@ -37,7 +38,7 @@ const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_regis
 assert.match(registry, /register_constructor/);
 assert.match(registry, /call_constructor/);
 
-const generated = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const generated = readRepositoryGeneratedTypedBindings(root);
 assert.match(generated, /register_constructor/);
 assert.match(generated, /jsb_typed_construct_Node3D/);
 assert.match(generated, /jsb_typed_construct_RigidBody3D/);

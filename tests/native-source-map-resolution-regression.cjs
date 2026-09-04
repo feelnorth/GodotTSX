@@ -10,7 +10,6 @@ const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/b
 const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp"), "utf8");
 const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const editorManifest = JSON.parse(
   fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/jsbradge.bundle.json"), "utf8")
 );
@@ -45,15 +44,6 @@ assert.match(runtimeSource, /sourceMaps/);
 assert.match(runtimeSource, /runtime_backend\(\)\.clear_source_maps\(\)/);
 assert.match(runtimeSource, /runtime_backend\(\)\.register_source_map/);
 assert.doesNotMatch(runtimeSource, /quickjs\.(clear_source_maps|register_source_map)/);
-
-assert.equal(
-  packageJson.scripts["test:native-source-map-resolution"],
-  "node tests/native-source-map-resolution-regression.cjs"
-);
-assert.match(
-  packageJson.scripts["test:godot-ts-editor-debugger-commercial"],
-  /test:native-source-map-resolution/
-);
 
 assert.equal(editorManifest.sourceMap, true);
 assert.deepEqual(editorManifest.sourceMaps, ["entry.js.map"]);

@@ -7,12 +7,27 @@ import {
 } from "../dist/js-core/index.js";
 
 const events = [];
-const calls = [];
-const bridge = {
-  call(op, params) {
-    calls.push({ op, params });
-    return null;
+const nativeCalls = [];
+const nativePanel = {
+  getInstanceId() {
+    return "panel";
   },
+  show() {
+    nativeCalls.push({ method: "show", args: [] });
+  },
+  call() {
+    throw new Error("behaviour test must use the direct named method");
+  },
+};
+const typedBridge = {
+  constructObject() {
+    throw new Error("behaviour test must use the engine-returned object");
+  },
+  callSingletonTypedMethod() {},
+  callStaticTypedMethod() {},
+  callUtilityFunction() {},
+  callBuiltinMethod() {},
+  callStaticBuiltinMethod() {},
 };
 
 class CommercialPanel extends GodotBehaviour {
@@ -25,18 +40,23 @@ class CommercialPanel extends GodotBehaviour {
     this.context.recordEvent("panel-started");
   }
 
+  async OnExitTree() {
+    this.context.recordEvent("panel-exited-tree");
+  }
+
   async OnDestroy() {
     this.context.recordEvent("panel-destroyed");
   }
 }
 
 const registry = new GodotBehaviourRegistry().register("CommercialPanel", CommercialPanel);
-const context = createGodotBehaviourContext(bridge, {
+const context = createGodotBehaviourContext({
+  typedBridge,
   recordEvent(type, detail) {
     events.push({ type, detail });
   },
 });
-const host = new GodotJsBehaviourHost(registry.factories, bridge, context);
+const host = new GodotJsBehaviourHost(registry.factories, context);
 
 assert.deepEqual(
   await host.dispatchEvent({
@@ -44,7 +64,7 @@ assert.deepEqual(
     payload: {
       className: "CommercialPanel",
       handle: "panel",
-      object: { __godotType: "ObjectRef", handle: "panel", className: "Control" },
+      object: nativePanel,
     },
   }),
   { status: "started", handle: "panel" },
@@ -52,14 +72,27 @@ assert.deepEqual(
 
 assert.deepEqual(events.map(event => event.type), ["panel-awake", "panel-started"]);
 assert.deepEqual(events[0].detail, { handle: "panel" });
-assert.deepEqual(calls.at(-1), {
-  op: "papi.object.call",
-  params: {
-    target: "panel",
-    method: "show",
-    args: [],
-  },
+assert.deepEqual(nativeCalls, [{ method: "show", args: [] }]);
+assert.deepEqual(host.snapshot, {
+  instanceCount: 1,
+  handles: ["panel"],
+  startedInstanceCount: 1,
+  startedHandles: ["panel"],
 });
+assert.deepEqual(
+  await host.dispatchTypedLifecycle("panel", 5),
+  { status: "exited_tree", handle: "panel" },
+);
+assert.equal(host.getInstance("panel") instanceof CommercialPanel, true);
+assert.deepEqual(events.map(event => event.type), [
+  "panel-awake",
+  "panel-started",
+  "panel-exited-tree",
+]);
+assert.deepEqual(
+  await host.dispatchTypedLifecycle("panel", 1),
+  { status: "already_started", handle: "panel" },
+);
 
 assert.deepEqual(
   await host.dispatchEvent({
@@ -68,8 +101,19 @@ assert.deepEqual(
   }),
   { status: "destroyed", handle: "panel" },
 );
-assert.deepEqual(events.map(event => event.type), ["panel-awake", "panel-started", "panel-destroyed"]);
+assert.deepEqual(events.map(event => event.type), [
+  "panel-awake",
+  "panel-started",
+  "panel-exited-tree",
+  "panel-destroyed",
+]);
 assert.equal(host.getInstance("panel"), undefined);
+assert.deepEqual(host.snapshot, {
+  instanceCount: 0,
+  handles: [],
+  startedInstanceCount: 0,
+  startedHandles: [],
+});
 assert.deepEqual(
   await host.dispatchEvent({
     type: "godot.behaviour.destroy",

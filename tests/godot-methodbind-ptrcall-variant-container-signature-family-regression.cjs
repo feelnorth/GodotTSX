@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -76,7 +76,7 @@ for (const [className, memberName] of [
   ["GraphEdit", "set_type_names"],
   ["GraphEdit", "get_type_names"],
 ]) {
-  assertStaticMethodBindHotspot(generatedCpp, className, memberName);
+  assertStaticMethodBindBinding(generatedCpp, className, memberName);
 }
 
 for (const token of [
@@ -96,14 +96,9 @@ assert.match(registryCpp, /encode_ptrcall_variant_container_return/);
 assert.match(registryCpp, /Variant::ARRAY/);
 assert.match(registryCpp, /Variant::DICTIONARY/);
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-variant-container-signature-family"],
-  "package.json must expose test:godot-methodbind-ptrcall-variant-container-signature-family.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-variant-container-signature-family/,
-  "Variant container signature-family validation must be part of the ptrcall dispatch aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-variant-container-signature-family-regression/,
 );
 
 console.log("Godot MethodBind ptrcall Variant container signature-family regression passed.");

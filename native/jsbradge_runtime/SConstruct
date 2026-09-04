@@ -3,7 +3,12 @@ import os
 import sys
 
 build_scons_dir = os.path.join("build", "scons")
-for required_helper in ("runtime_sources.py", "output_paths.py", "v8_backend.py"):
+for required_helper in (
+    "runtime_sources.py",
+    "output_paths.py",
+    "v8_backend.py",
+    "verify_godot_cpp_checkout.py",
+):
     required_helper_path = os.path.join(build_scons_dir, required_helper)
     if not os.path.exists(required_helper_path):
         raise FileNotFoundError(required_helper_path)
@@ -11,9 +16,14 @@ for required_helper in ("runtime_sources.py", "output_paths.py", "v8_backend.py"
 if build_scons_dir not in sys.path:
     sys.path.insert(0, build_scons_dir)
 
-from output_paths import runtime_output_path
+from output_paths import (
+    runtime_output_path,
+    runtime_shared_object_target,
+    validate_runtime_variant_v8_configuration,
+)
 from runtime_sources import get_include_dirs, get_runtime_sources
 from v8_backend import configure_v8
+from verify_godot_cpp_checkout import verify_godot_cpp_checkout
 
 
 def configure_android_archive_response_file(env, platform_name):
@@ -23,8 +33,32 @@ def configure_android_archive_response_file(env, platform_name):
     env["ARCOM"] = "${TEMPFILE(ARCOM_POSIX)}"
 
 
+def configure_android_sdk_environment(env, platform_name):
+    if str(platform_name) != "android":
+        return
+    env["ANDROID_HOME"] = (
+        ARGUMENTS.get("ANDROID_HOME")
+        or os.environ.get("ANDROID_HOME")
+        or os.environ.get("ANDROID_SDK_ROOT")
+        or ""
+    )
+
+
+def configure_web_link_response_file(env, platform_name):
+    if str(platform_name) != "web" or os.name != "nt":
+        return
+    env["SHLINKCOM_POSIX"] = (
+        env["SHLINKCOM"]
+        .replace("$TARGET", "$TARGET.posix")
+        .replace("$SOURCES", "$SOURCES.posix")
+    )
+    env["SHLINKCOM"] = "${TEMPFILE(SHLINKCOM_POSIX)}"
+
+
 JSBRADGE_ONLY_SCONS_ARGUMENTS = (
+    "enable_test_probes",
     "runtime_variant",
+    "runtime_object_root",
     "v8_backend_root",
     "v8_include_dir",
     "v8_lib_dir",
@@ -41,19 +75,67 @@ def filter_godot_cpp_scons_arguments():
     return filtered
 
 
+def is_repo_local_godot_cpp_dir(candidate_path, default_path):
+    candidate_exists = os.path.exists(candidate_path)
+    default_exists = os.path.exists(default_path)
+    if candidate_exists and default_exists:
+        try:
+            return os.path.samefile(candidate_path, default_path)
+        except OSError as error:
+            raise RuntimeError(
+                "godot-cpp 路径身份校验失败。实际路径: {}；期望默认路径: {}；实际错误: {}".format(
+                    candidate_path,
+                    default_path,
+                    error,
+                )
+            ) from error
+    return os.path.normcase(os.path.realpath(candidate_path)) == os.path.normcase(
+        os.path.realpath(default_path)
+    )
+
+
 default_godot_cpp_dir = os.path.normpath(os.path.join("..", "..", ".tools", "godot-cpp"))
 godot_cpp_dir = ARGUMENTS.get("godot_cpp_dir", os.environ.get("GODOT_CPP_DIR", default_godot_cpp_dir))
+if is_repo_local_godot_cpp_dir(godot_cpp_dir, default_godot_cpp_dir):
+    godot_cpp_lock_path = os.path.normpath(
+        os.path.join("..", "..", "third_party", "godot-cpp-patches", "godot-cpp-lock.json")
+    )
+    verify_godot_cpp_checkout(godot_cpp_dir, godot_cpp_lock_path)
 requested_platform = str(ARGUMENTS.get("platform", "windows"))
 if requested_platform == "web" and "threads" not in ARGUMENTS:
     ARGUMENTS["threads"] = "no"
 jsbradge_scons_arguments = filter_godot_cpp_scons_arguments()
-env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
+godot_cpp_env = Environment(tools=["default"], PLATFORM="")
+configure_android_sdk_environment(godot_cpp_env, requested_platform)
+configure_android_archive_response_file(godot_cpp_env, requested_platform)
+Export(env=godot_cpp_env)
+base_env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
+env = base_env.Clone()
+web_response_link_sources = []
+if requested_platform == "web" and os.name == "nt":
+    web_response_link_sources = list(env.get("LIBS", []))
+    env["LIBS"] = []
+    env["_LIBFLAGS"] = " ".join(
+        '"{}"'.format(str(value).replace("\\", "/"))
+        for value in web_response_link_sources
+    )
+configure_web_link_response_file(env, requested_platform)
 ARGUMENTS.update(jsbradge_scons_arguments)
-env.Append(CPPPATH=get_include_dirs())
 
 platform_name = ARGUMENTS.get("platform", env.get("platform", "windows"))
 arch_name = ARGUMENTS.get("arch", env.get("arch", "arm64"))
 target_name = ARGUMENTS.get("target", env.get("target", "template_debug"))
+runtime_variant = validate_runtime_variant_v8_configuration(
+    ARGUMENTS,
+    os.environ,
+    platform_name,
+    arch_name,
+)
+env.Append(CPPPATH=[
+    os.path.abspath(os.path.join(godot_cpp_dir, "include")),
+    os.path.abspath(os.path.join(godot_cpp_dir, "gen", "include")),
+    *get_include_dirs(runtime_variant, platform_name),
+])
 env["ios_simulator"] = ARGUMENTS.get("ios_simulator", env.get("ios_simulator", "no"))
 configure_android_archive_response_file(env, platform_name)
 
@@ -77,8 +159,18 @@ if str(platform_name) == "web":
         )
     env.Append(
         LINKFLAGS=[
-            "-sEXPORTED_FUNCTIONS=['_jsbradge_runtime_library_init']",
+            "-sEXPORTED_FUNCTIONS=['_jsbradge_runtime_library_init','_jsbradge_typed_abi_version','_jsbradge_typed_abi_capabilities','_jsbradge_typed_abi_runtime_id','_jsbradge_typed_abi_alloc','_jsbradge_typed_abi_free','_jsbradge_typed_abi_dispatch_v2','_jsbradge_typed_abi_resume_v2','_jsbradge_typed_abi_discard_v2','_jsbradge_typed_container_batch_read','_jsbradge_typed_container_batch_write']",
             "-Wl,--export=jsbradge_runtime_library_init",
+            "-Wl,--export=jsbradge_typed_abi_version",
+            "-Wl,--export=jsbradge_typed_abi_capabilities",
+            "-Wl,--export=jsbradge_typed_abi_runtime_id",
+            "-Wl,--export=jsbradge_typed_abi_alloc",
+            "-Wl,--export=jsbradge_typed_abi_free",
+            "-Wl,--export=jsbradge_typed_abi_dispatch_v2",
+            "-Wl,--export=jsbradge_typed_abi_resume_v2",
+            "-Wl,--export=jsbradge_typed_abi_discard_v2",
+            "-Wl,--export=jsbradge_typed_container_batch_read",
+            "-Wl,--export=jsbradge_typed_container_batch_write",
         ]
     )
 
@@ -86,28 +178,78 @@ if platform_name == "windows":
     env.Append(CFLAGS=["/std:c11"])
     env.Append(CXXFLAGS=["/bigobj"])
 
-configure_v8(env, ARGUMENTS, platform_name, arch_name)
+sources = get_runtime_sources(runtime_variant, platform_name)
+env.Append(CPPDEFINES=[(
+    "JSBRADGE_RUNTIME_VARIANT_V8",
+    1 if runtime_variant == "v8" else 0,
+)])
+runtime_object_root = ARGUMENTS.get("runtime_object_root", "")
+enable_test_probes_value = str(ARGUMENTS.get("enable_test_probes", "no")).strip().lower()
+if enable_test_probes_value not in ("no", "yes"):
+    raise ValueError("enable_test_probes must be 'yes' or 'no'.")
+enable_test_probes = enable_test_probes_value == "yes"
+if enable_test_probes and (
+    str(platform_name) != "windows" or
+    runtime_variant != "v8" or
+    str(target_name) != "template_release"
+):
+    raise ValueError("enable_test_probes=yes is only supported for the Windows V8 template_release runtime.")
+if enable_test_probes:
+    env.Append(CPPDEFINES=[("JSBRADGE_ENABLE_TEST_PROBES", 1)])
+else:
+    env.Append(CPPDEFINES=[("JSBRADGE_ENABLE_TEST_PROBES", 0)])
+runtime_output_variant = (
+    "v8-test-probes"
+    if enable_test_probes
+    else runtime_variant
+)
+if runtime_variant == "v8":
+    configure_v8(env, ARGUMENTS, platform_name, arch_name)
 
-sources = get_runtime_sources()
-runtime_variant = str(ARGUMENTS.get("runtime_variant", os.environ.get("JSBRADGE_RUNTIME_VARIANT", ""))).strip()
+shared_objects = [
+    env.SharedObject(
+        target=runtime_shared_object_target(
+            platform_name,
+            target_name,
+            arch_name,
+            runtime_output_variant,
+            source,
+            runtime_object_root,
+            env.subst("$SHOBJSUFFIX") or env.subst("$OBJSUFFIX"),
+            env,
+        ),
+        source=source,
+    )
+    for source in sources
+]
 
 if str(platform_name) == "ios":
     env.Append(FRAMEWORKS=["JavaScriptCore"])
     library = env.StaticLibrary(
         target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
-        source=sources,
+        source=shared_objects,
     )
 elif str(platform_name) == "macos":
     env.Append(FRAMEWORKS=["JavaScriptCore"])
     library = env.SharedLibrary(
         target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
-        source=sources,
+        source=shared_objects,
     )
 else:
     library = env.SharedLibrary(
-        target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
-        source=sources,
+        target=runtime_output_path(
+            platform_name,
+            arch_name,
+            target_name,
+            runtime_variant,
+            env,
+            enable_test_probes,
+        ),
+        source=shared_objects,
     )
+
+if web_response_link_sources:
+    env.Depends(library, web_response_link_sources)
 
 if str(platform_name) == "web":
     canonicalize_wasm_tool = os.path.normpath(

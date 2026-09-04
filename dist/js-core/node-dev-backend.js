@@ -15,7 +15,7 @@ export class NodeDevBackend {
     async initialize(options) {
         this.assertManifest(options.manifest);
         this.manifest = options.manifest;
-        this.host = this.options.createGodotJsBehaviourHost(this.options.bridge, {
+        this.host = this.options.createGodotJsBehaviourHost({
             ...this.options.context,
             recordEvent: (event, detail) => {
                 this.options.context.recordEvent?.(event, detail);

@@ -1,7 +1,9 @@
 import "./generated/godot.full.generated.js";
+export * from "./generated/godot.full.public.js";
 
 export * from "./godot-typed-api.js";
 export * from "./godot-variant-types.js";
+export * from "./godot-native-containers.js";
 export {
   AABB,
   Basis,
@@ -38,8 +40,8 @@ export type {
   GodotBehaviourContext,
   GodotBehaviourContextOptions,
   GodotBehaviourEvent,
-  GodotBridge,
   GodotJsBehaviourFactory,
   GodotJsBehaviourFactoryMap,
   GodotJsBehaviourInstance,
+  GodotVariantInput,
 } from "./behaviour-runtime.js";

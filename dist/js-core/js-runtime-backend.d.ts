@@ -10,10 +10,10 @@ export interface JsRuntimeBackendCapabilityDescriptor {
     readonly engine: JsRuntimeEngine;
     readonly implemented: boolean;
     readonly commercialSelectable: boolean;
-    readonly selectionPolicy: "default-native-commercial" | "no-fallback";
+    readonly selectionPolicy: "no-fallback";
     readonly fallbackAllowed: boolean;
     readonly dependencyProbe: "native-runtime-backend-dependencies";
-    readonly dependencyGate: "test:native-runtime-backend-dependencies";
+    readonly dependencyGate: string;
     readonly dependencyStatus: "present" | "missing";
     readonly defaultEngine?: boolean;
     readonly reason?: string;
@@ -61,7 +61,7 @@ export declare function getNativeRuntimeBackendCapabilities(): readonly JsRuntim
 export declare function assertNativeRuntimeEngineImplemented(engine: JsRuntimeEngine): {
     readonly ok: boolean;
     readonly engine: JsRuntimeEngine;
-    readonly selectionPolicy: "default-native-commercial" | "no-fallback";
+    readonly selectionPolicy: "no-fallback";
     readonly errorCode?: "native_engine_not_implemented";
     readonly fallbackAllowed?: boolean;
     readonly commercialSelectable?: boolean;

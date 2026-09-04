@@ -11,7 +11,6 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 
 const root = path.resolve(__dirname, "..");
 const tool = path.join(root, "tools", "native-runtime-variant", "generate-staging-report.cjs");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-runtime-variant-report-"));
 const stagingProject = path.join(tmpRoot, "android-v8-project");
 const outputDir = path.join(tmpRoot, "report");
@@ -19,11 +18,6 @@ const v8TargetEvidenceReportPath = path.join(tmpRoot, "native-v8-target-evidence
 const runtimeArtifact = path.join(stagingProject, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so");
 const apk = path.join(stagingProject, "build", "android-embedded-js", "JsBradge.apk");
 const selectionManifest = path.join(stagingProject, "addons", "jsbradge_runtime", "native-runtime-selection.json");
-
-assert.equal(
-  packageJson.scripts["test:native-runtime-variant-staging-report"],
-  "node tools/native-runtime-variant/generate-staging-report.cjs && node tools/native-runtime-variant/generate-staging-report.cjs --check && node tests/native-runtime-variant-staging-report-regression.cjs",
-);
 
 fs.mkdirSync(path.dirname(runtimeArtifact), { recursive: true });
 fs.mkdirSync(path.dirname(apk), { recursive: true });

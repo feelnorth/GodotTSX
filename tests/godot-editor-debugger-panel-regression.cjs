@@ -10,7 +10,6 @@ const addonDir = path.join(root, "godot-js-bridge-demo/addons/jsbradge_editor");
 const pluginCfgPath = path.join(addonDir, "plugin.cfg");
 const pluginPath = path.join(addonDir, "plugin.gd");
 const panelPath = path.join(addonDir, "jsbradge_debugger_panel.gd");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 assert.ok(fs.existsSync(pluginCfgPath), "plugin.cfg is required.");
 assert.ok(fs.existsSync(pluginPath), "plugin.gd is required.");
@@ -102,6 +101,4 @@ assert.match(panel, /_render_diagnostics/);
 assert.match(panel, /_render_debug_hits/);
 assert.match(panel, /_inspect_selected_script/);
 assert.match(exportPresets, /addons\/jsbradge_editor\/\*\*/);
-assert.match(packageJson.scripts["test:godot-ts-commercial-dev-workflow"], /test:godot-ts-debugger-editor-panel/);
-
 console.log("Godot editor debugger panel regression passed.");

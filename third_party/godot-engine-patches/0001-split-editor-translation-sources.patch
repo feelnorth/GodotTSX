@@ -1,0 +1,135 @@
+diff --git a/editor/SCsub b/editor/SCsub
+index 8e7bb70..0122056 100644
+--- a/editor/SCsub
++++ b/editor/SCsub
+@@ -56,23 +56,33 @@ if env.editor_build:
+     # ratio (20% for the editor UI, 10% for the class reference).
+     # Generated with `make include-list` for each resource.
+ 
+-    translation_targets = {
++    translation_sources = {
+         "#editor/translations/editor_translations.gen.cpp": Glob("#editor/translations/editor/*"),
+         "#editor/translations/property_translations.gen.cpp": Glob("#editor/translations/properties/*"),
+         "#editor/translations/doc_translations.gen.cpp": Glob("#doc/translations/*"),
+         "#editor/translations/extractable_translations.gen.cpp": Glob("#editor/translations/extractable/*"),
+     }
+-    for target_cpp, sources in translation_targets.items():
++    translation_targets = []
++    for target_cpp, sources in translation_sources.items():
+         target_h = os.path.splitext(target_cpp)[0] + ".h"
++        category = os.path.basename(target_h).split("_")[0]
++        sorted_sources = sorted(sources, key=lambda source: os.path.splitext(os.path.basename(str(source)))[0])
++        shard_targets = []
++        for source in sorted_sources:
++            name = os.path.splitext(os.path.basename(str(source)))[0]
++            if name == category:
++                name = "source"
++            shard_targets.append(f"#editor/translations/{category}_translation_{name}.gen.cpp")
+         env.CommandNoCache(
+-            [target_h, target_cpp],
+-            sources,
++            [target_h, target_cpp, *shard_targets],
++            sorted_sources,
+             env.Run(editor_builders.make_translations),
+         )
++        translation_targets.extend([target_cpp, *shard_targets])
+ 
+     env.add_source_files(env.editor_sources, "*.cpp")
+     env.add_source_files(env.editor_sources, gen_exporters)
+-    env.add_source_files(env.editor_sources, translation_targets.keys())
++    env.add_source_files(env.editor_sources, translation_targets)
+ 
+     SConscript("animation/SCsub")
+     SConscript("asset_library/SCsub")
+diff --git a/editor/editor_builders.py b/editor/editor_builders.py
+index c7d04d0..9f62575 100644
+--- a/editor/editor_builders.py
++++ b/editor/editor_builders.py
+@@ -79,48 +79,58 @@ def make_translations(target, source, env):
+     if not msgfmt:
+         methods.print_warning("msgfmt not found, using .po files instead of .mo")
+ 
+-    with methods.generated_wrapper(target_cpp) as file:
+-        for path in sorted_paths:
+-            name = os.path.splitext(os.path.basename(path))[0]
+-            # msgfmt erases non-translated messages, so avoid using it if exporting the POT.
+-            if msgfmt and name != category:
+-                mo_path = os.path.join(tempfile.gettempdir(), uuid.uuid4().hex + ".mo")
+-                cmd = f"{msgfmt} {path} --no-hash -o {mo_path}"
++    shard_targets = [str(item) for item in target[2:]]
++    if len(shard_targets) != len(sorted_paths):
++        raise RuntimeError("Translation source and shard target counts differ")
++
++    for path, shard_target in zip(sorted_paths, shard_targets):
++        name = os.path.splitext(os.path.basename(path))[0]
++        # msgfmt erases non-translated messages, so avoid using it if exporting the POT.
++        if msgfmt and name != category:
++            mo_path = os.path.join(tempfile.gettempdir(), uuid.uuid4().hex + ".mo")
++            cmd = f"{msgfmt} {path} --no-hash -o {mo_path}"
++            try:
++                process = subprocess.Popen(cmd, shell=True, stderr=subprocess.PIPE)
++                _, stderr = process.communicate()
++                if process.returncode != 0:
++                    raise OSError(stderr.decode(errors="replace"))
++                buffer = methods.get_buffer(mo_path)
++            except OSError as e:
++                methods.print_warning(
++                    "msgfmt execution failed, using .po file instead of .mo: path=%r; [%s] %s"
++                    % (path, e.__class__.__name__, e)
++                )
++                buffer = methods.get_buffer(path)
++            finally:
+                 try:
+-                    subprocess.Popen(cmd, shell=True, stderr=subprocess.PIPE).communicate()
+-                    buffer = methods.get_buffer(mo_path)
++                    if os.path.exists(mo_path):
++                        os.remove(mo_path)
+                 except OSError as e:
++                    # Do not fail the entire build if it cannot delete a temporary file.
+                     methods.print_warning(
+-                        "msgfmt execution failed, using .po file instead of .mo: path=%r; [%s] %s"
+-                        % (path, e.__class__.__name__, e)
++                        "Could not delete temporary .mo file: path=%r; [%s] %s" % (mo_path, e.__class__.__name__, e)
+                     )
+-                    buffer = methods.get_buffer(path)
+-                finally:
+-                    try:
+-                        if os.path.exists(mo_path):
+-                            os.remove(mo_path)
+-                    except OSError as e:
+-                        # Do not fail the entire build if it cannot delete a temporary file.
+-                        methods.print_warning(
+-                            "Could not delete temporary .mo file: path=%r; [%s] %s" % (mo_path, e.__class__.__name__, e)
+-                        )
+-            else:
+-                buffer = methods.get_buffer(path)
+-                if name == category:
+-                    name = "source"
++        else:
++            buffer = methods.get_buffer(path)
++            if name == category:
++                name = "source"
+ 
+-            decomp_size = len(buffer)
+-            buffer = methods.compress_buffer(buffer)
++        decomp_size = len(buffer)
++        buffer = methods.compress_buffer(buffer)
+ 
++        with methods.generated_wrapper(shard_target) as file:
+             file.write(f"""\
+-inline constexpr const unsigned char _{category}_translation_{name}_compressed[] = {{
++extern const unsigned char _{category}_translation_{name}_compressed[] = {{
+ 	{methods.format_buffer(buffer, 1)}
+ }};
+ 
+ """)
+ 
+-            xl_names.append([name, len(buffer), decomp_size])
++        xl_names.append([name, len(buffer), decomp_size])
+ 
++    with methods.generated_wrapper(target_cpp) as file:
++        for name, _, _ in xl_names:
++            file.write(f"extern const unsigned char _{category}_translation_{name}_compressed[];\n")
+         file.write(f"""\
+ #include "{target_h}"
+ 

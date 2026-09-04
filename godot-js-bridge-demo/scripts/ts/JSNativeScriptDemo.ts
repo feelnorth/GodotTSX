@@ -1,5 +1,5 @@
 // @jsbradge class JSNativeScriptDemo
-// @jsbradge manifest res://../sample-game/puerts-basketball/jsbradge.bundle.json
+// @jsbradge manifest res://../sample-game/basketball/jsbradge.bundle.json
 // @jsbradge runtime ../JsBradgeRuntime
 // @jsbradge autoProcess true
 

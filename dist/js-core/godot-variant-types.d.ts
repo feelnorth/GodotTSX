@@ -1,6 +1,6 @@
 import { AABB, Basis, Color, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2, Vector2i, Vector3, Vector3i, Vector4, Vector4i, type GodotVariant } from "./godot-typed-api.js";
-export type GodotArray<T = GodotVariant> = readonly T[];
-export type GodotDictionary<TKey extends string | number = string, TValue = GodotVariant> = Readonly<Record<TKey, TValue>>;
+import type { GodotArray, GodotDictionary, PackedByteArray, PackedStringArray } from "./godot-native-containers.js";
+export type { GodotArray, GodotDictionary, PackedByteArray, PackedColorArray, PackedFloat32Array, PackedFloat64Array, PackedInt32Array, PackedInt64Array, PackedStringArray, PackedVector2Array, PackedVector3Array, PackedVector4Array, } from "./godot-native-containers.js";
 export type GodotHttpHeadersDictionary = GodotDictionary<string, string>;
 export type GodotAudioTagsDictionary = GodotDictionary<string, string>;
 export type GodotGraphEditConnectionDictionary = GodotDictionary<string, GodotVariant> & Readonly<{
@@ -346,16 +346,6 @@ export type GodotRenderingServerSurfaceDataDictionary = GodotDictionary<string, 
     blend_shape_data?: PackedByteArray;
     material?: RidVariant | GodotVariant;
 }>;
-export type PackedByteArray = Uint8Array;
-export type PackedFloat32Array = Float32Array;
-export type PackedFloat64Array = Float64Array;
-export type PackedInt32Array = Int32Array;
-export type PackedInt64Array = BigInt64Array;
-export type PackedStringArray = readonly string[];
-export type PackedVector2Array = readonly Vector2[];
-export type PackedVector3Array = readonly Vector3[];
-export type PackedVector4Array = readonly Vector4[];
-export type PackedColorArray = readonly Color[];
 export type GodotBuiltinValue = Vector2 | Vector2i | Vector3 | Vector3i | Vector4 | Vector4i | Color | Rect2 | Rect2i | AABB | Quaternion | Plane | Basis | Transform2D | Transform3D | Projection;
 export { AABB, Basis, Plane, Projection, Quaternion, Rect2, Rect2i, Transform2D, Transform3D, Vector2i, Vector3i, Vector4, Vector4i, };
 export declare class CallableVariant {
@@ -369,10 +359,25 @@ export declare class CallableVariant {
         readonly method: string;
     };
 }
+export declare class NodePathVariant {
+    readonly value: string;
+    readonly __godotType = "NodePath";
+    constructor(value?: string);
+    toGodotVariant(): {
+        readonly __godotType: "NodePath";
+        readonly value: string;
+    };
+}
 export declare class SignalVariant {
     readonly target: unknown;
     readonly signalName: string;
+    readonly __godotType = "Signal";
     constructor(target: unknown, signalName: string);
+    toGodotVariant(): {
+        readonly __godotType: "Signal";
+        readonly target: GodotVariant;
+        readonly signalName: string;
+    };
 }
 export declare class RidVariant {
     readonly id: bigint;

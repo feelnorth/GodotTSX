@@ -5,6 +5,9 @@ const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  readGeneratedTypedBindingsFromDirectory,
+} = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const fixtureRoot = path.join(root, ".generated-checks", "godot-typed-object-constructor-model");
@@ -138,7 +141,7 @@ assert.match(extractClassBlock(facade, "Factory"), /wrapTypedGodotObject\(Abstra
 assert.doesNotMatch(extractClassBlock(facade, "Factory"), /new AbstractBase\(/);
 
 const generatedHeader = readText(path.join(outputRoot, "godot_typed_bindings.h"));
-const generatedCpp = readText(path.join(outputRoot, "godot_typed_bindings.cpp"));
+const generatedCpp = readGeneratedTypedBindingsFromDirectory(outputRoot);
 assert.doesNotMatch(generatedHeader, /jsb_typed_construct_AbstractBase/);
 assert.doesNotMatch(generatedCpp, /jsb_typed_construct_AbstractBase/);
 assert.doesNotMatch(generatedCpp, /memnew\(AbstractBase\)/);

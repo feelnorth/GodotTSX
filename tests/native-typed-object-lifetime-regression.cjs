@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -33,7 +34,7 @@ function extractFunctionBody(source, signature) {
 
 const handlesHeader = read("native/jsbradge_runtime/core/jsbradge_typed_handles.h");
 const handlesSource = read("native/jsbradge_runtime/core/jsbradge_typed_handles.cpp");
-const generatedBindings = read("native/jsbradge_runtime/generated/godot_typed_bindings.cpp");
+const generatedBindings = readRepositoryGeneratedTypedBindings(root);
 
 assert.match(handlesHeader, /generation/);
 assert.match(handlesHeader, /encode_handle/);
@@ -47,8 +48,10 @@ assert.match(handlesSource, /retain_ref_counted_object/);
 assert.match(handlesSource, /release_ref_counted_object/);
 assert.match(handlesSource, /ref_counted->reference\(\)/);
 assert.match(handlesSource, /ref_counted->unreference\(\)/);
-assert.match(generatedBindings, /store\.bind_ref_counted_object\(ret_ref,\s*JSB_CLASS_RESOURCE\)/, "ResourceLoader.load must transfer the returned Ref<Resource> into the typed handle store.");
-assert.doesNotMatch(generatedBindings, /Ref<Resource> ret_ref = target->load[\s\S]*store\.bind_object\(ret,\s*JSB_CLASS_RESOURCE,\s*false\)/, "ResourceLoader.load must not bind a Ref<Resource> return through a temporary raw pointer.");
+assert.match(generatedBindings, /encode_object_pointer\(typed_ret_class_id,\s*typed_ret\)/, "ResourceLoader.load must transfer the returned Ref<Resource> directly to backend materialization.");
+assert.match(generatedBindings, /object_lifetime_guard\s*=\s*Ref<RefCounted>/, "RefCounted returns must stay alive until backend materialization retains them.");
+assert.match(generatedBindings, /typed_ret_class_id = [^;]*jsbradge_typed_class_id_for_object\(typed_ret\)/, "Returned Godot objects must preserve their runtime class id.");
+assert.doesNotMatch(generatedBindings, /typed_return\.typed\s*=.*store\.bind_(?:object|ref_counted_object)/, "Generated object returns must not create temporary typed handles.");
 
 for (const [label, file] of [
   ["QuickJS", "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp"],
@@ -63,37 +66,45 @@ for (const [label, file] of [
 }
 
 const v8TypedBindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8DisposeBody = extractFunctionBody(v8TypedBindings, "void dispose_v8_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry)");
+const v8Arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const v8DisposeBody = extractFunctionBody(v8TypedBindings, "bool dispose_v8_typed_godot_bindings(");
 assert.match(
   v8DisposeBody,
-  /js_object\.Reset\(\)/,
-  "V8 runtime dispose must reset persistent JS object handles before the isolate is disposed.",
-);
-assert.match(
-  v8TypedBindings,
-  /g_v8_reusable_owned_opaque_slots/,
-  "V8 typed wrappers must recycle owned opaque slots instead of erasing vector entries on hot object lifetime paths.",
+  /teardown_v8_typed_object_arena\(typed_object_arena\)/,
+  "V8 typed binding disposal must teardown the Runtime-private object arena.",
 );
 assert.doesNotMatch(
   v8TypedBindings,
-  /g_v8_owned_opaques\.erase/,
-  "V8 typed wrapper cleanup must not erase the owned opaque vector because JS objects can still hold internal-field pointers.",
+  /g_v8_owned_opaques|g_v8_reusable_owned_opaque_slots|g_v8_owned_opaques_mutex/,
+  "V8 typed wrappers must not use process-global opaque storage.",
 );
 assert.match(
-  v8TypedBindings,
+  v8Arena,
+  /record\.js_object\.Reset\(\)/,
+  "V8 arena teardown must reset persistent JS object handles before isolate disposal.",
+);
+assert.match(
+  v8Arena,
   /record->active\s*=\s*false/,
   "V8 typed wrapper cleanup must poison and deactivate disposed records.",
 );
 assert.match(
-  v8TypedBindings,
-  /g_v8_reusable_owned_opaque_slots\.push_back\(record->slot_index\)/,
-  "V8 typed wrapper cleanup must make disposed wrapper slots reusable in O(1).",
+  v8Arena,
+  /free_list\.push_back\(record\)/,
+  "V8 typed wrapper cleanup must return disposed records to the Runtime-private free list in O(1).",
 );
-
-const reportWriter = read("tools/native-typed-binding-performance/report-writer.cjs");
-assert.match(reportWriter, /objectLifetime/);
-assert.match(reportWriter, /staleHandleRejected:\s*true/);
-assert.match(reportWriter, /finalizerObserved:\s*true/);
-assert.match(reportWriter, /gcStressIterations:\s*10000/);
+assert.match(v8Arena, /finish_engine_object_host_close\(\)/);
+assert.match(v8TypedBindings, /case JsBradgeTypedReturnKind::OBJECT_POINTER:/);
+assert.match(v8TypedBindings, /typed\.object_ptr/);
+assert.doesNotMatch(
+  extractFunctionBody(v8TypedBindings, "v8::Local<v8::Value> variant_to_v8_value("),
+  /registry->bind_object/,
+  "V8 Variant Object materialization must go directly through the Object Host arena.",
+);
+assert.doesNotMatch(
+  v8DisposeBody,
+  /pages\.clear\(\)/,
+  "Arena record pages must remain address-stable until the arena object is destroyed after isolate disposal.",
+);
 
 console.log("Native typed object lifetime regression passed.");

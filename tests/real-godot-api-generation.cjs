@@ -1,6 +1,9 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const {
+  listGeneratedTypedBindingCppFiles,
+} = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const dumpDir = path.join(root, ".godot-api-dumps", "4.6.2");
@@ -11,7 +14,7 @@ const generatedDir = path.join(tempJsCore, "generated");
 const generatedPath = path.join(generatedDir, "godot.typed.generated.ts");
 const typedApiPath = path.join(tempRoot, "extension_api.with-jsbradge-extensions.json");
 const generatorPath = path.join(root, "tools", "generate-godot-typed-bindings", "generate-godot-typed-bindings.cjs");
-const exposurePath = path.join(root, "tools", "generate-godot-typed-bindings", "commercial-typed-api.exposure.json");
+const exposurePath = path.join(root, "api-fixtures", "godot-typed-binding-exposure.sample.json");
 const apiFixturePath = path.join(root, "api-fixtures", "godot-extension-api.sample.json");
 
 const godotCandidates = [
@@ -149,6 +152,7 @@ for (const fileName of [
     throw new Error(`Typed generator did not produce ${generatedFile}`);
   }
 }
+listGeneratedTypedBindingCppFiles(generatedDir);
 
 const report = JSON.parse(fs.readFileSync(path.join(generatedDir, "godot-typed-binding-report.json"), "utf8"));
 if (report.failClosed !== true) {

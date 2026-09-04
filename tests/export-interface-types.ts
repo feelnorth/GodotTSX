@@ -30,7 +30,6 @@ import {
   type GodotBehaviourContext,
   type GodotBehaviourContextOptions,
   type GodotBehaviourEvent,
-  type GodotBridge,
   type GodotJsBehaviourFactory,
   type GodotJsBehaviourFactoryMap,
   type GodotJsBehaviourInstance,
@@ -39,7 +38,6 @@ import {
   type NativeTypedBindingBridge,
   type NativeTypedGodotObject,
   type TypedGodotObjectConstructor,
-  type TypedObjectHandle,
 } from "../dist/js-core/index.js";
 
 function expectType<TValue>(_value: TValue): void {}
@@ -47,9 +45,8 @@ function expectType<TValue>(_value: TValue): void {}
 const bridge: MemoryTypedBindingBridge = createMemoryTypedBindingBridge();
 const nativeBridge: NativeTypedBindingBridge = bridge;
 const api = new GodotTypedApi(nativeBridge);
-const objectHandle: TypedObjectHandle = 7;
-const nativeObject: NativeTypedGodotObject = bridge.wrapTypedObject(GODOT_TYPED_CLASS_IDS.RigidBody3D, objectHandle);
-const ball = api.wrapObject(RigidBody3D, objectHandle);
+const nativeObject: NativeTypedGodotObject = bridge.constructObject(GODOT_TYPED_CLASS_IDS.RigidBody3D, "RigidBody3D");
+const ball = api.wrapObject(RigidBody3D, nativeObject);
 const nativeBall = api.wrapObject(RigidBody3D, nativeObject);
 const constructedNode = new Node3D();
 const constructedBall = new RigidBody3D();
@@ -58,12 +55,11 @@ const typedValue: GodotTypedValue = vector;
 const typedResult: GodotVariant = ball.applyCentralImpulse(vector);
 const ctor: TypedGodotObjectConstructor<RigidBody3D> = RigidBody3D;
 const namespace: GlobalTypedGodotNamespace = {
-  wrap: (classId, handle) => bridge.wrapTypedObject(classId, handle),
+  constructObject: (classId, className) => bridge.constructObject(classId, className),
 };
 
 expectType<NativeTypedBindingBridge>(nativeBridge);
 expectType<NativeTypedGodotObject>(nativeObject);
-expectType<TypedObjectHandle>(objectHandle);
 expectType<GodotTypedValue>(typedValue);
 expectType<GodotVariant>(typedResult);
 expectType<TypedGodotObjectConstructor<RigidBody3D>>(ctor);
@@ -79,23 +75,23 @@ expectType<readonly number[]>(vector.toArray());
 expectType<number>(GODOT_TYPED_CLASS_IDS.RigidBody3D);
 expectType<number>(GODOT_TYPED_METHOD_IDS["RigidBody3D.apply_central_impulse"]);
 
-const baseObject = api.wrapObject(GodotObject, 1);
-const node = api.wrapObject(Node, 2);
-const node3d = api.wrapObject(Node3D, 3);
-const resource = api.wrapObject(Resource, 4);
-const packedScene = api.wrapObject(PackedScene, 5);
+const baseObject = api.wrapObject(GodotObject, bridge.constructObject(GODOT_TYPED_CLASS_IDS.Object, "Object"));
+const node = api.wrapObject(Node, bridge.constructObject(GODOT_TYPED_CLASS_IDS.Node, "Node"));
+const node3d = api.wrapObject(Node3D, bridge.constructObject(GODOT_TYPED_CLASS_IDS.Node3D, "Node3D"));
+const resource = api.wrapObject(Resource, bridge.constructObject(GODOT_TYPED_CLASS_IDS.Resource, "Resource"));
+const packedScene = api.wrapObject(PackedScene, bridge.constructObject(GODOT_TYPED_CLASS_IDS.PackedScene, "PackedScene"));
 
 expectType<GodotObject>(baseObject);
 expectType<Node>(node);
 expectType<Node3D>(node3d);
 expectType<Resource>(resource);
 expectType<PackedScene>(packedScene);
-expectType<number>(baseObject.getInstanceId());
+expectType<number | bigint>(baseObject.getInstanceId());
 expectType<Node>(node.getNode("Ball"));
 expectType<Resource>(ResourceLoader.load("res://actor.tscn"));
 
-const behaviourBridge: GodotBridge = { call: <TValue>() => null as TValue };
 const behaviourContextOptions: GodotBehaviourContextOptions = {
+  typedBridge: bridge,
   now: () => 1000,
   setTimeout: callback => callback(),
   recordEvent: (type, detail) => {
@@ -103,8 +99,8 @@ const behaviourContextOptions: GodotBehaviourContextOptions = {
     expectType<unknown>(detail);
   },
 };
-const behaviourContext = createGodotBehaviourContext(behaviourBridge, behaviourContextOptions);
-const defaultBehaviourContext = createDefaultGodotBehaviourContext(behaviourBridge);
+const behaviourContext = createGodotBehaviourContext(behaviourContextOptions);
+const defaultBehaviourContext = createDefaultGodotBehaviourContext();
 class TypedPanelBehaviour extends GodotBehaviour<GodotObjectRef> {
   override Start(): void {
     expectType<GodotObjectRef>(this.node);
@@ -115,7 +111,8 @@ const behaviourClass: GodotBehaviourClass = TypedPanelBehaviour;
 const behaviourFactory: GodotJsBehaviourFactory = (mb, context) => new TypedPanelBehaviour(mb, context);
 const behaviourFactoryMap: GodotJsBehaviourFactoryMap = { TypedPanelBehaviour: behaviourFactory };
 const behaviourRegistry = new GodotBehaviourRegistry().register("TypedPanelBehaviour", TypedPanelBehaviour);
-const objectRef = new GodotObjectRef(behaviourBridge, "node", "Node");
+const behaviourNativeObject: NativeTypedGodotObject = { call: () => undefined };
+const objectRef = new GodotObjectRef(behaviourNativeObject);
 const behaviourInstance: GodotJsBehaviourInstance = new TypedPanelBehaviour(objectRef, behaviourContext);
 const behaviourEvent: GodotBehaviourEvent = {
   type: "godot.behaviour.start",
@@ -125,7 +122,7 @@ const behaviourEvent: GodotBehaviourEvent = {
     object: objectRef.toVariant(),
   },
 };
-const behaviourHost = new GodotJsBehaviourHost(behaviourFactoryMap, behaviourBridge, behaviourContext);
+const behaviourHost = new GodotJsBehaviourHost(behaviourFactoryMap, behaviourContext);
 
 expectType<GodotBehaviourContext>(behaviourContext);
 expectType<GodotBehaviourContext>(defaultBehaviourContext);
@@ -136,6 +133,6 @@ expectType<GodotBehaviourRegistry>(behaviourRegistry);
 expectType<GodotJsBehaviourInstance>(behaviourInstance);
 expectType<GodotBehaviourEvent>(behaviourEvent);
 expectType<GodotJsBehaviourHost>(behaviourHost);
-expectType<GodotObjectRef>(wrapGodotObject(behaviourBridge, objectRef.toVariant()));
+expectType<GodotObjectRef>(wrapGodotObject(behaviourNativeObject));
 expectType<{ readonly __godotType: "Vector3"; readonly x: number; readonly y: number; readonly z: number }>(vector3(1, 2, 3));
 expectType<unknown>(behaviourToGodotVariant({ velocity: vector3(1, 2, 3), node: objectRef }));

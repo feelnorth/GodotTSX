@@ -6,9 +6,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const jsGameManager = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSGameManager.ts"), "utf8");
-const jsBallBehaviour = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/JSBallBehaviour.ts"), "utf8");
-const godotFacade = fs.readFileSync(path.join(root, "sample-game/puerts-basketball/Base/godot.ts"), "utf8");
+const jsGameManager = fs.readFileSync(path.join(root, "sample-game/basketball/JSGameManager.ts"), "utf8");
+const jsBallBehaviour = fs.readFileSync(path.join(root, "sample-game/basketball/JSBallBehaviour.ts"), "utf8");
+const godotFacade = fs.readFileSync(path.join(root, "sample-game/basketball/jsbradge/godot.d.ts"), "utf8");
 const gdManagerPath = path.join(root, "godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd");
 const nativeScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn"), "utf8");
 
@@ -18,7 +18,7 @@ for (const required of ["async Update", "async shootBall", "async spawnBall", "s
 for (const required of ["OnTriggerEnter", "recordPrescore", "recordScore"]) {
   assert.ok(jsBallBehaviour.includes(required), `JSBallBehaviour.ts must own ${required}`);
 }
-for (const required of ["ResourceLoader", "PackedScene", "instantiate", "add_child", "apply_central_impulse"]) {
+for (const required of ["ResourceLoader", "PackedScene", "instantiate", "addChild", "applyCentralImpulse"]) {
   assert.ok(
     jsGameManager.includes(required) || godotFacade.includes(required),
     `Basketball TS sample must use generic Godot typed API for ${required}`,
@@ -28,7 +28,7 @@ for (const required of ["ResourceLoader", "PackedScene", "instantiate", "add_chi
 for (const [label, source] of [
   ["JSGameManager.ts", jsGameManager],
   ["JSBallBehaviour.ts", jsBallBehaviour],
-  ["Base/godot.ts", godotFacade],
+  ["jsbradge/godot.d.ts", godotFacade],
 ]) {
   assert.doesNotMatch(source, /spawn_ball|get_shot_velocity|record_prescore|record_score/, `${label} must not call basketball C++ helper methods`);
   assert.doesNotMatch(source, /TYPED_METHOD_BASKETBALL/, `${label} must not define basketball typed method ids`);

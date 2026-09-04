@@ -26,7 +26,7 @@ import {
 const bridge = createMemoryTypedBindingBridge();
 new GodotTypedApi(bridge);
 
-const area = new Area3D("area_1");
+const area = new Area3D();
 const areaPayloads = [];
 
 area.connectBodyShapeEntered((bodyRid, body, bodyShapeIndex, localShapeIndex) => {
@@ -42,13 +42,7 @@ assert.equal(
     signalName: "body_shape_entered",
     args: [
       { __godotType: "RID", id: 7 },
-      {
-        __godotType: "TypedObjectRef",
-        typedClassId: Node3D.typedClassId,
-        typedObjectHandle: 99,
-        objectHandle: 99,
-        handle: 99,
-      },
+      bridge.constructObject(Node3D.typedClassId, "Node3D"),
       2,
       3,
     ],
@@ -56,10 +50,10 @@ assert.equal(
   true,
 );
 assert.equal(areaPayloads[0].body instanceof Node3D, true);
-assert.equal(areaPayloads[0].body.typedObjectHandle, 99);
+assert.equal(areaPayloads[0].body instanceof Node3D, true);
 assert.equal(areaPayloads[0].bodyShapeIndex, 2);
 
-const button = new ColorPickerButton("button_1");
+const button = new ColorPickerButton();
 const colors = [];
 
 button.connectColorChanged((color) => {
@@ -79,7 +73,7 @@ assert.equal(
 assert.equal(colors[0] instanceof Color, true);
 assert.deepEqual(colors[0].toArray(), [0.1, 0.2, 0.3, 0.4]);
 
-const agent = new NavigationAgent3D("agent_1");
+const agent = new NavigationAgent3D();
 const waypointDetails = [];
 
 agent.connectWaypointReached((details) => {
@@ -94,11 +88,7 @@ assert.equal(
     signalName: "waypoint_reached",
     args: [{
       position: { __godotType: "Vector3", x: 1, y: 2, z: 3 },
-      owner: {
-        __godotType: "TypedObjectRef",
-        typedClassId: Node3D.typedClassId,
-        typedObjectHandle: 123,
-      },
+      owner: new Node3D(),
       nested: [
         { __godotType: "Color", r: 0.5, g: 0.6, b: 0.7, a: 0.8 },
         { start: { __godotType: "Vector2", x: 9, y: 10 } },
@@ -110,11 +100,10 @@ assert.equal(
 assert.equal(waypointDetails[0].position instanceof Vector3, true);
 assert.deepEqual(waypointDetails[0].position.toArray(), [1, 2, 3]);
 assert.equal(waypointDetails[0].owner instanceof Node3D, true);
-assert.equal(waypointDetails[0].owner.typedObjectHandle, 123);
 assert.equal(waypointDetails[0].nested[0] instanceof Color, true);
 assert.equal(waypointDetails[0].nested[1].start instanceof Vector2, true);
 
-const graph = new GraphEdit("graph_1");
+const graph = new GraphEdit();
 const linkedElements = [];
 
 graph.connectGraphElementsLinkedToFrameRequest((elements, frame) => {
@@ -128,18 +117,13 @@ assert.equal(
     callbackId: graphConnection.callbackId,
     signalName: "graph_elements_linked_to_frame_request",
     args: [[
-      {
-        __godotType: "TypedObjectRef",
-        typedClassId: GraphElement.typedClassId,
-        typedObjectHandle: "graph_element_1",
-      },
+      new GraphElement(),
       { offset: { __godotType: "Vector2", x: 12, y: 13 } },
     ], "frame_a"],
   }),
   true,
 );
 assert.equal(linkedElements[0].elements[0] instanceof GraphElement, true);
-assert.equal(linkedElements[0].elements[0].typedObjectHandle, "graph_element_1");
 assert.equal(linkedElements[0].elements[1].offset instanceof Vector2, true);
 assert.equal(linkedElements[0].frame, "frame_a");
 
@@ -156,11 +140,7 @@ assert.equal(
     callbackId: frameRectConnection.callbackId,
     signalName: "frame_rect_changed",
     args: [
-      {
-        __godotType: "TypedObjectRef",
-        typedClassId: GraphElement.typedClassId,
-        typedObjectHandle: "frame_1",
-      },
+      bridge.constructObject(GraphFrame.typedClassId, "GraphFrame"),
       {
         __godotType: "Rect2",
         position: { __godotType: "Vector2", x: 1, y: 2 },

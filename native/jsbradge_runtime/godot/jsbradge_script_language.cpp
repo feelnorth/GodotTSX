@@ -404,18 +404,29 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const {
 
 Dictionary JsBradgeScriptLanguage::_get_public_constants() const {
   Dictionary constants;
-  constants["JSBRADGE_SCRIPT_LANGUAGE_VERSION"] = "1";
-  constants["JSBRADGE_SCRIPT_LANGUAGE_NAME"] = "JsBradgeTS";
-  constants["JSBRADGE_SCRIPT_LANGUAGE_EXTENSION"] = "ts";
-  constants["JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS"] = true;
-  constants["JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS"] = true;
+  int64_t constant_index = 0;
+  const auto append_constant = [&](const String &name, const Variant &value) {
+    Dictionary entry;
+    entry["name"] = name;
+    entry["value"] = value;
+    constants[constant_index++] = entry;
+  };
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_VERSION", "1");
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_NAME", "JsBradgeTS");
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_EXTENSION", "ts");
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS", true);
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS", true);
   Array global_keys = global_constants.keys();
   for (int64_t index = 0; index < global_keys.size(); index += 1) {
-    constants[global_keys[index]] = global_constants[global_keys[index]];
+    append_constant(
+        String(global_keys[index]),
+        global_constants[global_keys[index]]);
   }
   Array named_keys = named_global_constants.keys();
   for (int64_t index = 0; index < named_keys.size(); index += 1) {
-    constants[named_keys[index]] = named_global_constants[named_keys[index]];
+    append_constant(
+        String(named_keys[index]),
+        named_global_constants[named_keys[index]]);
   }
   return constants;
 }

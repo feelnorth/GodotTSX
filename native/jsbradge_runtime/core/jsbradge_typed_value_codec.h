@@ -1,5 +1,10 @@
 #pragma once
 
+#include "jsbradge_engine_object_host_abi.h"
+
+#include "jsbradge_packed_array_signature.h"
+
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/aabb.hpp>
@@ -33,6 +38,71 @@
 #include <cstdint>
 
 namespace godot {
+
+class Object;
+
+enum class JsBradgeTypedFlatValueKind : uint8_t {
+  NONE = 0,
+  VECTOR2,
+  VECTOR2I,
+  VECTOR3,
+  VECTOR3I,
+  VECTOR4,
+  VECTOR4I,
+  QUATERNION,
+  PLANE,
+  BASIS,
+  TRANSFORM2D,
+  TRANSFORM3D,
+  RECT2,
+  RECT2I,
+  AABB,
+  COLOR,
+  PROJECTION,
+};
+
+struct JsBradgeTypedFlatValue {
+  JsBradgeTypedFlatValueKind kind = JsBradgeTypedFlatValueKind::NONE;
+  double real_components[16] = {};
+  int64_t integer_components[4] = {};
+};
+
+class JsBradgeTypedFlatValueCodec {
+public:
+  static JsBradgeTypedFlatValue encode(const Vector2 &value);
+  static JsBradgeTypedFlatValue encode(const Vector2i &value);
+  static JsBradgeTypedFlatValue encode(const Vector3 &value);
+  static JsBradgeTypedFlatValue encode(const Vector3i &value);
+  static JsBradgeTypedFlatValue encode(const Vector4 &value);
+  static JsBradgeTypedFlatValue encode(const Vector4i &value);
+  static JsBradgeTypedFlatValue encode(const Quaternion &value);
+  static JsBradgeTypedFlatValue encode(const Plane &value);
+  static JsBradgeTypedFlatValue encode(const Basis &value);
+  static JsBradgeTypedFlatValue encode(const Transform2D &value);
+  static JsBradgeTypedFlatValue encode(const Transform3D &value);
+  static JsBradgeTypedFlatValue encode(const Rect2 &value);
+  static JsBradgeTypedFlatValue encode(const Rect2i &value);
+  static JsBradgeTypedFlatValue encode(const AABB &value);
+  static JsBradgeTypedFlatValue encode(const Color &value);
+  static JsBradgeTypedFlatValue encode(const Projection &value);
+
+  static bool decode(const JsBradgeTypedFlatValue &value, Vector2 &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Vector2i &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Vector3 &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Vector3i &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Vector4 &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Vector4i &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Quaternion &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Plane &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Basis &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Transform2D &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Transform3D &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Rect2 &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Rect2i &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, AABB &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Color &out_value);
+  static bool decode(const JsBradgeTypedFlatValue &value, Projection &out_value);
+};
 
 enum class JsBradgeTypedValueKind {
   NIL = 0,
@@ -200,6 +270,8 @@ struct JsBradgeTypedValue {
   PackedColorArray packed_color_array_value;
   uint32_t object_class_id = 0;
   uint64_t object_handle = 0;
+  Object *object_ptr = nullptr;
+  JsBradgeEngineObjectV1 engine_object_ptr = nullptr;
   Variant variant_value;
 };
 
@@ -236,7 +308,15 @@ public:
   static JsBradgeTypedValue encode_packed_vector3_array(const PackedVector3Array &value);
   static JsBradgeTypedValue encode_packed_vector4_array(const PackedVector4Array &value);
   static JsBradgeTypedValue encode_packed_color_array(const PackedColorArray &value);
+  static bool encode_packed_array_snapshot(
+      JsBradgePackedArrayKind kind,
+      const Array &values,
+      JsBradgeTypedValue &out_value);
   static JsBradgeTypedValue encode_object(uint32_t class_id, uint64_t object_handle);
+  static JsBradgeTypedValue encode_object_pointer(uint32_t class_id, Object *object_ptr);
+  static JsBradgeTypedValue encode_engine_object_pointer(
+      uint32_t class_id,
+      JsBradgeEngineObjectV1 engine_object_ptr);
   static JsBradgeTypedValue encode_variant(const Variant &value);
   static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value);
   static bool decode_int(const JsBradgeTypedValue &value, int64_t &out_value);

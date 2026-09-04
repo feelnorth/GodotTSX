@@ -17,9 +17,35 @@ import {
   Vector4i,
   type GodotVariant,
 } from "./godot-typed-api.js";
+import type {
+  GodotArray,
+  GodotDictionary,
+  PackedByteArray,
+  PackedColorArray,
+  PackedFloat32Array,
+  PackedFloat64Array,
+  PackedInt32Array,
+  PackedInt64Array,
+  PackedStringArray,
+  PackedVector2Array,
+  PackedVector3Array,
+  PackedVector4Array,
+} from "./godot-native-containers.js";
 
-export type GodotArray<T = GodotVariant> = readonly T[];
-export type GodotDictionary<TKey extends string | number = string, TValue = GodotVariant> = Readonly<Record<TKey, TValue>>;
+export type {
+  GodotArray,
+  GodotDictionary,
+  PackedByteArray,
+  PackedColorArray,
+  PackedFloat32Array,
+  PackedFloat64Array,
+  PackedInt32Array,
+  PackedInt64Array,
+  PackedStringArray,
+  PackedVector2Array,
+  PackedVector3Array,
+  PackedVector4Array,
+} from "./godot-native-containers.js";
 export type GodotHttpHeadersDictionary = GodotDictionary<string, string>;
 export type GodotAudioTagsDictionary = GodotDictionary<string, string>;
 export type GodotGraphEditConnectionDictionary = GodotDictionary<string, GodotVariant> &
@@ -414,16 +440,6 @@ export type GodotRenderingServerSurfaceDataDictionary = GodotDictionary<string, 
     blend_shape_data?: PackedByteArray;
     material?: RidVariant | GodotVariant;
   }>;
-export type PackedByteArray = Uint8Array;
-export type PackedFloat32Array = Float32Array;
-export type PackedFloat64Array = Float64Array;
-export type PackedInt32Array = Int32Array;
-export type PackedInt64Array = BigInt64Array;
-export type PackedStringArray = readonly string[];
-export type PackedVector2Array = readonly Vector2[];
-export type PackedVector3Array = readonly Vector3[];
-export type PackedVector4Array = readonly Vector4[];
-export type PackedColorArray = readonly Color[];
 export type GodotBuiltinValue =
   | Vector2
   | Vector2i
@@ -479,11 +495,35 @@ export class CallableVariant {
   }
 }
 
+export class NodePathVariant {
+  readonly __godotType = "NodePath";
+
+  constructor(readonly value = "") {}
+
+  toGodotVariant(): { readonly __godotType: "NodePath"; readonly value: string } {
+    return { __godotType: "NodePath", value: this.value };
+  }
+}
+
 export class SignalVariant {
+  readonly __godotType = "Signal";
+
   constructor(
     readonly target: unknown,
     readonly signalName: string,
   ) {}
+
+  toGodotVariant(): {
+    readonly __godotType: "Signal";
+    readonly target: GodotVariant;
+    readonly signalName: string;
+  } {
+    return {
+      __godotType: "Signal",
+      target: this.target as GodotVariant,
+      signalName: this.signalName,
+    };
+  }
 }
 
 export class RidVariant {
@@ -509,3 +549,25 @@ export class RidVariant {
     };
   }
 }
+
+type NativeBuiltinFactoryRegistry = Readonly<Record<string, Function | undefined>>;
+
+function attachNativeBuiltinPrototype(typeName: string, facadePrototype: object): void {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeContainerFactoriesV2");
+  if (!descriptor || typeof descriptor.value !== "object" || descriptor.value === null) return;
+  const registry = descriptor.value as NativeBuiltinFactoryRegistry;
+  const factoryDescriptor = Object.getOwnPropertyDescriptor(registry, typeName);
+  const factory = factoryDescriptor?.value;
+  if (typeof factory !== "function") return;
+  const prototypeDescriptor = Object.getOwnPropertyDescriptor(factory, "prototype");
+  const nativePrototype = prototypeDescriptor?.value;
+  if (typeof nativePrototype !== "object" || nativePrototype === null) {
+    throw new Error(`JSB_NATIVE_BUILTIN_BACKEND_INVALID: ${typeName} native prototype is invalid.`);
+  }
+  Object.setPrototypeOf(nativePrototype, facadePrototype);
+}
+
+attachNativeBuiltinPrototype("NodePath", NodePathVariant.prototype);
+attachNativeBuiltinPrototype("RID", RidVariant.prototype);
+attachNativeBuiltinPrototype("Callable", CallableVariant.prototype);
+attachNativeBuiltinPrototype("Signal", SignalVariant.prototype);

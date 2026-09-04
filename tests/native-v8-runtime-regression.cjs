@@ -10,6 +10,7 @@ const runtimeDir = path.join(root, "native", "jsbradge_runtime");
 const header = read("backends/v8/v8_runtime.h");
 const source = read("backends/v8/v8_runtime.cpp");
 const typedBindingsSource = read("backends/v8/v8_typed_bindings.cpp");
+const typedObjectArenaSource = read("backends/v8/v8_typed_object_arena.cpp");
 const runtimeHeader = read("core/jsbradge_runtime.h");
 const runtimeSource = read("core/jsbradge_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
@@ -17,7 +18,8 @@ const v8Backend = fs.readFileSync(path.join(runtimeDir, "build", "scons", "v8_ba
 const outputPaths = fs.readFileSync(path.join(runtimeDir, "build", "scons", "output_paths.py"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
-assert.equal(packageJson.scripts["test:native-v8-runtime"], "node tests/native-v8-runtime-regression.cjs");
+assert.ok(packageJson.scripts["test:windows-v8-development-stage"]);
+require("./native-v8-platform-lifecycle-regression.cjs");
 
 assert.match(header, /class V8Runtime : public NativeJsRuntimeBackend/);
 assert.match(header, /Dictionary get_backend_descriptor\(\) const override/);
@@ -50,12 +52,23 @@ assert.doesNotMatch(source, /v8_debug_hook_unavailable/);
 assert.doesNotMatch(source, /V8 inspector\/debug hook is not wired yet/);
 assert.match(source, /V8Runtime::get_backend_descriptor\(\) const/);
 assert.match(source, /commercialSelectable/);
-assert.match(source, /#if defined\(JSBRADGE_WITH_V8\)[\s\S]*descriptor\["commercialSelectable"\] = true;[\s\S]*#else[\s\S]*descriptor\["commercialSelectable"\] = false;/);
+assert.match(source, /descriptor\["commercialSelectable"\] = false;/);
 assert.match(source, /descriptor\["dependencyStatus"\] = "present"/);
 assert.match(source, /descriptor\["dependencyStatus"\] = "missing"/);
-assert.match(source, /test:native-v8-runtime/);
+assert.match(source, /test:windows-v8-development-stage/);
 assert.match(source, /v8_runtime_dependency_missing/);
 assert.doesNotMatch(source, /QuickJsRuntime|quickjs-ng|UnsupportedNativeRuntimeBackend/);
+assert.match(source, /jsbradge_engine_object_host_client_snapshot\s*\(\s*\)/);
+assert.match(source, /v8_engine_object_host_unavailable/);
+assert.match(source, /v8_engine_object_host_abi_invalid/);
+assert.match(source, /v8_native_container_factory_install_failed/);
+assert.match(source, /v8_native_container_factory_install_rollback_failed/);
+assert.match(
+  typedObjectArenaSource,
+  /if\s*\(\s*!session_started\s*\)[\s\S]*disposed\s*=\s*true[\s\S]*teardown_completed\s*=\s*true/,
+  "an arena whose Object Host session never opened must support idempotent rollback",
+);
+assert.match(runtimeSource, /typedBindingsInstallError/);
 
 assert.doesNotMatch(
   typedBindingsSource,
@@ -67,13 +80,31 @@ assert.match(
   /args\.This\(\)/,
   "V8 typed callbacks must read opaque internal fields from the receiver object through args.This().",
 );
+assert.match(
+  typedBindingsSource,
+  /#if defined\(JSBRADGE_WITH_V8\)\s+bool rebind_v8_typed_session_for_probe\([\s\S]*?\n\}\s+#endif\s+\nDictionary run_v8_typed_binding_registration_failure_probe/u,
+  "V8-only probe helpers must not expose V8 C++ types to QuickJS or JSC debug builds.",
+);
+for (const arenaCall of [
+  "typed_object_arena->drain_gc_queue_at_safepoint()",
+  "typed_object_arena->snapshot()",
+]) {
+  const firstCall = source.indexOf(arenaCall);
+  assert.ok(firstCall >= 0, `missing V8 arena call: ${arenaCall}`);
+  const guardStart = source.lastIndexOf("#if defined(JSBRADGE_WITH_V8)", firstCall);
+  const guardEnd = source.indexOf("#endif", guardStart);
+  assert.ok(
+    guardStart >= 0 && guardEnd > firstCall,
+    `${arenaCall} must stay inside a JSBRADGE_WITH_V8 guard`,
+  );
+}
 
 assert.match(runtimeHeader, /#include "v8_runtime.h"/);
 assert.match(runtimeHeader, /V8Runtime v8_backend/);
 assert.match(runtimeSource, /return &v8_backend/);
 assert.match(runtimeSource, /backend_selection_error = "";\s*return &v8_backend/);
 assert.doesNotMatch(runtimeSource, /v8_backend\.get_error_code\(\)/);
-assert.match(runtimeSource, /test:native-v8-runtime/);
+assert.match(runtimeSource, /test:windows-v8-development-stage/);
 
 assert.match(sconstruct, /configure_v8\(env, ARGUMENTS, platform_name, arch_name\)/);
 assert.match(v8Backend, /v8_include_dir/);

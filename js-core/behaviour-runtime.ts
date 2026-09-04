@@ -1,10 +1,11 @@
 import {
-  createGodotBridgeTypedBindingBridge,
-  dispatchTypedCallableCallback,
+  createGlobalTypedBindingBridge,
   dispatchTypedSignalCallback,
   type NativeTypedBindingBridge,
+  type NativeTypedGodotObject,
 } from "./godot-typed-api.js";
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
+import { Input } from "./generated/godot.typed.generated.js";
 
 export type GodotVariant =
   | null
@@ -12,7 +13,8 @@ export type GodotVariant =
   | number
   | string
   | GodotVector3
-  | GodotObjectHandle
+  | GodotObjectRef
+  | NativeTypedGodotObject
   | readonly GodotVariant[]
   | { readonly [key: string]: GodotVariant };
 
@@ -30,61 +32,6 @@ export interface GodotVector3 {
   readonly z: number;
 }
 
-export interface GodotObjectHandle {
-  readonly __godotType: "ObjectRef" | "TypedObjectRef";
-  readonly handle: string | number;
-  readonly className?: string;
-  readonly typedClassId?: number;
-  readonly classId?: number;
-  readonly typedObjectHandle?: string | number;
-  readonly objectHandle?: string | number;
-}
-
-export interface GodotBridge {
-  call<TValue = GodotVariant>(op: string, params: Record<string, GodotVariantInput>): TValue | Promise<TValue>;
-}
-
-const TYPED_INPUT_GET_MOUSE_BUTTON_DOWN = 6001;
-const TYPED_INPUT_GET_MOUSE_BUTTON_UP = 6002;
-const TYPED_INPUT_GET_MOUSE_BUTTON = 6003;
-const TYPED_INPUT_GET_TOUCH_COUNT = 6004;
-
-export class GodotInputFacade {
-  constructor(private readonly bridge: GodotBridge) {}
-
-  async GetMouseButtonDown(button: number): Promise<boolean> {
-    return this.bridge.call<boolean>("typed.input.call", {
-      methodId: TYPED_INPUT_GET_MOUSE_BUTTON_DOWN,
-      args: [button],
-    });
-  }
-
-  async GetMouseButtonUp(button: number): Promise<boolean> {
-    return this.bridge.call<boolean>("typed.input.call", {
-      methodId: TYPED_INPUT_GET_MOUSE_BUTTON_UP,
-      args: [button],
-    });
-  }
-
-  async GetMouseButton(button: number): Promise<boolean> {
-    return this.bridge.call<boolean>("typed.input.call", {
-      methodId: TYPED_INPUT_GET_MOUSE_BUTTON,
-      args: [button],
-    });
-  }
-
-  async getTouchCount(): Promise<number> {
-    return this.bridge.call<number>("typed.input.call", {
-      methodId: TYPED_INPUT_GET_TOUCH_COUNT,
-      args: [],
-    });
-  }
-}
-
-export interface GodotCSNamespace {
-  readonly Input: GodotInputFacade;
-}
-
 export interface GodotBehaviourEvent {
   readonly type: string;
   readonly payload?: {
@@ -92,16 +39,49 @@ export interface GodotBehaviourEvent {
   };
 }
 
+export class GodotInputFacade {
+  private readonly downState = new Map<number, boolean>();
+  private readonly upState = new Map<number, boolean>();
+
+  async GetMouseButtonDown(button: number): Promise<boolean> {
+    const pressed = Input.isMouseButtonPressed(button);
+    const previous = this.downState.get(button) ?? false;
+    this.downState.set(button, pressed);
+    return pressed && !previous;
+  }
+
+  async GetMouseButtonUp(button: number): Promise<boolean> {
+    const pressed = Input.isMouseButtonPressed(button);
+    const previous = this.upState.get(button) ?? false;
+    this.upState.set(button, pressed);
+    return !pressed && previous;
+  }
+
+  async GetMouseButton(button: number): Promise<boolean> {
+    return Input.isMouseButtonPressed(button);
+  }
+
+  async getTouchCount(): Promise<number> {
+    return 0;
+  }
+}
+
+export interface GodotCSNamespace {
+  readonly Input: GodotInputFacade;
+}
+
 export interface GodotJsBehaviourInstance {
   Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
+  OnExitTree?(): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   _ready?(): void | Promise<void>;
   _process?(delta?: number): void | Promise<void>;
   _physics_process?(delta?: number): void | Promise<void>;
   _input?(event: unknown): void | Promise<void>;
+  _exit_tree?(): void | Promise<void>;
 }
 
 export type GodotJsBehaviourFactory = (
@@ -112,7 +92,6 @@ export type GodotJsBehaviourFactory = (
 export type GodotJsBehaviourFactoryMap = Record<string, GodotJsBehaviourFactory>;
 
 export interface GodotBehaviourContext {
-  readonly bridge: GodotBridge;
   readonly typedBridge: NativeTypedBindingBridge;
   readonly CS: GodotCSNamespace;
   readonly now: () => number;
@@ -129,55 +108,77 @@ export interface GodotBehaviourContextOptions {
 }
 
 export class GodotObjectRef {
-  constructor(
-    readonly bridge: GodotBridge,
-    readonly handle: string | number,
-    readonly className = "Object",
-    readonly typedClassId?: number,
-  ) {}
+  constructor(readonly nativeObject: NativeTypedGodotObject) {
+    if (!isNativeTypedGodotObject(nativeObject)) {
+      throw new TypeError("GodotObjectRef requires an engine-returned NativeTypedGodotObject.");
+    }
+  }
+
+  get className(): string {
+    const constructorName = (this.nativeObject as { constructor?: { name?: unknown } }).constructor?.name;
+    return typeof constructorName === "string" && constructorName.length > 0
+      ? constructorName
+      : "Object";
+  }
+
+  get handle(): string | number {
+    const candidate = this.nativeObject as {
+      readonly handle?: unknown;
+      readonly typedObjectHandle?: unknown;
+      readonly objectHandle?: unknown;
+      readonly getInstanceId?: () => unknown;
+    };
+    for (const value of [candidate.typedObjectHandle, candidate.objectHandle, candidate.handle]) {
+      if (typeof value === "string" || typeof value === "number") return value;
+    }
+    if (typeof candidate.getInstanceId === "function") {
+      const value = candidate.getInstanceId();
+      if (typeof value === "string" || typeof value === "number") return value;
+    }
+    return "";
+  }
+
+  get typedClassId(): number | undefined {
+    const record = this.nativeObject as { readonly typedClassId?: unknown; readonly classId?: unknown };
+    if (typeof record.typedClassId === "number") return record.typedClassId;
+    return typeof record.classId === "number" ? record.classId : undefined;
+  }
 
   async set(property: string, value: GodotVariantInput): Promise<void> {
-    await this.bridge.call("typed.object.set", {
-      target: this.handle,
-      property,
-      value: toGodotVariant(value),
-    });
+    const target = this.nativeObject as Record<string, unknown>;
+    const converted = toGodotVariant(value);
+    const directProperty = toCamelCase(property);
+    const setter = target[`set${capitalize(directProperty)}`];
+    if (typeof setter === "function") {
+      setter.call(this.nativeObject, converted);
+      return;
+    }
+    target[directProperty] = converted;
   }
 
   async get<TValue = GodotVariant>(property: string): Promise<TValue> {
-    return this.bridge.call<TValue>("typed.object.get", {
-      target: this.handle,
-      property,
-    });
+    const target = this.nativeObject as Record<string, unknown>;
+    const directProperty = toCamelCase(property);
+    const getter = target[`get${capitalize(directProperty)}`];
+    return (typeof getter === "function"
+      ? getter.call(this.nativeObject)
+      : target[directProperty]) as TValue;
   }
 
   async call<TValue = GodotVariant>(method: string, args: readonly GodotVariantInput[] = []): Promise<TValue> {
-    return this.bridge.call<TValue>("typed.object.call", {
-      target: this.handle,
-      method,
-      args: args.map(toGodotVariant),
-    });
+    const target = this.nativeObject as Record<string, unknown>;
+    const directMethod = target[method] ?? target[toCamelCase(method)];
+    if (typeof directMethod !== "function") {
+      throw new TypeError(`JSB_METHOD_NOT_BOUND: ${this.className}.${method}`);
+    }
+    return directMethod.apply(this.nativeObject, args.map(toGodotVariant)) as TValue;
   }
 
-  toVariant(): GodotObjectHandle {
-    const result: GodotObjectHandle = {
-      __godotType: "ObjectRef",
-      handle: this.handle,
-      className: this.className,
-    };
-    if (this.typedClassId !== undefined) {
-      return {
-        ...result,
-        __godotType: "TypedObjectRef",
-        typedClassId: this.typedClassId,
-        classId: this.typedClassId,
-        typedObjectHandle: this.handle,
-        objectHandle: this.handle,
-      };
-    }
-    return result;
+  toVariant(): NativeTypedGodotObject {
+    return this.nativeObject;
   }
 }
+
 
 export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> implements GodotJsBehaviourInstance {
   constructor(
@@ -188,12 +189,14 @@ export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> imple
   Awake?(): void | Promise<void>;
   Start?(): void | Promise<void>;
   Update?(delta?: number): void | Promise<void>;
+  OnExitTree?(): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   _ready?(): void | Promise<void>;
   _process?(delta?: number): void | Promise<void>;
   _physics_process?(delta?: number): void | Promise<void>;
   _input?(event: unknown): void | Promise<void>;
+  _exit_tree?(): void | Promise<void>;
 }
 
 export type GodotBehaviourClass<TNode extends GodotObjectRef = GodotObjectRef> = new (
@@ -219,14 +222,14 @@ export class GodotBehaviourRegistry {
 
 export class GodotJsBehaviourHost {
   private readonly instances = new Map<string, GodotJsBehaviourInstance>();
+  private readonly startedHandles = new Set<string>();
   private readonly runtimeContext: GodotBehaviourContext;
 
   constructor(
     private readonly factories: GodotJsBehaviourFactoryMap,
-    private readonly bridge: GodotBridge,
-    context?: GodotBehaviourContext,
+    context: GodotBehaviourContextOptions = {},
   ) {
-    this.runtimeContext = createGodotBehaviourContext(bridge, context);
+    this.runtimeContext = createGodotBehaviourContext(context);
     setGodotRuntimeBridge(this.runtimeContext.typedBridge);
   }
 
@@ -250,17 +253,10 @@ export class GodotJsBehaviourHost {
     return { status: "ignored" };
   }
 
-  receiveEvent(event: GodotBehaviourEvent): { readonly status: string; readonly callbackId?: string } {
-    if (event.type === "godot.callable") {
-      const callbackId = typeof event.payload?.callbackId === "string" ? event.payload.callbackId : "";
-      const dispatched = dispatchTypedCallableCallback({
-        callbackId,
-        args: Array.isArray(event.payload?.args) ? event.payload.args : [],
-      });
-      return dispatched !== false
-        ? { status: "callable_dispatched", callbackId }
-        : { status: "callable_callback_missing", callbackId };
-    }
+  receiveEvent(event: GodotBehaviourEvent): {
+    readonly status: string;
+    readonly callbackId?: string;
+  } {
     if (event.type !== "godot.signal") {
       return { status: "ignored" };
     }
@@ -280,6 +276,10 @@ export class GodotJsBehaviourHost {
     metadata: { readonly [key: string]: unknown } = {},
   ): Promise<{ readonly status: string; readonly handle?: string }> {
     if (methodId === 1) {
+      const existing = this.instances.get(handle);
+      if (existing) {
+        return this.startRegisteredBehaviour(handle, existing);
+      }
       return this.startBehaviour({
         type: "godot.behaviour.start",
         payload: normalizeTypedLifecyclePayload(handle, metadata, args[0]),
@@ -313,47 +313,117 @@ export class GodotJsBehaviourHost {
       return { status: "input_dispatched", handle };
     }
     if (methodId === 5) {
-      return this.destroyBehaviour({
-        type: "godot.behaviour.destroy",
-        payload: { handle },
-      });
+      const instance = this.instances.get(handle);
+      if (!instance) {
+        return { status: "missing_instance", handle };
+      }
+      if (typeof instance._exit_tree === "function") {
+        await instance._exit_tree();
+      } else if (typeof instance.OnExitTree === "function") {
+        await instance.OnExitTree();
+      }
+      return { status: "exited_tree", handle };
     }
     throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
+  }
+
+  /**
+   * Register a native Godot ScriptInstance without running a lifecycle hook.
+   *
+   * Native ScriptLanguage drives `_ready`/`Start` through
+   * `dispatchTypedLifecycle`. Keeping construction separate from lifecycle
+   * dispatch prevents a CommonJS bundle from running `Start` twice (once at
+   * registration and once for Godot's READY notification).
+   */
+  registerTypedInstance(
+    handle: string,
+    metadata: { readonly [key: string]: unknown } = {},
+  ): { readonly status: string; readonly handle?: string } {
+    return this.registerBehaviourInstance(
+      normalizeTypedLifecyclePayload(handle, metadata, undefined),
+    );
+  }
+
+  async unregisterTypedInstance(
+    handle: string,
+  ): Promise<{ readonly status: string; readonly handle?: string }> {
+    return this.destroyBehaviour({
+      type: "godot.behaviour.destroy",
+      payload: { handle },
+    });
   }
 
   getInstance(handle: string): GodotJsBehaviourInstance | undefined {
     return this.instances.get(handle);
   }
 
-  get snapshot(): { readonly instanceCount: number; readonly handles: readonly string[] } {
+  get snapshot(): {
+    readonly instanceCount: number;
+    readonly handles: readonly string[];
+    readonly startedInstanceCount: number;
+    readonly startedHandles: readonly string[];
+  } {
     return {
       instanceCount: this.instances.size,
       handles: [...this.instances.keys()].sort(),
+      startedInstanceCount: this.startedHandles.size,
+      startedHandles: [...this.startedHandles].sort(),
     };
   }
 
   private async startBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
     const payload = event.payload ?? {};
+    const handle = String(payload.handle ?? "");
+    const registration = this.registerBehaviourInstance(payload);
+    if (registration.status !== "registered") {
+      return registration;
+    }
+    const instance = this.instances.get(handle);
+    if (!instance) {
+      return { status: "missing_instance", handle };
+    }
+    return this.startRegisteredBehaviour(handle, instance, false);
+  }
+
+  private async startRegisteredBehaviour(
+    handle: string,
+    instance: GodotJsBehaviourInstance,
+    preferReadyHook = true,
+  ): Promise<{ readonly status: string; readonly handle?: string }> {
+    if (this.startedHandles.has(handle)) {
+      return { status: "already_started", handle };
+    }
+    if (typeof instance.Awake === "function") {
+      await instance.Awake();
+    }
+    if (preferReadyHook && typeof instance._ready === "function") {
+      await instance._ready();
+    } else if (typeof instance.Start === "function") {
+      await instance.Start();
+    }
+    this.startedHandles.add(handle);
+    return { status: "started", handle };
+  }
+
+  private registerBehaviourInstance(
+    payload: { readonly [key: string]: unknown },
+  ): { readonly status: string; readonly handle?: string } {
     const className = String(payload.className ?? "");
     const handle = String(payload.handle ?? "");
     if (!className || !handle) {
-      return { status: "missing_start_payload" };
+      return { status: "missing_start_payload", handle: handle || undefined };
+    }
+    if (this.instances.has(handle)) {
+      return { status: "already_registered", handle };
     }
     const factory = this.factories[className];
     if (typeof factory !== "function") {
       return { status: "missing_factory", handle };
     }
-    const objectHandle = normalizeObjectHandle(payload.object, handle, className);
-    const mb = wrapGodotObject(this.bridge, objectHandle);
+    const mb = wrapBehaviourObject(payload.object);
     const instance = factory(mb, this.runtimeContext);
     this.instances.set(handle, instance);
-    if (typeof instance.Awake === "function") {
-      await instance.Awake();
-    }
-    if (typeof instance.Start === "function") {
-      await instance.Start();
-    }
-    return { status: "started", handle };
+    return { status: "registered", handle };
   }
 
   private async updateBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
@@ -375,10 +445,14 @@ export class GodotJsBehaviourHost {
     if (!instance) {
       return { status: "missing_instance", handle };
     }
-    if (typeof instance.OnDestroy === "function") {
-      await instance.OnDestroy();
+    try {
+      if (typeof instance.OnDestroy === "function") {
+        await instance.OnDestroy();
+      }
+    } finally {
+      this.startedHandles.delete(handle);
+      this.instances.delete(handle);
     }
-    this.instances.delete(handle);
     return { status: "destroyed", handle };
   }
 
@@ -389,8 +463,8 @@ export class GodotJsBehaviourHost {
     if (!instance || typeof instance.OnTriggerEnter !== "function") {
       return { status: "missing_instance", handle };
     }
-    const other = normalizeObjectHandle(payload.other, "trigger_other", "Object");
-    await instance.OnTriggerEnter(wrapGodotObject(this.bridge, other));
+    const other = wrapBehaviourObject(payload.other);
+    await instance.OnTriggerEnter(other);
     return { status: "triggered", handle };
   }
 }
@@ -407,16 +481,15 @@ export function dispatchTypedLifecycle(
   if (methodId === 2) return instance._process?.(Number(args[0] ?? 0)) ?? instance.Update?.(Number(args[0] ?? 0));
   if (methodId === 3) return instance._physics_process?.(Number(args[0] ?? 0));
   if (methodId === 4) return instance._input?.(args[0]);
-  if (methodId === 5) return instance.OnDestroy?.();
+  if (methodId === 5) return instance._exit_tree?.() ?? instance.OnExitTree?.();
   throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
 }
 
-export function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBehaviourContext {
-  const typedBridge = createGodotBridgeTypedBindingBridge(bridge);
+export function createDefaultGodotBehaviourContext(): GodotBehaviourContext {
+  const typedBridge = createGlobalTypedBindingBridge();
   return {
-    bridge,
     typedBridge,
-    CS: createGodotCSNamespace(bridge),
+    CS: createGodotCSNamespace(),
     now: () => Date.now(),
     setTimeout: (callback, ms) => {
       const timer = (globalThis as { setTimeout?: (handler: () => void, timeout?: number) => unknown }).setTimeout;
@@ -430,39 +503,34 @@ export function createDefaultGodotBehaviourContext(bridge: GodotBridge): GodotBe
 }
 
 export function createGodotBehaviourContext(
-  bridge: GodotBridge,
   options: GodotBehaviourContextOptions = {},
 ): GodotBehaviourContext {
-  const defaults = createDefaultGodotBehaviourContext(bridge);
-  const typedBridge = options.typedBridge ?? defaults.typedBridge;
-  const context = {
-    bridge,
+  const typedBridge = options.typedBridge ?? createGlobalTypedBindingBridge();
+  const context: GodotBehaviourContext = {
     typedBridge,
-    CS: options.CS ?? defaults.CS,
-    now: options.now ?? defaults.now,
-    setTimeout: options.setTimeout ?? defaults.setTimeout,
+    CS: options.CS ?? createGodotCSNamespace(),
+    now: options.now ?? (() => Date.now()),
+    setTimeout: options.setTimeout ?? ((callback, ms) => {
+      const timer = (globalThis as { setTimeout?: (handler: () => void, timeout?: number) => unknown }).setTimeout;
+      if (typeof timer === "function") return timer(callback, ms);
+      callback();
+      return undefined;
+    }),
     recordEvent: options.recordEvent,
   };
   setGodotRuntimeBridge(typedBridge);
   return context;
 }
 
-export function createGodotCSNamespace(bridge: GodotBridge): GodotCSNamespace {
-  return {
-    Input: new GodotInputFacade(bridge),
-  };
+export function createGodotCSNamespace(): GodotCSNamespace {
+  return { Input: new GodotInputFacade() };
 }
 
-export function wrapGodotObject(bridge: GodotBridge, value: GodotObjectHandle | GodotObjectRef): GodotObjectRef {
+export function wrapGodotObject(value: NativeTypedGodotObject | GodotObjectRef): GodotObjectRef {
   if (value instanceof GodotObjectRef) {
     return value;
   }
-  return new GodotObjectRef(
-    bridge,
-    value.typedObjectHandle ?? value.objectHandle ?? value.handle,
-    value.className ?? "Object",
-    value.typedClassId ?? value.classId,
-  );
+  return new GodotObjectRef(value);
 }
 
 export function vector3(x: number, y: number, z: number): GodotVector3 {
@@ -475,6 +543,9 @@ export function toGodotVariant(value: GodotVariantInput): GodotVariant {
   }
   if (value instanceof GodotObjectRef) {
     return value.toVariant();
+  }
+  if (isNativeTypedGodotObject(value)) {
+    return value;
   }
   if (Array.isArray(value)) {
     return value.map(toGodotVariant);
@@ -492,30 +563,34 @@ export function toGodotVariant(value: GodotVariantInput): GodotVariant {
   return value;
 }
 
-function normalizeObjectHandle(value: unknown, fallbackHandle: string, fallbackClassName: string): GodotObjectHandle {
+function wrapBehaviourObject(value: unknown): GodotObjectRef {
+  if (value instanceof GodotObjectRef) return value;
+  if (isNativeTypedGodotObject(value)) return new GodotObjectRef(value);
+  throw new TypeError("JSB_OBJECT_DISPOSED: lifecycle payload must contain an engine-returned NativeTypedGodotObject.");
+}
+
+function isNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
   if (
-    value &&
-    typeof value === "object" &&
-    ((value as { readonly __godotType?: unknown }).__godotType === "ObjectRef" ||
-      (value as { readonly __godotType?: unknown }).__godotType === "TypedObjectRef") &&
-    (typeof (value as { readonly handle?: unknown }).handle === "string" ||
-      typeof (value as { readonly handle?: unknown }).handle === "number")
+    typeof candidate.getInstanceId === "function" ||
+    typeof candidate.getClass === "function" ||
+    typeof candidate.free === "function" ||
+    typeof candidate.call === "function"
   ) {
-    const handle = value as GodotObjectHandle;
-    return {
-      __godotType: "ObjectRef",
-      handle: handle.typedObjectHandle ?? handle.objectHandle ?? handle.handle,
-      className: handle.className ?? fallbackClassName,
-      typedClassId: handle.typedClassId ?? handle.classId,
-      typedObjectHandle: handle.typedObjectHandle ?? handle.objectHandle,
-      objectHandle: handle.objectHandle,
-    };
+    return true;
   }
-  return {
-    __godotType: "ObjectRef",
-    handle: fallbackHandle,
-    className: fallbackClassName,
-  };
+  const marker = (value as { readonly __godotType?: unknown }).__godotType;
+  if (marker === "ObjectRef" || marker === "TypedObjectRef") return false;
+  return false;
+}
+
+function toCamelCase(value: string): string {
+  return value.replace(/_([a-z0-9])/g, (_match, character: string) => character.toUpperCase());
+}
+
+function capitalize(value: string): string {
+  return value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
 }
 
 function normalizeTypedLifecyclePayload(
@@ -532,6 +607,6 @@ function normalizeTypedLifecyclePayload(
     ...source,
     className,
     handle,
-    object: normalizeObjectHandle(source.object, handle, className || "Object"),
+    object: source.object,
   };
 }

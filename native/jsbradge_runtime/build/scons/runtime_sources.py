@@ -1,23 +1,32 @@
 QUICKJS_DIR = "third_party/quickjs-ng"
 
+GENERATED_TYPED_BINDING_SOURCES = [
+    "generated/godot_typed_bindings.cpp",
+    *[
+        f"generated/godot_typed_bindings_shard_{index:03d}.cpp"
+        for index in range(20)
+    ],
+]
+
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
+    "core/jsbradge_engine_object_host_client.cpp",
+    "core/jsbradge_engine_typed_host_client.cpp",
+    "core/jsbradge_native_variant_arena.cpp",
     "core/jsbradge_typed_call_frame.cpp",
+    "core/jsbradge_variant_cell_store.cpp",
     "core/jsbradge_typed_return.cpp",
     "core/jsbradge_typed_class_id.cpp",
     "core/jsbradge_typed_binding_registry.cpp",
     "core/jsbradge_typed_handles.cpp",
     "core/jsbradge_typed_value_codec.cpp",
     "core/jsbradge_complex_variant_codec.cpp",
-    "core/jsbradge_generic_binding_registry.cpp",
-    "core/jsbradge_generic_variant_codec.cpp",
-    "generated/godot_typed_bindings.cpp",
-    "generated/godot_generic_bindings.cpp",
+    *GENERATED_TYPED_BINDING_SOURCES,
+    "generated/godot_v8_fast_bindings.cpp",
     "generated/godot_ptrcall_bindings.cpp",
     "generated/godot_builtin_method_bindings.cpp",
-    "core/native_godot_object_store.cpp",
+    "core/jsbradge_runtime_payload_store.cpp",
     "core/native_godot_variant_codec.cpp",
-    "core/unsupported_native_runtime_backend.cpp",
 ]
 
 GODOT_SOURCES = [
@@ -30,11 +39,19 @@ GODOT_SOURCES = [
     "godot/jsbradge_script_resource_saver.cpp",
 ]
 
-BACKEND_SOURCES = [
+V8_BACKEND_SOURCES = [
+    "backends/v8/v8_runtime.cpp",
+    "backends/v8/v8_native_variant_container_methods.cpp",
+    "backends/v8/v8_native_variant_wrapper.cpp",
+    "backends/v8/v8_string_conversion.cpp",
+    "backends/v8/v8_typed_object_arena.cpp",
+    "backends/v8/v8_typed_bindings.cpp",
+]
+
+PORTABLE_BACKEND_SOURCES = [
     "backends/quickjs/quickjs_runtime.cpp",
     "backends/quickjs/quickjs_typed_bindings.cpp",
-    "backends/v8/v8_runtime.cpp",
-    "backends/v8/v8_typed_bindings.cpp",
+    *V8_BACKEND_SOURCES,
     "backends/javascriptcore/javascriptcore_runtime.cpp",
     "backends/javascriptcore/javascriptcore_typed_bindings.cpp",
 ]
@@ -47,18 +64,35 @@ QUICKJS_THIRD_PARTY_SOURCES = [
 ]
 
 
-def get_runtime_sources():
-    return CORE_SOURCES + GODOT_SOURCES + BACKEND_SOURCES + QUICKJS_THIRD_PARTY_SOURCES
+def get_runtime_sources(runtime_variant, platform_name):
+    if str(runtime_variant) == "v8":
+        return CORE_SOURCES + GODOT_SOURCES + V8_BACKEND_SOURCES
+    sources = (
+        CORE_SOURCES
+        + ["core/unsupported_native_runtime_backend.cpp"]
+        + GODOT_SOURCES
+        + PORTABLE_BACKEND_SOURCES
+        + QUICKJS_THIRD_PARTY_SOURCES
+    )
+    if str(platform_name) == "web":
+        sources.append("web/jsbradge_typed_abi_v2.cpp")
+    return sources
 
 
-def get_include_dirs():
-    return [
+def get_include_dirs(runtime_variant, platform_name):
+    include_dirs = [
         "include",
         "include/jsbradge",
         "core",
         "godot",
-        "backends/quickjs",
         "backends/v8",
-        "backends/javascriptcore",
-        QUICKJS_DIR,
     ]
+    if str(runtime_variant) != "v8":
+        include_dirs.extend([
+            "backends/quickjs",
+            "backends/javascriptcore",
+            QUICKJS_DIR,
+        ])
+    if str(platform_name) == "web":
+        include_dirs.append("web")
+    return include_dirs

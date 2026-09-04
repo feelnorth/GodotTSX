@@ -92,11 +92,4 @@ assert.equal(
   ].join("\n"),
 );
 
-const scripts = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts;
-assert.match(
-  scripts["test:commercial"] || "",
-  /test:commercial-runtime-business-boundary/,
-  "商业总门禁必须包含 runtime 业务边界检查。",
-);
-
 console.log("Commercial runtime business boundary regression passed.");

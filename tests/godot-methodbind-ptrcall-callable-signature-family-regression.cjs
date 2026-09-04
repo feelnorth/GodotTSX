@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  assertStaticMethodBindHotspot,
-} = require("./helpers/godot-ptrcall-hotspot-assertions.cjs");
+  assertStaticMethodBindBinding,
+} = require("./helpers/godot-ptrcall-binding-assertions.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -65,7 +65,7 @@ for (const [className, memberName] of [
   ["SceneMultiplayer", "set_auth_callback"],
   ["SceneMultiplayer", "get_auth_callback"],
 ]) {
-  assertStaticMethodBindHotspot(generatedCpp, className, memberName);
+  assertStaticMethodBindBinding(generatedCpp, className, memberName);
 }
 
 for (const token of [
@@ -81,14 +81,9 @@ assert.match(registryCpp, /decode_ptrcall_callable_arg/);
 assert.match(registryCpp, /encode_ptrcall_callable_return/);
 assert.match(registryCpp, /Variant::CALLABLE/);
 
-assert.ok(
-  packageJson.scripts?.["test:godot-methodbind-ptrcall-callable-signature-family"],
-  "package.json must expose test:godot-methodbind-ptrcall-callable-signature-family.",
-);
 assert.match(
-  packageJson.scripts["test:godot-methodbind-ptrcall-dispatch"],
-  /test:godot-methodbind-ptrcall-callable-signature-family/,
-  "Callable signature-family validation must be part of the ptrcall dispatch aggregate gate.",
+  packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],
+  /godot-methodbind-ptrcall-callable-signature-family-regression/,
 );
 
 console.log("Godot MethodBind ptrcall Callable signature-family regression passed.");
