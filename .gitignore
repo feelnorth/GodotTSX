@@ -4,6 +4,7 @@
 .godot-api-dumps/
 .generated/
 .generated-checks/
+artifacts/
 node_modules/
 .npm-cache/
 log/
@@ -21,3 +22,14 @@ godot-js-bridge-demo/addons/jsbradge_runtime/bin/ios/
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/~*
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/*.exp
 godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/*.lib
+
+# 生成的大体积 C++ 绑定体不进入历史：生成器幂等门禁（test:windows-v8-generated-source-idempotence）
+# 已证明 72 个生成文件重复生成后内容 SHA 不变，可随时重建。生成的小体积头文件仍然提交，
+# 已跟踪的旧生成文件保持跟踪，不做 git rm --cached。
+native/jsbradge_runtime/generated/godot_typed_bindings_shard_*.cpp
+native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp
+
+# 本地构建的 template-release 宿主：带 provenance，可由 build:engine-typed-host-windows-template-release
+# 重建，且同类的 editor 宿主已位于被忽略的 .tools/ 下。上游 Godot web 导出模板保持跟踪。
+godot-js-bridge-demo/export_templates/windows_engine_typed_host_release.exe
+godot-js-bridge-demo/export_templates/windows_engine_typed_host_release.exe.provenance.json
