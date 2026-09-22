@@ -9498,6 +9498,7 @@ declare module "../godot-variant-types.js" {
     bind(...varargs: GodotVariant[]): CallableVariant | GodotCallableFunction;
   }
   namespace CallableVariant {
+    function create(fn: GodotCallableFunction): CallableVariant | GodotCallableFunction;
     function create(variant: GodotVariant, method: string): CallableVariant | GodotCallableFunction;
   }
   interface SignalVariant {

@@ -29,6 +29,27 @@ assert.deepEqual(accepted.blockers, []);
 assert.equal(accepted.processes.length, 5);
 assert.equal(accepted.processes.every(item => item.satisfiedForEvidence), true);
 
+const releaseAccepted = createEngineTypedHostEvidence(records({
+  ...requiredMetrics,
+  engineTypedHostCallSuccessCounterEnabled: false,
+  engineTypedHostCallSuccessCount: 0,
+  generatedMethodDispatchCount: 12000,
+  generatedPropertyDispatchCount: 8000,
+}, 1));
+assert.equal(releaseAccepted.allSatisfied, true);
+assert.equal(releaseAccepted.processes[0].satisfiedForEvidence, true);
+
+const releaseWithoutDispatchEvidence = createEngineTypedHostEvidence(records({
+  ...requiredMetrics,
+  engineTypedHostCallSuccessCounterEnabled: false,
+  engineTypedHostCallSuccessCount: 0,
+  generatedMethodDispatchCount: 0,
+  generatedPropertyDispatchCount: 0,
+}, 1));
+assert.ok(releaseWithoutDispatchEvidence.blockers.includes(
+  "jsbradge-engine-typed-host:generated-dispatch-evidence:process-1",
+));
+
 const unavailable = createEngineTypedHostEvidence(records({
   ...requiredMetrics,
   engineTypedHostMode: "typed-host-disabled",

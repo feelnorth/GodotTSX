@@ -10,6 +10,15 @@ namespace godot {
 
 struct V8NativeVariantWrapperState;
 
+#if JSBRADGE_ENABLE_TEST_PROBES
+bool check_v8_packed_string_input_for_test(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::String> value,
+    const String &expected);
+#endif
+
 bool install_v8_native_variant_container_methods(
     V8NativeVariantWrapperState *state,
     v8::Isolate *isolate,

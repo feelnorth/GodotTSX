@@ -9,35 +9,27 @@ const { spawnSync } = require("node:child_process");
 const {
   assertNativeRuntimeArtifactFresh,
   createWindowsV8BuildDescriptor,
+  windowsV8RuntimeArtifactDefinition,
   windowsV8RuntimeBuildInputPaths,
 } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..");
 const generatedChecks = path.join(root, ".generated-checks");
+const profileArguments = process.argv.slice(2);
+assert.ok(profileArguments.length <= 1 && profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value)),
+  "Object Host runner 只允许选择已编译 binding profile，不接受运行时后端切换。");
+const bindingProfile = profileArguments[0]?.slice("--binding-profile=".length) || "compact";
+const testProbeArtifact = windowsV8RuntimeArtifactDefinition(root, { testProbes: true, bindingProfile });
+const releaseArtifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile });
 const runRoot = path.join(
   generatedChecks,
   "engine-object-host-arena-runs",
   `${process.pid}-${Date.now()}`,
 );
 const projectDir = path.join(runRoot, "project");
-const evidenceDir = path.join(generatedChecks, "engine-object-host-arena");
-const testProbeDll = path.join(
-  generatedChecks,
-  "native-runtime-test-probes",
-  "windows",
-  "release-v8-test-probes",
-  "jsbradge_runtime.dll",
-);
-const releaseDll = path.join(
-  root,
-  "godot-js-bridge-demo",
-  "addons",
-  "jsbradge_runtime",
-  "bin",
-  "windows",
-  "release-v8",
-  "jsbradge_runtime.dll",
-);
+const evidenceDir = path.join(generatedChecks, "engine-object-host-arena", ...(bindingProfile === "speed" ? ["speed"] : []));
+const testProbeDll = testProbeArtifact.artifactPath;
+const releaseDll = releaseArtifact.artifactPath;
 const engineProvenancePath = path.join(
   generatedChecks,
   "engine-typed-host-build",
@@ -51,7 +43,6 @@ const sdkModules = [
   "jsbradge/generated/godot.typed.ids.js",
 ];
 
-assert.deepEqual(process.argv.slice(2), [], "正式 Object Host runner 不接受运行时切换参数。");
 assert.ok(fs.existsSync(testProbeDll), "Object Host test-probes DLL 不存在，请先构建 Windows test-probes。");
 assert.ok(fs.existsSync(releaseDll), "正式 Windows V8 release DLL 不存在，请先构建正式产物。");
 assert.ok(fs.existsSync(engineProvenancePath), "自定义 Godot Engine Host provenance 不存在。");
@@ -62,17 +53,17 @@ for (const modulePath of sdkModules) {
 const testProbeFreshness = assertNativeRuntimeArtifactFresh({
   root,
   artifactPath: testProbeDll,
-  artifactLabel: "windows-release-v8-test-probes",
+  artifactLabel: testProbeArtifact.artifactLabel,
   requireProvenance: true,
-  expectedBuild: createWindowsV8BuildDescriptor({ testProbes: true }),
+  expectedBuild: testProbeArtifact.build,
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root),
 });
 const releaseFreshness = assertNativeRuntimeArtifactFresh({
   root,
   artifactPath: releaseDll,
-  artifactLabel: "windows-release-v8",
+  artifactLabel: releaseArtifact.artifactLabel,
   requireProvenance: true,
-  expectedBuild: createWindowsV8BuildDescriptor(),
+  expectedBuild: releaseArtifact.build,
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root),
 });
 assert.equal(testProbeFreshness.fresh, true);
@@ -101,11 +92,13 @@ assert.equal(
 assert.equal(testProbeProvenance.build.lifetimeBackend, "engine-object-host-v1");
 assert.equal(releaseProvenance.build.lifetimeBackend, "engine-object-host-v1");
 
-resetDirectory(runRoot, generatedChecks);
+assert.ok(!fs.existsSync(runRoot), "拒绝覆盖已经存在的 Object Host arena 证据目录。");
+fs.mkdirSync(runRoot, { recursive: true });
 fs.mkdirSync(evidenceDir, { recursive: true });
 let loadedDll;
 let run;
 let report;
+let validationSucceeded = false;
 try {
   loadedDll = prepareProject(projectDir, testProbeDll);
   run = runGodot(
@@ -113,6 +106,8 @@ try {
     projectDir,
     "res://tests/headless_engine_object_host_arena.gd",
   );
+  // 先保存本次进程与产物身份，再判定。崩溃、缺标记和断言失败都不能丢现场。
+  persistRunEvidence("observed");
   assert.equal(run.status, 0, run.output);
   assert.doesNotMatch(
     run.output,
@@ -132,16 +127,36 @@ try {
       "targetLookupSame",
       "targetWrapperStrong",
       "crossSessionIdentityIsolated",
+      "stringNameCacheSameHandleHit",
+      "stringNameCacheHashCollisionSafe",
+      "stringNameCacheLruBounded",
+      "stringNameCacheClearZeroResidual",
       "oneTargetWrapperCreated",
       "objectHostBackendActive",
       "hostLiveOncePerSession",
       "nativeFreeQueuedForBoth",
+      "nativeFreeIdentityErasedBeforeDrain",
+      "identityPublicationFailureTransactional",
+      "nativeRefReturnFailureReleased",
       "externalNativeFreeConverged",
       "jsOwnedDestroyedOnce",
       "explicitDestroyUsedHostCallback",
       "generatedReturnExplicitFreeCommitted",
       "noRefTransitionEscaped",
       "refcountedInitiallyWeak",
+      "refcountedStrongBeforeDrain",
+      "refcountedBookkeepingDeferred",
+      "refcountedDemotionDeferred",
+      "refGcBeforeLateReference",
+      "refLateReferenceReleasedOnce",
+      "refLateReferenceColdIdentity",
+      "refLateReferenceFinalRelease",
+      "refRetirementCasesPassed",
+      "refNoticeReorderingObserved",
+      "refNoticeGcPreserved",
+      "refNoticeStateReconciled",
+      "refNoticeFinalRelease",
+      "refNoticeBoundaryCasesPassed",
       "refcountedStrongAfterReference",
       "refcountedWeakAfterDereference",
       "refcountedFinalReleaseConfirmed",
@@ -155,33 +170,66 @@ try {
       "nodeDetachedGcDestroyed",
       "nodeExternalAttachRefresh",
       "nodeParentNativeDestroyConverged",
+      "callableFactoryInstalled",
+      "callableFactoryReturnsNativeCallable",
+      "callableFactoryCallableCopiesPreserved",
+      "callableFactoryWrapperDisposesSafely",
     ]) {
       assert.equal(value[key], true, `${phase}.${key}`);
     }
+    assert.equal(value.callableFactoryBoundary.ok, true, `${phase}.callableFactoryBoundary`);
+    assert.equal(value.callableFactoryBoundary.checks, 8);
+    assert.deepEqual(value.callableFactoryBoundary.failures, []);
+    assert.equal(value.callableFactoryBoundary.timingCollected, false);
+    assert.equal(value.callableFactoryBoundary.generationCaseIsGuardMutation, true);
     assert.equal(value.nodeDetachedGcEvidence.childConverged, true, `${phase}.nodeDetachedGcEvidence.childConverged`);
     assert.equal(value.nodeDetachedGcEvidence.parentConverged, true, `${phase}.nodeDetachedGcEvidence.parentConverged`);
     assert.equal(value.after.engineObjectHostSessionOpen, true, `${phase}.after.engineObjectHostSessionOpen`);
     assert.equal(value.after.engineObjectHostLiveBindingCount, 0, `${phase}.after.engineObjectHostLiveBindingCount`);
     assert.equal(value.after.engineObjectHostCallbacksInFlight, 0, `${phase}.after.engineObjectHostCallbacksInFlight`);
     assert.equal(value.after.rejectedRefTransitionCount, 0, `${phase}.after.rejectedRefTransitionCount`);
+    assert.equal(value.nativeKernelSelfTest.ok, true, `${phase}.nativeKernelSelfTest.ok`);
+    assert.deepEqual(value.nativeKernelSelfTest.failures, []);
+    assert.equal(value.nativeKernelSelfTest.returnKindsChecked, 41);
+    assert.equal(value.nativeKernelSelfTest.inputKindsChecked, 25);
+    assert.equal(value.nativeKernelSelfTest.nativePtrcallExecuted, false);
+    assert.equal(value.nativeKernelSelfTest.timingCollected, false);
+    assert.equal(value.validationPhaseSelfTest.ok, true);
+    assert.equal(value.trustedCallBoundarySelfTest.available, bindingProfile === "speed");
+    assert.equal(value.trustedCallBoundarySelfTest.ok, true);
+    if (bindingProfile === "speed") {
+      assert.equal(value.trustedCallBoundarySelfTest.checks, 13);
+      assert.deepEqual(value.trustedCallBoundarySelfTest.failures, []);
+      assert.equal(value.trustedCallBoundarySelfTest.pageGrowthExecuted, true);
+      assert.equal(value.trustedCallBoundarySelfTest.generationCaseIsGuardMutation, true);
+      assert.equal(value.trustedCallBoundarySelfTest.timingCollected, false);
+    }
+    assert.equal(value.stringInputSelfTest.ok, true);
+    assert.deepEqual(value.stringInputSelfTest.failures, []);
+    assert.equal(value.stringInputSelfTest.cases, 27);
+    assert.equal(value.stringInputSelfTest.eligibleCases, 12);
+    assert.equal(value.stringInputSelfTest.coercionCases, 2);
+    assert.equal(value.stringInputSelfTest.directInputs, bindingProfile === "speed" ? 48 : 0);
+    assert.equal(value.stringInputSelfTest.legacyInputs, bindingProfile === "speed" ? 60 : 108);
+    assert.equal(value.stringInputSelfTest.timingCollected, false);
+    assert.deepEqual(value.validationPhaseSelfTest.failures, []);
+    assert.equal(value.validationPhaseSelfTest.checks, bindingProfile === "speed" ? 40 : 22);
+    assert.equal(value.methodEntryViewSizeBytes, bindingProfile === "speed" ? 40 : 0);
+    assert.equal(value.validationPhaseSelfTest.timingCollected, false);
+    const storage = value.nativeKernelSelfTest.nativeCallStorageSelfTest;
+    assert.equal(value.nativeKernelSelfTest.nativeCallProfile, bindingProfile, phase + ".nativeCallProfile");
+    assert.equal(value.nativeKernelSelfTest.nativeSpeedMappingValid, true, phase + ".nativeSpeedMappingValid");
+    const nativeManifest = JSON.parse(fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
+    assert.equal(value.nativeKernelSelfTest.nativeSpeedSignatureCount,
+      bindingProfile === "speed" ? nativeManifest.signatureCount : 0, phase + ".nativeSpeedSignatureCount");
+    assert.ok(storage, phase + ".nativeCallStorageSelfTest 必须由真实 DLL 返回。");
+    assert.equal(storage.ok, true, phase + ".nativeCallStorageSelfTest.ok");
+    assert.deepEqual(storage.constructedCounts, [0, 1, 3, 16]);
+    assert.equal(storage.alignment, 64);
+    assert.equal(storage.partialConstructionRollback, true);
   }
 
-  const evidence = {
-    kind: "jsbradge-engine-object-host-arena-validation-v1",
-    status: "raw-object-refcounted-node-state-machine-correctness",
-    formalRuntimePathSwitched: true,
-    report,
-    testProbeDll: fileEvidence(testProbeDll),
-    releaseDll: fileEvidence(releaseDll),
-    loadedDll: fileEvidence(loadedDll),
-    testProbeProvenance,
-    releaseProvenance,
-    engineExecutable: fileEvidence(godot),
-    engineProvenance,
-    runner: fileEvidence(__filename),
-    command: run.command,
-    output: run.output,
-  };
+  const evidence = persistRunEvidence("passed");
   assert.equal(evidence.loadedDll.sha256, evidence.testProbeDll.sha256);
   fs.writeFileSync(
     path.join(evidenceDir, "latest.json"),
@@ -191,11 +239,55 @@ try {
   console.log(`engine_object_host_arena_test_probe_dll_sha256:${evidence.testProbeDll.sha256}`);
   console.log(`engine_object_host_arena_release_dll_sha256:${evidence.releaseDll.sha256}`);
   console.log(`engine_object_host_arena_godot_sha256:${evidence.engineExecutable.sha256}`);
+  validationSucceeded = true;
+} catch (error) {
+  try {
+    persistRunEvidence("failed", error);
+  } catch (evidenceError) {
+    throw new AggregateError([error, evidenceError], "Object Host arena 验收失败，且失败证据写入未完成。");
+  }
+  throw error;
 } finally {
-  removeGeneratedDirectory(runRoot, generatedChecks);
+  if (validationSucceeded) removeGeneratedDirectory(runRoot, generatedChecks);
 }
 
 console.log("Godot Windows Engine Object Host arena validation completed.");
+
+function persistRunEvidence(validationStatus, error = null) {
+  fs.mkdirSync(runRoot, { recursive: true });
+  const evidence = {
+    kind: "jsbradge-engine-object-host-arena-validation-v1",
+    status: "raw-object-refcounted-node-state-machine-correctness",
+    validationStatus,
+    timingClaim: null,
+    formalRuntimePathSwitched: true,
+    runRoot: normalizePath(path.relative(root, runRoot)),
+    report: report || null,
+    testProbeDll: fileEvidence(testProbeDll),
+    releaseDll: fileEvidence(releaseDll),
+    loadedDll: loadedDll && fs.existsSync(loadedDll) ? fileEvidence(loadedDll) : null,
+    testProbeProvenance,
+    releaseProvenance,
+    engineExecutable: fileEvidence(godot),
+    engineProvenance,
+    runner: fileEvidence(__filename),
+    command: run?.command || null,
+    exitStatus: run?.status ?? null,
+    spawnError: run?.error || null,
+    validationError: error ? { name: error.name, message: error.message, stack: error.stack } : null,
+    output: run?.output || "",
+  };
+  fs.writeFileSync(path.join(runRoot, "stdout.log"), run?.stdout || "", "utf8");
+  fs.writeFileSync(path.join(runRoot, "stderr.log"), run?.stderr || "", "utf8");
+  fs.writeFileSync(path.join(runRoot, "output.log"), evidence.output, "utf8");
+  const serialized = `${JSON.stringify(evidence, null, 2)}\n`;
+  fs.writeFileSync(path.join(runRoot, "evidence.json"), serialized, "utf8");
+  if (validationStatus === "failed") {
+    fs.writeFileSync(path.join(runRoot, "failure-manifest.json"), serialized, "utf8");
+    console.error(`Object Host arena 失败现场保留：${normalizePath(path.relative(root, runRoot))}`);
+  }
+  return evidence;
+}
 
 function prepareProject(target, sourceDll) {
   fs.mkdirSync(target, { recursive: true });
@@ -322,6 +414,19 @@ func _validate_report(report: Dictionary, label: String) -> void:
     "generatedReturnExplicitFreeCommitted",
     "noRefTransitionEscaped",
     "refcountedInitiallyWeak",
+    "refcountedStrongBeforeDrain",
+    "refcountedBookkeepingDeferred",
+    "refcountedDemotionDeferred",
+    "refGcBeforeLateReference",
+    "refLateReferenceReleasedOnce",
+    "refLateReferenceColdIdentity",
+      "refLateReferenceFinalRelease",
+    "refRetirementCasesPassed",
+    "refNoticeReorderingObserved",
+    "refNoticeGcPreserved",
+    "refNoticeStateReconciled",
+    "refNoticeFinalRelease",
+    "refNoticeBoundaryCasesPassed",
     "refcountedStrongAfterReference",
     "refcountedWeakAfterDereference",
     "refcountedFinalReleaseConfirmed",
@@ -377,9 +482,11 @@ function runGodot(executable, target, scriptPath) {
   const output = `${result.stdout || ""}${result.stderr || ""}`;
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error) throw result.error;
   return {
     status: result.status,
+    error: result.error ? { code: result.error.code, message: result.error.message } : null,
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
     output,
     command: {
       executable: normalizePath(executable),
@@ -421,14 +528,6 @@ function fileEvidence(filePath) {
     sha256: crypto.createHash("sha256").update(fs.readFileSync(absolutePath)).digest("hex"),
     mtimeUtc: stat.mtime.toISOString(),
   };
-}
-
-function resetDirectory(target, allowedParent) {
-  const resolvedTarget = path.resolve(target);
-  const resolvedParent = path.resolve(allowedParent);
-  assert.ok(resolvedTarget.startsWith(`${resolvedParent}${path.sep}`));
-  fs.rmSync(resolvedTarget, { recursive: true, force: true });
-  fs.mkdirSync(resolvedTarget, { recursive: true });
 }
 
 function removeGeneratedDirectory(target, allowedParent) {

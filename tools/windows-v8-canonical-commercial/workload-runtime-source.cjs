@@ -72,6 +72,9 @@ function createWorkloadFunctionsSource(style) {
         typedLength: "length",
         disposeTypedResult: ".dispose()",
       };
+  const sceneChurnSignalExpression = style === "godotjs"
+    ? "state.signalCallable"
+    : "state.commercialChurnCallable";
   return String.raw`
 function prepareCommercialFrameMixed(state) {
   cleanupCommercialFrameMixed(state);
@@ -196,7 +199,7 @@ function runCommercialSceneChurn(state, iterations) {
       if (node.${api.getParent}() !== state.rootNode) throw new Error("scene_churn parent identity mismatch");
       checksum = (checksum + 1) | 0;
       if (index < spec.signalConnectionsPerCycle) {
-        node.${api.connect}("tree_exited", ${style === "godotjs" ? "state.signalCallable" : "state.signalCallback"});
+        node.${api.connect}("tree_exited", ${sceneChurnSignalExpression});
       }
       state.rootNode.${api.removeChild}(node);
       node.free();

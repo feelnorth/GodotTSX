@@ -96,7 +96,7 @@ assert.match(arenaHeader, /resolve_trusted_record_pointer\s*\(/u);
 assert.match(arenaHeader, /resolve_trusted_record_pointer_after_callback_validation\s*\(/u);
 assert.match(arenaHeader, /resolve_trusted_callback_slot\s*\(/u);
 const receiverFields = functionBody(arenaSource, "V8TypedObjectArena::resolve_record_pointer_fields");
-assert.match(receiverFields, /if\s*\(arena_already_validated\)/u);
+assert.match(receiverFields, /if\s*\(stage == RecordValidationStage::CALLBACK_VALIDATED\)/u);
 for (const guard of [
   /captured_epoch\s*!=\s*arena_runtime_id/u,
   /record->active/u,

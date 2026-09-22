@@ -6,10 +6,12 @@ const childProcess = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { runStartupPreflight } = require("./startup-preflight.cjs");
 const { runGodotJsBenchmark } = require("../windows-v8-benchmark-core/godotjs-runner.cjs");
 const { runJsBradgeBenchmark } = require("../windows-v8-benchmark-core/jsbradge-runner.cjs");
 const {
   PROCESS_SAMPLE_COUNT,
+  createBenchmarkRunPlan,
   runWindowsBenchmark,
 } = require("../windows-v8-benchmark-core/run-windows-benchmark.cjs");
 const {
@@ -20,6 +22,7 @@ const {
 const {
   EVIDENCE_TOOL_IDS,
   createCanonicalCommercialReport,
+  normalizeV8VersionTag,
 } = require("./report-writer.cjs");
 const {
   readCanonicalCommercialContract,
@@ -29,6 +32,9 @@ const {
 } = require("./workload-runtime-source.cjs");
 const {
   createWindowsV8BuildDescriptor,
+  windowsV8RuntimeArtifactDefinition,
+  assertNativeRuntimeArtifactFresh,
+  windowsV8RuntimeBuildInputPaths,
 } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -37,13 +43,13 @@ const DEFAULT_COMMON_HOST = path.join(
   ".tools",
   "godot-4.6.2-src",
   "bin",
-  "godot.windows.template_release.x86_64.godotjs462typeddual.exe",
+  "godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe",
 );
 const DEFAULT_COMMON_HOST_PROVENANCE = path.join(
   root,
   ".generated-checks",
   "windows-v8-canonical-commercial",
-  "common-host.provenance.json",
+  "common-host-shared-v8.provenance.json",
 );
 const DEFAULT_RUNTIME_DLL = path.join(
   root,
@@ -86,21 +92,22 @@ function runCommonHostMechanisms(options = {}) {
     [...CORE_SCENARIOS].sort(),
     contractEvidence.contract.mechanismFamilies.flatMap(item => item.coreScenarios).sort(),
   );
-  validateCommonHostFreshness(options.skipHostFreshnessCheck === true);
-  const commonHost = regularFileEvidence(options.godotBin || DEFAULT_COMMON_HOST, "canonical 共同宿主");
-  const commonHostProvenance = readJson(options.commonHostProvenance || DEFAULT_COMMON_HOST_PROVENANCE);
-  validateCommonHostProvenance(commonHostProvenance, commonHost, contractEvidence.contract);
-  const runtime = captureRuntime(options.runtimeDll || DEFAULT_RUNTIME_DLL, commonHostProvenance);
+  const admission = inspectCanonicalAdmission(options);
+  const { commonHost, commonHostProvenance, runtime, bindingProfile, directEngineCalls, buildVersions } = admission;
+  assertComparisonBuildQualified(admission);
   const samplingProtocol = createSamplingProtocol({ commonHost, runtime, contractEvidence });
   const outputRoot = path.resolve(options.outputRoot || DEFAULT_OUTPUT_ROOT);
   const runId = validateRunId(options.runId || createRunId());
   const runRoot = path.join(outputRoot, runId);
+  const startupPreflight = runStartupPreflight({ godotBin: commonHost.realPath,
+    expectedHostSha256: commonHost.sha256, bindingProfile, runtimeSha256: runtime.sha256,
+    plan: createBenchmarkRunPlan({ outputRoot, runId }) });
   const written = runWindowsBenchmark({
     platform: "win32",
     outputRoot,
     runId,
     runGodotJsBenchmark(attemptOptions) {
-      return runGodotJsBenchmark({
+      const result = runGodotJsBenchmark({
         ...attemptOptions,
         godotBin: commonHost.realPath,
         buildType: COMMON_HOST_BUILD_TYPE,
@@ -108,18 +115,27 @@ function runCommonHostMechanisms(options = {}) {
           ...(attemptOptions.env || {}),
         },
       });
+      assertObservedV8Version(result.sample.jsEngineVersion, buildVersions.godotjs.version, "godotjs");
+      return result;
     },
     runJsBradgeBenchmark(attemptOptions) {
-      return runJsBradgeBenchmark({
+      const result = runJsBradgeBenchmark({
         ...attemptOptions,
         godotBin: commonHost.realPath,
         buildType: COMMON_HOST_BUILD_TYPE,
         typedHostMode: TYPED_HOST_MODE,
+        runtimeArtifactPath: runtime.realPath,
+        expectedRuntimeArtifactSha256: runtime.sha256,
+        expectedTestProbes: false,
+        bindingProfile,
+        directEngineCalls,
         env: {
           ...(attemptOptions.env || {}),
           JSBRADGE_ENGINE_TYPED_HOST_MODE: TYPED_HOST_MODE,
         },
       });
+      assertObservedV8Version(result.sample.jsEngineVersion, buildVersions.jsbradge.version, "jsbradge");
+      return result;
     },
   });
 
@@ -129,7 +145,7 @@ function runCommonHostMechanisms(options = {}) {
     "共同宿主在采样期间变化",
   );
   assert.deepEqual(
-    captureRuntime(runtime.realPath, commonHostProvenance),
+    captureRuntime(runtime.realPath, commonHostProvenance, bindingProfile, directEngineCalls),
     runtime,
     "Runtime DLL 在采样期间变化",
   );
@@ -140,7 +156,9 @@ function runCommonHostMechanisms(options = {}) {
     runtime,
     contractEvidence,
     samplingProtocol,
+    buildVersions,
   });
+  input.startupPreflight = startupPreflight;
   const canonicalReport = createCanonicalCommercialReport(input, { contractEvidence });
   const inputPath = path.join(runRoot, "canonical-mechanism-input.json");
   const reportPath = path.join(runRoot, "canonical-mechanism-report.json");
@@ -167,7 +185,10 @@ function createCanonicalInput({
   runtime,
   contractEvidence,
   samplingProtocol,
+  buildVersions,
 }) {
+  const profiled = Object.hasOwn(runtime.provenance.build, "bindingProfile");
+  if (profiled) assert.ok(buildVersions, "Profiled canonical input requires recorded V8 build versions");
   assert.equal(baseReport.coreEvidenceValid, true, "canonical 输入只接受有效基础证据");
   const processMaps = Object.fromEntries(["godotjs", "jsbradge"].map(engine => {
     const records = baseReport.inputs?.[engine]?.processes || [];
@@ -219,6 +240,8 @@ function createCanonicalInput({
       processLineageVerified: baseReport.processLineage?.verified === true,
       provenanceVerified: true,
       commonHostVerified: true,
+      ...(profiled ? { bindingProfile: runtime.provenance.build.bindingProfile, runtimeArtifactSha256: runtime.sha256,
+        jsEngineVersions: { godotjs: samples.godotjs.jsEngineVersion, jsbradge: samples.jsbradge.jsEngineVersion } } : {}),
       sourceEvidence,
       scenarios,
       workloads,
@@ -239,11 +262,14 @@ function createCanonicalInput({
         runtimeVariant: "v8",
         lifetimeBackend: runtime.provenance.build.lifetimeBackend,
         testProbes: false,
+        ...(profiled ? { bindingProfile: runtime.provenance.build.bindingProfile, v8BuildVersion: buildVersions.jsbradge.version,
+          v8VersionHeaderSha256: buildVersions.jsbradge.sha256 } : {}),
         typedHostMode: TYPED_HOST_MODE,
         provenanceVerified: true,
       },
       godotjs: {
         sourceCommit: commonHostProvenance.godotJsSourceCommit,
+        ...(profiled ? { v8BuildVersion: buildVersions.godotjs.version, v8VersionHeaderSha256: buildVersions.godotjs.sha256 } : {}),
         runtimeArtifactSha256: commonHost.sha256,
         provenanceVerified: true,
       },
@@ -311,9 +337,13 @@ function measurementMetrics(scenario) {
   };
 }
 
-function validateCommonHostFreshness(skip) {
+function validateCommonHostFreshness(skip, provenance) {
   if (skip) return;
-  const command = [path.join(__dirname, "build-common-host.cjs"), "--check"];
+  const selected = provenance || readJson(DEFAULT_COMMON_HOST_PROVENANCE);
+  const dependencyKind = selected.v8Dependency?.kind;
+  assert.ok(dependencyKind === undefined || dependencyKind === "shared-jsbradge-v8", "Unrecognized common host dependency kind");
+  const shared = dependencyKind === "shared-jsbradge-v8";
+  const command = [path.join(__dirname, shared ? "build-common-host-shared-v8.cjs" : "build-common-host.cjs"), "--check"];
   const result = childProcess.spawnSync(
     process.execPath,
     command,
@@ -330,6 +360,9 @@ function validateCommonHostFreshness(skip) {
     error.childStderr = String(result.stderr || "");
     throw error;
   }
+  const sealedPath = path.join(root, ".generated-checks/windows-v8-canonical-commercial",
+    shared ? "common-host-shared-v8.provenance.json" : "common-host.provenance.json");
+  assert.deepEqual(selected, readJson(sealedPath), "selected provenance differs from checked host");
 }
 
 function validateCommonHostProvenance(provenance, host, contract) {
@@ -360,10 +393,15 @@ function createSamplingProtocol({ commonHost, runtime, contractEvidence }) {
     rawTimingRequired: true,
     commonHostArtifactSha256: commonHost.sha256,
     runtimeArtifactSha256: runtime.sha256,
+    ...(Object.hasOwn(runtime.provenance.build, "bindingProfile") ? {
+      bindingProfile: runtime.provenance.build.bindingProfile,
+      sameV8VersionRequired: true,
+    } : {}),
   };
 }
 
-function captureRuntime(value, commonHostProvenance) {
+function captureRuntime(value, commonHostProvenance, bindingProfile = "compact", directEngineCalls = false) {
+  const expectedBuild = createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls });
   const artifact = regularFileEvidence(value, "Windows V8 release Runtime");
   const provenancePath = `${artifact.realPath}.provenance.json`;
   const provenance = readJson(provenancePath);
@@ -375,14 +413,107 @@ function captureRuntime(value, commonHostProvenance) {
   assert.equal(provenance.build?.runtimeVariant, FORMAL_RUNTIME_BUILD.runtimeVariant);
   assert.equal(provenance.build?.lifetimeBackend, FORMAL_RUNTIME_BUILD.lifetimeBackend);
   assert.equal(provenance.build?.testProbes, FORMAL_RUNTIME_BUILD.testProbes);
+  assert.equal(provenance.build?.bindingProfile, expectedBuild.bindingProfile, "canonical Runtime binding profile mismatch");
   assert.equal(provenance.engineTypedHostAbiSha256, commonHostProvenance.engineTypedHostAbiSha256);
   assert.equal(provenance.engineObjectHostAbiSha256, commonHostProvenance.engineObjectHostAbiSha256);
+  assertNativeRuntimeArtifactFresh({ root, artifactPath: artifact.realPath,
+    artifactLabel: `windows-release-v8-${bindingProfile}${directEngineCalls ? "-direct" : ""}`, requireProvenance: true, expectedBuild,
+    buildInputPaths: windowsV8RuntimeBuildInputPaths(root) });
   return {
     ...artifact,
     provenancePath: normalizePath(provenancePath),
     provenanceSha256: sha256File(provenancePath),
     provenance,
   };
+}
+
+// Read-only prerequisite inspection. It never calls a benchmark runner.
+function inspectCanonicalAdmission(options = {}) {
+  try {
+    const bindingProfile = Object.hasOwn(options, "bindingProfile") ? options.bindingProfile : "compact";
+    const directEngineCalls = options.directEngineCalls === true;
+    createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls });
+    const stageCommand = [path.join(root, "tools/engine-typed-host-build/validate-windows-stage.cjs"),
+      `--binding-profile=${bindingProfile}`,
+      ...(directEngineCalls ? ["--direct-engine-calls"] : [])];
+    const stage = childProcess.spawnSync(process.execPath, stageCommand,
+      { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+    if (stage.error) throw stage.error;
+    if (stage.status !== 0) {
+      const error = new Error(`windows_v8_selected_artifacts_invalid:${stage.stderr || stage.stdout}`);
+      error.childCommand = [process.execPath, ...stageCommand];
+      error.childExitCode = stage.status;
+      error.childStdout = String(stage.stdout || "");
+      error.childStderr = String(stage.stderr || "");
+      throw error;
+    }
+    const commonHostProvenance = readJson(options.commonHostProvenance || DEFAULT_COMMON_HOST_PROVENANCE);
+    validateCommonHostFreshness(options.skipHostFreshnessCheck === true, commonHostProvenance);
+    const commonHost = regularFileEvidence(options.godotBin || DEFAULT_COMMON_HOST, "canonical 共同宿主");
+    validateCommonHostProvenance(commonHostProvenance, commonHost, readCanonicalCommercialContract().contract);
+    const selected = windowsV8RuntimeArtifactDefinition(root, { bindingProfile, directEngineCalls });
+    const runtime = captureRuntime(options.runtimeDll || selected.artifactPath, commonHostProvenance, bindingProfile, directEngineCalls);
+    const probe = windowsV8RuntimeArtifactDefinition(root, { bindingProfile, testProbes: true, directEngineCalls });
+    const probeProvenance = readJson(`${probe.artifactPath}.provenance.json`);
+    assert.equal(runtime.provenance.sourceFingerprint, probeProvenance.sourceFingerprint,
+      "Selected release override and selected probes must have the same source fingerprint");
+    const buildVersions = captureV8BuildVersions(runtime.provenance, commonHostProvenance);
+    const sameV8BuildVersion = buildVersions.jsbradge.version === buildVersions.godotjs.version;
+    return { bindingProfile, directEngineCalls, commonHost, commonHostProvenance, runtime, buildVersions,
+      sameV8BuildVersion, artifactsValid: true,
+      preSamplingVersionQualified: sameV8BuildVersion,
+      runtimeVersionsVerified: false,
+      blockers: sameV8BuildVersion ? [] : ["comparison:v8-build-version-mismatch"] };
+  } catch (error) {
+    if (!error.canonicalStage) error.canonicalStage = "canonical-admission";
+    throw error;
+  }
+}
+
+function captureV8BuildVersions(runtimeProvenance, commonHostProvenance) {
+  const runtimeHeaders = (runtimeProvenance.buildInputs || []).filter(item => /(?:^|\/)v8-version\.h$/.test(item.path));
+  const hostHeaders = (commonHostProvenance.inputs || []).filter(item => item.path === "godotjs-module/v8/include/v8-version.h");
+  assert.equal(runtimeHeaders.length, 1, "Runtime provenance must identify exactly one V8 version header");
+  assert.equal(hostHeaders.length, 1, "Common host provenance must identify exactly one GodotJS V8 version header");
+  const hostModule = commonHostProvenance.godotJsModule?.realPath;
+  assert.equal(typeof hostModule, "string", "Common host module path missing");
+  return {
+    jsbradge: captureRecordedV8Header(runtimeHeaders[0], runtimeHeaders[0].path),
+    godotjs: captureRecordedV8Header(hostHeaders[0], path.join(hostModule, "v8/include/v8-version.h")),
+  };
+}
+
+function captureRecordedV8Header(record, relativePath) {
+  assert.equal(path.isAbsolute(relativePath), false, "Version header path must be repository-relative");
+  const absolute = path.resolve(root, relativePath);
+  const relativeToRoot = path.relative(root, absolute);
+  assert.ok(relativeToRoot && !relativeToRoot.startsWith("..") && !path.isAbsolute(relativeToRoot), "Version header escaped repository");
+  const evidence = regularFileEvidence(absolute, "recorded V8 version header");
+  const physicalRelative = path.relative(fs.realpathSync.native(root), evidence.realPath);
+  assert.ok(physicalRelative && !physicalRelative.startsWith("..") && !path.isAbsolute(physicalRelative), "Version header realpath escaped repository");
+  assert.equal(evidence.sha256, record.sha256, "Recorded V8 header SHA does not match current header");
+  if (record.bytes !== undefined) assert.equal(evidence.bytes, record.bytes, "Recorded V8 header size mismatch");
+  return { version: parseV8VersionHeader(fs.readFileSync(evidence.realPath, "utf8")),
+    path: relative(evidence.realPath), sha256: evidence.sha256 };
+}
+
+function parseV8VersionHeader(source) {
+  return ["V8_MAJOR_VERSION", "V8_MINOR_VERSION", "V8_BUILD_NUMBER", "V8_PATCH_LEVEL"].map(name => {
+    const matches = [...String(source).matchAll(new RegExp(`^\\s*#define\\s+${name}\\s+(\\d+)\\s*$`, "gm"))];
+    assert.equal(matches.length, 1, `V8 version header missing or ambiguous: ${name}`);
+    return String(Number(matches[0][1]));
+  }).join(".");
+}
+
+function assertComparisonBuildQualified(admission) {
+  if (admission.sameV8BuildVersion === true) return;
+  const error = new Error(`windows_v8_comparison_not_qualified:jsbradge=${admission.buildVersions.jsbradge.version};godotjs=${admission.buildVersions.godotjs.version}`);
+  error.canonicalStage = "comparison-qualification";
+  throw error;
+}
+
+function assertObservedV8Version(tag, expected, engine) {
+  assert.equal(normalizeV8VersionTag(tag), expected, `${engine} actual V8 version differs from admitted build inputs`);
 }
 
 function regularFileEvidence(value, label) {
@@ -444,7 +575,7 @@ function retainCanonicalEntryFailure(error, { outputRoot, runId }) {
   const manifestPath = path.join(runRoot, "failure-manifest.json");
   if (fs.existsSync(manifestPath)) return manifestPath;
   fs.mkdirSync(runRoot, { recursive: true });
-  const beforeSampling = error?.canonicalStage === "common-host-freshness";
+  const beforeSampling = ["common-host-freshness", "canonical-admission", "comparison-qualification", "startup-preflight"].includes(error?.canonicalStage);
   writeExclusive(manifestPath, {
     schemaVersion: 1,
     kind: "jsbradge-windows-v8-canonical-entry-failure-v1",
@@ -457,6 +588,7 @@ function retainCanonicalEntryFailure(error, { outputRoot, runId }) {
     rawSampleCount: beforeSampling ? 0 : null,
     performanceConclusionAvailable: false,
     retryPermittedForThisRun: false,
+    startupPreflight: error?.startupPreflight || null,
     command: [process.execPath, relative(__filename), ...process.argv.slice(2)],
     childCommand: Array.isArray(error?.childCommand) ? error.childCommand : null,
     childExitCode: Number.isInteger(error?.childExitCode) ? error.childExitCode : null,
@@ -480,9 +612,25 @@ function validateRunId(value) {
 
 function parseArgs(argv) {
   const options = {};
+  const seen = new Set();
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     const next = argv[index + 1];
+    const key = argument.split("=")[0];
+    assert.equal(seen.has(key), false, `duplicate_argument:${key}`);
+    seen.add(key);
+    if (argument.startsWith("--binding-profile=")) {
+      options.bindingProfile = argument.slice("--binding-profile=".length);
+      createWindowsV8BuildDescriptor({ bindingProfile: options.bindingProfile });
+      continue;
+    }
+    if (argument === "--direct-engine-calls") {
+      options.directEngineCalls = true;
+      continue;
+    }
+    if (["--godot-bin", "--runtime-dll", "--common-host-provenance", "--output-root", "--run-id"].includes(argument)) {
+      assert.ok(typeof next === "string" && next.length > 0 && !next.startsWith("--"), `missing_argument_value:${argument}`);
+    }
     if (argument === "--godot-bin") { options.godotBin = next; index += 1; }
     else if (argument === "--runtime-dll") { options.runtimeDll = next; index += 1; }
     else if (argument === "--common-host-provenance") { options.commonHostProvenance = next; index += 1; }
@@ -518,6 +666,10 @@ module.exports = {
   DEFAULT_RUNTIME_DLL,
   TYPED_HOST_MODE,
   captureRuntime,
+  inspectCanonicalAdmission,
+  captureV8BuildVersions,
+  parseV8VersionHeader,
+  assertComparisonBuildQualified,
   compactFileEvidence,
   createCanonicalInput,
   createSamplingProtocol,

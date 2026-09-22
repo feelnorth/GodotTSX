@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include "../core/jsbradge_build_config.h"
+#include "../core/jsbradge_typed_binding_registry.h"
 
 #if defined(JSBRADGE_WITH_V8)
 #include <v8.h>
@@ -14,6 +16,12 @@ const v8::CFunction *generated_v8_fast_method(
 v8::FunctionCallback generated_v8_specialized_method_callback(
     uint32_t declaring_class_id,
     uint32_t method_id);
+#if JSBRADGE_NATIVE_CALL_SPEED
+bool generated_v8_zero_arg_scalar_method(
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    JsBradgeTypedZeroArgScalarMethod &out);
+#endif
 
 } // namespace godot
 #endif

@@ -23,6 +23,8 @@ assert.deepEqual(createWindowsV8BuildDescriptor(), {
   runtimeVariant: "v8",
   lifetimeBackend: "engine-object-host-v1",
   testProbes: false,
+  bindingProfile: "compact",
+  directEngineCalls: false,
 });
 assert.deepEqual(createWindowsV8BuildDescriptor({ testProbes: true }), {
   platform: "windows",
@@ -31,7 +33,14 @@ assert.deepEqual(createWindowsV8BuildDescriptor({ testProbes: true }), {
   runtimeVariant: "v8",
   lifetimeBackend: "engine-object-host-v1",
   testProbes: true,
+  bindingProfile: "compact",
+  directEngineCalls: false,
 });
+assert.throws(() => createWindowsV8BuildDescriptor({ directEngineCalls: true }),
+  /requires bindingProfile=speed/);
+assert.equal(createWindowsV8BuildDescriptor({ bindingProfile: "speed", directEngineCalls: true }).directEngineCalls, true);
+assert.throws(() => createWindowsV8BuildDescriptor({ bindingProfile: "speed", directEngineCalls: "yes" }),
+  /must be boolean/);
 const windowsV8Sources = collectNativeRuntimeSourceFilesForBuild(root, {
   platform: "windows",
   runtimeVariant: "v8",
@@ -43,6 +52,7 @@ for (let index = 0; index < 20; index += 1) {
 for (const required of [
   "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
   "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
+  "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc",
   "native/jsbradge_runtime/build/scons/runtime_sources.py",
 ]) {
   assert.ok(windowsV8Sources.includes(required), `Windows V8 provenance 缺少构建输入：${required}`);
@@ -103,11 +113,14 @@ try {
   const sourceDir = path.join(fixtureRoot, "native", "jsbradge_runtime", "core");
   const artifactDir = path.join(fixtureRoot, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "android", "release", "arm64");
   const sourcePath = path.join(sourceDir, "runtime.cpp");
+  const callbackPath = path.join(fixtureRoot, "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc");
   const buildPath = path.join(fixtureRoot, "native", "jsbradge_runtime", "SConstruct");
   const artifactPath = path.join(artifactDir, "libjsbradge_runtime.so");
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.mkdirSync(artifactDir, { recursive: true });
   fs.writeFileSync(sourcePath, "int main() { return 0; }\n", "utf8");
+  fs.mkdirSync(path.dirname(callbackPath), { recursive: true });
+  fs.copyFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc"), callbackPath);
   fs.writeFileSync(buildPath, "env = {}\n", "utf8");
   fs.writeFileSync(artifactPath, "old artifact\n", "utf8");
 
@@ -116,6 +129,7 @@ try {
   fs.utimesSync(artifactPath, oldTime, oldTime);
   fs.utimesSync(sourcePath, newTime, newTime);
   fs.utimesSync(buildPath, newTime, newTime);
+  fs.utimesSync(callbackPath, newTime, newTime);
 
   assert.throws(
     () => assertNativeRuntimeArtifactFresh({
@@ -174,6 +188,13 @@ try {
   const sources = collectNativeRuntimeSourceFiles(fixtureRoot).map(file => path.relative(fixtureRoot, file).replace(/\\/g, "/"));
   assert.ok(sources.includes("native/jsbradge_runtime/core/runtime.cpp"));
   assert.ok(sources.includes("native/jsbradge_runtime/SConstruct"));
+  // Mutate actual generated callback contents while preserving timestamps:
+  // old provenance must stop authorizing the DLL even when mtime appears fresh.
+  fs.appendFileSync(callbackPath, "\n// callback mapping changed after build\n");
+  fs.utimesSync(callbackPath, newTime, newTime);
+  assert.throws(() => assertNativeRuntimeArtifactFresh({
+    root: fixtureRoot, artifactPath, artifactLabel: "android-quickjs-arm64", requireProvenance: true,
+  }), /native_runtime_artifact_.*(?:stale|mismatch)/);
 } finally {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 }

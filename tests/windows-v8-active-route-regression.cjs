@@ -26,6 +26,7 @@ const expectedScriptNames = [
   "generate:godot-full-api-registry",
   "generate:godot-ptrcall-bindings",
   "generate:godot-typed-bindings",
+  "generate:godot-typed-bindings:windows",
   "generate:godot-typed-fast-path",
   "test",
   "test:engine-object-host",
@@ -44,7 +45,15 @@ const expectedScriptNames = [
   "test:release-resource-purity",
   "test:source-chinese-readability",
   "test:v8-backend-bootstrap",
+  "test:v8-call-safety",
+  "test:v8-const-method-refresh",
+  "test:v8-container-receiver",
+  "test:v8-container-receiver-speed",
+  "test:v8-invocation-lease",
+  "test:v8-native-call-profile",
   "test:v8-single-validated-receiver",
+  "test:v8-speed-correctness",
+  "test:v8-string-name-cache",
   "test:v8-wrapper-brand-separation",
   "test:windows-v8-active-route",
   "test:windows-v8-commonjs-script-instance-lifecycle",
@@ -58,6 +67,7 @@ const expectedScriptNames = [
   "validate:engine-typed-host-windows-editor",
   "validate:engine-typed-host-windows-stage-artifacts",
   "validate:engine-typed-host-windows-template-release",
+  "validate:v8-string-name-cache",
   "validate:windows-v8-canonical-admission",
   "validate:windows-v8-canonical-common-host",
   "verify:godot-cpp-patch",
@@ -71,6 +81,9 @@ assert.deepEqual(
 
 const expectedDocs = [
   "docs/SKILL.md",
+  "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
+  "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
+  "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
   "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
   "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
   "docs/project/windows-v8-object-lifecycle-architecture.md",
@@ -80,7 +93,7 @@ const expectedDocs = [
 assert.deepEqual(
   walkFiles("docs").sort(),
   expectedDocs,
-  "活动文档必须与当前三份项目事实加两份路线裁决/交接文档一一对应。",
+  "活动文档必须与当前项目事实、平台核验、成本模型及路线裁决/交接文档一一对应。",
 );
 
 const generatedDirectoryNames = readDirectoryNames(".generated").sort();
@@ -191,9 +204,18 @@ function validateFormalBenchmarkRouteClosure() {
 
   assert.equal(
     packageJson.scripts["validate:windows-v8-canonical-admission"],
-    "npm run validate:engine-typed-host-windows-stage-artifacts && npm run validate:windows-v8-canonical-common-host",
-    "统一五产物准入必须先验证四份 Engine Typed Host 产物，再验证 canonical 共同宿主。",
+    "node tools/windows-v8-canonical-commercial/validate-admission.cjs",
+    "统一准入必须通过 profile-aware 的非计时入口。",
   );
+  const admissionSource = fs.readFileSync(path.join(root, "tools/windows-v8-canonical-commercial/validate-admission.cjs"), "utf8");
+  const canonicalEntrySource = fs.readFileSync(path.join(root, "tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs"), "utf8");
+  assert.match(admissionSource, /inspectCanonicalAdmission\(options\)/);
+  assert.doesNotMatch(admissionSource, /runWindowsBenchmark\(|runCommonHostMechanisms\(/);
+  const inspectSource = canonicalEntrySource.slice(canonicalEntrySource.indexOf("function inspectCanonicalAdmission("));
+  assert.ok(inspectSource.indexOf("validate-windows-stage.cjs") < inspectSource.indexOf("validateCommonHostFreshness("),
+    "仍必须先验证选定的四产物，再验证共同宿主");
+  assert.ok(inspectSource.indexOf("validateCommonHostFreshness(") < inspectSource.indexOf("captureV8BuildVersions("),
+    "版本资格必须建立在已经验证的宿主与 Runtime 产物上");
 
   assert.equal((runner.match(/runWindowsBenchmark\s*\(\s*\{/gu) || []).length, 1);
   assert.doesNotMatch(
@@ -323,6 +345,9 @@ function validateRejectedRouteResidue() {
 function validateRepositoryRejectedRouteResidue() {
   const allowedDecisionRecords = new Set([
     "SKILL.md",
+    "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
+    "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
+    "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
     "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
     "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
     "docs/project/windows-v8-object-lifecycle-architecture.md",

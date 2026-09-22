@@ -1,5 +1,7 @@
 # JsBradge 产品路线 Go/No-Go 裁决
 
+阅读范围：本文件是历史论证与裁决记录，不是当前执行指令。其中以不同 API 汇总耗时建立物理下限、以操作数权重外推帧收益，以及旧 Fast API 限制的表述不能继续作为证明。当前目标设计以 [2026-09-07 独立审查稿](jsbradge-final-architecture-and-handoff-2026-09-04.md) 为准；“通用稳定领先 GodotJS 20%”作为已确定的范围 No-Go 保持，不重新论证。
+
 **文档日期：** 2026-09-03
 **文档性质：** 中文裁决文档、正式报告核对结果、Amdahl 上限算术推导、成本模型
 **本轮原则：** 只读审计与算术推导。没有修改 Runtime，没有运行 benchmark 或补样，没有同步其他平台，没有触碰 `main@c17d2846`，没有执行 `git reset --hard`/`git clean`/`git checkout --` 或任何整树覆盖，没有使用 Superpowers。
@@ -202,7 +204,7 @@ frame_mixed 的胜利依赖一个配比假设：identity 查询只占 32/2,144 =
 
 按可复制难度分三档：
 
-**容易被复制，不应作为长期卖点。** generated direct binding 本身。GodotJS 的静态绑定在其源码配置中仍标记为未实现；一旦补齐，builtin 66.9x、PackedArray 1.32x、容器 1.13x 这类"删除完整通用转换层"的优势会显著缩小甚至消失。它们是有效的工程实现优势，**不是 GodotJS 无法复制的理论壁垒**。
+**容易被复制，不应作为长期卖点。** generated JS 纯值 facade 与 generated direct binding 本身。前者不需要 native 静态绑定；后者在 GodotJS 的源码配置中仍标记为未实现。一旦参照实现分别补齐，builtin 66.9x、PackedArray 1.32x、容器 1.13x 的当前优势都会显著缩小甚至消失。它们是有效的工程实现优势，**不是 GodotJS 无法复制的理论壁垒**。
 
 **中等难度，有时间窗但不是护城河。** TypeScript 类型生成的质量与规模（3.67M 行生成声明、稳定 class/method/property/signal ID）、20 shard 生成器的幂等体系。可复制，但复制成本真实存在且需长期维护投入。
 
@@ -380,7 +382,7 @@ V8 会内部化字符串字面量，所以重复的 `"tree_exited"` 在 GodotJS 
 
 ### 11.4 残值分析方向对，但资产定价错了
 
-builtin 66.9x（12.3 ns vs 821.9 ns）不是护城河：它意味着 GodotJS 为 `Vector3.length()` 走了一整套 Variant 往返，而这是 GodotJS 最容易补的一处。把产品定价建立在 66.9x 上是危险的。PackedArray 1.32x 与容器 1.13x 更站得住但幅度小得多。真正耐久的资产是交付与审计体系（第五节）。
+builtin 66.9x（12.3 ns vs 821.9 ns）不是护城河：后续 test-probes 已证明该 workload 的 `Vector3.normalized/dot` 由 generated JS 本地执行，完全没有进入 `callBuiltinMethod`；GodotJS 可复制同类纯值 facade。把产品定价建立在 66.9x 上是危险的。PackedArray 1.32x 与容器 1.13x 更站得住但幅度小得多。真正耐久的资产是交付与审计体系（第五节）。
 
 ### 11.5 我的结论与前任的差别
 
@@ -398,7 +400,7 @@ builtin 66.9x（12.3 ns vs 821.9 ns）不是护城河：它意味着 GodotJS 为
 
 | 场景类别 | 边界上有 Engine Object？ | 实测 | 
 | --- | --- | ---: |
-| builtin 值方法 | 无 receiver，无返回对象 | 快 66.9 倍 |
+| 所测 builtin 值方法 | JS 值 receiver 与值返回，全程在 generated JS facade | 快 66.9 倍 |
 | PackedArray / 容器 | 容器 handle，非 Object receiver | 快 1.13–1.53 倍 |
 | method_call / property_get_set / vector3_write | **有** Object receiver | 1.006–1.056（持平） |
 | object_identity_cache_hit | **有** Object receiver **且**返回 Object | 慢 9.60 倍 |
@@ -424,7 +426,8 @@ GodotJS 的对应成本是：**1 次 internal field 对齐指针读取**。
 
 | 层 | JsBradge 相对 GodotJS | 确信等级 |
 | --- | --- | --- |
-| builtin 值 / 容器 / PackedArray 编解码 | 删除整个 Variant 层 | **可证明领先**（已实测 66.9x / 1.13–1.53x） |
+| 所测 builtin 值方法 | generated JS 本地 facade，未进入 Runtime | **当前 workload 实测领先 66.9x；路由可复制，语义边界仍待差分验证** |
+| 容器 / PackedArray 编解码 | 删除通用 Variant 层或批量搬运 | **当前 workload 实测领先 1.13–1.53x** |
 | 参数与返回值 marshalling | ptrcall + typed metadata 取代 Variant 调用 | **可证明领先** |
 | V8 边界（Fast API 适用处） | 跳过通用 callback 序幕 | **可证明领先**（尚未充分利用） |
 | receiver 访问 | 1 读 + 1 null 测试，取代 18 项校验 | **可证明不劣**，条件是先证明 safepoint 不变量 |
@@ -484,6 +487,74 @@ record->opaque.native_ptr = nullptr;
 
 第 3 步与第 4 步都是调用域的纯减法，不触碰对象 identity 架构，却能把 `method_call` 从边际失败拉回预算带内、把 `signal_callable` 从灾难性失败拉回持平。它们风险最低、可由现有非计时门禁验证，因此应当排在结构性最大的第 5 步之前。
 
+## 十四、V8 Fast API 分发诊断与由此产生的更正
 
+2026-09-04 追加并更正。**本节此前的版本含错误结论，已整段重写。** 完整的最终架构、七家引擎对比、每条决定的备选与否决理由、以及本方案自身的劣势，见 `jsbradge-final-architecture-and-handoff-2026-09-04.md`；本节只保留与本文件其余部分直接相关的实测与更正。
 
+### 14.1 实测：Fast API 已生效
 
+`tests/run-v8-fast-api-dispatch-diagnostic.cjs` 只统计分发次数，不计时、不产生性能样本、不消耗正式授权。test-probes Runtime，JS 侧发起 200,000 次 `Node.getChildCount()` 加 200,000 次 `Node.isInsideTree()`：
+
+```text
+jsCallCount               400000
+fastApiMethodCallCount    369188    92.3% 真的进入 generated Fast API C 函数
+fastApiMethodRejectCount       0    进入后从不退回慢路径
+```
+
+**结论：V8 已经在使用 Fast API 路径。** 未走 fast 的 7.7% 是 TurboFan 分层前的预热。「fast 路径没被采用」这一假设被推翻。
+
+### 14.2 二次更正：所测 builtin 是 generated JS 本地 fast facade
+
+本节上一版把 `prototype->Set(...)` 的 Runtime callback 安装与原生 generated builtin 表，当成 `Vector3.normalized/dot` 的实际调用路径。**该归因已被 test-probes 推翻。** 当前可核对事实：
+
+- `godot.full.generated.js:8711` 直接以 JS 实现 `Vector3.normalized()`；
+- `godot.full.generated.js:8787` 直接以 JS 实现 `Vector3.dot()`；
+- `vector3` 模式共发起 400,000 次方法调用，`callBuiltinMethodCount=0`、`fastApiMethodCallCount=0`；
+- 原生 `callBuiltinMethod` 与 generated builtin 表仍是未命中本地规则时的 fallback，但不在这个 benchmark 热循环上。
+
+因此 66.9 倍的正确归因是**选定纯 builtin 绕开 Runtime 边界**。路由容易被 GodotJS 复制；但 `real_t` 精度、NaN/Infinity、负零和退化输入的一致性尚未全面验证，不能把速度当成语义证明。
+
+### 14.3 V8 硬约束（主仓 v8-fast-api-calls.h 一手源码）
+
+- fast 调用**不能返回对象或字符串**："String and api object values are not currently supported return types."
+- fast 路径不得堆分配、不得触发 JS 执行，因此不能抛异常。
+- receiver 由 `GetAlignedPointerFromInternalField` 取回，"no validation is needed because Type checks are already done by the optimized code."
+
+**推论**：返回对象或字符串的引擎方法**永久**走通用 callback，与实现质量无关。这与第七节第 3 条「JS 引用语义强制 Runtime 外部 pointer map」是同一约束的两面。
+
+### 14.4 builtin 锚点已闭合
+
+**实测：** `tests/run-v8-fast-api-dispatch-diagnostic.cjs` 的 `vector3` 模式已补入 full generated bundle；400,000 次调用得到 `callBuiltinMethodCount=0`。证据为 `.generated-checks/v8-fast-api-dispatch/latest.json`。
+
+**结论：** 正式 run 的 12.3 ns/轮（约 6.2 ns/方法）不是 native 跨界成本，不能用于估算 Layer 1 可回收的纳秒数，也不能证明全面静态 native binding 的不可复制优势。
+
+## 十五、2026-09-04 用户裁决与执行回写
+
+本节是对第八、十三节旧开放项的后续裁决；若与旧执行措辞冲突，以本节和 2026-09-04 最终架构为准。
+
+1. **动态 `MethodBind + Variant` 基线获批。** 仅用于构建期静态热点子集与包体调节；同一个 API 在一份发行包中只能有一个编译期确定的 route，不得运行时在 static/dynamic 间 fallback，也不得复活旧 `stock-gdextension` 模式。
+2. **两层 API 获产品承诺。** 兼容节点 API 保持即时语义；显式批量标量 API承担多对象热循环，并以 flush/read barrier、索引化错误、固定容量背压和诊断可见性作为公开契约。该承诺授权产品提案，不等于授权实现。
+3. **Layer 1 当前非计时闭合。** receiver 单次 token 读取与 per-arena 512 项 StringName LRU 已通过完整 Windows development-stage 和统一五产物准入；StringName 诊断为 516 次 JS 调用、hit=2、miss=514、eviction=2、teardown/restart 零残留。生成/Host 计数因正式 evidence 依赖保留，TLS 与类检查前移因生命周期/JS 方法借用语义撤销。
+4. **性能仍未闭合。** 当前 release DLL 相对紧邻本批归档产物净增 3,584 bytes（约 0.0044%）；该数字是整批产物差，不是缓存符号级归因。本轮没有运行正式 benchmark，最新 run `windows-v8-canonical-mechanisms-20260903T091857Z-17784` 及全部 `false` 闭合标志不变。
+
+Layer 3 的完整 v1 提案与成本模型见 `jsbradge-layer1-layer3-design-cost-model-2026-09-04.md` 第 5 节。正式验证 `method_call <= 0.95`、`signal_callback <= 1.10`、`frame_mixed <= 0.85` 仍需用户新的单次明确授权；任一失败即停止 Layer 2 并回到源码调用图。
+
+## 十六、2026-09-07 单次正式验证回写
+
+本节只更新第十五节之后的当前状态，不改写 2026-09-03 历史 run 的原始诊断。用户明确批准的唯一一次正式 run 已由 `windows-v8-canonical-mechanisms-20260907T002139Z-11832` 消耗；不得重跑或补样。
+
+**实测：** 5/5 对独立进程全部退出码 0。`method_call` 的几何均值/上界为 `0.761720/0.773476`，`signal_callback` 为 `0.947378/0.960075`，`frame_mixed` 为 `0.701845/0.705433`，三条 Layer 1 预测全部达标。**由实测推导：** 第十二、十三节关于“receiver 与通用 StringName 路径值得做安全减法”的方向没有被本次正式结果推翻；端到端样本没有隔离单个组件，因此不能把全部变化归功于某一个补丁。
+
+**实测：** 总体仍为 No-Go：`object_identity_cache_hit=8.965893`、`object_lifecycle=1.601605`、`scene_churn=1.906431`、`data_pipeline=1.262613`，`longSession=null`；六个商业闭合标志仍为 `false`。**未验证假设：** scene churn、data pipeline 和 identity 的剩余根因尚未由源码热路径逐项闭合，不从这些 aggregate ratio 发明结论，不复活第四种对象缓存，也不重论证“通用稳定领先 GodotJS 20%”。
+
+用户对构建期动态基线的批准与两层 API 的产品承诺继续有效；它们分别要求独立语义/包体矩阵和 Layer 3 v1 契约，但均不等于自动授权实现。Windows V8 仍是唯一活动平台，Android、微信、抖音继续冻结。
+
+## 十七、2026-09-07 安全修正后的口径
+
+用户已批准先修调用安全，再评估共享 typed 调用内核。源码审核推翻了“非空 token 即可替代 release 存活校验”的充分性证明：native-free 通知入队与原生析构不是同一生存期边界，参数转换与引擎信号也可能同步进入 JS。release/test-probes 已恢复相同的有效性判定；未经无重入、JS 堆和错误等价性证明的 Fast API 暂停注册，生成资产保留。
+
+**实测：** 两份 Runtime 的定向非计时用例均已覆盖同一 dispatch 内级联销毁、旧 Object 参数拒绝、同步回调和转换 getter 中销毁/重建。**由实测推导：** 旧正式 run 的阈值通过不能证明被删检查无必要性，更不能外推新产物的性能。当前源、产物 SHA、完整阶段及后续 admission 状态只以 `windows-v8-runtime-status.md` 为准，证明和八问成本见 `windows-v8-object-lifecycle-architecture.md` 第十七节。不重新运行正式 benchmark，不同步冻结平台。
+
+## 十八、安全修复后的新单次正式结果
+
+用户随后明确授权的新 run `windows-v8-canonical-mechanisms-20260907T063543Z-31564` 已完成，无重试或补样。**实测：** method_call=9.918611、signal_callback=1.050777、frame_mixed=3.491281，前者与后者未达原预测，全部 canonical 商业闭合标志仍为 false。**由实测推导：** 当前安全过渡产物不能作为达标商业基线，也不能跳过失败继续新内核实现。下一步仅先回普通 callback 调用图和成本模型；不以恢复不安全 Fast API 或删除必要安全检查来追分。详细证据与未验证归因由 `windows-v8-runtime-status.md` 第十五节维护。

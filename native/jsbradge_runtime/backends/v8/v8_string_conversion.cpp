@@ -2,6 +2,10 @@
 
 #if defined(JSBRADGE_WITH_V8)
 
+#if JSBRADGE_ENABLE_TEST_PROBES
+#include "v8_typed_object_arena.h"
+#endif
+
 #include <array>
 #include <cstdint>
 #include <limits>
@@ -10,6 +14,43 @@
 namespace godot {
 
 namespace {
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+constexpr int JSBRADGE_STRING_INPUT_CAPACITY = 256;
+
+bool read_short_v8_primitive_string(
+    v8::Isolate *isolate,
+    v8::Local<v8::String> value,
+    String &out) {
+  const int length = value->Length();
+  if (length > JSBRADGE_STRING_INPUT_CAPACITY) return false;
+  if (length == 0) {
+    out = String();
+    return true;
+  }
+  std::array<uint16_t, JSBRADGE_STRING_INPUT_CAPACITY + 1> units;
+  std::array<char16_t, JSBRADGE_STRING_INPUT_CAPACITY + 1> characters;
+  value->WriteV2(isolate, 0, uint32_t(length), units.data());
+  // Keep BOM/embedded-NUL/invalid-surrogate behavior on the legacy decoder.
+  if (units[0] == 0xFEFFU || units[0] == 0xFFFEU) return false;
+  for (int index = 0; index < length; ++index) {
+    const uint16_t code = units[index];
+    if (code == 0) return false;
+    characters[index] = static_cast<char16_t>(code);
+    if (code >= 0xD800U && code <= 0xDBFFU) {
+      if (index + 1 >= length) return false;
+      const uint16_t trail = units[index + 1];
+      if (trail < 0xDC00U || trail > 0xDFFFU) return false;
+      characters[++index] = static_cast<char16_t>(trail);
+    } else if (code >= 0xDC00U && code <= 0xDFFFU) {
+      return false;
+    }
+  }
+  characters[length] = 0;
+  out = String::utf16(characters.data(), length);
+  return true;
+}
+#endif
 
 constexpr size_t JSBRADGE_STACK_UTF16_CAPACITY = 256;
 constexpr uint32_t JSBRADGE_REPLACEMENT_CHARACTER = 0xFFFDU;
@@ -69,6 +110,29 @@ void write_utf16(
 }
 
 } // namespace
+
+String read_v8_primitive_string(
+    v8::Isolate *isolate,
+    v8::Local<v8::String> value) {
+#if JSBRADGE_NATIVE_CALL_SPEED
+  String converted;
+  if (read_short_v8_primitive_string(isolate, value, converted)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+    if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
+      if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
+    }
+#endif
+    return converted;
+  }
+#endif
+#if JSBRADGE_ENABLE_TEST_PROBES
+  if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
+    if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(false);
+  }
+#endif
+  v8::String::Utf8Value text(isolate, value);
+  return *text == nullptr ? String() : String::utf8(*text);
+}
 
 v8::Local<v8::String> make_v8_string(
     v8::Isolate *isolate,

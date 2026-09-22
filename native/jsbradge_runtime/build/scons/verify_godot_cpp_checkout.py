@@ -394,8 +394,11 @@ def _sanitized_git_environment():
 
 
 def _run_git(checkout_path, arguments, binary=False, allowed_returncodes=(0,)):
+    # The verifier deliberately disables user/system Git configuration. Trust
+    # only this already-resolved checkout for the read-only queries below;
+    # never re-enable arbitrary global safe.directory entries.
     result = subprocess.run(
-        ["git", "-C", str(checkout_path), *arguments],
+        ["git", "-c", f"safe.directory={Path(checkout_path).resolve().as_posix()}", "-C", str(checkout_path), *arguments],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env=_sanitized_git_environment(),

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
+const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r\n/g, "\n");
 const abi = read("native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h");
 const client = read("native/jsbradge_runtime/core/jsbradge_engine_object_host_client.cpp");
 const host = read("native/jsbradge_engine_typed_host/engine_object_host.cpp");
@@ -59,7 +59,8 @@ assert.doesNotMatch(
 );
 const construct = functionBody(arena, "V8TypedObjectArena::construct_typed_object");
 assertInOrder(construct, [
-  "allocate(",
+  "allocation_context_valid(",
+  "allocate_in_valid_context(",
   "engine_object_host->construct_attached(",
   "record->opaque.engine_object_ptr = engine_object",
 ]);

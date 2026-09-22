@@ -1,6 +1,7 @@
 #pragma once
 
 #include "jsbradge_native_variant_arena.h"
+#include "jsbradge_native_method_plan.h"
 #include "jsbradge_typed_handles.h"
 #include "jsbradge_typed_call_frame.h"
 #include "jsbradge_typed_value_codec.h"
@@ -12,6 +13,8 @@
 #include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace godot {
 
@@ -52,6 +55,18 @@ struct JsBradgeValidatedObjectCall {
       JsBradgeTypedMethodCallKind::INSTANCE;
 };
 
+// Zero-argument scalar thunks never inspect argument slots. Keep this view
+// separate so the V8 speed callback does not materialize the bounded carrier.
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED
+struct JsBradgeValidatedScalarCall {
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeValidatedObject receiver;
+};
+#else
+// Preserve the existing thunk ABI and carrier layout in unselected profiles.
+using JsBradgeValidatedScalarCall = JsBradgeValidatedObjectCall;
+#endif
+
 typedef bool (*JsBradgeTypedDirectObjectMethodThunk)(
     const JsBradgeValidatedObjectCall &validated);
 typedef bool (*JsBradgeTypedDirectBoolMethodThunk)(
@@ -62,6 +77,15 @@ typedef bool (*JsBradgeTypedDirectIntMethodThunk)(
     int64_t &out_value);
 typedef bool (*JsBradgeTypedDirectFloatMethodThunk)(
     const JsBradgeValidatedObjectCall &validated,
+    double &out_value);
+typedef bool (*JsBradgeTypedDirectBoolScalarThunk)(
+    const JsBradgeValidatedScalarCall &validated,
+    bool &out_value);
+typedef bool (*JsBradgeTypedDirectIntScalarThunk)(
+    const JsBradgeValidatedScalarCall &validated,
+    int64_t &out_value);
+typedef bool (*JsBradgeTypedDirectFloatScalarThunk)(
+    const JsBradgeValidatedScalarCall &validated,
     double &out_value);
 typedef bool (*JsBradgeTypedDirectBoolArgVoidMethodThunk)(
     const JsBradgeValidatedObjectCall &validated,
@@ -79,6 +103,25 @@ typedef bool (*JsBradgeTypedDirectRawArgsScalarMethodThunk)(
     const JsBradgeValidatedObjectCall &validated,
     const void **arguments,
     void *return_value);
+
+// Generated zero-argument scalar executors are shared by the Windows V8
+// ordinary-callback route and the optional V8 Fast API route.  Keeping the
+// kind and all three typed function-pointer slots in one POD descriptor lets
+// the generator publish the route without making the callback infer a
+// signature from a method id at call time.
+enum class JsBradgeTypedZeroArgScalarKind : uint8_t {
+  NONE = 0,
+  BOOL = 1,
+  INT = 2,
+  FLOAT = 3,
+};
+
+struct JsBradgeTypedZeroArgScalarMethod {
+  JsBradgeTypedZeroArgScalarKind kind = JsBradgeTypedZeroArgScalarKind::NONE;
+  JsBradgeTypedDirectBoolScalarThunk bool_thunk = nullptr;
+  JsBradgeTypedDirectIntScalarThunk int_thunk = nullptr;
+  JsBradgeTypedDirectFloatScalarThunk float_thunk = nullptr;
+};
 
 enum class JsBradgeTypedSignalOperation : uint8_t {
   CONNECT = 0,
@@ -188,7 +231,11 @@ public:
       uint64_t packed_array_signature = 0,
       uint32_t declaring_class_id = 0,
       JsBradgeTypedDisposalMode disposal_mode = JsBradgeTypedDisposalMode::NONE,
-      bool is_static = false);
+      bool is_static = false,
+      bool container_transaction = false);
+  void register_native_method(uint32_t class_id, const JsBradgeNativeMethodSpec &spec);
+  const JsBradgeBoundNativeMethodPlan *resolve_native_method_plan(
+      uint32_t class_id, uint32_t method_id, uint32_t declaring_class_id);
   void register_typed_property_getter(
       uint32_t class_id,
       uint32_t property_id,
@@ -258,6 +305,27 @@ public:
   Dictionary get_methodbind_ptrcall_report() const;
   void note_generated_method_dispatch();
   void note_generated_property_dispatch();
+  // 仅供已经验证 receiver/session 的不可变方法计划使用；不做注册表再发现。
+  JsBradgeTypedHandleStore &method_plan_handle_store();
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED && !JSBRADGE_ENABLE_TEST_PROBES
+  // release 不保留空诊断的跨翻译单元调用；生产 dispatch 统计不受影响。
+  void note_v8_method_plan_build() {}
+  void note_v8_method_plan_dispatch() {}
+#else
+  void note_v8_method_plan_build();
+  void note_v8_method_plan_dispatch();
+#endif
+  void note_native_slot_dispatch(uint32_t signature_id, bool numeric_frame_entry, uint32_t argument_slot_count);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  void note_v8_string_input(bool direct) {
+    if (direct) ++v8_string_input_direct_count;
+    else ++v8_string_input_legacy_count;
+  }
+  void note_v8_native_full_callback() { ++v8_native_full_callback_count; }
+  void note_v8_direct_zero_arg_scalar_dispatch() { ++v8_direct_zero_arg_scalar_dispatch_count; }
+  void note_v8_native_compatibility_decode() { ++v8_native_compatibility_decode_count; }
+  void note_v8_native_host_ptrcall() { ++v8_native_host_ptrcall_count; }
+#endif
   JsBradgeNativeVariantArena &native_variants();
   const JsBradgeNativeVariantArena &native_variants() const;
   JsBradgeNativeVariantError start_native_variant_session();
@@ -455,10 +523,15 @@ public:
       const JsBradgeTypedCallFrame &frame);
 private:
   struct TypedMethodEntry {
-    JsBradgeTypedMethodThunk thunk = nullptr;
+    union {
+      JsBradgeTypedMethodThunk thunk = nullptr;
+      JsBradgeBoundNativeMethodPlan *native_plan;
+    };
     uint32_t declaring_class_id = 0;
     JsBradgeTypedDisposalMode disposal_mode = JsBradgeTypedDisposalMode::NONE;
     bool is_static = false;
+    bool native_slot = false;
+    bool container_transaction = false;
   };
   struct TypedPropertyEntry {
     JsBradgeTypedPropertyThunk thunk = nullptr;
@@ -472,6 +545,8 @@ private:
   JsBradgeNativeVariantArena native_variant_arena;
   JsBradgeVariantCellStore variant_cell_store;
   HashMap<uint64_t, TypedMethodEntry> methods;
+  HashMap<uint64_t, JsBradgeBoundNativeMethodPlan *> native_method_plans;
+  std::vector<std::unique_ptr<JsBradgeBoundNativeMethodPlan>> native_method_plan_storage;
   HashMap<uint32_t, JsBradgeTypedDisposalMode> method_disposal_modes_by_id;
   HashMap<uint64_t, uint64_t> method_packed_array_signatures;
   HashMap<uint64_t, TypedPropertyEntry> property_getters;
@@ -490,6 +565,22 @@ private:
   uint64_t property_ptrcall_dispatch_count = 0;
   uint64_t method_bind_call_dispatch_count = 0;
   uint64_t generated_method_dispatch_count = 0;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  uint64_t v8_method_plan_build_count = 0;
+  uint64_t v8_method_plan_dispatch_count = 0;
+  uint64_t legacy_cached_adapter_call_count = 0;
+  uint64_t native_slot_dispatch_count = 0;
+  uint64_t v8_native_full_callback_count = 0;
+  uint64_t v8_direct_zero_arg_scalar_dispatch_count = 0;
+  uint64_t v8_native_compatibility_decode_count = 0;
+  uint64_t v8_native_host_ptrcall_count = 0;
+  uint64_t v8_string_input_direct_count = 0;
+  uint64_t v8_string_input_legacy_count = 0;
+  uint64_t native_slot_speed_dispatch_count = 0;
+  uint64_t native_slot_argument_storage_count = 0;
+  uint64_t native_slot_frame_dispatch_count = 0;
+  HashMap<uint32_t, uint64_t> native_slot_signature_dispatch_counts;
+#endif
   uint64_t generated_property_dispatch_count = 0;
   uint64_t ptrcall_dispatch_miss_count = 0;
   bool resolve_methodbind_ptrcall_binding(JsBradgeMethodBindPtrcallBinding &binding) const;

@@ -167,6 +167,52 @@ assert.throws(
   /sha256/u,
 );
 
+const profiledInput = createInput();
+profiledInput.artifacts.jsbradgeRuntime.bindingProfile = "speed";
+profiledInput.artifacts.jsbradgeRuntime.v8BuildVersion = "13.6.233.17";
+profiledInput.artifacts.jsbradgeRuntime.v8VersionHeaderSha256 = "a".repeat(64);
+profiledInput.artifacts.godotjs.v8BuildVersion = "13.6.233.17";
+profiledInput.artifacts.godotjs.v8VersionHeaderSha256 = "b".repeat(64);
+profiledInput.samplingProtocol.bindingProfile = "speed";
+profiledInput.samplingProtocol.sameV8VersionRequired = true;
+for (const pair of profiledInput.processPairs) {
+  pair.bindingProfile = "speed";
+  pair.runtimeArtifactSha256 = profiledInput.artifacts.jsbradgeRuntime.artifactSha256;
+  pair.jsEngineVersions = { godotjs: "v8-13.6.233.17", jsbradge: "v8 13.6.233.17" };
+}
+const qualified = createCanonicalCommercialReport(profiledInput, { contractEvidence });
+assert.equal(qualified.comparisonQualification.passed, true);
+assert.equal(qualified.windowsCanonicalPerformanceClosed, true);
+assert.equal(Object.hasOwn(report, "comparisonQualification"), false, "Legacy result must not be assigned a new qualification");
+for (const mutation of [
+  value => { value.processPairs[2].bindingProfile = "compact"; },
+  value => { value.processPairs[1].runtimeArtifactSha256 = "f".repeat(64); },
+  value => { delete value.samplingProtocol.bindingProfile; },
+  value => { value.samplingProtocol.sameV8VersionRequired = false; },
+  value => { delete value.processPairs[3].jsEngineVersions; },
+]) {
+  const value = structuredClone(profiledInput);
+  mutation(value);
+  assert.throws(() => createCanonicalCommercialReport(value, { contractEvidence }));
+}
+const buildMismatch = structuredClone(profiledInput);
+buildMismatch.artifacts.godotjs.v8BuildVersion = "12.4.254.21";
+for (const pair of buildMismatch.processPairs) pair.jsEngineVersions.godotjs = "v8-12.4.254.21";
+const unqualified = createCanonicalCommercialReport(buildMismatch, { contractEvidence });
+assert.ok(unqualified.blockers.includes("comparison:v8-build-version-mismatch"));
+assert.equal(unqualified.processPairCount, 5, "Qualification failure must not delete valid samples");
+for (const flag of ["canonicalMechanismMatrixClosed", "commercialWorkloadsClosed", "windowsCanonicalPerformanceClosed", "windowsCanonicalCommercialClosed"]) {
+  assert.equal(unqualified[flag], false, flag);
+}
+const actualMismatch = structuredClone(profiledInput);
+actualMismatch.processPairs[4].jsEngineVersions.jsbradge = "v8 12.4.254.21";
+const actualMismatchReport = createCanonicalCommercialReport(actualMismatch, { contractEvidence });
+assert.equal(actualMismatchReport.windowsCanonicalPerformanceClosed, false);
+assert.ok(actualMismatchReport.blockers.includes("comparison:v8-build-runtime-mismatch:jsbradge:process-5"));
+const forgedQualification = structuredClone(actualMismatchReport);
+forgedQualification.comparisonQualification.passed = true;
+assert.throws(() => validateCanonicalCommercialReport(forgedQualification, { contractEvidence }), /qualification/);
+
 console.log("Windows V8 canonical 商业报告回归通过。");
 
 function createInput() {

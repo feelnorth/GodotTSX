@@ -809,7 +809,6 @@ bool initialize_v8_native_variant_wrapper(
         "Native Variant record allocation failed.");
     return false;
   }
-
   V8NativeVariantLifetimeToken *lifetime =
       watch_v8_native_variant_wrapper(
           state,

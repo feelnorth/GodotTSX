@@ -129,6 +129,12 @@ export class Object extends TypedGodotObject {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["notification"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [what, reversed].slice(0, arguments.length));
       return;
     }
@@ -189,6 +195,11 @@ export class Object extends TypedGodotObject {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMeta"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, default_].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("getMeta", GODOT_TYPED_METHOD_IDS["Object.get_meta"], [name, default_].slice(0, arguments.length)) as GodotVariant;
@@ -215,6 +226,11 @@ export class Object extends TypedGodotObject {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addUserSignal"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [string, GodotArrayRef<GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [signal, arguments_].slice(0, arguments.length)) as void | CallOutcome<void, readonly [string, GodotArrayRef<GodotVariant>]>;
     }
     return this.callDirectTypedMethod("addUserSignal", GODOT_TYPED_METHOD_IDS["Object.add_user_signal"], [signal, arguments_].slice(0, arguments.length)) as void | CallOutcome<void, readonly [string, GodotArrayRef<GodotVariant>]>;
@@ -326,6 +342,11 @@ export class Object extends TypedGodotObject {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [signal, callable, flags].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("connect", GODOT_TYPED_METHOD_IDS["Object.connect"], [signal, callable, flags].slice(0, arguments.length)) as number;
@@ -402,6 +423,11 @@ export class Object extends TypedGodotObject {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tr"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("tr", GODOT_TYPED_METHOD_IDS["Object.tr"], [message, context].slice(0, arguments.length)) as string;
@@ -410,6 +436,11 @@ export class Object extends TypedGodotObject {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["trN"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, pluralMessage, n, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("trN", GODOT_TYPED_METHOD_IDS["Object.tr_n"], [message, pluralMessage, n, context].slice(0, arguments.length)) as string;
@@ -850,6 +881,11 @@ export class Resource extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["duplicate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Resource, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Resource, nativeMethod.apply(nativeObject, [deep].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Resource, this.callDirectTypedMethod("duplicate", GODOT_TYPED_METHOD_IDS["Resource.duplicate"], [deep].slice(0, arguments.length)));
@@ -858,6 +894,11 @@ export class Resource extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["duplicateDeep"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Resource, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Resource, nativeMethod.apply(nativeObject, [deepSubresourcesMode].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Resource, this.callDirectTypedMethod("duplicateDeep", GODOT_TYPED_METHOD_IDS["Resource.duplicate_deep"], [deepSubresourcesMode].slice(0, arguments.length)));
@@ -1131,6 +1172,12 @@ export class AnimationNode extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blendAnimation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [animation, time, delta, seeked, isExternalSeeking, blend, loopedFlag].slice(0, arguments.length));
       return;
     }
@@ -1140,6 +1187,11 @@ export class AnimationNode extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blendNode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, node == null ? node : node.toNativeTypedObject(), time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("blendNode", GODOT_TYPED_METHOD_IDS["AnimationNode.blend_node"], [name, node, time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length)) as number;
@@ -1148,6 +1200,11 @@ export class AnimationNode extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blendInput"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [inputIndex, time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("blendInput", GODOT_TYPED_METHOD_IDS["AnimationNode.blend_input"], [inputIndex, time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length)) as number;
@@ -1797,6 +1854,12 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSibling"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [sibling == null ? sibling : sibling.toNativeTypedObject(), forceReadableName].slice(0, arguments.length));
       return;
     }
@@ -1823,6 +1886,12 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addChild"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), forceReadableName, internal].slice(0, arguments.length));
       return;
     }
@@ -1841,6 +1910,12 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["reparent"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [newParent == null ? newParent : newParent.toNativeTypedObject(), keepGlobalTransform].slice(0, arguments.length));
       return;
     }
@@ -1850,6 +1925,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getChildCount"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [includeInternal].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getChildCount", GODOT_TYPED_METHOD_IDS["Node.get_child_count"], [includeInternal].slice(0, arguments.length)) as GodotInt64;
@@ -1858,6 +1938,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getChildren"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Node>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [includeInternal].slice(0, arguments.length)) as GodotArrayRef<Node>;
     }
     return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["Node.get_children"], [includeInternal].slice(0, arguments.length)) as GodotArrayRef<Node>;
@@ -1866,6 +1951,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getChild"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [idx, includeInternal].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("getChild", GODOT_TYPED_METHOD_IDS["Node.get_child"], [idx, includeInternal].slice(0, arguments.length)));
@@ -1906,6 +1996,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["findChild"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [pattern, recursive, owned].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("findChild", GODOT_TYPED_METHOD_IDS["Node.find_child"], [pattern, recursive, owned].slice(0, arguments.length)));
@@ -1914,6 +2009,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["findChildren"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Node>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [pattern, type, recursive, owned].slice(0, arguments.length)) as GodotArrayRef<Node>;
     }
     return this.callDirectTypedMethod("findChildren", GODOT_TYPED_METHOD_IDS["Node.find_children"], [pattern, type, recursive, owned].slice(0, arguments.length)) as GodotArrayRef<Node>;
@@ -1986,6 +2086,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPathTo"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), useUniquePath].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getPathTo", GODOT_TYPED_METHOD_IDS["Node.get_path_to"], [node, useUniquePath].slice(0, arguments.length)) as string;
@@ -1994,6 +2099,12 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addToGroup"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [group, persistent].slice(0, arguments.length));
       return;
     }
@@ -2054,6 +2165,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIndex"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [includeInternal].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getIndex", GODOT_TYPED_METHOD_IDS["Node.get_index"], [includeInternal].slice(0, arguments.length)) as GodotInt64;
@@ -2124,6 +2240,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["propagateCall"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [string, GodotArrayRef<GodotVariant>, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [method, args, parentFirst].slice(0, arguments.length)) as void | CallOutcome<void, readonly [string, GodotArrayRef<GodotVariant>, boolean]>;
     }
     return this.callDirectTypedMethod("propagateCall", GODOT_TYPED_METHOD_IDS["Node.propagate_call"], [method, args, parentFirst].slice(0, arguments.length)) as void | CallOutcome<void, readonly [string, GodotArrayRef<GodotVariant>, boolean]>;
@@ -2536,6 +2657,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["duplicate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [flags].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("duplicate", GODOT_TYPED_METHOD_IDS["Node.duplicate"], [flags].slice(0, arguments.length)));
@@ -2544,6 +2670,12 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["replaceBy"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), keepGroups].slice(0, arguments.length));
       return;
     }
@@ -2621,6 +2753,12 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMultiplayerAuthority"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, recursive].slice(0, arguments.length));
       return;
     }
@@ -2705,6 +2843,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["atr"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("atr", GODOT_TYPED_METHOD_IDS["Node.atr"], [message, context].slice(0, arguments.length)) as string;
@@ -2713,6 +2856,11 @@ export class Node extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["atrN"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, pluralMessage, n, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("atrN", GODOT_TYPED_METHOD_IDS["Node.atr_n"], [message, pluralMessage, n, context].slice(0, arguments.length)) as string;
@@ -3468,6 +3616,12 @@ export class AnimationMixer extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["capture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, duration, transType, easeType].slice(0, arguments.length));
       return;
     }
@@ -4092,6 +4246,11 @@ export class Tween extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setIgnoreTimeScale"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Tween, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Tween, nativeMethod.apply(nativeObject, [ignore].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setIgnoreTimeScale", GODOT_TYPED_METHOD_IDS["Tween.set_ignore_time_scale"], [ignore].slice(0, arguments.length)));
@@ -4100,6 +4259,11 @@ export class Tween extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setParallel"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Tween, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Tween, nativeMethod.apply(nativeObject, [parallel].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setParallel", GODOT_TYPED_METHOD_IDS["Tween.set_parallel"], [parallel].slice(0, arguments.length)));
@@ -4108,6 +4272,11 @@ export class Tween extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLoops"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Tween, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Tween, nativeMethod.apply(nativeObject, [loops].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setLoops", GODOT_TYPED_METHOD_IDS["Tween.set_loops"], [loops].slice(0, arguments.length)));
@@ -4882,6 +5051,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [from, to, color, width, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4891,6 +5066,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawDashedLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [from, to, color, width, dash, aligned, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4902,6 +5083,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawPolyline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, Color, number, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, color, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, Color, number, boolean]>;
     }
     return this.callDirectTypedMethod("drawPolyline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polyline"], [points, color, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, Color, number, boolean]>;
@@ -4912,6 +5098,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawPolylineColors"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, number, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, colors, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, number, boolean]>;
     }
     return this.callDirectTypedMethod("drawPolylineColors", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polyline_colors"], [points, colors, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, number, boolean]>;
@@ -4920,6 +5111,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawEllipseArc"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [center, major, minor, startAngle, endAngle, pointCount, color, width, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4929,6 +5126,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawArc"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [center, radius, startAngle, endAngle, pointCount, color, width, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4940,6 +5143,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMultiline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, Color, number, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, color, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, Color, number, boolean]>;
     }
     return this.callDirectTypedMethod("drawMultiline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline"], [points, color, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, Color, number, boolean]>;
@@ -4950,6 +5158,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMultilineColors"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, number, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, colors, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, number, boolean]>;
     }
     return this.callDirectTypedMethod("drawMultilineColors", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline_colors"], [points, colors, width, antialiased].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, number, boolean]>;
@@ -4958,6 +5171,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawRect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [rect, color, filled, width, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4967,6 +5186,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawCircle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, radius, color, filled, width, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4976,6 +5201,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawEllipse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, major, minor, color, filled, width, antialiased].slice(0, arguments.length));
       return;
     }
@@ -4985,6 +5216,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawTexture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), position, modulate].slice(0, arguments.length));
       return;
     }
@@ -4994,6 +5231,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawTextureRect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, tile, modulate, transpose].slice(0, arguments.length));
       return;
     }
@@ -5003,6 +5246,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawTextureRectRegion"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, srcRect, modulate, transpose, clipUv].slice(0, arguments.length));
       return;
     }
@@ -5012,6 +5261,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMsdfTextureRectRegion"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, srcRect, modulate, outline, pixelRange, scale].slice(0, arguments.length));
       return;
     }
@@ -5021,6 +5276,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawLcdTextureRectRegion"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, srcRect, modulate].slice(0, arguments.length));
       return;
     }
@@ -5041,6 +5302,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawPrimitive"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, PackedVector2Array, Texture2D]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, colors, uvs, texture == null ? texture : texture.toNativeTypedObject()].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, PackedVector2Array, Texture2D]>;
     }
     return this.callDirectTypedMethod("drawPrimitive", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_primitive"], [points, colors, uvs, texture].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, PackedVector2Array, Texture2D]>;
@@ -5051,6 +5317,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawPolygon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, PackedVector2Array, Texture2D]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, colors, uvs, texture == null ? texture : texture.toNativeTypedObject()].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, PackedVector2Array, Texture2D]>;
     }
     return this.callDirectTypedMethod("drawPolygon", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polygon"], [points, colors, uvs, texture].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, PackedColorArray, PackedVector2Array, Texture2D]>;
@@ -5061,6 +5332,11 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawColoredPolygon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector2Array, Color, PackedVector2Array, Texture2D]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [points, color, uvs, texture == null ? texture : texture.toNativeTypedObject()].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, Color, PackedVector2Array, Texture2D]>;
     }
     return this.callDirectTypedMethod("drawColoredPolygon", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_colored_polygon"], [points, color, uvs, texture].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector2Array, Color, PackedVector2Array, Texture2D]>;
@@ -5069,6 +5345,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -5078,6 +5360,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMultilineString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -5087,6 +5375,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawStringOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -5096,6 +5390,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMultilineStringOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -5105,6 +5405,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawChar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, char, fontSize, modulate, oversampling].slice(0, arguments.length));
       return;
     }
@@ -5114,6 +5420,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawCharOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, char, fontSize, size, modulate, oversampling].slice(0, arguments.length));
       return;
     }
@@ -5123,6 +5435,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMesh"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [mesh == null ? mesh : mesh.toNativeTypedObject(), texture == null ? texture : texture.toNativeTypedObject(), transform, modulate].slice(0, arguments.length));
       return;
     }
@@ -5141,6 +5459,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawSetTransform"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, rotation, scale].slice(0, arguments.length));
       return;
     }
@@ -5159,6 +5483,12 @@ export class CanvasItem extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawAnimationSlice"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [animationLength, sliceBegin, sliceEnd, offset].slice(0, arguments.length));
       return;
     }
@@ -7223,6 +7553,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAnchorsPreset2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [preset, keepOffsets].slice(0, arguments.length));
       return;
     }
@@ -7232,6 +7568,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setOffsetsPreset"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [preset, resizeMode, margin].slice(0, arguments.length));
       return;
     }
@@ -7241,6 +7583,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAnchorsAndOffsetsPreset"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [preset, resizeMode, margin].slice(0, arguments.length));
       return;
     }
@@ -7250,6 +7598,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAnchor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [side, anchor, keepOffset, pushOppositeAnchor].slice(0, arguments.length));
       return;
     }
@@ -7284,6 +7638,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setAnchorAndOffset"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [side, anchor, offset, pushOppositeAnchor].slice(0, arguments.length));
       return;
     }
@@ -7311,6 +7671,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPosition2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, keepOffsets].slice(0, arguments.length));
       return;
     }
@@ -7320,6 +7686,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSize2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [size, keepOffsets].slice(0, arguments.length));
       return;
     }
@@ -7347,6 +7719,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setGlobalPosition2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, keepOffsets].slice(0, arguments.length));
       return;
     }
@@ -7571,6 +7949,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasFocus"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [ignoreHiddenFocus].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasFocus", GODOT_TYPED_METHOD_IDS["Control.has_focus"], [ignoreHiddenFocus].slice(0, arguments.length)) as boolean;
@@ -7579,6 +7962,12 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["grabFocus"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [hideFocus].slice(0, arguments.length));
       return;
     }
@@ -7832,6 +8221,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeIcon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Texture2D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Texture2D, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getThemeIcon", GODOT_TYPED_METHOD_IDS["Control.get_theme_icon"], [name, themeType].slice(0, arguments.length)));
@@ -7840,6 +8234,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeStylebox"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(StyleBox, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(StyleBox, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(StyleBox, this.callDirectTypedMethod("getThemeStylebox", GODOT_TYPED_METHOD_IDS["Control.get_theme_stylebox"], [name, themeType].slice(0, arguments.length)));
@@ -7848,6 +8247,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeFont"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Font, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Font, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Font, this.callDirectTypedMethod("getThemeFont", GODOT_TYPED_METHOD_IDS["Control.get_theme_font"], [name, themeType].slice(0, arguments.length)));
@@ -7856,6 +8260,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeFontSize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getThemeFontSize", GODOT_TYPED_METHOD_IDS["Control.get_theme_font_size"], [name, themeType].slice(0, arguments.length)) as GodotInt64;
@@ -7864,6 +8273,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeColor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Color;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as Color;
     }
     return this.callDirectTypedMethod("getThemeColor", GODOT_TYPED_METHOD_IDS["Control.get_theme_color"], [name, themeType].slice(0, arguments.length)) as Color;
@@ -7872,6 +8286,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeConstant"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getThemeConstant", GODOT_TYPED_METHOD_IDS["Control.get_theme_constant"], [name, themeType].slice(0, arguments.length)) as GodotInt64;
@@ -7928,6 +8347,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeIcon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeIcon", GODOT_TYPED_METHOD_IDS["Control.has_theme_icon"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -7936,6 +8360,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeStylebox"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeStylebox", GODOT_TYPED_METHOD_IDS["Control.has_theme_stylebox"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -7944,6 +8373,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeFont"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeFont", GODOT_TYPED_METHOD_IDS["Control.has_theme_font"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -7952,6 +8386,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeFontSize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeFontSize", GODOT_TYPED_METHOD_IDS["Control.has_theme_font_size"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -7960,6 +8399,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeColor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeColor", GODOT_TYPED_METHOD_IDS["Control.has_theme_color"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -7968,6 +8412,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeConstant"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeConstant", GODOT_TYPED_METHOD_IDS["Control.has_theme_constant"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -8076,6 +8525,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTooltip2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [atPosition].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getTooltip2", GODOT_TYPED_METHOD_IDS["Control.get_tooltip"], [atPosition].slice(0, arguments.length)) as string;
@@ -8101,6 +8555,11 @@ export class Control extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCursorShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [position].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getCursorShape", GODOT_TYPED_METHOD_IDS["Control.get_cursor_shape"], [position].slice(0, arguments.length)) as number;
@@ -10040,6 +10499,11 @@ export class GraphEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectNode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromNode, fromPort, toNode, toPort, keepAlive].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("connectNode", GODOT_TYPED_METHOD_IDS["GraphEdit.connect_node"], [fromNode, fromPort, toNode, toPort, keepAlive].slice(0, arguments.length)) as number;
@@ -10100,6 +10564,11 @@ export class GraphEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getClosestConnectionAtPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotStructuredDictionaryRef<GodotGraphEditConnectionDictionary>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [point, maxDistance].slice(0, arguments.length)) as GodotStructuredDictionaryRef<GodotGraphEditConnectionDictionary>;
     }
     return this.callDirectTypedMethod("getClosestConnectionAtPoint", GODOT_TYPED_METHOD_IDS["GraphEdit.get_closest_connection_at_point"], [point, maxDistance].slice(0, arguments.length)) as GodotStructuredDictionaryRef<GodotGraphEditConnectionDictionary>;
@@ -11745,6 +12214,12 @@ export class SplitContainer extends Container {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["clampSplitOffset"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [priorityIndex].slice(0, arguments.length));
       return;
     }
@@ -16931,6 +17406,12 @@ export class CodeHighlighter extends SyntaxHighlighter {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addColorRegion"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [startKey, endKey, color, lineOnly].slice(0, arguments.length));
       return;
     }
@@ -18961,6 +19442,12 @@ export class Viewport extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushInput"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), inLocalCoords].slice(0, arguments.length));
       return;
     }
@@ -18970,6 +19457,12 @@ export class Viewport extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushUnhandledInput"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), inLocalCoords].slice(0, arguments.length));
       return;
     }
@@ -21737,6 +22230,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeIcon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Texture2D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Texture2D, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getThemeIcon", GODOT_TYPED_METHOD_IDS["Window.get_theme_icon"], [name, themeType].slice(0, arguments.length)));
@@ -21745,6 +22243,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeStylebox"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(StyleBox, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(StyleBox, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(StyleBox, this.callDirectTypedMethod("getThemeStylebox", GODOT_TYPED_METHOD_IDS["Window.get_theme_stylebox"], [name, themeType].slice(0, arguments.length)));
@@ -21753,6 +22256,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeFont"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Font, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Font, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Font, this.callDirectTypedMethod("getThemeFont", GODOT_TYPED_METHOD_IDS["Window.get_theme_font"], [name, themeType].slice(0, arguments.length)));
@@ -21761,6 +22269,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeFontSize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getThemeFontSize", GODOT_TYPED_METHOD_IDS["Window.get_theme_font_size"], [name, themeType].slice(0, arguments.length)) as GodotInt64;
@@ -21769,6 +22282,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeColor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Color;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as Color;
     }
     return this.callDirectTypedMethod("getThemeColor", GODOT_TYPED_METHOD_IDS["Window.get_theme_color"], [name, themeType].slice(0, arguments.length)) as Color;
@@ -21777,6 +22295,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getThemeConstant"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getThemeConstant", GODOT_TYPED_METHOD_IDS["Window.get_theme_constant"], [name, themeType].slice(0, arguments.length)) as GodotInt64;
@@ -21833,6 +22356,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeIcon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeIcon", GODOT_TYPED_METHOD_IDS["Window.has_theme_icon"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -21841,6 +22369,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeStylebox"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeStylebox", GODOT_TYPED_METHOD_IDS["Window.has_theme_stylebox"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -21849,6 +22382,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeFont"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeFont", GODOT_TYPED_METHOD_IDS["Window.has_theme_font"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -21857,6 +22395,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeFontSize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeFontSize", GODOT_TYPED_METHOD_IDS["Window.has_theme_font_size"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -21865,6 +22408,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeColor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeColor", GODOT_TYPED_METHOD_IDS["Window.has_theme_color"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -21873,6 +22421,11 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasThemeConstant"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasThemeConstant", GODOT_TYPED_METHOD_IDS["Window.has_theme_constant"], [name, themeType].slice(0, arguments.length)) as boolean;
@@ -22009,6 +22562,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popup"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [rect].slice(0, arguments.length));
       return;
     }
@@ -22027,6 +22586,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupCentered"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [minsize].slice(0, arguments.length));
       return;
     }
@@ -22036,6 +22601,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupCenteredRatio"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [ratio].slice(0, arguments.length));
       return;
     }
@@ -22045,6 +22616,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupCenteredClamped"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [minsize, fallbackRatio].slice(0, arguments.length));
       return;
     }
@@ -22054,6 +22631,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusive"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), rect].slice(0, arguments.length));
       return;
     }
@@ -22072,6 +22655,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusiveCentered"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), minsize].slice(0, arguments.length));
       return;
     }
@@ -22081,6 +22670,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusiveCenteredRatio"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), ratio].slice(0, arguments.length));
       return;
     }
@@ -22090,6 +22685,12 @@ export class Window extends Viewport {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["popupExclusiveCenteredClamped"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), minsize, fallbackRatio].slice(0, arguments.length));
       return;
     }
@@ -22341,6 +22942,11 @@ export class AcceptDialog extends Window {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addButton"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Button, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Button, nativeMethod.apply(nativeObject, [text, right, action].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Button, this.callDirectTypedMethod("addButton", GODOT_TYPED_METHOD_IDS["AcceptDialog.add_button"], [text, right, action].slice(0, arguments.length)));
@@ -24387,6 +24993,12 @@ export class LineEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["edit"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [hideFocus].slice(0, arguments.length));
       return;
     }
@@ -24439,6 +25051,12 @@ export class LineEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["select"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [from, to].slice(0, arguments.length));
       return;
     }
@@ -28182,6 +28800,12 @@ export class TabBar extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTab"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [title, icon == null ? icon : icon.toNativeTypedObject()].slice(0, arguments.length));
       return;
     }
@@ -32143,6 +32767,12 @@ export class LabelSettings extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addStackedOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [index].slice(0, arguments.length));
       return;
     }
@@ -32221,6 +32851,12 @@ export class LabelSettings extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addStackedShadow"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [index].slice(0, arguments.length));
       return;
     }
@@ -33233,6 +33869,11 @@ export class Label extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineHeight"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [line].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getLineHeight", GODOT_TYPED_METHOD_IDS["Label.get_line_height"], [line].slice(0, arguments.length)) as GodotInt64;
@@ -35264,6 +35905,12 @@ export class Timer extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["start"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [timeSec].slice(0, arguments.length));
       return;
     }
@@ -35495,6 +36142,11 @@ export class MultiplayerAPI extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["rpc"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [GodotInt64, Object, string, GodotArrayRef<GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [peer, object == null ? object : object.toNativeTypedObject(), method, arguments_].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotInt64, Object, string, GodotArrayRef<GodotVariant>]>;
     }
     return this.callDirectTypedMethod("rpc", GODOT_TYPED_METHOD_IDS["MultiplayerAPI.rpc"], [peer, object, method, arguments_].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotInt64, Object, string, GodotArrayRef<GodotVariant>]>;
@@ -35680,6 +36332,11 @@ export class PacketPeer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [allowObjects].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["PacketPeer.get_var"], [allowObjects].slice(0, arguments.length)) as GodotVariant;
@@ -35688,6 +36345,11 @@ export class PacketPeer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["putVar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [var_, fullObjects].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("putVar", GODOT_TYPED_METHOD_IDS["PacketPeer.put_var"], [var_, fullObjects].slice(0, arguments.length)) as number;
@@ -35961,6 +36623,12 @@ export class MultiplayerPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["disconnectPeer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [peer, force].slice(0, arguments.length));
       return;
     }
@@ -36714,6 +37382,12 @@ export class Texture2D extends Texture {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["draw2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, position, modulate, transpose].slice(0, arguments.length));
       return;
     }
@@ -36723,6 +37397,12 @@ export class Texture2D extends Texture {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawRect2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, rect, tile, modulate, transpose].slice(0, arguments.length));
       return;
     }
@@ -36732,6 +37412,12 @@ export class Texture2D extends Texture {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawRectRegion2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, rect, srcRect, modulate, transpose, clipUv].slice(0, arguments.length));
       return;
     }
@@ -39014,6 +39700,12 @@ export class Node2D extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["moveLocalX"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [delta, scaled].slice(0, arguments.length));
       return;
     }
@@ -39023,6 +39715,12 @@ export class Node2D extends CanvasItem {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["moveLocalY"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [delta, scaled].slice(0, arguments.length));
       return;
     }
@@ -40952,6 +41650,11 @@ export class TileData extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOccluderPolygon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.apply(nativeObject, [layerId, polygonIndex, flipH, flipV, transpose].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OccluderPolygon2D, this.callDirectTypedMethod("getOccluderPolygon", GODOT_TYPED_METHOD_IDS["TileData.get_occluder_polygon"], [layerId, polygonIndex, flipH, flipV, transpose].slice(0, arguments.length)));
@@ -40969,6 +41672,11 @@ export class TileData extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getOccluder"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.apply(nativeObject, [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OccluderPolygon2D, this.callDirectTypedMethod("getOccluder", GODOT_TYPED_METHOD_IDS["TileData.get_occluder"], [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
@@ -41166,6 +41874,11 @@ export class TileData extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNavigationPolygon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(NavigationPolygon, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(NavigationPolygon, nativeMethod.apply(nativeObject, [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(NavigationPolygon, this.callDirectTypedMethod("getNavigationPolygon", GODOT_TYPED_METHOD_IDS["TileData.get_navigation_polygon"], [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
@@ -49750,6 +50463,11 @@ export class KinematicCollision2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAngle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [upDirection].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getAngle", GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_angle"], [upDirection].slice(0, arguments.length)) as number;
@@ -49843,6 +50561,11 @@ export class PhysicsBody2D extends CollisionObject2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["moveAndCollide"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(KinematicCollision2D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(KinematicCollision2D, nativeMethod.apply(nativeObject, [motion, testOnly, safeMargin, recoveryAsCollision].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(KinematicCollision2D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision].slice(0, arguments.length)));
@@ -49851,6 +50574,11 @@ export class PhysicsBody2D extends CollisionObject2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["testMove"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [from, motion, collision == null ? collision : collision.toNativeTypedObject(), safeMargin, recoveryAsCollision].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("testMove", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.test_move"], [from, motion, collision, safeMargin, recoveryAsCollision].slice(0, arguments.length)) as boolean;
@@ -50721,6 +51449,11 @@ export class CharacterBody2D extends PhysicsBody2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFloorAngle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [upDirection].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getFloorAngle", GODOT_TYPED_METHOD_IDS["CharacterBody2D.get_floor_angle"], [upDirection].slice(0, arguments.length)) as number;
@@ -53047,6 +53780,12 @@ export class GPUParticles2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["restart"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
       return;
     }
@@ -55591,6 +56330,12 @@ export class CPUParticles2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["restart"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
       return;
     }
@@ -57184,6 +57929,12 @@ export class VisualShaderNode extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setInputPortDefaultValue"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [port, value, prevValue].slice(0, arguments.length));
       return;
     }
@@ -65316,6 +66067,12 @@ export class Shader extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setDefaultTextureParameter"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, texture == null ? texture : texture.toNativeTypedObject(), index].slice(0, arguments.length));
       return;
     }
@@ -65325,6 +66082,11 @@ export class Shader extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getDefaultTextureParameter"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Texture, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Texture, nativeMethod.apply(nativeObject, [name, index].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Texture, this.callDirectTypedMethod("getDefaultTextureParameter", GODOT_TYPED_METHOD_IDS["Shader.get_default_texture_parameter"], [name, index].slice(0, arguments.length)));
@@ -65333,6 +66095,11 @@ export class Shader extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getShaderUniformList"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<GodotVariant>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [getGroups].slice(0, arguments.length)) as GodotArrayRef<GodotVariant>;
     }
     return this.callDirectTypedMethod("getShaderUniformList", GODOT_TYPED_METHOD_IDS["Shader.get_shader_uniform_list"], [getGroups].slice(0, arguments.length)) as GodotArrayRef<GodotVariant>;
@@ -66704,6 +67471,12 @@ export class Node3D extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["lookAt"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [target, up, useModelFront].slice(0, arguments.length));
       return;
     }
@@ -66713,6 +67486,12 @@ export class Node3D extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["lookAtFromPosition"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, target, up, useModelFront].slice(0, arguments.length));
       return;
     }
@@ -71083,6 +71862,12 @@ export class NavigationRegion3D extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bakeNavigationMesh"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [onThread].slice(0, arguments.length));
       return;
     }
@@ -79786,6 +80571,11 @@ export class PhysicsBody3D extends CollisionObject3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["moveAndCollide"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(KinematicCollision3D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(KinematicCollision3D, nativeMethod.apply(nativeObject, [motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(KinematicCollision3D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length)));
@@ -79794,6 +80584,11 @@ export class PhysicsBody3D extends CollisionObject3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["testMove"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [from, motion, collision == null ? collision : collision.toNativeTypedObject(), safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("testMove", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.test_move"], [from, motion, collision, safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length)) as boolean;
@@ -80912,6 +81707,12 @@ export class RigidBody3D extends PhysicsBody3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
       return;
     }
@@ -80939,6 +81740,12 @@ export class RigidBody3D extends PhysicsBody3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -80966,6 +81773,12 @@ export class RigidBody3D extends PhysicsBody3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addConstantForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -81925,6 +82738,12 @@ export class SkeletonIK3D extends SkeletonModifier3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["start"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [oneTime].slice(0, arguments.length));
       return;
     }
@@ -83891,6 +84710,12 @@ export class MeshInstance3D extends GeometryInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createConvexCollision"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [clean, simplify].slice(0, arguments.length));
       return;
     }
@@ -83900,6 +84725,12 @@ export class MeshInstance3D extends GeometryInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createMultipleConvexCollisions"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [settings == null ? settings : settings.toNativeTypedObject()].slice(0, arguments.length));
       return;
     }
@@ -83951,6 +84782,11 @@ export class MeshInstance3D extends GeometryInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bakeMeshFromCurrentBlendShapeMix"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [existing == null ? existing : existing.toNativeTypedObject()].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("bakeMeshFromCurrentBlendShapeMix", GODOT_TYPED_METHOD_IDS["MeshInstance3D.bake_mesh_from_current_blend_shape_mix"], [existing].slice(0, arguments.length)));
@@ -83959,6 +84795,11 @@ export class MeshInstance3D extends GeometryInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bakeMeshFromCurrentSkeletonPose"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [existing == null ? existing : existing.toNativeTypedObject()].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("bakeMeshFromCurrentSkeletonPose", GODOT_TYPED_METHOD_IDS["MeshInstance3D.bake_mesh_from_current_skeleton_pose"], [existing].slice(0, arguments.length)));
@@ -84644,6 +85485,12 @@ export class SoftBody3D extends MeshInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPointPinned"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [pointIndex, pinned, attachmentPath, insertAt].slice(0, arguments.length));
       return;
     }
@@ -84715,6 +85562,11 @@ export class PhysicalBoneSimulator3D extends SkeletonModifier3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["physicalBonesStartSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
     }
     return this.callDirectTypedMethod("physicalBonesStartSimulation", GODOT_TYPED_METHOD_IDS["PhysicalBoneSimulator3D.physical_bones_start_simulation"], [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
@@ -85809,6 +86661,11 @@ export class CharacterBody3D extends PhysicsBody3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getFloorAngle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [upDirection].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getFloorAngle", GODOT_TYPED_METHOD_IDS["CharacterBody3D.get_floor_angle"], [upDirection].slice(0, arguments.length)) as number;
@@ -85907,6 +86764,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPosition"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("getPosition", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_position"], [collisionIndex].slice(0, arguments.length)) as Vector3;
@@ -85915,6 +86777,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNormal"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("getNormal", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_normal"], [collisionIndex].slice(0, arguments.length)) as Vector3;
@@ -85923,6 +86790,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAngle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex, upDirection].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getAngle", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_angle"], [collisionIndex, upDirection].slice(0, arguments.length)) as number;
@@ -85931,6 +86803,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLocalShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Object, this.callDirectTypedMethod("getLocalShape", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_local_shape"], [collisionIndex].slice(0, arguments.length)));
@@ -85939,6 +86816,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollider"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
@@ -85947,6 +86829,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderId"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getColliderId", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_id"], [collisionIndex].slice(0, arguments.length)) as GodotInt64;
@@ -85955,6 +86842,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderRid"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getColliderRid", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_rid"], [collisionIndex].slice(0, arguments.length)) as RidVariant;
@@ -85963,6 +86855,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Object, this.callDirectTypedMethod("getColliderShape", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape"], [collisionIndex].slice(0, arguments.length)));
@@ -85971,6 +86868,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderShapeIndex"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getColliderShapeIndex", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape_index"], [collisionIndex].slice(0, arguments.length)) as GodotInt64;
@@ -85979,6 +86881,11 @@ export class KinematicCollision3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderVelocity"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("getColliderVelocity", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_velocity"], [collisionIndex].slice(0, arguments.length)) as Vector3;
@@ -87796,6 +88703,12 @@ export class Camera3D extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["clearCurrent"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [enableNext].slice(0, arguments.length));
       return;
     }
@@ -95961,6 +96874,12 @@ export class CPUParticles3D extends GeometryInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["restart"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
       return;
     }
@@ -99056,6 +99975,12 @@ export class GPUParticles3D extends GeometryInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["restart"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
       return;
     }
@@ -101510,6 +102435,12 @@ export class VoxelGI extends VisualInstance3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bake"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), createVisualDebug].slice(0, arguments.length));
       return;
     }
@@ -108240,6 +109171,11 @@ export class Mesh extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createConvexShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(ConvexPolygonShape3D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(ConvexPolygonShape3D, nativeMethod.apply(nativeObject, [clean, simplify].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(ConvexPolygonShape3D, this.callDirectTypedMethod("createConvexShape", GODOT_TYPED_METHOD_IDS["Mesh.create_convex_shape"], [clean, simplify].slice(0, arguments.length)));
@@ -115623,6 +116559,11 @@ export class GLTFPhysicsShape extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["toNode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(CollisionShape3D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(CollisionShape3D, nativeMethod.apply(nativeObject, [cacheShapes].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(CollisionShape3D, this.callDirectTypedMethod("toNode", GODOT_TYPED_METHOD_IDS["GLTFPhysicsShape.to_node"], [cacheShapes].slice(0, arguments.length)));
@@ -115634,6 +116575,11 @@ export class GLTFPhysicsShape extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["toResource"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Shape3D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Shape3D, nativeMethod.apply(nativeObject, [cacheShapes].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Shape3D, this.callDirectTypedMethod("toResource", GODOT_TYPED_METHOD_IDS["GLTFPhysicsShape.to_resource"], [cacheShapes].slice(0, arguments.length)));
@@ -119403,6 +120349,11 @@ export class GLTFNode extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSceneNodePath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [gltfState == null ? gltfState : gltfState.toNativeTypedObject(), handleSkeletons].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getSceneNodePath", GODOT_TYPED_METHOD_IDS["GLTFNode.get_scene_node_path"], [gltfState, handleSkeletons].slice(0, arguments.length)) as string;
@@ -121590,6 +122541,11 @@ export class GLTFDocument extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["appendFromFile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, state == null ? state : state.toNativeTypedObject(), flags, basePath].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("appendFromFile", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_file"], [path, state, flags, basePath].slice(0, arguments.length)) as number;
@@ -121600,6 +122556,11 @@ export class GLTFDocument extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["appendFromBuffer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [PackedByteArray, string, GLTFState, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bytes, basePath, state == null ? state : state.toNativeTypedObject(), flags].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, string, GLTFState, GodotInt64]>;
     }
     return this.callDirectTypedMethod("appendFromBuffer", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_buffer"], [bytes, basePath, state, flags].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, string, GLTFState, GodotInt64]>;
@@ -121608,6 +122569,11 @@ export class GLTFDocument extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["appendFromScene"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), state == null ? state : state.toNativeTypedObject(), flags].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("appendFromScene", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_scene"], [node, state, flags].slice(0, arguments.length)) as number;
@@ -121616,6 +122582,11 @@ export class GLTFDocument extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["generateScene"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [state == null ? state : state.toNativeTypedObject(), bakeFps, trimming, removeImmutableTracks].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("generateScene", GODOT_TYPED_METHOD_IDS["GLTFDocument.generate_scene"], [state, bakeFps, trimming, removeImmutableTracks].slice(0, arguments.length)));
@@ -121695,6 +122666,12 @@ export class ENetPacketPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["peerDisconnect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [data].slice(0, arguments.length));
       return;
     }
@@ -121704,6 +122681,12 @@ export class ENetPacketPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["peerDisconnectLater"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [data].slice(0, arguments.length));
       return;
     }
@@ -121713,6 +122696,12 @@ export class ENetPacketPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["peerDisconnectNow"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [data].slice(0, arguments.length));
       return;
     }
@@ -124949,6 +125938,11 @@ export class Noise extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getImage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Image, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Image, nativeMethod.apply(nativeObject, [width, height, invert, in3dSpace, normalize].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("getImage", GODOT_TYPED_METHOD_IDS["Noise.get_image"], [width, height, invert, in3dSpace, normalize].slice(0, arguments.length)));
@@ -124957,6 +125951,11 @@ export class Noise extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSeamlessImage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Image, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Image, nativeMethod.apply(nativeObject, [width, height, invert, in3dSpace, skirt, normalize].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Image, this.callDirectTypedMethod("getSeamlessImage", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image"], [width, height, invert, in3dSpace, skirt, normalize].slice(0, arguments.length)));
@@ -124965,6 +125964,11 @@ export class Noise extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getImage3d"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Image>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [width, height, depth, invert, normalize].slice(0, arguments.length)) as GodotArrayRef<Image>;
     }
     return this.callDirectTypedMethod("getImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_image_3d"], [width, height, depth, invert, normalize].slice(0, arguments.length)) as GodotArrayRef<Image>;
@@ -124973,6 +125977,11 @@ export class Noise extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSeamlessImage3d"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Image>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [width, height, depth, invert, skirt, normalize].slice(0, arguments.length)) as GodotArrayRef<Image>;
     }
     return this.callDirectTypedMethod("getSeamlessImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image_3d"], [width, height, depth, invert, skirt, normalize].slice(0, arguments.length)) as GodotArrayRef<Image>;
@@ -126092,6 +127101,11 @@ export class PackedScene extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["instantiate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [editState].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("instantiate", GODOT_TYPED_METHOD_IDS["PackedScene.instantiate"], [editState].slice(0, arguments.length)));
@@ -126177,6 +127191,11 @@ export class SceneState extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNodePath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [idx, forParent].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getNodePath", GODOT_TYPED_METHOD_IDS["SceneState.get_node_path"], [idx, forParent].slice(0, arguments.length)) as string;
@@ -129252,6 +130271,12 @@ export class NavigationRegion2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bakeNavigationPolygon"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [onThread].slice(0, arguments.length));
       return;
     }
@@ -132084,6 +133109,12 @@ export class AudioStreamPlayer2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["play"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromPosition].slice(0, arguments.length));
       return;
     }
@@ -133209,6 +134240,12 @@ export class AudioStreamPlayer extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["play"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromPosition].slice(0, arguments.length));
       return;
     }
@@ -135734,6 +136771,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["findVariation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotDictionaryRef<GodotVariant, GodotVariant>, GodotInt64, number, Transform2D, GodotInt64, GodotInt64, GodotInt64, GodotInt64, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotDictionaryRef<GodotVariant, GodotVariant>, GodotInt64, number, Transform2D, GodotInt64, GodotInt64, GodotInt64, GodotInt64, number]>;
     }
     return this.callDirectTypedMethod("findVariation", GODOT_TYPED_METHOD_IDS["Font.find_variation"], [variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotDictionaryRef<GodotVariant, GodotVariant>, GodotInt64, number, Transform2D, GodotInt64, GodotInt64, GodotInt64, GodotInt64, number]>;
@@ -135750,6 +136792,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getHeight"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getHeight", GODOT_TYPED_METHOD_IDS["Font.get_height"], [fontSize].slice(0, arguments.length)) as number;
@@ -135758,6 +136805,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getAscent"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getAscent", GODOT_TYPED_METHOD_IDS["Font.get_ascent"], [fontSize].slice(0, arguments.length)) as number;
@@ -135766,6 +136818,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getDescent"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getDescent", GODOT_TYPED_METHOD_IDS["Font.get_descent"], [fontSize].slice(0, arguments.length)) as number;
@@ -135774,6 +136831,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUnderlinePosition"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getUnderlinePosition", GODOT_TYPED_METHOD_IDS["Font.get_underline_position"], [fontSize].slice(0, arguments.length)) as number;
@@ -135782,6 +136844,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUnderlineThickness"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getUnderlineThickness", GODOT_TYPED_METHOD_IDS["Font.get_underline_thickness"], [fontSize].slice(0, arguments.length)) as number;
@@ -135863,6 +136930,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getStringSize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [text, alignment, width, fontSize, justificationFlags, direction, orientation].slice(0, arguments.length)) as Vector2;
     }
     return this.callDirectTypedMethod("getStringSize", GODOT_TYPED_METHOD_IDS["Font.get_string_size"], [text, alignment, width, fontSize, justificationFlags, direction, orientation].slice(0, arguments.length)) as Vector2;
@@ -135871,6 +136943,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMultilineStringSize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation].slice(0, arguments.length)) as Vector2;
     }
     return this.callDirectTypedMethod("getMultilineStringSize", GODOT_TYPED_METHOD_IDS["Font.get_multiline_string_size"], [text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation].slice(0, arguments.length)) as Vector2;
@@ -135879,6 +136956,12 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -135888,6 +136971,12 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMultilineString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -135897,6 +136986,12 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawStringOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -135906,6 +137001,12 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawMultilineStringOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
       return;
     }
@@ -135923,6 +137024,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawChar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [canvasItem, pos, char, fontSize, modulate, oversampling].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("drawChar", GODOT_TYPED_METHOD_IDS["Font.draw_char"], [canvasItem, pos, char, fontSize, modulate, oversampling].slice(0, arguments.length)) as number;
@@ -135931,6 +137037,11 @@ export class Font extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawCharOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [canvasItem, pos, char, fontSize, size, modulate, oversampling].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("drawCharOutline", GODOT_TYPED_METHOD_IDS["Font.draw_char_outline"], [canvasItem, pos, char, fontSize, size, modulate, oversampling].slice(0, arguments.length)) as number;
@@ -154811,6 +155922,12 @@ export class AudioStreamPlayer3D extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["play"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromPosition].slice(0, arguments.length));
       return;
     }
@@ -155169,6 +156286,11 @@ export class MeshDataTool extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["commitToSurface"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [mesh == null ? mesh : mesh.toNativeTypedObject(), compressionFlags].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("commitToSurface", GODOT_TYPED_METHOD_IDS["MeshDataTool.commit_to_surface"], [mesh, compressionFlags].slice(0, arguments.length)) as number;
@@ -160623,6 +161745,11 @@ export class SkeletonModification2DPhysicalBones extends SkeletonModification2D 
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["startSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
     }
     return this.callDirectTypedMethod("startSimulation", GODOT_TYPED_METHOD_IDS["SkeletonModification2DPhysicalBones.start_simulation"], [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
@@ -160633,6 +161760,11 @@ export class SkeletonModification2DPhysicalBones extends SkeletonModification2D 
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stopSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
     }
     return this.callDirectTypedMethod("stopSimulation", GODOT_TYPED_METHOD_IDS["SkeletonModification2DPhysicalBones.stop_simulation"], [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
@@ -162200,6 +163332,12 @@ export class RigidBody2D extends PhysicsBody2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyCentralImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse].slice(0, arguments.length));
       return;
     }
@@ -162209,6 +163347,12 @@ export class RigidBody2D extends PhysicsBody2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
       return;
     }
@@ -162236,6 +163380,12 @@ export class RigidBody2D extends PhysicsBody2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -162263,6 +163413,12 @@ export class RigidBody2D extends PhysicsBody2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addConstantForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -164320,6 +165476,11 @@ export class WebRTCPeerConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["initialize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [GodotDictionaryRef<GodotVariant, GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [configuration].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotDictionaryRef<GodotVariant, GodotVariant>]>;
     }
     return this.callDirectTypedMethod("initialize", GODOT_TYPED_METHOD_IDS["WebRTCPeerConnection.initialize"], [configuration].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotDictionaryRef<GodotVariant, GodotVariant>]>;
@@ -164330,6 +165491,13 @@ export class WebRTCPeerConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createDataChannel"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        const directResult = nativeMethod.call(nativeObject);
+        if (isCallOutcome<WebRTCDataChannel, readonly [string, GodotDictionaryRef<GodotVariant, GodotVariant>]>(directResult)) return directResult;
+        return this.wrapTypedObject(WebRTCDataChannel, directResult);
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       const directResult = nativeMethod.apply(nativeObject, [label, options].slice(0, arguments.length));
       if (isCallOutcome<WebRTCDataChannel, readonly [string, GodotDictionaryRef<GodotVariant, GodotVariant>]>(directResult)) return directResult;
       return this.wrapTypedObject(WebRTCDataChannel, directResult);
@@ -164658,6 +165826,12 @@ export class AudioStreamPlayback extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["start2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromPos].slice(0, arguments.length));
       return;
     }
@@ -164667,6 +165841,12 @@ export class AudioStreamPlayback extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["seek2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [time].slice(0, arguments.length));
       return;
     }
@@ -164882,6 +166062,11 @@ export class RegExMatch extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getString", GODOT_TYPED_METHOD_IDS["RegExMatch.get_string"], [name].slice(0, arguments.length)) as string;
@@ -164890,6 +166075,11 @@ export class RegExMatch extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getStart"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getStart", GODOT_TYPED_METHOD_IDS["RegExMatch.get_start"], [name].slice(0, arguments.length)) as GodotInt64;
@@ -164898,6 +166088,11 @@ export class RegExMatch extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getEnd"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [name].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getEnd", GODOT_TYPED_METHOD_IDS["RegExMatch.get_end"], [name].slice(0, arguments.length)) as GodotInt64;
@@ -165438,6 +166633,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createPersistenceContext"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [scope, userCallback].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("createPersistenceContext", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.create_persistence_context"], [scope, userCallback].slice(0, arguments.length)));
@@ -165463,6 +166663,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createNewAnchor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OpenXRAnchorTracker, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OpenXRAnchorTracker, nativeMethod.apply(nativeObject, [transform, spatialContext].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OpenXRAnchorTracker, this.callDirectTypedMethod("createNewAnchor", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.create_new_anchor"], [transform, spatialContext].slice(0, arguments.length)));
@@ -165480,6 +166685,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["persistAnchor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [anchorTracker == null ? anchorTracker : anchorTracker.toNativeTypedObject(), persistenceContext, userCallback].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("persistAnchor", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.persist_anchor"], [anchorTracker, persistenceContext, userCallback].slice(0, arguments.length)));
@@ -165488,6 +166698,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["unpersistAnchor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [anchorTracker == null ? anchorTracker : anchorTracker.toNativeTypedObject(), persistenceContext, userCallback].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("unpersistAnchor", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.unpersist_anchor"], [anchorTracker, persistenceContext, userCallback].slice(0, arguments.length)));
@@ -167227,6 +168442,11 @@ export class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMeshData"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [Transform3D, PackedVector2Array, PackedInt32Array]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [origin, vertices, indices].slice(0, arguments.length)) as void | CallOutcome<void, readonly [Transform3D, PackedVector2Array, PackedInt32Array]>;
     }
     return this.callDirectTypedMethod("setMeshData", GODOT_TYPED_METHOD_IDS["OpenXRPlaneTracker.set_mesh_data"], [origin, vertices, indices].slice(0, arguments.length)) as void | CallOutcome<void, readonly [Transform3D, PackedVector2Array, PackedInt32Array]>;
@@ -167260,6 +168480,11 @@ export class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Shape3D, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Shape3D, nativeMethod.apply(nativeObject, [thickness].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Shape3D, this.callDirectTypedMethod("getShape", GODOT_TYPED_METHOD_IDS["OpenXRPlaneTracker.get_shape"], [thickness].slice(0, arguments.length)));
@@ -167401,6 +168626,13 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createSpatialContext"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        const directResult = nativeMethod.call(nativeObject);
+        if (isCallOutcome<OpenXRFutureResult, readonly [GodotArrayRef<OpenXRSpatialCapabilityConfigurationBaseHeader>, OpenXRStructureBase, CallableVariant | GodotCallableFunction]>(directResult)) return directResult;
+        return this.wrapTypedObject(OpenXRFutureResult, directResult);
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       const directResult = nativeMethod.apply(nativeObject, [capabilityConfigurations, next == null ? next : next.toNativeTypedObject(), userCallback].slice(0, arguments.length));
       if (isCallOutcome<OpenXRFutureResult, readonly [GodotArrayRef<OpenXRSpatialCapabilityConfigurationBaseHeader>, OpenXRStructureBase, CallableVariant | GodotCallableFunction]>(directResult)) return directResult;
       return this.wrapTypedObject(OpenXRFutureResult, directResult);
@@ -167440,6 +168672,13 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["discoverSpatialEntities"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        const directResult = nativeMethod.call(nativeObject);
+        if (isCallOutcome<OpenXRFutureResult, readonly [RidVariant, PackedInt64Array, OpenXRStructureBase, CallableVariant | GodotCallableFunction]>(directResult)) return directResult;
+        return this.wrapTypedObject(OpenXRFutureResult, directResult);
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       const directResult = nativeMethod.apply(nativeObject, [spatialContext, componentTypes, next == null ? next : next.toNativeTypedObject(), userCallback].slice(0, arguments.length));
       if (isCallOutcome<OpenXRFutureResult, readonly [RidVariant, PackedInt64Array, OpenXRStructureBase, CallableVariant | GodotCallableFunction]>(directResult)) return directResult;
       return this.wrapTypedObject(OpenXRFutureResult, directResult);
@@ -167454,6 +168693,11 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["updateSpatialEntities"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotArrayRef<RidVariant>, PackedInt64Array, OpenXRStructureBase]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [spatialContext, entities, componentTypes, next == null ? next : next.toNativeTypedObject()].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotArrayRef<RidVariant>, PackedInt64Array, OpenXRStructureBase]>;
     }
     return this.callDirectTypedMethod("updateSpatialEntities", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.update_spatial_entities"], [spatialContext, entities, componentTypes, next].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotArrayRef<RidVariant>, PackedInt64Array, OpenXRStructureBase]>;
@@ -167489,6 +168733,11 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["querySnapshot"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean | CallOutcome<boolean, readonly [RidVariant, GodotArrayRef<OpenXRSpatialComponentData>, OpenXRStructureBase]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [spatialSnapshot, componentData, next == null ? next : next.toNativeTypedObject()].slice(0, arguments.length)) as boolean | CallOutcome<boolean, readonly [RidVariant, GodotArrayRef<OpenXRSpatialComponentData>, OpenXRStructureBase]>;
     }
     return this.callDirectTypedMethod("querySnapshot", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.query_snapshot"], [spatialSnapshot, componentData, next].slice(0, arguments.length)) as boolean | CallOutcome<boolean, readonly [RidVariant, GodotArrayRef<OpenXRSpatialComponentData>, OpenXRStructureBase]>;
@@ -173303,6 +174552,12 @@ export class MultiplayerSynchronizer extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["updateVisibility"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [forPeer].slice(0, arguments.length));
       return;
     }
@@ -173524,6 +174779,11 @@ export class MultiplayerSpawner extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["spawn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [data].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("spawn", GODOT_TYPED_METHOD_IDS["MultiplayerSpawner.spawn"], [data].slice(0, arguments.length)));
@@ -174407,6 +175667,11 @@ export class JSONRPC extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["processAction"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [action, recurse].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("processAction", GODOT_TYPED_METHOD_IDS["JSONRPC.process_action"], [action, recurse].slice(0, arguments.length)) as GodotVariant;
@@ -174447,6 +175712,11 @@ export class JSONRPC extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["makeResponseError"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotStructuredDictionaryRef<GodotJsonRpcResponseDictionary>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [code, message, id].slice(0, arguments.length)) as GodotStructuredDictionaryRef<GodotJsonRpcResponseDictionary>;
     }
     return this.callDirectTypedMethod("makeResponseError", GODOT_TYPED_METHOD_IDS["JSONRPC.make_response_error"], [code, message, id].slice(0, arguments.length)) as GodotStructuredDictionaryRef<GodotJsonRpcResponseDictionary>;
@@ -174803,6 +176073,12 @@ export class AudioStreamInteractive extends AudioStream {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTransition"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromClip, toClip, fromTime, toTime, fadeMode, fadeBeats, useFillerClip, fillerClip, holdPrevious].slice(0, arguments.length));
       return;
     }
@@ -178294,6 +179570,11 @@ export class InstancePlaceholder extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getStoredValues"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotDictionaryRef<GodotVariant, GodotVariant>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [withOrder].slice(0, arguments.length)) as GodotDictionaryRef<GodotVariant, GodotVariant>;
     }
     return this.callDirectTypedMethod("getStoredValues", GODOT_TYPED_METHOD_IDS["InstancePlaceholder.get_stored_values"], [withOrder].slice(0, arguments.length)) as GodotDictionaryRef<GodotVariant, GodotVariant>;
@@ -178302,6 +179583,11 @@ export class InstancePlaceholder extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createInstance"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [replace, customScene == null ? customScene : customScene.toNativeTypedObject()].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Node, this.callDirectTypedMethod("createInstance", GODOT_TYPED_METHOD_IDS["InstancePlaceholder.create_instance"], [replace, customScene].slice(0, arguments.length)));
@@ -179787,6 +181073,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontDrawGlyph"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fontRid, canvas, size, pos, index, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -179796,6 +181088,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fontDrawGlyphOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fontRid, canvas, size, outlineSize, pos, index, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -179957,6 +181255,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createShapedText"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [direction, orientation].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("createShapedText", GODOT_TYPED_METHOD_IDS["TextServer.create_shaped_text"], [direction, orientation].slice(0, arguments.length)) as RidVariant;
@@ -179982,6 +181285,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextSetDirection"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shaped, direction].slice(0, arguments.length));
       return;
     }
@@ -180051,6 +181360,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextSetOrientation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shaped, orientation].slice(0, arguments.length));
       return;
     }
@@ -180121,6 +181436,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextAddString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean | CallOutcome<boolean, readonly [RidVariant, string, GodotArrayRef<RidVariant>, GodotInt64, GodotDictionaryRef<GodotVariant, GodotVariant>, string, GodotVariant]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, text, fonts, size, opentypeFeatures, language, meta].slice(0, arguments.length)) as boolean | CallOutcome<boolean, readonly [RidVariant, string, GodotArrayRef<RidVariant>, GodotInt64, GodotDictionaryRef<GodotVariant, GodotVariant>, string, GodotVariant]>;
     }
     return this.callDirectTypedMethod("shapedTextAddString", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_add_string"], [shaped, text, fonts, size, opentypeFeatures, language, meta].slice(0, arguments.length)) as boolean | CallOutcome<boolean, readonly [RidVariant, string, GodotArrayRef<RidVariant>, GodotInt64, GodotDictionaryRef<GodotVariant, GodotVariant>, string, GodotVariant]>;
@@ -180129,6 +181449,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextAddObject"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, key, size, inlineAlign, length, baseline].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("shapedTextAddObject", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_add_object"], [shaped, key, size, inlineAlign, length, baseline].slice(0, arguments.length)) as boolean;
@@ -180137,6 +181462,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextResizeObject"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, key, size, inlineAlign, baseline].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("shapedTextResizeObject", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_resize_object"], [shaped, key, size, inlineAlign, baseline].slice(0, arguments.length)) as boolean;
@@ -180203,6 +181533,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedSetSpanUpdateFont"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [RidVariant, GodotInt64, GodotArrayRef<RidVariant>, GodotInt64, GodotDictionaryRef<GodotVariant, GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, index, fonts, size, opentypeFeatures].slice(0, arguments.length)) as void | CallOutcome<void, readonly [RidVariant, GodotInt64, GodotArrayRef<RidVariant>, GodotInt64, GodotDictionaryRef<GodotVariant, GodotVariant>]>;
     }
     return this.callDirectTypedMethod("shapedSetSpanUpdateFont", GODOT_TYPED_METHOD_IDS["TextServer.shaped_set_span_update_font"], [shaped, index, fonts, size, opentypeFeatures].slice(0, arguments.length)) as void | CallOutcome<void, readonly [RidVariant, GodotInt64, GodotArrayRef<RidVariant>, GodotInt64, GodotDictionaryRef<GodotVariant, GodotVariant>]>;
@@ -180291,6 +181626,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextFitToWidth"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, width, justificationFlags].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("shapedTextFitToWidth", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_fit_to_width"], [shaped, width, justificationFlags].slice(0, arguments.length)) as number;
@@ -180367,6 +181707,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetLineBreaksAdv"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array | CallOutcome<PackedInt32Array, readonly [RidVariant, PackedFloat32Array, GodotInt64, boolean, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, width, start, once, breakFlags].slice(0, arguments.length)) as PackedInt32Array | CallOutcome<PackedInt32Array, readonly [RidVariant, PackedFloat32Array, GodotInt64, boolean, number]>;
     }
     return this.callDirectTypedMethod("shapedTextGetLineBreaksAdv", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_line_breaks_adv"], [shaped, width, start, once, breakFlags].slice(0, arguments.length)) as PackedInt32Array | CallOutcome<PackedInt32Array, readonly [RidVariant, PackedFloat32Array, GodotInt64, boolean, number]>;
@@ -180375,6 +181720,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetLineBreaks"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, width, start, breakFlags].slice(0, arguments.length)) as PackedInt32Array;
     }
     return this.callDirectTypedMethod("shapedTextGetLineBreaks", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_line_breaks"], [shaped, width, start, breakFlags].slice(0, arguments.length)) as PackedInt32Array;
@@ -180383,6 +181733,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextGetWordBreaks"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shaped, graphemeFlags, skipGraphemeFlags].slice(0, arguments.length)) as PackedInt32Array;
     }
     return this.callDirectTypedMethod("shapedTextGetWordBreaks", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_word_breaks"], [shaped, graphemeFlags, skipGraphemeFlags].slice(0, arguments.length)) as PackedInt32Array;
@@ -180423,6 +181778,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextOverrunTrimToWidth"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shaped, width, overrunTrimFlags].slice(0, arguments.length));
       return;
     }
@@ -180600,6 +181961,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextDraw"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shaped, canvas, pos, clipL, clipR, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -180609,6 +181976,12 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shapedTextDrawOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shaped, canvas, pos, clipL, clipR, outlineSize, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -180626,6 +181999,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["formatNumber"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [number, language].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("formatNumber", GODOT_TYPED_METHOD_IDS["TextServer.format_number"], [number, language].slice(0, arguments.length)) as string;
@@ -180634,6 +182012,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["parseNumber"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [number, language].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("parseNumber", GODOT_TYPED_METHOD_IDS["TextServer.parse_number"], [number, language].slice(0, arguments.length)) as string;
@@ -180642,6 +182025,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["percentSign"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [language].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("percentSign", GODOT_TYPED_METHOD_IDS["TextServer.percent_sign"], [language].slice(0, arguments.length)) as string;
@@ -180650,6 +182038,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stringGetWordBreaks"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [string, language, charsPerLine].slice(0, arguments.length)) as PackedInt32Array;
     }
     return this.callDirectTypedMethod("stringGetWordBreaks", GODOT_TYPED_METHOD_IDS["TextServer.string_get_word_breaks"], [string, language, charsPerLine].slice(0, arguments.length)) as PackedInt32Array;
@@ -180658,6 +182051,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stringGetCharacterBreaks"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length)) as PackedInt32Array;
     }
     return this.callDirectTypedMethod("stringGetCharacterBreaks", GODOT_TYPED_METHOD_IDS["TextServer.string_get_character_breaks"], [string, language].slice(0, arguments.length)) as PackedInt32Array;
@@ -180708,6 +182106,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stringToUpper"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("stringToUpper", GODOT_TYPED_METHOD_IDS["TextServer.string_to_upper"], [string, language].slice(0, arguments.length)) as string;
@@ -180716,6 +182119,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stringToLower"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("stringToLower", GODOT_TYPED_METHOD_IDS["TextServer.string_to_lower"], [string, language].slice(0, arguments.length)) as string;
@@ -180724,6 +182132,11 @@ export class TextServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stringToTitle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("stringToTitle", GODOT_TYPED_METHOD_IDS["TextServer.string_to_title"], [string, language].slice(0, arguments.length)) as string;
@@ -182894,6 +184307,11 @@ export class Script extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["reload"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [keepState].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("reload", GODOT_TYPED_METHOD_IDS["Script.reload"], [keepState].slice(0, arguments.length)) as number;
@@ -184575,6 +185993,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("getCollisionPoint", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_point"], [collisionIndex].slice(0, arguments.length)) as Vector3;
@@ -184583,6 +186006,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionNormal"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("getCollisionNormal", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_normal"], [collisionIndex].slice(0, arguments.length)) as Vector3;
@@ -184591,6 +186019,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderVelocity"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("getColliderVelocity", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_velocity"], [collisionIndex].slice(0, arguments.length)) as Vector3;
@@ -184599,6 +186032,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderId"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getColliderId", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_id"], [collisionIndex].slice(0, arguments.length)) as GodotInt64;
@@ -184607,6 +186045,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderRid"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getColliderRid", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_rid"], [collisionIndex].slice(0, arguments.length)) as RidVariant;
@@ -184615,6 +186058,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollider"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
@@ -184623,6 +186071,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColliderShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getColliderShape", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_shape"], [collisionIndex].slice(0, arguments.length)) as GodotInt64;
@@ -184631,6 +186084,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionLocalShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCollisionLocalShape", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_local_shape"], [collisionIndex].slice(0, arguments.length)) as GodotInt64;
@@ -184639,6 +186097,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCollisionDepth"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getCollisionDepth", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_depth"], [collisionIndex].slice(0, arguments.length)) as number;
@@ -185760,6 +187223,11 @@ export class PhysicsDirectSpaceState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<GodotPhysicsIntersection3D>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection3D>;
     }
     return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection3D>;
@@ -185776,6 +187244,11 @@ export class PhysicsDirectSpaceState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<GodotPhysicsIntersection3D>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection3D>;
     }
     return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection3D>;
@@ -185792,6 +187265,11 @@ export class PhysicsDirectSpaceState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Vector3>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length)) as GodotArrayRef<Vector3>;
     }
     return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.collide_shape"], [parameters, maxResults].slice(0, arguments.length)) as GodotArrayRef<Vector3>;
@@ -186362,6 +187840,12 @@ export class PhysicsDirectBodyState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyCentralImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse].slice(0, arguments.length));
       return;
     }
@@ -186371,6 +187855,12 @@ export class PhysicsDirectBodyState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
       return;
     }
@@ -186389,6 +187879,12 @@ export class PhysicsDirectBodyState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyCentralForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
       return;
     }
@@ -186398,6 +187894,12 @@ export class PhysicsDirectBodyState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -186416,6 +187918,12 @@ export class PhysicsDirectBodyState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addConstantCentralForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
       return;
     }
@@ -186425,6 +187933,12 @@ export class PhysicsDirectBodyState3D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addConstantForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -191625,6 +193139,11 @@ export class PhysicsDirectSpaceState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<GodotPhysicsIntersection2D>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection2D>;
     }
     return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection2D>;
@@ -191641,6 +193160,11 @@ export class PhysicsDirectSpaceState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["intersectShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<GodotPhysicsIntersection2D>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection2D>;
     }
     return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults].slice(0, arguments.length)) as GodotArrayRef<GodotPhysicsIntersection2D>;
@@ -191657,6 +193181,11 @@ export class PhysicsDirectSpaceState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collideShape"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Vector2>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length)) as GodotArrayRef<Vector2>;
     }
     return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.collide_shape"], [parameters, maxResults].slice(0, arguments.length)) as GodotArrayRef<Vector2>;
@@ -192193,6 +193722,12 @@ export class PhysicsDirectBodyState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
       return;
     }
@@ -192202,6 +193737,12 @@ export class PhysicsDirectBodyState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyCentralForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
       return;
     }
@@ -192211,6 +193752,12 @@ export class PhysicsDirectBodyState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -192229,6 +193776,12 @@ export class PhysicsDirectBodyState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addConstantCentralForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
       return;
     }
@@ -192238,6 +193791,12 @@ export class PhysicsDirectBodyState2D extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addConstantForce"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
       return;
     }
@@ -195984,6 +197543,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColorTexture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [msaa].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getColorTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_color_texture"], [msaa].slice(0, arguments.length)) as RidVariant;
@@ -195992,6 +197556,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getColorLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, msaa].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getColorLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_color_layer"], [layer, msaa].slice(0, arguments.length)) as RidVariant;
@@ -196000,6 +197569,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getDepthTexture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [msaa].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getDepthTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_depth_texture"], [msaa].slice(0, arguments.length)) as RidVariant;
@@ -196008,6 +197582,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getDepthLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, msaa].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getDepthLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_depth_layer"], [layer, msaa].slice(0, arguments.length)) as RidVariant;
@@ -196016,6 +197595,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVelocityTexture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [msaa].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getVelocityTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_velocity_texture"], [msaa].slice(0, arguments.length)) as RidVariant;
@@ -196024,6 +197608,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVelocityLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, msaa].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("getVelocityLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_velocity_layer"], [layer, msaa].slice(0, arguments.length)) as RidVariant;
@@ -207125,6 +208714,11 @@ export class OpenXRAndroidThreadSettingsExtension extends OpenXRExtensionWrapper
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setApplicationThreadType"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [threadType, threadId].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("setApplicationThreadType", GODOT_TYPED_METHOD_IDS["OpenXRAndroidThreadSettingsExtension.set_application_thread_type"], [threadType, threadId].slice(0, arguments.length)) as boolean;
@@ -207306,6 +208900,11 @@ export class OpenXRFutureExtension extends OpenXRExtensionWrapper {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["registerFuture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [future, onSuccess].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("registerFuture", GODOT_TYPED_METHOD_IDS["OpenXRFutureExtension.register_future"], [future, onSuccess].slice(0, arguments.length)));
@@ -208094,6 +209693,11 @@ export class ZIPReader extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["readFile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedByteArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, caseSensitive].slice(0, arguments.length)) as PackedByteArray;
     }
     return this.callDirectTypedMethod("readFile", GODOT_TYPED_METHOD_IDS["ZIPReader.read_file"], [path, caseSensitive].slice(0, arguments.length)) as PackedByteArray;
@@ -208102,6 +209706,11 @@ export class ZIPReader extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fileExists"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, caseSensitive].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("fileExists", GODOT_TYPED_METHOD_IDS["ZIPReader.file_exists"], [path, caseSensitive].slice(0, arguments.length)) as boolean;
@@ -208110,6 +209719,11 @@ export class ZIPReader extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCompressionLevel"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, caseSensitive].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCompressionLevel", GODOT_TYPED_METHOD_IDS["ZIPReader.get_compression_level"], [path, caseSensitive].slice(0, arguments.length)) as GodotInt64;
@@ -208166,6 +209780,11 @@ export class ZIPPacker extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["open"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, append].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("open", GODOT_TYPED_METHOD_IDS["ZIPPacker.open"], [path, append].slice(0, arguments.length)) as number;
@@ -208423,6 +210042,11 @@ export class WebSocketPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectToUrl"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [url, tlsClientOptions == null ? tlsClientOptions : tlsClientOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("connectToUrl", GODOT_TYPED_METHOD_IDS["WebSocketPeer.connect_to_url"], [url, tlsClientOptions].slice(0, arguments.length)) as number;
@@ -208441,6 +210065,11 @@ export class WebSocketPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["send"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [PackedByteArray, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, writeMode].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, number]>;
     }
     return this.callDirectTypedMethod("send", GODOT_TYPED_METHOD_IDS["WebSocketPeer.send"], [message, writeMode].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, number]>;
@@ -208474,6 +210103,12 @@ export class WebSocketPeer extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["close"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [code, reason].slice(0, arguments.length));
       return;
     }
@@ -208858,6 +210493,11 @@ export class WebSocketMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createClient"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [url, tlsClientOptions == null ? tlsClientOptions : tlsClientOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("createClient", GODOT_TYPED_METHOD_IDS["WebSocketMultiplayerPeer.create_client"], [url, tlsClientOptions].slice(0, arguments.length)) as number;
@@ -208866,6 +210506,11 @@ export class WebSocketMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createServer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, bindAddress, tlsServerOptions == null ? tlsServerOptions : tlsServerOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["WebSocketMultiplayerPeer.create_server"], [port, bindAddress, tlsServerOptions].slice(0, arguments.length)) as number;
@@ -209022,6 +210667,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createServer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [GodotArrayRef<GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [channelsConfig].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotArrayRef<GodotVariant>]>;
     }
     return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_server"], [channelsConfig].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotArrayRef<GodotVariant>]>;
@@ -209032,6 +210682,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createClient"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [GodotInt64, GodotArrayRef<GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [peerId, channelsConfig].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotInt64, GodotArrayRef<GodotVariant>]>;
     }
     return this.callDirectTypedMethod("createClient", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_client"], [peerId, channelsConfig].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotInt64, GodotArrayRef<GodotVariant>]>;
@@ -209042,6 +210697,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createMesh"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [GodotInt64, GodotArrayRef<GodotVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [peerId, channelsConfig].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotInt64, GodotArrayRef<GodotVariant>]>;
     }
     return this.callDirectTypedMethod("createMesh", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_mesh"], [peerId, channelsConfig].slice(0, arguments.length)) as number | CallOutcome<number, readonly [GodotInt64, GodotArrayRef<GodotVariant>]>;
@@ -209050,6 +210710,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPeer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [peer == null ? peer : peer.toNativeTypedObject(), peerId, unreliableLifetime].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("addPeer", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.add_peer"], [peer, peerId, unreliableLifetime].slice(0, arguments.length)) as number;
@@ -209221,6 +210886,11 @@ export class VideoStreamPlayback extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["mixAudio"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotInt64, PackedFloat32Array, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [numFrames, buffer, offset].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotInt64, PackedFloat32Array, GodotInt64]>;
     }
     return this.callDirectTypedMethod("mixAudio", GODOT_TYPED_METHOD_IDS["VideoStreamPlayback.mix_audio"], [numFrames, buffer, offset].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotInt64, PackedFloat32Array, GodotInt64]>;
@@ -209443,6 +211113,11 @@ export class UPNPDevice extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPortMapping"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, portInternal, desc, proto, duration].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addPortMapping", GODOT_TYPED_METHOD_IDS["UPNPDevice.add_port_mapping"], [port, portInternal, desc, proto, duration].slice(0, arguments.length)) as GodotInt64;
@@ -209451,6 +211126,11 @@ export class UPNPDevice extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["deletePortMapping"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, proto].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("deletePortMapping", GODOT_TYPED_METHOD_IDS["UPNPDevice.delete_port_mapping"], [port, proto].slice(0, arguments.length)) as GodotInt64;
@@ -209729,6 +211409,11 @@ export class UPNP extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["discover"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [timeout, ttl, deviceFilter].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("discover", GODOT_TYPED_METHOD_IDS["UPNP.discover"], [timeout, ttl, deviceFilter].slice(0, arguments.length)) as GodotInt64;
@@ -209745,6 +211430,11 @@ export class UPNP extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPortMapping"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, portInternal, desc, proto, duration].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addPortMapping", GODOT_TYPED_METHOD_IDS["UPNP.add_port_mapping"], [port, portInternal, desc, proto, duration].slice(0, arguments.length)) as GodotInt64;
@@ -209753,6 +211443,11 @@ export class UPNP extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["deletePortMapping"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, proto].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("deletePortMapping", GODOT_TYPED_METHOD_IDS["UPNP.delete_port_mapping"], [port, proto].slice(0, arguments.length)) as GodotInt64;
@@ -210038,6 +211733,12 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["propagateCheck"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, emitSignal].slice(0, arguments.length));
       return;
     }
@@ -210303,6 +212004,12 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setRangeConfig"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, min, max, step, expr].slice(0, arguments.length));
       return;
     }
@@ -210406,6 +212113,11 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isAnyCollapsed"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [onlyVisible].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isAnyCollapsed", GODOT_TYPED_METHOD_IDS["TreeItem.is_any_collapsed"], [onlyVisible].slice(0, arguments.length)) as boolean;
@@ -210585,6 +212297,12 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCustomBgColor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, color, justOutline].slice(0, arguments.length));
       return;
     }
@@ -210637,6 +212355,12 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addButton"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, button == null ? button : button.toNativeTypedObject(), id, disabled, tooltipText, description].slice(0, arguments.length));
       return;
     }
@@ -210824,6 +212548,11 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createChild"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [index].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("createChild", GODOT_TYPED_METHOD_IDS["TreeItem.create_child"], [index].slice(0, arguments.length)));
@@ -210890,6 +212619,11 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNextInTree"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getNextInTree", GODOT_TYPED_METHOD_IDS["TreeItem.get_next_in_tree"], [wrap].slice(0, arguments.length)));
@@ -210898,6 +212632,11 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPrevInTree"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getPrevInTree", GODOT_TYPED_METHOD_IDS["TreeItem.get_prev_in_tree"], [wrap].slice(0, arguments.length)));
@@ -210906,6 +212645,11 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getNextVisible"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getNextVisible", GODOT_TYPED_METHOD_IDS["TreeItem.get_next_visible"], [wrap].slice(0, arguments.length)));
@@ -210914,6 +212658,11 @@ export class TreeItem extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPrevVisible"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getPrevVisible", GODOT_TYPED_METHOD_IDS["TreeItem.get_prev_visible"], [wrap].slice(0, arguments.length)));
@@ -211584,6 +213333,11 @@ export class Tree extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [parent == null ? parent : parent.toNativeTypedObject(), index].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("createItem", GODOT_TYPED_METHOD_IDS["Tree.create_item"], [parent, index].slice(0, arguments.length)));
@@ -211785,6 +213539,11 @@ export class Tree extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["editSelected"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [forceEdit].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("editSelected", GODOT_TYPED_METHOD_IDS["Tree.edit_selected"], [forceEdit].slice(0, arguments.length)) as boolean;
@@ -211801,6 +213560,11 @@ export class Tree extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getItemAreaRect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Rect2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [item == null ? item : item.toNativeTypedObject(), column, buttonIndex].slice(0, arguments.length)) as Rect2;
     }
     return this.callDirectTypedMethod("getItemAreaRect", GODOT_TYPED_METHOD_IDS["Tree.get_item_area_rect"], [item, column, buttonIndex].slice(0, arguments.length)) as Rect2;
@@ -211960,6 +213724,12 @@ export class Tree extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["scrollToItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [item == null ? item : item.toNativeTypedObject(), centerOnItem].slice(0, arguments.length));
       return;
     }
@@ -212368,6 +214138,11 @@ export class TileSetScenesCollectionSource extends TileSetSource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createSceneTile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [packedScene == null ? packedScene : packedScene.toNativeTypedObject(), idOverride].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("createSceneTile", GODOT_TYPED_METHOD_IDS["TileSetScenesCollectionSource.create_scene_tile"], [packedScene, idOverride].slice(0, arguments.length)) as GodotInt64;
@@ -212689,6 +214464,12 @@ export class TileSetAtlasSource extends TileSetSource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createTile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [atlasCoords, size].slice(0, arguments.length));
       return;
     }
@@ -212707,6 +214488,12 @@ export class TileSetAtlasSource extends TileSetSource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["moveTileInAtlas"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [atlasCoords, newAtlasCoords, newSize].slice(0, arguments.length));
       return;
     }
@@ -212724,6 +214511,11 @@ export class TileSetAtlasSource extends TileSetSource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasRoomForTile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [atlasCoords, size, animationColumns, animationSeparation, framesCount, ignoredTile].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasRoomForTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.has_room_for_tile"], [atlasCoords, size, animationColumns, animationSeparation, framesCount, ignoredTile].slice(0, arguments.length)) as boolean;
@@ -212875,6 +214667,11 @@ export class TileSetAtlasSource extends TileSetSource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [atlasCoords, alternativeIdOverride].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("createAlternativeTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.create_alternative_tile"], [atlasCoords, alternativeIdOverride].slice(0, arguments.length)) as GodotInt64;
@@ -212925,6 +214722,11 @@ export class TileSetAtlasSource extends TileSetSource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getTileTextureRegion"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Rect2i;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [atlasCoords, frame].slice(0, arguments.length)) as Rect2i;
     }
     return this.callDirectTypedMethod("getTileTextureRegion", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_texture_region"], [atlasCoords, frame].slice(0, arguments.length)) as Rect2i;
@@ -213125,6 +214927,11 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSource"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [source == null ? source : source.toNativeTypedObject(), atlasSourceIdOverride].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addSource", GODOT_TYPED_METHOD_IDS["TileSet.add_source"], [source, atlasSourceIdOverride].slice(0, arguments.length)) as GodotInt64;
@@ -213276,6 +215083,12 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addOcclusionLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
       return;
     }
@@ -213345,6 +215158,12 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPhysicsLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
       return;
     }
@@ -213448,6 +215267,12 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTerrainSet"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
       return;
     }
@@ -213500,6 +215325,12 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTerrain"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [terrainSet, toPosition].slice(0, arguments.length));
       return;
     }
@@ -213569,6 +215400,12 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addNavigationLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
       return;
     }
@@ -213638,6 +215475,12 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addCustomDataLayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
       return;
     }
@@ -213843,6 +215686,11 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPattern"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [pattern == null ? pattern : pattern.toNativeTypedObject(), index].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addPattern", GODOT_TYPED_METHOD_IDS["TileSet.add_pattern"], [pattern, index].slice(0, arguments.length)) as GodotInt64;
@@ -213851,6 +215699,11 @@ export class TileSet extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPattern"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TileMapPattern, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TileMapPattern, nativeMethod.apply(nativeObject, [index].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TileMapPattern, this.callDirectTypedMethod("getPattern", GODOT_TYPED_METHOD_IDS["TileSet.get_pattern"], [index].slice(0, arguments.length)));
@@ -213894,6 +215747,12 @@ export class TileMapPattern extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCell"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [coords, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
       return;
     }
@@ -214424,6 +216283,12 @@ export class TileMapLayer extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCell"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [coords, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
       return;
     }
@@ -214524,6 +216389,11 @@ export class TileMapLayer extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsById"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Vector2i>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [sourceId, atlasCoords, alternativeTile].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
     }
     return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
@@ -214565,6 +216435,11 @@ export class TileMapLayer extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainConnect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
     }
     return this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cells_terrain_connect"], [cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
@@ -214575,6 +216450,11 @@ export class TileMapLayer extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
     }
     return this.callDirectTypedMethod("setCellsTerrainPath", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cells_terrain_path"], [path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
@@ -215110,6 +216990,12 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["forceUpdate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [layer].slice(0, arguments.length));
       return;
     }
@@ -215375,6 +217261,12 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCell"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [layer, coords, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
       return;
     }
@@ -215393,6 +217285,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellSourceId"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCellSourceId", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_source_id"], [layer, coords, useProxies].slice(0, arguments.length)) as GodotInt64;
@@ -215401,6 +217298,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAtlasCoords"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2i;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)) as Vector2i;
     }
     return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies].slice(0, arguments.length)) as Vector2i;
@@ -215409,6 +217311,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellAlternativeTile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCellAlternativeTile", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_alternative_tile"], [layer, coords, useProxies].slice(0, arguments.length)) as GodotInt64;
@@ -215417,6 +217324,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCellTileData"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(TileData, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(TileData, nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(TileData, this.callDirectTypedMethod("getCellTileData", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_tile_data"], [layer, coords, useProxies].slice(0, arguments.length)));
@@ -215425,6 +217337,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellFlippedH"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isCellFlippedH", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_h"], [layer, coords, useProxies].slice(0, arguments.length)) as boolean;
@@ -215433,6 +217350,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellFlippedV"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isCellFlippedV", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_v"], [layer, coords, useProxies].slice(0, arguments.length)) as boolean;
@@ -215441,6 +217363,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCellTransposed"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isCellTransposed", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_transposed"], [layer, coords, useProxies].slice(0, arguments.length)) as boolean;
@@ -215498,6 +217425,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainConnect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotInt64, GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotInt64, GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
     }
     return this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMap.set_cells_terrain_connect"], [layer, cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotInt64, GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
@@ -215508,6 +217440,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellsTerrainPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotInt64, GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotInt64, GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
     }
     return this.callDirectTypedMethod("setCellsTerrainPath", GODOT_TYPED_METHOD_IDS["TileMap.set_cells_terrain_path"], [layer, path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotInt64, GodotArrayRef<Vector2i>, GodotInt64, GodotInt64, boolean]>;
@@ -215552,6 +217489,12 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["notifyRuntimeTileDataUpdate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [layer].slice(0, arguments.length));
       return;
     }
@@ -215577,6 +217520,11 @@ export class TileMap extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUsedCellsById"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Vector2i>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [layer, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
     }
     return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
@@ -216145,6 +218093,11 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setDropcap"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [text, font == null ? font : font.toNativeTypedObject(), fontSize, dropcapMargins, language].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("setDropcap", GODOT_TYPED_METHOD_IDS["TextParagraph.set_dropcap"], [text, font, fontSize, dropcapMargins, language].slice(0, arguments.length)) as boolean;
@@ -216162,6 +218115,11 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [text, font == null ? font : font.toNativeTypedObject(), fontSize, language, meta].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("addString", GODOT_TYPED_METHOD_IDS["TextParagraph.add_string"], [text, font, fontSize, language, meta].slice(0, arguments.length)) as boolean;
@@ -216170,6 +218128,11 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addObject"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [key, size, inlineAlign, length, baseline].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("addObject", GODOT_TYPED_METHOD_IDS["TextParagraph.add_object"], [key, size, inlineAlign, length, baseline].slice(0, arguments.length)) as boolean;
@@ -216178,6 +218141,11 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["resizeObject"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [key, size, inlineAlign, baseline].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("resizeObject", GODOT_TYPED_METHOD_IDS["TextParagraph.resize_object"], [key, size, inlineAlign, baseline].slice(0, arguments.length)) as boolean;
@@ -216484,6 +218452,12 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["draw"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, color, dcColor, oversampling].slice(0, arguments.length));
       return;
     }
@@ -216493,6 +218467,12 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, outlineSize, color, dcColor, oversampling].slice(0, arguments.length));
       return;
     }
@@ -216502,6 +218482,12 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, line, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -216511,6 +218497,12 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawLineOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, line, outlineSize, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -216520,6 +218512,12 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawDropcap"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -216529,6 +218527,12 @@ export class TextParagraph extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawDropcapOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, outlineSize, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -216937,6 +218941,11 @@ export class TextLine extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [text, font == null ? font : font.toNativeTypedObject(), fontSize, language, meta].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("addString", GODOT_TYPED_METHOD_IDS["TextLine.add_string"], [text, font, fontSize, language, meta].slice(0, arguments.length)) as boolean;
@@ -216945,6 +218954,11 @@ export class TextLine extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addObject"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [key, size, inlineAlign, length, baseline].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("addObject", GODOT_TYPED_METHOD_IDS["TextLine.add_object"], [key, size, inlineAlign, length, baseline].slice(0, arguments.length)) as boolean;
@@ -216953,6 +218967,11 @@ export class TextLine extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["resizeObject"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [key, size, inlineAlign, baseline].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("resizeObject", GODOT_TYPED_METHOD_IDS["TextLine.resize_object"], [key, size, inlineAlign, baseline].slice(0, arguments.length)) as boolean;
@@ -217136,6 +219155,12 @@ export class TextLine extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["draw"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -217145,6 +219170,12 @@ export class TextLine extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawOutline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [canvas, pos, outlineSize, color, oversampling].slice(0, arguments.length));
       return;
     }
@@ -219084,6 +221115,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineWidth"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getLineWidth", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_width"], [line, wrapIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219134,6 +221170,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeLineAt"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [line, moveCaretsDown].slice(0, arguments.length));
       return;
     }
@@ -219143,6 +221185,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["insertTextAtCaret"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [text, caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219152,6 +221200,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["insertText"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [text, line, column, beforeSelectionBegin, beforeSelectionEnd].slice(0, arguments.length));
       return;
     }
@@ -219194,6 +221248,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["backspace2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219203,6 +221263,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["cut2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219212,6 +221278,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["copy2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219221,6 +221293,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["paste2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219230,6 +221308,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pastePrimaryClipboard2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219394,6 +221478,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineColumnAtPos"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2i;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [position, clampLine, clampColumn].slice(0, arguments.length)) as Vector2i;
     }
     return this.callDirectTypedMethod("getLineColumnAtPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_column_at_pos"], [position, clampLine, clampColumn].slice(0, arguments.length)) as Vector2i;
@@ -219434,6 +221523,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isMouseOverSelection"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [edges, caretIndex].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isMouseOverSelection", GODOT_TYPED_METHOD_IDS["TextEdit.is_mouse_over_selection"], [edges, caretIndex].slice(0, arguments.length)) as boolean;
@@ -219604,6 +221698,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSortedCarets"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [includeIgnoredCarets].slice(0, arguments.length)) as PackedInt32Array;
     }
     return this.callDirectTypedMethod("getSortedCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_sorted_carets"], [includeIgnoredCarets].slice(0, arguments.length)) as PackedInt32Array;
@@ -219612,6 +221711,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["collapseCarets"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromLine, fromColumn, toLine, toColumn, inclusive].slice(0, arguments.length));
       return;
     }
@@ -219664,6 +221769,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCaretVisible"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isCaretVisible", GODOT_TYPED_METHOD_IDS["TextEdit.is_caret_visible"], [caretIndex].slice(0, arguments.length)) as boolean;
@@ -219672,6 +221782,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCaretDrawPos"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as Vector2;
     }
     return this.callDirectTypedMethod("getCaretDrawPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_draw_pos"], [caretIndex].slice(0, arguments.length)) as Vector2;
@@ -219680,6 +221795,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCaretLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [line, adjustViewport, canBeHidden, wrapIndex, caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219689,6 +221810,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCaretLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCaretLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_line"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219697,6 +221823,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCaretColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, adjustViewport, caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219706,6 +221838,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCaretColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCaretColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_column"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219730,6 +221867,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCaretWrapIndex"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getCaretWrapIndex", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_wrap_index"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219738,6 +221880,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getWordUnderCaret"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getWordUnderCaret", GODOT_TYPED_METHOD_IDS["TextEdit.get_word_under_caret"], [caretIndex].slice(0, arguments.length)) as string;
@@ -219874,6 +222021,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["selectWordUnderCaret"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219901,6 +222054,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["select"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [originLine, originColumn, caretLine, caretColumn, caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219910,6 +222069,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["hasSelection"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("hasSelection", GODOT_TYPED_METHOD_IDS["TextEdit.has_selection"], [caretIndex].slice(0, arguments.length)) as boolean;
@@ -219918,6 +222082,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectedText"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getSelectedText", GODOT_TYPED_METHOD_IDS["TextEdit.get_selected_text"], [caretIndex].slice(0, arguments.length)) as string;
@@ -219926,6 +222095,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionAtLineColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [line, column, includeEdges, onlySelections].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_at_line_column"], [line, column, includeEdges, onlySelections].slice(0, arguments.length)) as GodotInt64;
@@ -219934,6 +222108,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getLineRangesFromCarets"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Vector2i>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [onlySelections, mergeAdjacent].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
     }
     return this.callDirectTypedMethod("getLineRangesFromCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
@@ -219942,6 +222121,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionOriginLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionOriginLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_origin_line"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219950,6 +222134,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionOriginColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionOriginColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_origin_column"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219958,6 +222147,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSelectionOriginLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [line, canBeHidden, wrapIndex, caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219967,6 +222162,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSelectionOriginColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, caretIndex].slice(0, arguments.length));
       return;
     }
@@ -219976,6 +222177,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionFromLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionFromLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_from_line"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219984,6 +222190,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionFromColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionFromColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_from_column"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -219992,6 +222203,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionToLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionToLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_to_line"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -220000,6 +222216,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionToColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionToColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_to_column"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -220008,6 +222229,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isCaretAfterSelectionOrigin"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isCaretAfterSelectionOrigin", GODOT_TYPED_METHOD_IDS["TextEdit.is_caret_after_selection_origin"], [caretIndex].slice(0, arguments.length)) as boolean;
@@ -220016,6 +222242,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["deselect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -220025,6 +222257,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["deleteSelection"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -220235,6 +222473,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getScrollPosForLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getScrollPosForLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_scroll_pos_for_line"], [line, wrapIndex].slice(0, arguments.length)) as number;
@@ -220243,6 +222486,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLineAsFirstVisible"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
       return;
     }
@@ -220260,6 +222509,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLineAsCenterVisible"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
       return;
     }
@@ -220269,6 +222524,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setLineAsLastVisible"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
       return;
     }
@@ -220318,6 +222579,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["adjustViewportToCaret"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -220327,6 +222594,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["centerViewportToCaret"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
       return;
     }
@@ -220378,6 +222651,12 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addGutter"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [at].slice(0, arguments.length));
       return;
     }
@@ -220778,6 +223057,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_line"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -220786,6 +223070,11 @@ export class TextEdit extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectionColumn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectionColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_column"], [caretIndex].slice(0, arguments.length)) as GodotInt64;
@@ -220949,6 +223238,11 @@ export class SurfaceTool extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTriangleFan"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [PackedVector3Array, PackedVector2Array, PackedColorArray, PackedVector2Array, PackedVector3Array, GodotArrayRef<Plane>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [vertices, uvs, colors, uv2s, normals, tangents].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector3Array, PackedVector2Array, PackedColorArray, PackedVector2Array, PackedVector3Array, GodotArrayRef<Plane>]>;
     }
     return this.callDirectTypedMethod("addTriangleFan", GODOT_TYPED_METHOD_IDS["SurfaceTool.add_triangle_fan"], [vertices, uvs, colors, uv2s, normals, tangents].slice(0, arguments.length)) as void | CallOutcome<void, readonly [PackedVector3Array, PackedVector2Array, PackedColorArray, PackedVector2Array, PackedVector3Array, GodotArrayRef<Plane>]>;
@@ -220984,6 +223278,12 @@ export class SurfaceTool extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["generateNormals"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [flip].slice(0, arguments.length));
       return;
     }
@@ -221019,6 +223319,11 @@ export class SurfaceTool extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["generateLod"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt32Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [ndThreshold, targetIndexCount].slice(0, arguments.length)) as PackedInt32Array;
     }
     return this.callDirectTypedMethod("generateLod", GODOT_TYPED_METHOD_IDS["SurfaceTool.generate_lod"], [ndThreshold, targetIndexCount].slice(0, arguments.length)) as PackedInt32Array;
@@ -221064,6 +223369,11 @@ export class SurfaceTool extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createFromArrays"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<GodotVariant>, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [arrays, primitiveType].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<GodotVariant>, number]>;
     }
     return this.callDirectTypedMethod("createFromArrays", GODOT_TYPED_METHOD_IDS["SurfaceTool.create_from_arrays"], [arrays, primitiveType].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<GodotVariant>, number]>;
@@ -221090,6 +223400,11 @@ export class SurfaceTool extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["commit"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [existing == null ? existing : existing.toNativeTypedObject(), flags].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("commit", GODOT_TYPED_METHOD_IDS["SurfaceTool.commit"], [existing, flags].slice(0, arguments.length)));
@@ -221240,6 +223555,12 @@ export class SpriteFrames extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addFrame"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [anim, texture == null ? texture : texture.toNativeTypedObject(), duration, atPosition].slice(0, arguments.length));
       return;
     }
@@ -221249,6 +223570,12 @@ export class SpriteFrames extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setFrame"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [anim, idx, texture == null ? texture : texture.toNativeTypedObject(), duration].slice(0, arguments.length));
       return;
     }
@@ -221774,6 +224101,12 @@ export class Skeleton3D extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBoneEnabled"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [boneIdx, enabled].slice(0, arguments.length));
       return;
     }
@@ -221887,6 +224220,12 @@ export class Skeleton3D extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBoneGlobalPoseOverride"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [boneIdx, pose, amount, persistent].slice(0, arguments.length));
       return;
     }
@@ -221940,6 +224279,11 @@ export class Skeleton3D extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["physicalBonesStartSimulation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
     }
     return this.callDirectTypedMethod("physicalBonesStartSimulation", GODOT_TYPED_METHOD_IDS["Skeleton3D.physical_bones_start_simulation"], [bones].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotArrayRef<string>]>;
@@ -222573,6 +224917,11 @@ export class SceneTree extends MainLoop {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createTimer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(SceneTreeTimer, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(SceneTreeTimer, nativeMethod.apply(nativeObject, [timeSec, processAlways, processInPhysics, ignoreTimeScale].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(SceneTreeTimer, this.callDirectTypedMethod("createTimer", GODOT_TYPED_METHOD_IDS["SceneTree.create_timer"], [timeSec, processAlways, processInPhysics, ignoreTimeScale].slice(0, arguments.length)));
@@ -222613,6 +224962,12 @@ export class SceneTree extends MainLoop {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["quit"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [exitCode].slice(0, arguments.length));
       return;
     }
@@ -222784,6 +225139,12 @@ export class SceneTree extends MainLoop {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setMultiplayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [multiplayer == null ? multiplayer : multiplayer.toNativeTypedObject(), rootPath].slice(0, arguments.length));
       return;
     }
@@ -222793,6 +225154,11 @@ export class SceneTree extends MainLoop {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMultiplayer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(MultiplayerAPI, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(MultiplayerAPI, nativeMethod.apply(nativeObject, [forPath].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(MultiplayerAPI, this.callDirectTypedMethod("getMultiplayer", GODOT_TYPED_METHOD_IDS["SceneTree.get_multiplayer"], [forPath].slice(0, arguments.length)));
@@ -222844,6 +225210,12 @@ export class SceneReplicationConfig extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addProperty"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [path, index].slice(0, arguments.length));
       return;
     }
@@ -223376,6 +225748,11 @@ export class SceneMultiplayer extends MultiplayerAPI {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sendBytes"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [PackedByteArray, GodotInt64, number, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bytes, id, mode, channel].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, GodotInt64, number, GodotInt64]>;
     }
     return this.callDirectTypedMethod("sendBytes", GODOT_TYPED_METHOD_IDS["SceneMultiplayer.send_bytes"], [bytes, id, mode, channel].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, GodotInt64, number, GodotInt64]>;
@@ -224392,6 +226769,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addHr"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [width, height, color, alignment, widthInPercent, heightInPercent].slice(0, arguments.length));
       return;
     }
@@ -224401,6 +226784,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addImage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [image == null ? image : image.toNativeTypedObject(), width, height, color, inlineAlign, region, key, pad, tooltip, widthInPercent, heightInPercent, altText].slice(0, arguments.length));
       return;
     }
@@ -224410,6 +226799,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["updateImage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [key, mask, image == null ? image : image.toNativeTypedObject(), width, height, color, inlineAlign, region, pad, tooltip, widthInPercent, heightInPercent].slice(0, arguments.length));
       return;
     }
@@ -224428,6 +226823,11 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["removeParagraph"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [paragraph, noInvalidate].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("removeParagraph", GODOT_TYPED_METHOD_IDS["RichTextLabel.remove_paragraph"], [paragraph, noInvalidate].slice(0, arguments.length)) as boolean;
@@ -224444,6 +226844,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushFont"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), fontSize].slice(0, arguments.length));
       return;
     }
@@ -224536,6 +226942,11 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushParagraph"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [number, number, string, number, number, PackedFloat32Array]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [alignment, baseDirection, language, stParser, justificationFlags, tabStops].slice(0, arguments.length)) as void | CallOutcome<void, readonly [number, number, string, number, number, PackedFloat32Array]>;
     }
     return this.callDirectTypedMethod("pushParagraph", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_paragraph"], [alignment, baseDirection, language, stParser, justificationFlags, tabStops].slice(0, arguments.length)) as void | CallOutcome<void, readonly [number, number, string, number, number, PackedFloat32Array]>;
@@ -224553,6 +226964,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushList"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [level, type, capitalize, bullet].slice(0, arguments.length));
       return;
     }
@@ -224562,6 +226979,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushMeta"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [data, underlineMode, tooltip].slice(0, arguments.length));
       return;
     }
@@ -224589,6 +227012,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushUnderline"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [color].slice(0, arguments.length));
       return;
     }
@@ -224598,6 +227027,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushStrikethrough"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [color].slice(0, arguments.length));
       return;
     }
@@ -224607,6 +227042,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushTable"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [columns, inlineAlign, alignToRow, name].slice(0, arguments.length));
       return;
     }
@@ -224616,6 +227057,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pushDropcap"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [string, font == null ? font : font.toNativeTypedObject(), size, dropcapMargins, color, outlineSize, outlineColor].slice(0, arguments.length));
       return;
     }
@@ -224625,6 +227072,12 @@ export class RichTextLabel extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setTableColumnExpand"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [column, expand, ratio, shrink].slice(0, arguments.length));
       return;
     }
@@ -227383,6 +229836,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["textureCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [RDTextureFormat, RDTextureView, GodotArrayRef<PackedByteArray>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [format == null ? format : format.toNativeTypedObject(), view == null ? view : view.toNativeTypedObject(), data].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RDTextureFormat, RDTextureView, GodotArrayRef<PackedByteArray>]>;
     }
     return this.callDirectTypedMethod("textureCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create"], [format, view, data].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RDTextureFormat, RDTextureView, GodotArrayRef<PackedByteArray>]>;
@@ -227399,6 +229857,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["textureCreateSharedFromSlice"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [view == null ? view : view.toNativeTypedObject(), withTexture, layer, mipmap, mipmaps, sliceType].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("textureCreateSharedFromSlice", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create_shared_from_slice"], [view, withTexture, layer, mipmap, mipmaps, sliceType].slice(0, arguments.length)) as RidVariant;
@@ -227407,6 +229870,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["textureCreateFromExtension"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("textureCreateFromExtension", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create_from_extension"], [type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps].slice(0, arguments.length)) as RidVariant;
@@ -227524,6 +229992,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferFormatCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotArrayRef<RDAttachmentFormat>, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [attachments, viewCount].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotArrayRef<RDAttachmentFormat>, GodotInt64]>;
     }
     return this.callDirectTypedMethod("framebufferFormatCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create"], [attachments, viewCount].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotArrayRef<RDAttachmentFormat>, GodotInt64]>;
@@ -227534,6 +230007,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferFormatCreateMultipass"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotArrayRef<RDAttachmentFormat>, GodotArrayRef<RDFramebufferPass>, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [attachments, passes, viewCount].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotArrayRef<RDAttachmentFormat>, GodotArrayRef<RDFramebufferPass>, GodotInt64]>;
     }
     return this.callDirectTypedMethod("framebufferFormatCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create_multipass"], [attachments, passes, viewCount].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [GodotArrayRef<RDAttachmentFormat>, GodotArrayRef<RDFramebufferPass>, GodotInt64]>;
@@ -227542,6 +230020,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferFormatCreateEmpty"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [samples].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("framebufferFormatCreateEmpty", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create_empty"], [samples].slice(0, arguments.length)) as GodotInt64;
@@ -227550,6 +230033,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferFormatGetTextureSamples"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [format, renderPass].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("framebufferFormatGetTextureSamples", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_get_texture_samples"], [format, renderPass].slice(0, arguments.length)) as number;
@@ -227560,6 +230048,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotArrayRef<RidVariant>, GodotInt64, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [textures, validateWithFormat, viewCount].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotArrayRef<RidVariant>, GodotInt64, GodotInt64]>;
     }
     return this.callDirectTypedMethod("framebufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create"], [textures, validateWithFormat, viewCount].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotArrayRef<RidVariant>, GodotInt64, GodotInt64]>;
@@ -227570,6 +230063,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferCreateMultipass"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotArrayRef<RidVariant>, GodotArrayRef<RDFramebufferPass>, GodotInt64, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [textures, passes, validateWithFormat, viewCount].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotArrayRef<RidVariant>, GodotArrayRef<RDFramebufferPass>, GodotInt64, GodotInt64]>;
     }
     return this.callDirectTypedMethod("framebufferCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create_multipass"], [textures, passes, validateWithFormat, viewCount].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotArrayRef<RidVariant>, GodotArrayRef<RDFramebufferPass>, GodotInt64, GodotInt64]>;
@@ -227578,6 +230076,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["framebufferCreateEmpty"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [size, samples, validateWithFormat].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("framebufferCreateEmpty", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create_empty"], [size, samples, validateWithFormat].slice(0, arguments.length)) as RidVariant;
@@ -227620,6 +230123,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["vertexBufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [sizeBytes, data, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number]>;
     }
     return this.callDirectTypedMethod("vertexBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_buffer_create"], [sizeBytes, data, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number]>;
@@ -227640,6 +230148,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["vertexArrayCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, GodotInt64, GodotArrayRef<RidVariant>, PackedInt64Array]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [vertexCount, vertexFormat, srcBuffers, offsets].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, GodotInt64, GodotArrayRef<RidVariant>, PackedInt64Array]>;
     }
     return this.callDirectTypedMethod("vertexArrayCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_array_create"], [vertexCount, vertexFormat, srcBuffers, offsets].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, GodotInt64, GodotArrayRef<RidVariant>, PackedInt64Array]>;
@@ -227650,6 +230163,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["indexBufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, number, PackedByteArray, boolean, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [sizeIndices, format, data, useRestartIndices, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, number, PackedByteArray, boolean, number]>;
     }
     return this.callDirectTypedMethod("indexBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.index_buffer_create"], [sizeIndices, format, data, useRestartIndices, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, number, PackedByteArray, boolean, number]>;
@@ -227666,6 +230184,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shaderCompileSpirvFromSource"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.apply(nativeObject, [shaderSource == null ? shaderSource : shaderSource.toNativeTypedObject(), allowCache].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(RDShaderSPIRV, this.callDirectTypedMethod("shaderCompileSpirvFromSource", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_compile_spirv_from_source"], [shaderSource, allowCache].slice(0, arguments.length)));
@@ -227674,6 +230197,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shaderCompileBinaryFromSpirv"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedByteArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [spirvData == null ? spirvData : spirvData.toNativeTypedObject(), name].slice(0, arguments.length)) as PackedByteArray;
     }
     return this.callDirectTypedMethod("shaderCompileBinaryFromSpirv", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_compile_binary_from_spirv"], [spirvData, name].slice(0, arguments.length)) as PackedByteArray;
@@ -227682,6 +230210,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shaderCreateFromSpirv"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [spirvData == null ? spirvData : spirvData.toNativeTypedObject(), name].slice(0, arguments.length)) as RidVariant;
     }
     return this.callDirectTypedMethod("shaderCreateFromSpirv", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_create_from_spirv"], [spirvData, name].slice(0, arguments.length)) as RidVariant;
@@ -227692,6 +230225,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["shaderCreateFromBytecode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [PackedByteArray, RidVariant]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [binaryData, placeholderRid].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [PackedByteArray, RidVariant]>;
     }
     return this.callDirectTypedMethod("shaderCreateFromBytecode", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_create_from_bytecode"], [binaryData, placeholderRid].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [PackedByteArray, RidVariant]>;
@@ -227718,6 +230256,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["uniformBufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [sizeBytes, data, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number]>;
     }
     return this.callDirectTypedMethod("uniformBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.uniform_buffer_create"], [sizeBytes, data, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number]>;
@@ -227728,6 +230271,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["storageBufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [sizeBytes, data, usage, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number, number]>;
     }
     return this.callDirectTypedMethod("storageBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.storage_buffer_create"], [sizeBytes, data, usage, creationBits].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, PackedByteArray, number, number]>;
@@ -227738,6 +230286,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["textureBufferCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, number, PackedByteArray]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [sizeBytes, format, data].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, number, PackedByteArray]>;
     }
     return this.callDirectTypedMethod("textureBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_buffer_create"], [sizeBytes, format, data].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [GodotInt64, number, PackedByteArray]>;
@@ -227790,6 +230343,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bufferGetData"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedByteArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [buffer, offsetBytes, sizeBytes].slice(0, arguments.length)) as PackedByteArray;
     }
     return this.callDirectTypedMethod("bufferGetData", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_data"], [buffer, offsetBytes, sizeBytes].slice(0, arguments.length)) as PackedByteArray;
@@ -227798,6 +230356,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bufferGetDataAsync"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [buffer, callback, offsetBytes, sizeBytes].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("bufferGetDataAsync", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_data_async"], [buffer, callback, offsetBytes, sizeBytes].slice(0, arguments.length)) as number;
@@ -227816,6 +230379,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["renderPipelineCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotInt64, GodotInt64, number, RDPipelineRasterizationState, RDPipelineMultisampleState, RDPipelineDepthStencilState, RDPipelineColorBlendState, number, GodotInt64, GodotArrayRef<RDPipelineSpecializationConstant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shader, framebufferFormat, vertexFormat, primitive, rasterizationState == null ? rasterizationState : rasterizationState.toNativeTypedObject(), multisampleState == null ? multisampleState : multisampleState.toNativeTypedObject(), stencilState == null ? stencilState : stencilState.toNativeTypedObject(), colorBlendState == null ? colorBlendState : colorBlendState.toNativeTypedObject(), dynamicStateFlags, forRenderPass, specializationConstants].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotInt64, GodotInt64, number, RDPipelineRasterizationState, RDPipelineMultisampleState, RDPipelineDepthStencilState, RDPipelineColorBlendState, number, GodotInt64, GodotArrayRef<RDPipelineSpecializationConstant>]>;
     }
     return this.callDirectTypedMethod("renderPipelineCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.render_pipeline_create"], [shader, framebufferFormat, vertexFormat, primitive, rasterizationState, multisampleState, stencilState, colorBlendState, dynamicStateFlags, forRenderPass, specializationConstants].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotInt64, GodotInt64, number, RDPipelineRasterizationState, RDPipelineMultisampleState, RDPipelineDepthStencilState, RDPipelineColorBlendState, number, GodotInt64, GodotArrayRef<RDPipelineSpecializationConstant>]>;
@@ -227834,6 +230402,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["computePipelineCreate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotArrayRef<RDPipelineSpecializationConstant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [shader, specializationConstants].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotArrayRef<RDPipelineSpecializationConstant>]>;
     }
     return this.callDirectTypedMethod("computePipelineCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.compute_pipeline_create"], [shader, specializationConstants].slice(0, arguments.length)) as RidVariant | CallOutcome<RidVariant, readonly [RidVariant, GodotArrayRef<RDPipelineSpecializationConstant>]>;
@@ -227850,6 +230423,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["screenGetWidth"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [screen].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("screenGetWidth", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_width"], [screen].slice(0, arguments.length)) as GodotInt64;
@@ -227858,6 +230436,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["screenGetHeight"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [screen].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("screenGetHeight", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_height"], [screen].slice(0, arguments.length)) as GodotInt64;
@@ -227866,6 +230449,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["screenGetFramebufferFormat"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [screen].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("screenGetFramebufferFormat", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_framebuffer_format"], [screen].slice(0, arguments.length)) as GodotInt64;
@@ -227874,6 +230462,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListBeginForScreen"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [screen, clearColor].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("drawListBeginForScreen", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin_for_screen"], [screen, clearColor].slice(0, arguments.length)) as GodotInt64;
@@ -227884,6 +230477,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListBegin"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64 | CallOutcome<GodotInt64, readonly [RidVariant, number, PackedColorArray, number, GodotInt64, Rect2, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [RidVariant, number, PackedColorArray, number, GodotInt64, Rect2, GodotInt64]>;
     }
     return this.callDirectTypedMethod("drawListBegin", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin"], [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb].slice(0, arguments.length)) as GodotInt64 | CallOutcome<GodotInt64, readonly [RidVariant, number, PackedColorArray, number, GodotInt64, Rect2, GodotInt64]>;
@@ -227894,6 +230492,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListBeginSplit"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt64Array | CallOutcome<PackedInt64Array, readonly [RidVariant, GodotInt64, number, number, number, number, PackedColorArray, number, GodotInt64, Rect2, GodotArrayRef<RidVariant>]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, storageTextures].slice(0, arguments.length)) as PackedInt64Array | CallOutcome<PackedInt64Array, readonly [RidVariant, GodotInt64, number, number, number, number, PackedColorArray, number, GodotInt64, Rect2, GodotArrayRef<RidVariant>]>;
     }
     return this.callDirectTypedMethod("drawListBeginSplit", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin_split"], [framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, storageTextures].slice(0, arguments.length)) as PackedInt64Array | CallOutcome<PackedInt64Array, readonly [RidVariant, GodotInt64, number, number, number, number, PackedColorArray, number, GodotInt64, Rect2, GodotArrayRef<RidVariant>]>;
@@ -227940,6 +230543,11 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListBindVertexBuffersFormat"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [GodotInt64, GodotInt64, GodotInt64, GodotArrayRef<RidVariant>, PackedInt64Array]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [drawList, vertexFormat, vertexCount, vertexBuffers, offsets].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotInt64, GodotInt64, GodotInt64, GodotArrayRef<RidVariant>, PackedInt64Array]>;
     }
     return this.callDirectTypedMethod("drawListBindVertexBuffersFormat", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_bind_vertex_buffers_format"], [drawList, vertexFormat, vertexCount, vertexBuffers, offsets].slice(0, arguments.length)) as void | CallOutcome<void, readonly [GodotInt64, GodotInt64, GodotInt64, GodotArrayRef<RidVariant>, PackedInt64Array]>;
@@ -227967,6 +230575,12 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListDraw"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [drawList, useIndices, instances, proceduralVertexCount].slice(0, arguments.length));
       return;
     }
@@ -227976,6 +230590,12 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListDrawIndirect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [drawList, useIndices, buffer, offset, drawCount, stride].slice(0, arguments.length));
       return;
     }
@@ -227985,6 +230605,12 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["drawListEnableScissor"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [drawList, rect].slice(0, arguments.length));
       return;
     }
@@ -228200,6 +230826,12 @@ export class RenderingDevice extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["barrier"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [from, to].slice(0, arguments.length));
       return;
     }
@@ -228428,6 +231060,11 @@ export class RegEx extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["compile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [pattern, showError].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("compile", GODOT_TYPED_METHOD_IDS["RegEx.compile"], [pattern, showError].slice(0, arguments.length)) as number;
@@ -228436,6 +231073,11 @@ export class RegEx extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["search"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(RegExMatch, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(RegExMatch, nativeMethod.apply(nativeObject, [subject, offset, end].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(RegExMatch, this.callDirectTypedMethod("search", GODOT_TYPED_METHOD_IDS["RegEx.search"], [subject, offset, end].slice(0, arguments.length)));
@@ -228444,6 +231086,11 @@ export class RegEx extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["searchAll"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<RegExMatch>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [subject, offset, end].slice(0, arguments.length)) as GodotArrayRef<RegExMatch>;
     }
     return this.callDirectTypedMethod("searchAll", GODOT_TYPED_METHOD_IDS["RegEx.search_all"], [subject, offset, end].slice(0, arguments.length)) as GodotArrayRef<RegExMatch>;
@@ -228452,6 +231099,11 @@ export class RegEx extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sub"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [subject, replacement, all, offset, end].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("sub", GODOT_TYPED_METHOD_IDS["RegEx.sub"], [subject, replacement, all, offset, end].slice(0, arguments.length)) as string;
@@ -228540,6 +231192,12 @@ export class RDShaderFile extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setBytecode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [bytecode == null ? bytecode : bytecode.toNativeTypedObject(), version].slice(0, arguments.length));
       return;
     }
@@ -228549,6 +231207,11 @@ export class RDShaderFile extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSpirv"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.apply(nativeObject, [version].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(RDShaderSPIRV, this.callDirectTypedMethod("getSpirv", GODOT_TYPED_METHOD_IDS["RDShaderFile.get_spirv"], [version].slice(0, arguments.length)));
@@ -228760,6 +231423,12 @@ export class PortableCompressedTexture2D extends Texture2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createFromImage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [image == null ? image : image.toNativeTypedObject(), compressionMode, normalMap, lossyQuality].slice(0, arguments.length));
       return;
     }
@@ -229182,6 +231851,11 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["activateItemByEvent"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), forGlobalOnly].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("activateItemByEvent", GODOT_TYPED_METHOD_IDS["PopupMenu.activate_item_by_event"], [event, forGlobalOnly].slice(0, arguments.length)) as boolean;
@@ -229215,6 +231889,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229224,6 +231904,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229233,6 +231919,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addCheckItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229242,6 +231934,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconCheckItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229251,6 +231949,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addRadioCheckItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229260,6 +231964,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconRadioCheckItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229269,6 +231979,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addMultistateItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, maxStates, defaultState, id, accel].slice(0, arguments.length));
       return;
     }
@@ -229278,6 +231994,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global, allowEcho].slice(0, arguments.length));
       return;
     }
@@ -229287,6 +232009,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global, allowEcho].slice(0, arguments.length));
       return;
     }
@@ -229296,6 +232024,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addCheckShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
       return;
     }
@@ -229305,6 +232039,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconCheckShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
       return;
     }
@@ -229314,6 +232054,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addRadioCheckShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
       return;
     }
@@ -229323,6 +232069,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconRadioCheckShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
       return;
     }
@@ -229332,6 +232084,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSubmenuItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, submenu, id].slice(0, arguments.length));
       return;
     }
@@ -229341,6 +232099,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSubmenuNodeItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, submenu == null ? submenu : submenu.toNativeTypedObject(), id].slice(0, arguments.length));
       return;
     }
@@ -229512,6 +232276,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setItemShortcut"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [index, shortcut == null ? shortcut : shortcut.toNativeTypedObject(), global].slice(0, arguments.length));
       return;
     }
@@ -229819,6 +232589,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSeparator"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, id].slice(0, arguments.length));
       return;
     }
@@ -229828,6 +232604,12 @@ export class PopupMenu extends Popup {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["clear"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [freeSubmenus].slice(0, arguments.length));
       return;
     }
@@ -231254,6 +234036,12 @@ export class PhysicalBone3D extends PhysicsBody3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["applyImpulse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
       return;
     }
@@ -231762,6 +234550,12 @@ export class OptionButton extends Button {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [label, id].slice(0, arguments.length));
       return;
     }
@@ -231771,6 +234565,12 @@ export class OptionButton extends Button {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id].slice(0, arguments.length));
       return;
     }
@@ -231915,6 +234715,12 @@ export class OptionButton extends Button {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSeparator"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [text].slice(0, arguments.length));
       return;
     }
@@ -232017,6 +234823,11 @@ export class OptionButton extends Button {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getSelectableItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromLast].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getSelectableItem", GODOT_TYPED_METHOD_IDS["OptionButton.get_selectable_item"], [fromLast].slice(0, arguments.length)) as GodotInt64;
@@ -234561,6 +237372,12 @@ export class Line2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, index].slice(0, arguments.length));
       return;
     }
@@ -235468,6 +238285,11 @@ export class ItemList extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [text, icon == null ? icon : icon.toNativeTypedObject(), selectable].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addItem", GODOT_TYPED_METHOD_IDS["ItemList.add_item"], [text, icon, selectable].slice(0, arguments.length)) as GodotInt64;
@@ -235476,6 +238298,11 @@ export class ItemList extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addIconItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [icon == null ? icon : icon.toNativeTypedObject(), selectable].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addIconItem", GODOT_TYPED_METHOD_IDS["ItemList.add_icon_item"], [icon, selectable].slice(0, arguments.length)) as GodotInt64;
@@ -235705,6 +238532,11 @@ export class ItemList extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getItemRect"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Rect2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [idx, expand].slice(0, arguments.length)) as Rect2;
     }
     return this.callDirectTypedMethod("getItemRect", GODOT_TYPED_METHOD_IDS["ItemList.get_item_rect"], [idx, expand].slice(0, arguments.length)) as Rect2;
@@ -235747,6 +238579,12 @@ export class ItemList extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["select"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [idx, single].slice(0, arguments.length));
       return;
     }
@@ -236072,6 +238910,11 @@ export class ItemList extends Control {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getItemAtPosition"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [position, exact].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getItemAtPosition", GODOT_TYPED_METHOD_IDS["ItemList.get_item_at_position"], [position, exact].slice(0, arguments.length)) as GodotInt64;
@@ -236634,6 +239477,11 @@ export class ImporterMesh extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSurface"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [number, GodotArrayRef<GodotVariant>, GodotArrayRef<GodotArray<GodotVariant>>, GodotDictionaryRef<GodotVariant, GodotVariant>, Material, string, GodotInt64]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [primitive, arrays, blendShapes, lods, material == null ? material : material.toNativeTypedObject(), name, flags].slice(0, arguments.length)) as void | CallOutcome<void, readonly [number, GodotArrayRef<GodotVariant>, GodotArrayRef<GodotArray<GodotVariant>>, GodotDictionaryRef<GodotVariant, GodotVariant>, Material, string, GodotInt64]>;
     }
     return this.callDirectTypedMethod("addSurface", GODOT_TYPED_METHOD_IDS["ImporterMesh.add_surface"], [primitive, arrays, blendShapes, lods, material, name, flags].slice(0, arguments.length)) as void | CallOutcome<void, readonly [number, GodotArrayRef<GodotVariant>, GodotArrayRef<GodotArray<GodotVariant>>, GodotDictionaryRef<GodotVariant, GodotVariant>, Material, string, GodotInt64]>;
@@ -236750,6 +239598,11 @@ export class ImporterMesh extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMesh"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [baseMesh == null ? baseMesh : baseMesh.toNativeTypedObject()].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("getMesh", GODOT_TYPED_METHOD_IDS["ImporterMesh.get_mesh"], [baseMesh].slice(0, arguments.length)));
@@ -236805,6 +239658,12 @@ export class ImmediateMesh extends Mesh {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["surfaceBegin"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [primitive, material == null ? material : material.toNativeTypedObject()].slice(0, arguments.length));
       return;
     }
@@ -237188,6 +240047,11 @@ export class HTTPRequest extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["request"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [string, PackedStringArray, number, string]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [url, customHeaders, method, requestData].slice(0, arguments.length)) as number | CallOutcome<number, readonly [string, PackedStringArray, number, string]>;
     }
     return this.callDirectTypedMethod("request", GODOT_TYPED_METHOD_IDS["HTTPRequest.request"], [url, customHeaders, method, requestData].slice(0, arguments.length)) as number | CallOutcome<number, readonly [string, PackedStringArray, number, string]>;
@@ -237198,6 +240062,11 @@ export class HTTPRequest extends Node {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["requestRaw"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [string, PackedStringArray, number, PackedByteArray]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [url, customHeaders, method, requestDataRaw].slice(0, arguments.length)) as number | CallOutcome<number, readonly [string, PackedStringArray, number, PackedByteArray]>;
     }
     return this.callDirectTypedMethod("requestRaw", GODOT_TYPED_METHOD_IDS["HTTPRequest.request_raw"], [url, customHeaders, method, requestDataRaw].slice(0, arguments.length)) as number | CallOutcome<number, readonly [string, PackedStringArray, number, PackedByteArray]>;
@@ -237985,6 +240854,12 @@ export class GridMap extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCellItem"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, item, orientation].slice(0, arguments.length));
       return;
     }
@@ -238168,6 +241043,12 @@ export class GridMap extends Node3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["makeBakedMeshes"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [genLightmapUv, lightmapUvTexelSize].slice(0, arguments.length));
       return;
     }
@@ -238337,6 +241218,12 @@ export class GraphNode extends GraphElement {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSlot"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [slotIndex, enableLeftPort, typeLeft, colorLeft, enableRightPort, typeRight, colorRight, customIconLeft == null ? customIconLeft : customIconLeft.toNativeTypedObject(), customIconRight == null ? customIconRight : customIconRight.toNativeTypedObject(), drawStylebox].slice(0, arguments.length));
       return;
     }
@@ -239579,6 +242466,12 @@ export class FileDialog extends ConfirmationDialog {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addFilter"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [filter, description, mimeType].slice(0, arguments.length));
       return;
     }
@@ -239991,6 +242884,11 @@ export class Expression extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["parse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [string, PackedStringArray]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [expression, inputNames].slice(0, arguments.length)) as number | CallOutcome<number, readonly [string, PackedStringArray]>;
     }
     return this.callDirectTypedMethod("parse", GODOT_TYPED_METHOD_IDS["Expression.parse"], [expression, inputNames].slice(0, arguments.length)) as number | CallOutcome<number, readonly [string, PackedStringArray]>;
@@ -240001,6 +242899,11 @@ export class Expression extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["execute"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant | CallOutcome<GodotVariant, readonly [GodotArrayRef<GodotVariant>, Object, boolean, boolean]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [inputs, baseInstance == null ? baseInstance : baseInstance.toNativeTypedObject(), showError, constCallsOnly].slice(0, arguments.length)) as GodotVariant | CallOutcome<GodotVariant, readonly [GodotArrayRef<GodotVariant>, Object, boolean, boolean]>;
     }
     return this.callDirectTypedMethod("execute", GODOT_TYPED_METHOD_IDS["Expression.execute"], [inputs, baseInstance, showError, constCallsOnly].slice(0, arguments.length)) as GodotVariant | CallOutcome<GodotVariant, readonly [GodotArrayRef<GodotVariant>, Object, boolean, boolean]>;
@@ -240153,6 +243056,11 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createServer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, maxClients, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["ENetMultiplayerPeer.create_server"], [port, maxClients, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length)) as number;
@@ -240161,6 +243069,11 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createClient"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [address, port, channelCount, inBandwidth, outBandwidth, localPort].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("createClient", GODOT_TYPED_METHOD_IDS["ENetMultiplayerPeer.create_client"], [address, port, channelCount, inBandwidth, outBandwidth, localPort].slice(0, arguments.length)) as number;
@@ -240228,6 +243141,11 @@ export class ENetConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createHostBound"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("createHostBound", GODOT_TYPED_METHOD_IDS["ENetConnection.create_host_bound"], [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length)) as number;
@@ -240236,6 +243154,11 @@ export class ENetConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createHost"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("createHost", GODOT_TYPED_METHOD_IDS["ENetConnection.create_host"], [maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length)) as number;
@@ -240253,6 +243176,11 @@ export class ENetConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectToHost"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(ENetPacketPeer, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(ENetPacketPeer, nativeMethod.apply(nativeObject, [address, port, channels, data].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(ENetPacketPeer, this.callDirectTypedMethod("connectToHost", GODOT_TYPED_METHOD_IDS["ENetConnection.connect_to_host"], [address, port, channels, data].slice(0, arguments.length)));
@@ -240261,6 +243189,11 @@ export class ENetConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["service"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<GodotVariant>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [timeout].slice(0, arguments.length)) as GodotArrayRef<GodotVariant>;
     }
     return this.callDirectTypedMethod("service", GODOT_TYPED_METHOD_IDS["ENetConnection.service"], [timeout].slice(0, arguments.length)) as GodotArrayRef<GodotVariant>;
@@ -240278,6 +243211,12 @@ export class ENetConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bandwidthLimit"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [inBandwidth, outBandwidth].slice(0, arguments.length));
       return;
     }
@@ -240323,6 +243262,11 @@ export class ENetConnection extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["dtlsClientSetup"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [hostname, clientOptions == null ? clientOptions : clientOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("dtlsClientSetup", GODOT_TYPED_METHOD_IDS["ENetConnection.dtls_client_setup"], [hostname, clientOptions].slice(0, arguments.length)) as number;
@@ -241373,6 +244317,12 @@ export class Curve3D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, in_, out, index].slice(0, arguments.length));
       return;
     }
@@ -241543,6 +244493,11 @@ export class Curve3D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sampleBaked"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [offset, cubic].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked"], [offset, cubic].slice(0, arguments.length)) as Vector3;
@@ -241551,6 +244506,11 @@ export class Curve3D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sampleBakedWithRotation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Transform3D;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [offset, cubic, applyTilt].slice(0, arguments.length)) as Transform3D;
     }
     return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked_with_rotation"], [offset, cubic, applyTilt].slice(0, arguments.length)) as Transform3D;
@@ -241559,6 +244519,11 @@ export class Curve3D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sampleBakedUpVector"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [offset, applyTilt].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("sampleBakedUpVector", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked_up_vector"], [offset, applyTilt].slice(0, arguments.length)) as Vector3;
@@ -241607,6 +244572,11 @@ export class Curve3D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tessellate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector3Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [maxStages, toleranceDegrees].slice(0, arguments.length)) as PackedVector3Array;
     }
     return this.callDirectTypedMethod("tessellate", GODOT_TYPED_METHOD_IDS["Curve3D.tessellate"], [maxStages, toleranceDegrees].slice(0, arguments.length)) as PackedVector3Array;
@@ -241615,6 +244585,11 @@ export class Curve3D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tessellateEvenLength"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector3Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [maxStages, toleranceLength].slice(0, arguments.length)) as PackedVector3Array;
     }
     return this.callDirectTypedMethod("tessellateEvenLength", GODOT_TYPED_METHOD_IDS["Curve3D.tessellate_even_length"], [maxStages, toleranceLength].slice(0, arguments.length)) as PackedVector3Array;
@@ -241718,6 +244693,12 @@ export class Curve2D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position, in_, out, index].slice(0, arguments.length));
       return;
     }
@@ -241837,6 +244818,11 @@ export class Curve2D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sampleBaked"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [offset, cubic].slice(0, arguments.length)) as Vector2;
     }
     return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked"], [offset, cubic].slice(0, arguments.length)) as Vector2;
@@ -241845,6 +244831,11 @@ export class Curve2D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["sampleBakedWithRotation"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Transform2D;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [offset, cubic].slice(0, arguments.length)) as Transform2D;
     }
     return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked_with_rotation"], [offset, cubic].slice(0, arguments.length)) as Transform2D;
@@ -241877,6 +244868,11 @@ export class Curve2D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tessellate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector2Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [maxStages, toleranceDegrees].slice(0, arguments.length)) as PackedVector2Array;
     }
     return this.callDirectTypedMethod("tessellate", GODOT_TYPED_METHOD_IDS["Curve2D.tessellate"], [maxStages, toleranceDegrees].slice(0, arguments.length)) as PackedVector2Array;
@@ -241885,6 +244881,11 @@ export class Curve2D extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["tessellateEvenLength"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector2Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [maxStages, toleranceLength].slice(0, arguments.length)) as PackedVector2Array;
     }
     return this.callDirectTypedMethod("tessellateEvenLength", GODOT_TYPED_METHOD_IDS["Curve2D.tessellate_even_length"], [maxStages, toleranceLength].slice(0, arguments.length)) as PackedVector2Array;
@@ -242126,6 +245127,11 @@ export class Curve extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [position, leftTangent, rightTangent, leftMode, rightMode].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addPoint", GODOT_TYPED_METHOD_IDS["Curve.add_point"], [position, leftTangent, rightTangent, leftMode, rightMode].slice(0, arguments.length)) as GodotInt64;
@@ -243218,6 +246224,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["convertIndent"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [fromLine, toLine].slice(0, arguments.length));
       return;
     }
@@ -243653,6 +246665,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setCodeRegionTags"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [start, end].slice(0, arguments.length));
       return;
     }
@@ -243678,6 +246696,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addStringDelimiter"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [startKey, endKey, lineOnly].slice(0, arguments.length));
       return;
     }
@@ -243731,6 +246755,11 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isInString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [line, column].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("isInString", GODOT_TYPED_METHOD_IDS["CodeEdit.is_in_string"], [line, column].slice(0, arguments.length)) as GodotInt64;
@@ -243739,6 +246768,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addCommentDelimiter"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [startKey, endKey, lineOnly].slice(0, arguments.length));
       return;
     }
@@ -243792,6 +246827,11 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isInComment"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [line, column].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("isInComment", GODOT_TYPED_METHOD_IDS["CodeEdit.is_in_comment"], [line, column].slice(0, arguments.length)) as GodotInt64;
@@ -243858,6 +246898,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["requestCodeCompletion2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
       return;
     }
@@ -243867,6 +246913,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addCodeCompletionOption"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [type, displayText, insertText, textColor, icon == null ? icon : icon.toNativeTypedObject(), value, location].slice(0, arguments.length));
       return;
     }
@@ -243918,6 +246970,12 @@ export class CodeEdit extends TextEdit {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["confirmCodeCompletion2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [replace].slice(0, arguments.length));
       return;
     }
@@ -244150,6 +247208,12 @@ export class BitMap extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createFromImageAlpha"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [image == null ? image : image.toNativeTypedObject(), threshold].slice(0, arguments.length));
       return;
     }
@@ -244244,6 +247308,11 @@ export class BitMap extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["opaqueToPolygons"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<PackedVector2Array>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [rect, epsilon].slice(0, arguments.length)) as GodotArrayRef<PackedVector2Array>;
     }
     return this.callDirectTypedMethod("opaqueToPolygons", GODOT_TYPED_METHOD_IDS["BitMap.opaque_to_polygons"], [rect, epsilon].slice(0, arguments.length)) as GodotArrayRef<PackedVector2Array>;
@@ -244420,6 +247489,12 @@ export class AudioStreamRandomizer extends AudioStream {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addStream"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [index, stream == null ? stream : stream.toNativeTypedObject(), weight].slice(0, arguments.length));
       return;
     }
@@ -244587,6 +247662,11 @@ export class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playStream"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [stream == null ? stream : stream.toNativeTypedObject(), fromOffset, volumeDb, pitchScale, playbackType, bus].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("playStream", GODOT_TYPED_METHOD_IDS["AudioStreamPlaybackPolyphonic.play_stream"], [stream, fromOffset, volumeDb, pitchScale, playbackType, bus].slice(0, arguments.length)) as GodotInt64;
@@ -244981,6 +248061,11 @@ export class AudioEffectSpectrumAnalyzerInstance extends AudioEffectInstance {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMagnitudeForFrequencyRange"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector2;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromHz, toHz, mode].slice(0, arguments.length)) as Vector2;
     }
     return this.callDirectTypedMethod("getMagnitudeForFrequencyRange", GODOT_TYPED_METHOD_IDS["AudioEffectSpectrumAnalyzerInstance.get_magnitude_for_frequency_range"], [fromHz, toHz, mode].slice(0, arguments.length)) as Vector2;
@@ -245159,6 +248244,11 @@ export class ArrayMesh extends Mesh {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addSurfaceFromArrays"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [number, GodotArrayRef<GodotVariant>, GodotArrayRef<GodotArray<GodotVariant>>, GodotDictionaryRef<GodotVariant, GodotVariant>, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [primitive, arrays, blendShapes, lods, flags].slice(0, arguments.length)) as void | CallOutcome<void, readonly [number, GodotArrayRef<GodotVariant>, GodotArrayRef<GodotArray<GodotVariant>>, GodotDictionaryRef<GodotVariant, GodotVariant>, number]>;
     }
     return this.callDirectTypedMethod("addSurfaceFromArrays", GODOT_TYPED_METHOD_IDS["ArrayMesh.add_surface_from_arrays"], [primitive, arrays, blendShapes, lods, flags].slice(0, arguments.length)) as void | CallOutcome<void, readonly [number, GodotArrayRef<GodotVariant>, GodotArrayRef<GodotArray<GodotVariant>>, GodotDictionaryRef<GodotVariant, GodotVariant>, number]>;
@@ -245812,6 +248902,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["play"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, customBlend, customSpeed, fromEnd].slice(0, arguments.length));
       return;
     }
@@ -245821,6 +248917,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playSectionWithMarkers"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, startMarker, endMarker, customBlend, customSpeed, fromEnd].slice(0, arguments.length));
       return;
     }
@@ -245830,6 +248932,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playSection"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, startTime, endTime, customBlend, customSpeed, fromEnd].slice(0, arguments.length));
       return;
     }
@@ -245839,6 +248947,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playBackwards"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, customBlend].slice(0, arguments.length));
       return;
     }
@@ -245848,6 +248962,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playSectionWithMarkersBackwards"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, startMarker, endMarker, customBlend].slice(0, arguments.length));
       return;
     }
@@ -245857,6 +248977,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playSectionBackwards"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, startTime, endTime, customBlend].slice(0, arguments.length));
       return;
     }
@@ -245866,6 +248992,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playWithCapture"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, duration, customBlend, customSpeed, fromEnd, transType, easeType].slice(0, arguments.length));
       return;
     }
@@ -245884,6 +249016,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["stop"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [keepState].slice(0, arguments.length));
       return;
     }
@@ -246044,6 +249182,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSectionWithMarkers"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [startMarker, endMarker].slice(0, arguments.length));
       return;
     }
@@ -246053,6 +249197,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setSection"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [startTime, endTime].slice(0, arguments.length));
       return;
     }
@@ -246095,6 +249245,12 @@ export class AnimationPlayer extends AnimationMixer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["seek"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [seconds, update, updateOnly].slice(0, arguments.length));
       return;
     }
@@ -246191,6 +249347,12 @@ export class AnimationNodeStateMachinePlayback extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["travel"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [toNode, resetOnTeleport].slice(0, arguments.length));
       return;
     }
@@ -246200,6 +249362,12 @@ export class AnimationNodeStateMachinePlayback extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["start"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [node, reset].slice(0, arguments.length));
       return;
     }
@@ -246415,6 +249583,12 @@ export class AnimationNodeStateMachine extends AnimationRootNode {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addNode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, node == null ? node : node.toNativeTypedObject(), position].slice(0, arguments.length));
       return;
     }
@@ -246695,6 +249869,12 @@ export class AnimationNodeBlendTree extends AnimationRootNode {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addNode"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, node == null ? node : node.toNativeTypedObject(), position].slice(0, arguments.length));
       return;
     }
@@ -247098,6 +250278,12 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addBlendPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), pos, atIndex].slice(0, arguments.length));
       return;
     }
@@ -247158,6 +250344,12 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTriangle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [x, y, z, atIndex].slice(0, arguments.length));
       return;
     }
@@ -247526,6 +250718,12 @@ export class AnimationNodeBlendSpace1D extends AnimationRootNode {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addBlendPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), pos, atIndex].slice(0, arguments.length));
       return;
     }
@@ -247810,6 +251008,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addTrack"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [type, atPosition].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("addTrack", GODOT_TYPED_METHOD_IDS["Animation.add_track"], [type, atPosition].slice(0, arguments.length)) as GodotInt64;
@@ -247970,6 +251173,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["positionTrackInterpolate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("positionTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.position_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length)) as Vector3;
@@ -247978,6 +251186,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["rotationTrackInterpolate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Quaternion;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length)) as Quaternion;
     }
     return this.callDirectTypedMethod("rotationTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.rotation_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length)) as Quaternion;
@@ -247986,6 +251199,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["scaleTrackInterpolate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as Vector3;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length)) as Vector3;
     }
     return this.callDirectTypedMethod("scaleTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.scale_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length)) as Vector3;
@@ -247994,6 +251212,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["blendShapeTrackInterpolate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("blendShapeTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.blend_shape_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length)) as number;
@@ -248002,6 +251225,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["trackInsertKey"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, time, key, transition].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("trackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.track_insert_key"], [trackIdx, time, key, transition].slice(0, arguments.length)) as GodotInt64;
@@ -248087,6 +251315,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["trackFindKey"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, time, findMode, limit, backward].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("trackFindKey", GODOT_TYPED_METHOD_IDS["Animation.track_find_key"], [trackIdx, time, findMode, limit, backward].slice(0, arguments.length)) as GodotInt64;
@@ -248154,6 +251387,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["valueTrackInterpolate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("valueTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.value_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length)) as GodotVariant;
@@ -248178,6 +251416,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bezierTrackInsertKey"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, time, value, inHandle, outHandle].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("bezierTrackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.bezier_track_insert_key"], [trackIdx, time, value, inHandle, outHandle].slice(0, arguments.length)) as GodotInt64;
@@ -248195,6 +251438,12 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bezierTrackSetKeyInHandle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [trackIdx, keyIdx, inHandle, balancedValueTimeRatio].slice(0, arguments.length));
       return;
     }
@@ -248204,6 +251453,12 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bezierTrackSetKeyOutHandle"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [trackIdx, keyIdx, outHandle, balancedValueTimeRatio].slice(0, arguments.length));
       return;
     }
@@ -248245,6 +251500,11 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["audioTrackInsertKey"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [trackIdx, time, stream == null ? stream : stream.toNativeTypedObject(), startOffset, endOffset].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("audioTrackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.audio_track_insert_key"], [trackIdx, time, stream, startOffset, endOffset].slice(0, arguments.length)) as GodotInt64;
@@ -248498,6 +251758,12 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["optimize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [allowedVelocityErr, allowedAngularErr, precision].slice(0, arguments.length));
       return;
     }
@@ -248507,6 +251773,12 @@ export class Animation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["compress"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [pageSize, fps, splitTolerance].slice(0, arguments.length));
       return;
     }
@@ -248817,6 +252089,12 @@ export class AnimatedSprite3D extends SpriteBase3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["play"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, customSpeed, fromEnd].slice(0, arguments.length));
       return;
     }
@@ -248826,6 +252104,12 @@ export class AnimatedSprite3D extends SpriteBase3D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playBackwards"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
       return;
     }
@@ -249334,6 +252618,12 @@ export class AnimatedSprite2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["play"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, customSpeed, fromEnd].slice(0, arguments.length));
       return;
     }
@@ -249343,6 +252633,12 @@ export class AnimatedSprite2D extends Node2D {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["playBackwards"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
       return;
     }
@@ -250085,6 +253381,11 @@ export class RandomNumberGenerator extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["randfn"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [mean, deviation].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("randfn", GODOT_TYPED_METHOD_IDS["RandomNumberGenerator.randfn"], [mean, deviation].slice(0, arguments.length)) as number;
@@ -250683,6 +253984,12 @@ export class AStarGrid2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPointSolid"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, solid].slice(0, arguments.length));
       return;
     }
@@ -250717,6 +254024,12 @@ export class AStarGrid2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["fillSolidRegion"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [region, solid].slice(0, arguments.length));
       return;
     }
@@ -250760,6 +254073,11 @@ export class AStarGrid2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector2Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedVector2Array;
     }
     return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedVector2Array;
@@ -250768,6 +254086,11 @@ export class AStarGrid2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIdPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotArrayRef<Vector2i>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
     }
     return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_id_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length)) as GodotArrayRef<Vector2i>;
@@ -250856,6 +254179,12 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, position, weightScale].slice(0, arguments.length));
       return;
     }
@@ -250949,6 +254278,12 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPointDisabled"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, disabled].slice(0, arguments.length));
       return;
     }
@@ -250966,6 +254301,12 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectPoints"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
       return;
     }
@@ -250975,6 +254316,12 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["disconnectPoints"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
       return;
     }
@@ -250984,6 +254331,11 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["arePointsConnected"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("arePointsConnected", GODOT_TYPED_METHOD_IDS["AStar2D.are_points_connected"], [id, toId, bidirectional].slice(0, arguments.length)) as boolean;
@@ -251026,6 +254378,11 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getClosestPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [toPosition, includeDisabled].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getClosestPoint", GODOT_TYPED_METHOD_IDS["AStar2D.get_closest_point"], [toPosition, includeDisabled].slice(0, arguments.length)) as GodotInt64;
@@ -251042,6 +254399,11 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector2Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedVector2Array;
     }
     return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStar2D.get_point_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedVector2Array;
@@ -251050,6 +254412,11 @@ export class AStar2D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIdPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt64Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedInt64Array;
     }
     return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStar2D.get_id_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedInt64Array;
@@ -251138,6 +254505,12 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, position, weightScale].slice(0, arguments.length));
       return;
     }
@@ -251214,6 +254587,12 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["setPointDisabled"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, disabled].slice(0, arguments.length));
       return;
     }
@@ -251248,6 +254627,12 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectPoints"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
       return;
     }
@@ -251257,6 +254642,12 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["disconnectPoints"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
       return;
     }
@@ -251266,6 +254657,11 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["arePointsConnected"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("arePointsConnected", GODOT_TYPED_METHOD_IDS["AStar3D.are_points_connected"], [id, toId, bidirectional].slice(0, arguments.length)) as boolean;
@@ -251308,6 +254704,11 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getClosestPoint"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotInt64;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [toPosition, includeDisabled].slice(0, arguments.length)) as GodotInt64;
     }
     return this.callDirectTypedMethod("getClosestPoint", GODOT_TYPED_METHOD_IDS["AStar3D.get_closest_point"], [toPosition, includeDisabled].slice(0, arguments.length)) as GodotInt64;
@@ -251324,6 +254725,11 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPointPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedVector3Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedVector3Array;
     }
     return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStar3D.get_point_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedVector3Array;
@@ -251332,6 +254738,11 @@ export class AStar3D extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getIdPath"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedInt64Array;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedInt64Array;
     }
     return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStar3D.get_id_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length)) as PackedInt64Array;
@@ -251358,6 +254769,11 @@ export class PCKPacker extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["pckStart"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [pckPath, alignment, key, encryptDirectory].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("pckStart", GODOT_TYPED_METHOD_IDS["PCKPacker.pck_start"], [pckPath, alignment, key, encryptDirectory].slice(0, arguments.length)) as number;
@@ -251366,6 +254782,11 @@ export class PCKPacker extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addFile"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [targetPath, sourcePath, encrypt].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("addFile", GODOT_TYPED_METHOD_IDS["PCKPacker.add_file"], [targetPath, sourcePath, encrypt].slice(0, arguments.length)) as number;
@@ -251382,6 +254803,11 @@ export class PCKPacker extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["flush"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [verbose].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("flush", GODOT_TYPED_METHOD_IDS["PCKPacker.flush"], [verbose].slice(0, arguments.length)) as number;
@@ -251417,6 +254843,11 @@ export class ConfigFile extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getValue"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [section, key, default_].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("getValue", GODOT_TYPED_METHOD_IDS["ConfigFile.get_value"], [section, key, default_].slice(0, arguments.length)) as GodotVariant;
@@ -251606,6 +255037,11 @@ export class JSON extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["parse"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [jsonText, keepText].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("parse", GODOT_TYPED_METHOD_IDS["JSON.parse"], [jsonText, keepText].slice(0, arguments.length)) as number;
@@ -251890,6 +255326,12 @@ export class Semaphore extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["post"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [count].slice(0, arguments.length));
       return;
     }
@@ -251961,6 +255403,11 @@ export class Thread extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["start"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [callable, priority].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("start", GODOT_TYPED_METHOD_IDS["Thread.start"], [callable, priority].slice(0, arguments.length)) as number;
@@ -252174,6 +255621,11 @@ export class DirAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCurrentDir"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [includeDrive].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getCurrentDir", GODOT_TYPED_METHOD_IDS["DirAccess.get_current_dir"], [includeDrive].slice(0, arguments.length)) as string;
@@ -252231,6 +255683,11 @@ export class DirAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["copy"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [from, to, chmodFlags].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("copy", GODOT_TYPED_METHOD_IDS["DirAccess.copy"], [from, to, chmodFlags].slice(0, arguments.length)) as number;
@@ -252483,6 +255940,12 @@ export class FileAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["seekEnd"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [position].slice(0, arguments.length));
       return;
     }
@@ -252596,6 +256059,11 @@ export class FileAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getCsvLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedStringArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [delim].slice(0, arguments.length)) as PackedStringArray;
     }
     return this.callDirectTypedMethod("getCsvLine", GODOT_TYPED_METHOD_IDS["FileAccess.get_csv_line"], [delim].slice(0, arguments.length)) as PackedStringArray;
@@ -252643,6 +256111,11 @@ export class FileAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [allowObjects].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["FileAccess.get_var"], [allowObjects].slice(0, arguments.length)) as GodotVariant;
@@ -252735,6 +256208,11 @@ export class FileAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["storeCsvLine"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean | CallOutcome<boolean, readonly [PackedStringArray, string]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [values, delim].slice(0, arguments.length)) as boolean | CallOutcome<boolean, readonly [PackedStringArray, string]>;
     }
     return this.callDirectTypedMethod("storeCsvLine", GODOT_TYPED_METHOD_IDS["FileAccess.store_csv_line"], [values, delim].slice(0, arguments.length)) as boolean | CallOutcome<boolean, readonly [PackedStringArray, string]>;
@@ -252751,6 +256229,11 @@ export class FileAccess extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["storeVar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [value, fullObjects].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("storeVar", GODOT_TYPED_METHOD_IDS["FileAccess.store_var"], [value, fullObjects].slice(0, arguments.length)) as boolean;
@@ -252946,6 +256429,12 @@ export class UndoRedo extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["createAction"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [name, mergeMode, backwardUndoOps].slice(0, arguments.length));
       return;
     }
@@ -252955,6 +256444,12 @@ export class UndoRedo extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["commitAction"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [execute].slice(0, arguments.length));
       return;
     }
@@ -253068,6 +256563,12 @@ export class UndoRedo extends Object {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["clearHistory"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [increaseVersion].slice(0, arguments.length));
       return;
     }
@@ -253283,6 +256784,12 @@ export class Translation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addMessage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [srcMessage, xlatedMessage, context].slice(0, arguments.length));
       return;
     }
@@ -253294,6 +256801,11 @@ export class Translation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["addPluralMessage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as void | CallOutcome<void, readonly [string, PackedStringArray, string]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [srcMessage, xlatedMessages, context].slice(0, arguments.length)) as void | CallOutcome<void, readonly [string, PackedStringArray, string]>;
     }
     return this.callDirectTypedMethod("addPluralMessage", GODOT_TYPED_METHOD_IDS["Translation.add_plural_message"], [srcMessage, xlatedMessages, context].slice(0, arguments.length)) as void | CallOutcome<void, readonly [string, PackedStringArray, string]>;
@@ -253302,6 +256814,11 @@ export class Translation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getMessage2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [srcMessage, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getMessage2", GODOT_TYPED_METHOD_IDS["Translation.get_message"], [srcMessage, context].slice(0, arguments.length)) as string;
@@ -253310,6 +256827,11 @@ export class Translation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getPluralMessage2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [srcMessage, srcPluralMessage, n, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getPluralMessage2", GODOT_TYPED_METHOD_IDS["Translation.get_plural_message"], [srcMessage, srcPluralMessage, n, context].slice(0, arguments.length)) as string;
@@ -253318,6 +256840,12 @@ export class Translation extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["eraseMessage"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [srcMessage, context].slice(0, arguments.length));
       return;
     }
@@ -253780,6 +257308,11 @@ export class TranslationDomain extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["translate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("translate", GODOT_TYPED_METHOD_IDS["TranslationDomain.translate"], [message, context].slice(0, arguments.length)) as string;
@@ -253788,6 +257321,11 @@ export class TranslationDomain extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["translatePlural"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [message, messagePlural, n, context].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("translatePlural", GODOT_TYPED_METHOD_IDS["TranslationDomain.translate_plural"], [message, messagePlural, n, context].slice(0, arguments.length)) as string;
@@ -254052,6 +257590,11 @@ export class PacketPeerDTLS extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectToPeer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [packetPeer == null ? packetPeer : packetPeer.toNativeTypedObject(), hostname, clientOptions == null ? clientOptions : clientOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("connectToPeer", GODOT_TYPED_METHOD_IDS["PacketPeerDTLS.connect_to_peer"], [packetPeer, hostname, clientOptions].slice(0, arguments.length)) as number;
@@ -254306,6 +257849,12 @@ export class StreamPeer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["putVar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [value, fullObjects].slice(0, arguments.length));
       return;
     }
@@ -254403,6 +257952,11 @@ export class StreamPeer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bytes].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getString", GODOT_TYPED_METHOD_IDS["StreamPeer.get_string"], [bytes].slice(0, arguments.length)) as string;
@@ -254411,6 +257965,11 @@ export class StreamPeer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getUtf8String"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [bytes].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("getUtf8String", GODOT_TYPED_METHOD_IDS["StreamPeer.get_utf8_string"], [bytes].slice(0, arguments.length)) as string;
@@ -254419,6 +257978,11 @@ export class StreamPeer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getVar"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as GodotVariant;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [allowObjects].slice(0, arguments.length)) as GodotVariant;
     }
     return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["StreamPeer.get_var"], [allowObjects].slice(0, arguments.length)) as GodotVariant;
@@ -254462,6 +258026,11 @@ export class StreamPeerTLS extends StreamPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectToStream"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [stream == null ? stream : stream.toNativeTypedObject(), commonName, clientOptions == null ? clientOptions : clientOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("connectToStream", GODOT_TYPED_METHOD_IDS["StreamPeerTLS.connect_to_stream"], [stream, commonName, clientOptions].slice(0, arguments.length)) as number;
@@ -254529,6 +258098,11 @@ export class Crypto extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["generateSelfSignedCertificate"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(X509Certificate, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(X509Certificate, nativeMethod.apply(nativeObject, [key == null ? key : key.toNativeTypedObject(), issuerName, notBefore, notAfter].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(X509Certificate, this.callDirectTypedMethod("generateSelfSignedCertificate", GODOT_TYPED_METHOD_IDS["Crypto.generate_self_signed_certificate"], [key, issuerName, notBefore, notAfter].slice(0, arguments.length)));
@@ -254739,6 +258313,11 @@ export class CryptoKey extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["save"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, publicOnly].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("save", GODOT_TYPED_METHOD_IDS["CryptoKey.save"], [path, publicOnly].slice(0, arguments.length)) as number;
@@ -254747,6 +258326,11 @@ export class CryptoKey extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["load"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, publicOnly].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("load", GODOT_TYPED_METHOD_IDS["CryptoKey.load"], [path, publicOnly].slice(0, arguments.length)) as number;
@@ -254763,6 +258347,11 @@ export class CryptoKey extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveToString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [publicOnly].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("saveToString", GODOT_TYPED_METHOD_IDS["CryptoKey.save_to_string"], [publicOnly].slice(0, arguments.length)) as string;
@@ -254771,6 +258360,11 @@ export class CryptoKey extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["loadFromString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [stringKey, publicOnly].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("loadFromString", GODOT_TYPED_METHOD_IDS["CryptoKey.load_from_string"], [stringKey, publicOnly].slice(0, arguments.length)) as number;
@@ -254849,6 +258443,11 @@ export class AESContext extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["start"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [number, PackedByteArray, PackedByteArray]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [mode, key, iv].slice(0, arguments.length)) as number | CallOutcome<number, readonly [number, PackedByteArray, PackedByteArray]>;
     }
     return this.callDirectTypedMethod("start", GODOT_TYPED_METHOD_IDS["AESContext.start"], [mode, key, iv].slice(0, arguments.length)) as number | CallOutcome<number, readonly [number, PackedByteArray, PackedByteArray]>;
@@ -255036,6 +258635,11 @@ export class HTTPClient extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["connectToHost"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [host, port, tlsOptions == null ? tlsOptions : tlsOptions.toNativeTypedObject()].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("connectToHost", GODOT_TYPED_METHOD_IDS["HTTPClient.connect_to_host"], [host, port, tlsOptions].slice(0, arguments.length)) as number;
@@ -255073,6 +258677,11 @@ export class HTTPClient extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["request"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [number, string, PackedStringArray, string]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [method, url, headers, body].slice(0, arguments.length)) as number | CallOutcome<number, readonly [number, string, PackedStringArray, string]>;
     }
     return this.callDirectTypedMethod("request", GODOT_TYPED_METHOD_IDS["HTTPClient.request"], [method, url, headers, body].slice(0, arguments.length)) as number | CallOutcome<number, readonly [number, string, PackedStringArray, string]>;
@@ -255320,6 +258929,11 @@ export class UDPServer extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["listen"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, bindAddress].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("listen", GODOT_TYPED_METHOD_IDS["UDPServer.listen"], [port, bindAddress].slice(0, arguments.length)) as number;
@@ -255412,6 +259026,11 @@ export class PacketPeerUDP extends PacketPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bind"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, bindAddress, recvBufSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("bind", GODOT_TYPED_METHOD_IDS["PacketPeerUDP.bind"], [port, bindAddress, recvBufSize].slice(0, arguments.length)) as number;
@@ -255921,6 +259540,11 @@ export class TCPServer extends SocketServer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["listen"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, bindAddress].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("listen", GODOT_TYPED_METHOD_IDS["TCPServer.listen"], [port, bindAddress].slice(0, arguments.length)) as number;
@@ -255963,6 +259587,11 @@ export class StreamPeerTCP extends StreamPeerSocket {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bind"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [port, host].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("bind", GODOT_TYPED_METHOD_IDS["StreamPeerTCP.bind"], [port, host].slice(0, arguments.length)) as number;
@@ -256030,6 +259659,11 @@ export class StreamPeerGZIP extends StreamPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["startCompression"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [useDeflate, bufferSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("startCompression", GODOT_TYPED_METHOD_IDS["StreamPeerGZIP.start_compression"], [useDeflate, bufferSize].slice(0, arguments.length)) as number;
@@ -256038,6 +259672,11 @@ export class StreamPeerGZIP extends StreamPeer {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["startDecompression"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [useDeflate, bufferSize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("startDecompression", GODOT_TYPED_METHOD_IDS["StreamPeerGZIP.start_decompression"], [useDeflate, bufferSize].slice(0, arguments.length)) as number;
@@ -256306,6 +259945,11 @@ export class InputEvent extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isAction"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [action, exactMatch].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isAction", GODOT_TYPED_METHOD_IDS["InputEvent.is_action"], [action, exactMatch].slice(0, arguments.length)) as boolean;
@@ -256314,6 +259958,11 @@ export class InputEvent extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isActionPressed"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [action, allowEcho, exactMatch].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isActionPressed", GODOT_TYPED_METHOD_IDS["InputEvent.is_action_pressed"], [action, allowEcho, exactMatch].slice(0, arguments.length)) as boolean;
@@ -256322,6 +259971,11 @@ export class InputEvent extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isActionReleased"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [action, exactMatch].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isActionReleased", GODOT_TYPED_METHOD_IDS["InputEvent.is_action_released"], [action, exactMatch].slice(0, arguments.length)) as boolean;
@@ -256330,6 +259984,11 @@ export class InputEvent extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["getActionStrength"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [action, exactMatch].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("getActionStrength", GODOT_TYPED_METHOD_IDS["InputEvent.get_action_strength"], [action, exactMatch].slice(0, arguments.length)) as number;
@@ -256378,6 +260037,11 @@ export class InputEvent extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["isMatch"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as boolean;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), exactMatch].slice(0, arguments.length)) as boolean;
     }
     return this.callDirectTypedMethod("isMatch", GODOT_TYPED_METHOD_IDS["InputEvent.is_match"], [event, exactMatch].slice(0, arguments.length)) as boolean;
@@ -256402,6 +260066,11 @@ export class InputEvent extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["xformedBy"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return this.wrapTypedObject(InputEvent, nativeMethod.call(nativeObject));
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return this.wrapTypedObject(InputEvent, nativeMethod.apply(nativeObject, [xform, localOfs].slice(0, arguments.length)));
     }
     return this.wrapTypedObject(InputEvent, this.callDirectTypedMethod("xformedBy", GODOT_TYPED_METHOD_IDS["InputEvent.xformed_by"], [xform, localOfs].slice(0, arguments.length)));
@@ -259898,6 +263567,12 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["resizeToPo2"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [square, interpolation].slice(0, arguments.length));
       return;
     }
@@ -259907,6 +263582,12 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["resize"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [width, height, interpolation].slice(0, arguments.length));
       return;
     }
@@ -259952,6 +263633,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["generateMipmaps"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [renormalize].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("generateMipmaps", GODOT_TYPED_METHOD_IDS["Image.generate_mipmaps"], [renormalize].slice(0, arguments.length)) as number;
@@ -260027,6 +263713,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveJpg"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, quality].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("saveJpg", GODOT_TYPED_METHOD_IDS["Image.save_jpg"], [path, quality].slice(0, arguments.length)) as number;
@@ -260035,6 +263726,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveJpgToBuffer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedByteArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [quality].slice(0, arguments.length)) as PackedByteArray;
     }
     return this.callDirectTypedMethod("saveJpgToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_jpg_to_buffer"], [quality].slice(0, arguments.length)) as PackedByteArray;
@@ -260043,6 +263739,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveExr"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, grayscale].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("saveExr", GODOT_TYPED_METHOD_IDS["Image.save_exr"], [path, grayscale].slice(0, arguments.length)) as number;
@@ -260051,6 +263752,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveExrToBuffer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedByteArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [grayscale].slice(0, arguments.length)) as PackedByteArray;
     }
     return this.callDirectTypedMethod("saveExrToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_exr_to_buffer"], [grayscale].slice(0, arguments.length)) as PackedByteArray;
@@ -260075,6 +263781,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveWebp"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [path, lossy, quality].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("saveWebp", GODOT_TYPED_METHOD_IDS["Image.save_webp"], [path, lossy, quality].slice(0, arguments.length)) as number;
@@ -260083,6 +263794,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["saveWebpToBuffer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as PackedByteArray;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [lossy, quality].slice(0, arguments.length)) as PackedByteArray;
     }
     return this.callDirectTypedMethod("saveWebpToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_webp_to_buffer"], [lossy, quality].slice(0, arguments.length)) as PackedByteArray;
@@ -260107,6 +263823,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["detectUsedChannels"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [source].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("detectUsedChannels", GODOT_TYPED_METHOD_IDS["Image.detect_used_channels"], [source].slice(0, arguments.length)) as number;
@@ -260115,6 +263836,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["compress"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [mode, source, astcFormat].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("compress", GODOT_TYPED_METHOD_IDS["Image.compress"], [mode, source, astcFormat].slice(0, arguments.length)) as number;
@@ -260123,6 +263849,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["compressFromChannels"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [mode, channels, astcFormat].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("compressFromChannels", GODOT_TYPED_METHOD_IDS["Image.compress_from_channels"], [mode, channels, astcFormat].slice(0, arguments.length)) as number;
@@ -260218,6 +263949,12 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["bumpMapToNormalMap"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        nativeMethod.call(nativeObject);
+        return;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       nativeMethod.apply(nativeObject, [bumpScale].slice(0, arguments.length));
       return;
     }
@@ -260439,6 +264176,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["loadSvgFromBuffer"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number | CallOutcome<number, readonly [PackedByteArray, number]>;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [buffer, scale].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, number]>;
     }
     return this.callDirectTypedMethod("loadSvgFromBuffer", GODOT_TYPED_METHOD_IDS["Image.load_svg_from_buffer"], [buffer, scale].slice(0, arguments.length)) as number | CallOutcome<number, readonly [PackedByteArray, number]>;
@@ -260447,6 +264189,11 @@ export class Image extends Resource {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["loadSvgFromString"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as number;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [svgStr, scale].slice(0, arguments.length)) as number;
     }
     return this.callDirectTypedMethod("loadSvgFromString", GODOT_TYPED_METHOD_IDS["Image.load_svg_from_string"], [svgStr, scale].slice(0, arguments.length)) as number;
@@ -261559,6 +265306,11 @@ export class ScriptBacktrace extends RefCounted {
     const nativeObject = this.getDirectNativeObject();
     const nativeMethod = nativeObject ? (nativeObject as unknown as Record<string, (...args: any[]) => unknown>)["format"] : undefined;
     if (typeof nativeMethod === "function") {
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+      if (arguments.length === 0) {
+        return nativeMethod.call(nativeObject) as string;
+      }
+      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
       return nativeMethod.apply(nativeObject, [indentAll, indentFrames].slice(0, arguments.length)) as string;
     }
     return this.callDirectTypedMethod("format", GODOT_TYPED_METHOD_IDS["ScriptBacktrace.format"], [indentAll, indentFrames].slice(0, arguments.length)) as string;

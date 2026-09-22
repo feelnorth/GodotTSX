@@ -103,8 +103,8 @@ assert.doesNotMatch(
 );
 const validatorSource = fs.readFileSync(validatorPath, "utf8");
 for (const marker of [
-  "windows-release-v8",
-  "windows-release-v8-test-probes",
+  "windowsV8RuntimeArtifactDefinition",
+  "bindingProfile",
   "requireProvenance: true",
   "createWindowsV8BuildDescriptor",
   "windowsV8RuntimeBuildInputPaths",
@@ -122,8 +122,14 @@ assert.deepEqual(createWindowsV8BuildDescriptor(), {
   runtimeVariant: "v8",
   lifetimeBackend: "engine-object-host-v1",
   testProbes: false,
+  bindingProfile: "compact",
+  directEngineCalls: false,
 });
 assert.equal(createWindowsV8BuildDescriptor({ testProbes: true }).testProbes, true);
+const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+assert.equal(windowsV8RuntimeArtifactDefinition(root).artifactLabel, "windows-release-v8");
+assert.equal(windowsV8RuntimeArtifactDefinition(root, { testProbes: true }).artifactLabel, "windows-release-v8-test-probes");
+assert.equal(windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed" }).artifactLabel, "windows-release-v8-speed");
 
 assert.equal(
   packageJson.scripts["validate:engine-typed-host-windows-stage-artifacts"],
@@ -144,8 +150,8 @@ const stageGate = packageJson.scripts["test:engine-typed-host-windows-stage"] ||
 for (const required of [
   "engine-typed-host-windows-stage-regression.cjs",
   "validate:engine-typed-host-windows-stage-artifacts",
-  "generate:godot-full-api",
-  "generate:godot-typed-bindings",
+  "generate:godot-full-api-registry",
+  "generate:godot-typed-bindings:windows",
   "generate:engine-typed-host-signature-analysis",
   "engine-typed-host-signature-analysis-regression.cjs",
   "engine-typed-host-regression.cjs",

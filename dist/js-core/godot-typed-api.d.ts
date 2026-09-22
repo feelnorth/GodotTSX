@@ -53,6 +53,7 @@ export interface NativeTypedBindingBridge {
     callUtilityFunction(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
     callBuiltinMethod(builtinClassId: number, methodId: number, base: GodotTypedValue, args: readonly GodotTypedValue[]): GodotVariant;
     callStaticBuiltinMethod(builtinClassId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
+    createCallableFromFunction?(fn: GodotCallableFunction): GodotVariant;
 }
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
     readonly prototype: T;
@@ -311,6 +312,7 @@ export interface GlobalTypedGodotNamespace {
     callUtilityFunction?(functionId: number, args: readonly GodotTypedValue[]): GodotVariant;
     callBuiltinMethod?(builtinClassId: number, methodId: number, base: GodotTypedValue, args: readonly GodotTypedValue[]): GodotVariant;
     callStaticBuiltinMethod?(builtinClassId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
+    createCallableFromFunction?(fn: GodotCallableFunction): GodotVariant;
 }
 export declare function createGlobalTypedBindingBridge(globalScope?: {
     __jsbradgeTypedGodot?: GlobalTypedGodotNamespace;

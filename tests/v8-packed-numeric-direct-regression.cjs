@@ -20,7 +20,7 @@ for (const symbol of ["packed_get", "packed_set", "packed_push_all"]) {
 
 for (const callback of ["get_callback", "set_callback", "push_callback"]) {
   const body = functionBody(methods, callback);
-  assert.match(body, /require_receiver\s*\(/);
+  assert.match(body, callback === "set_callback" ? /require_mutating_receiver\s*\(/ : /require_receiver\s*\(/);
   assert.match(body, /record->value/);
 }
 

@@ -11,6 +11,12 @@
 
 ## 二、证据规则
 
+**2026-09-08 核验补正（历史报告）：** 旧固定参照实际记录 V8 12.4.254.21，JsBradge 记录 13.6.233.17；原流程的 schema／来源／数值检查没有证明版本一致。因此旧报告只描述两套配置的产品对比，不满足“同 V8 版本的纯绑定层归因”前提。保留原始数据与判定，不追溯改写或补样。该历史限制见 Windows 状态第二十四节。
+
+**2026-09-09 当前资格：** 固定 GodotJS 源码已在隔离共同宿主使用与四份当前 JsBradge DLL 完全相同的 V8 13.6.233.17 SDK／库；精确输入核对、实际版本与基础语义、compact／speed 非计时前置资格均通过，见 Windows 状态第二十七节。这些资格检查不产生正式样本，不反向改变旧报告的版本资格，也不证明新候选性能或所有商业门已闭合。
+
+用户随后授权的正式尝试在首个 GodotJS 进程的启动日志目录处失败，见 Windows 状态第二十八节。没有发布样本；构建／版本资格不能代替正式启动环境预检。本次诊断不修改原性能预算，也不允许将失败 run 丢弃后重试。
+
 - 同一机器、同一 Godot/V8 版本、共同宿主、等价场景和等价可观察结果。
 - 每个 Runtime 使用独立进程，记录进程顺序、CPU affinity、优先级和物理核拓扑。
 - 固定五个计划 slot，每个 slot 的每个 Runtime 只启动一个正式进程；整个入口只产生这一批五对进程，不允许追加批次或读取旧报告补样本。
@@ -20,14 +26,34 @@
 - 已完成的正式样本全部进入原始统计；任一进程失败立即终止本次 run，并保存 failure manifest 与已产生的局部产物证据。
 - 约 5% 以内视为正常误差，不据此推动或否决架构。
 
+### 2026-09-09：profile 与同版本资格的机器检查
+
+现在的准入入口先验证选定 compact／speed 的 release/test-probes 和原 editor/template/common 五产物，再核对构建 provenance 中已记录 SHA 的 V8 版本头。compact 默认不变；speed 必须显式选择。两者均只能用 release 进入正式采样，模式不匹配或拿探针版充当 release 会被拒绝。
+
+构建版本不一致时，非计时准入返回退出码 2，分别记录 artifactsValid=true 与 preSamplingVersionQualified=false；来源／参数检查失败返回 1。版本资格通过后，还必须通过 startupPreflightQualified 启动检查，二者均满足才返回 0；启动失败返回 2，保留已通过的产物／版本状态，不伪报为 DLL 失效。这里不能代替实际 Runtime 标签、完整工作负载或其他正确性／商业门。报告写入 admission 子目录，不创建正式 run 或样本，不消耗单次采样授权。
+
+启动检查使用已核对 SHA 的同一共同宿主，对五对计划进程分别启动最小 GDScript；不加载 benchmark、JS bundle 或 JsBradge DLL，不计时。双方 runner 与预检共用按完整输出身份和 engine 生成的工作树内 APPDATA／LOCALAPPDATA，覆盖大小写别名，不修改父进程环境或个人目录权限。目录及已有日志／探针写入目标必须可写、无链接跳转；保留默认文件日志。预检保存每次命令、隔离目录、PID、退出码、stdout／stderr、Godot 日志快照、报告及工具 SHA；任一失败立即停止，不进入正式 orchestrator。
+
+独立 admission 使用自己的目录身份；获授权的正式入口会针对本次 run/slot/engine 重新预检，不能复用旧 admission 的启动结果。启动证据位于独立 startup-preflight 目录，计数为 startupProcessCount，不混入五对正式进程或原始耗时样本。具体修复与实测见 Windows 状态第二十九节。
+
+**控制器准备条件补充：** 最小 Godot 启动检查不加载 TypeScript SDK bundle，不能代表完整 Node 控制器的准备链内存资格。第三十节记录了一次人为 256 MiB Node 旧生代上限导致的正式控制器失败；第三十一节记录新授权下显式 1024 MiB 配置先通过完整准备链，再完成固定五对正式采样，但性能仍未整体达标。后续正式命令仍必须显式核对控制器内存配置，并先验证该准备链；不得沿用只适合前置检查的低堆上限，也不把准备成功当成性能预算通过。此要求不改变 Runtime、负载、样本量或统计预算。
+
+正式入口也在启动采样前执行相同检查，并将所选 DLL 路径和 profile 传给实际暂存／执行器。未来获准启动后，还要逐进程检查实际 V8 标签与已准入版本；新输入／报告记录 profile、实际 Runtime SHA 和版本对，模式混淆拒绝，版本不一致保留为资格 blocker，不能因耗时预算通过而闭合。旧无标签输入只用于历史读取／复核，不追认为 compact，也不继承到 speed。
+
 ## 三、唯一执行入口
 
 `tools/windows-v8-benchmark-core/` 只负责产生和校验固定五对进程的基础样本、等价性、调度与 provenance。`coreEvidenceValid` 只表示证据可信；`coreComparisonClosed` 和 `coreComparisonNoSlowerObserved` 只是输入诊断，不是准入结论，也不能触发架构冻结。可信但不利的样本必须进入 canonical 原始统计，不能在基础层删除或拒绝。
 
-正式入口之前必须在完全相同的工作树和产物状态下先通过统一的非计时准入门禁；该命令只校验四个 Windows 产物与第 5 个 canonical 共同宿主，不创建正式 run 或样本：
+正式入口之前必须在完全相同的工作树和产物状态下先通过统一的非计时准入门禁；该命令校验选定模式的四个 Windows 产物、第 5 个 canonical 共同宿主、上述版本资格与隔离目录启动条件，不创建正式 run 或样本：
 
 ```powershell
 npm run validate:windows-v8-canonical-admission
+```
+
+speed 使用同一个入口：
+
+```powershell
+npm run validate:windows-v8-canonical-admission -- --binding-profile=speed
 ```
 
 准入门禁失败必须先保留证据并修复，不能消耗或伪装成性能样本。正式 runner 自身仍重复执行新鲜度检查，并在创建双方进程前为任何失败自动保留 manifest。
@@ -35,6 +61,8 @@ npm run validate:windows-v8-canonical-admission
 ```powershell
 npm run benchmark:windows-v8-canonical-mechanisms
 ```
+
+只有选定模式的前置资格通过并取得新的单次明确授权后，才可在同一正式入口追加 --binding-profile=speed；不追加时为compact。一批五对进程中不能切换模式或增加采样批次。最新单次授权已由完整run 20260914T031930Z-54876消耗，实际测量0cdadc85 speed release；旧20260911T140528Z-9508及此前完整／局部样本均保留，未拼入本次输入。当前精确结果只见Windows状态第五十一节。后续正式采样仍需新的单次明确授权，不能把命令说明或非计时准入当成授权；实际进程版本与所选DLL仍须逐个核对。
 
 该入口直接产生并验证本次固定五对独立进程证据。报告只使用正式样本的原始 `avgNs/p50Ns/p95Ns`，不读取历史报告决定本次资格，也不能通过命令行追加采样。
 
@@ -54,11 +82,12 @@ external native destroy、RefCounted strong/weak/final release、weak callback�
 
 `object_create_free` 只是其中一个观测项，不能单独决定架构。
 
-性能冻结需要同时满足：
+性能冻结按当前 contract v2 需要同时满足：
 
-1. 上述五项等权聚合后，以 `GodotJS avgNs / JsBradge avgNs` 表示的单侧 95% bootstrap 速度比下置信界达到 `1.20`；不是只看点估计，也不是只看 `object_create_free`。
-2. canonical 组合负载不恶化超过约 5%。
-3. provenance、共同宿主、正式产物、调度和源码身份全部有效。
+1. 对象生命周期五项等权聚合后，以 `JsBradge / GodotJS` 表示的几何均值 ≤ `1.05`，单侧 bootstrap 上界 ≤ `1.10`；不是只看点估计，也不是只看 `object_create_free`。
+2. 结构性 direct family 中，`builtin_utility` 与 `packed_array` 以 `GodotJS / JsBradge` 表示的单侧 95% bootstrap 速度比下置信界达到 `1.20`，`variant_container` 达到 `1.05`。
+3. canonical 组合负载相对预算不恶化超过约 5%，并满足已定义的绝对预算。
+4. provenance、共同宿主、正式产物、调度和源码身份全部有效。
 
 未达到门槛只表示当前 Windows 架构不能冻结。后续只能回到源码成本模型寻找新的通用减法，不能按接口逐项调参。
 
@@ -77,3 +106,41 @@ external native destroy、RefCounted strong/weak/final release、weak callback�
 最新正式 runId 为 `windows-v8-canonical-mechanisms-20260903T081206Z-39948`。它在 GodotJS slot 1 的 controller pre 调度/资源证据采集处以 `spawnSync powershell.exe ETIMEDOUT` 失败，且失败发生在 Job-contained 正式进程启动之前。failure manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c`；`partialArtifacts=[]`，五个 slot 的 GodotJS/JsBradge process lineage 全为 `null`，因此本轮为零正式进程、零 raw sample、零 sample、零 provenance，没有性能结论且本轮不得重试。
 
 旧实现把调度应用与 WMI/CIM 系统资源查询放在同一个固定 10 秒 PowerShell 调用中。非计时重放未在热状态复现超时，所以不把某个 CIM 类武断认定为唯一根因；确定的架构缺陷是正式进程前的硬超时链依赖服务型 WMI 冷启动。修复保持 10 秒上限不变：系统资源改用 `Psapi.dll!GetPerformanceInfo`，祖先链改用 Toolhelp32，资源 schema 升级为 v2、调度 schema 升级为 5，同时严格保留历史 schema 4/v1 验证与结构化超时 diagnostics。相关非计时回归、项目文档/活动路线/中文可读性门禁与 `validate:windows-v8-canonical-admission` 全部以退出码 0 通过；这只恢复下一次正式采样的基础设施资格，不产生性能数据，也不恢复本次授权。下一次正式入口必须重新取得用户单次明确授权。
+
+## 2026-09-07 历史正式准入结果
+
+**实测：** 用户新批准的唯一一次正式入口已执行，runId 为 `windows-v8-canonical-mechanisms-20260907T002139Z-11832`；5/5 对进程和 22 个场景均发布样本，runner 退出码为 0，没有重试或补样。三条 Layer 1 预测 `method_call=0.761720`、`signal_callback=0.947378`、`frame_mixed=0.701845` 全部通过。
+
+**实测：** 当前 blocker 为 `object_identity_cache_hit=8.965893`、`object_lifecycle=1.601605`、`scene_churn=1.906431`、`data_pipeline=1.262613` 与 `longSession=null`。因此 `windowsCanonicalPerformanceClosed=false`、`longSessionAbsoluteMemoryClosed=false`、`finalCommercialClaimAllowed=false`，Windows 仍不能冻结。该次授权已经消耗；若未来需要新的正式 run，仍须用户再次明确单次授权。
+
+## 2026-09-08 完整正式结果与 2026-09-09 失败历史
+
+旧 d23ecd7e DLL 的单次完整验收 runId 为 windows-v8-canonical-mechanisms-20260908T085220Z-15476；产物身份、原始样本复核和指标只维护于 [Windows 状态第二十三节](windows-v8-runtime-status.md)。该版本性能未达标，结果不继承给后续 DLL。2026-09-09 的 075956Z-33584 尝试没有发布样本，启动目录失败／修复见状态第二十八至二十九节；随后另获单次授权的 092312Z-36584 仅完成 GodotJS slot 1，Node 控制器在 JsBradge bundle 准备时因堆上限失败，见第三十节。该次失败没有形成完整 speed 性能对比。本文件的 contract v2、五对进程、原始证据和禁止补样规则没有更改；上述授权均已消耗，不重试、不补样，不因此改变产品目标、删除必要 GC／安全语义或同步冻结平台。
+
+## 2026-09-10 a322 正式结果与后续修复历史
+
+最近正式测量的 a322ac1b speed release 已在单次授权下完成 run windows-v8-canonical-mechanisms-20260910T035530Z-17676；固定五对进程、同 Godot／V8 SDK／共同宿主及原始证据复核通过，性能仍未整体达标，八个闭合／允许标志为 false。精确产物、指标、审计与完成边界只维护于 [Windows 状态第三十三节](windows-v8-runtime-status.md)。旧 ce03a7a6 的正式结果保留于第三十一节，不继承、不拼接。此后经用户限定授权的 supplied frame 修复已产生新 e2a 候选，其非计时正确性与机器码证据见第三十四节，没有新正式成绩，不能继承 a322 数据。上述正式授权已消耗，没有重试或补样；本文件的全部门槛保持不变。
+
+## 2026-09-10 0cbf6776 历史正式结果
+
+**实测：** 用户新授权的一次正式测试已完成 run windows-v8-canonical-mechanisms-20260910T102832Z-40268，实际测量第三十八节 Ref 修复后的 0cbf6776 speed release。固定五对／十个正式进程、同 Godot 4.6.2／V8 13.6.233.17／共同宿主及 40 份证据、5,000 个原始值复算均通过；性能仍未整体达标，八个闭合／允许标志为 false，longSession=null。当前精确结果只维护于 [Windows 状态第三十九节](windows-v8-runtime-status.md)，不继承旧 DLL 数字，也不拿局部预算通过关闭商业门。本次授权已消耗，未重试或补样，全部负载、样本量和门槛保持不变。
+
+## 2026-09-10 8bb5ad92 历史正式结果
+
+**实测：** 限定独立审查之后，用户明确授权的一次固定五对正式测试已完成 run windows-v8-canonical-mechanisms-20260910T133120Z-43308。同 Godot／V8／共同宿主的版本与产物资格通过，十个进程和正式入口退出 0，40 份证据／5,000 个原始值及报告重建通过；整体性能仍未达标，八个闭合／允许标志为 false，longSession=null。改善与回退、精确身份、原始证据和边界只维护于 [Windows 状态第四十一节](windows-v8-runtime-status.md)。本次授权已消耗，不重试、不补样，不因结果不利放宽门槛或删改旧报告。
+
+## 2026-09-11 315549f1 历史正式结果
+
+**实测：** 用户单次授权后完成 run windows-v8-canonical-mechanisms-20260911T092442Z-19552，原 25 场景／20 轮／五对进程、release/profile、版本和预算均未改变。十个正式进程与入口退出 0，40 份证据和 5,000 个原始值复算、报告重建通过。容器／数据管线改善，混合帧通过相对和绝对预算；普通调用、对象往返、场景周转和数据管线相对门仍未全部通过，八个闭合／允许标志仍为 false，longSession=null。精确结果只维护于 [Windows 状态第四十四节](windows-v8-runtime-status.md)。本次授权已消耗，无重试、补样或拼接；不把改善归结为未经测量的单组件成本，也不把本轮所有权／资源正确性报告自动当成 canonical longSession。
+
+## 2026-09-11 997219a7 历史正式结果
+
+**实测：** 用户新单次授权后完成 run windows-v8-canonical-mechanisms-20260911T114031Z-19524，仍为原 25 场景／20 轮／固定五对和原预算。十个正式进程与入口均退出 0，40 份证据、5,000 个原始值复算和报告重建通过；普通调用／identity 比值改善，但整体仍未达标，其他不利变化完整保留。八个闭合／允许标志仍为 false，longSession=null。精确结果仅见 [Windows 状态第四十六节](windows-v8-runtime-status.md)。授权已消耗，无重试、补样、拼接或 Runtime 修改，不能因局部改善重新定义预算或把有限资源报告自动并入 canonical longSession。
+
+## 2026-09-11 88067ec8历史正式结果
+
+**实测：** 用户新单次授权后完成run windows-v8-canonical-mechanisms-20260911T140528Z-9508，原25场景／20轮／固定五对和预算不变。十个正式进程与入口均退出0；40份证据、5,000个原始值及两类报告重建通过。普通调用／identity／混合帧比值有利，但普通调用、对象生命周期、场景周转和数据管线仍未全部达标，八项闭合／允许标志仍false，longSession=null。精确结果只维护于 [Windows状态第四十八节](windows-v8-runtime-status.md)。授权已消耗，无重试、补样、拼接、构建或Runtime修改；本轮结果不授权删除必要生命周期语义、同步冻结平台或放宽预算。
+
+## 2026-09-14 当前0cdadc85正式结果
+
+**实测：** 单次授权后完成run windows-v8-canonical-mechanisms-20260914T031930Z-54876，原25场景／20轮／固定五对和全部预算不变。十个正式进程及入口均退出0；40份证据、5,000原始值及两类报告重建通过。普通调用／identity的小幅变化在约5%容差内，创建销毁和数据管线有不利变化，整体仍未达标；八项闭合／允许标志false，longSession=null。精确结果仅见 [Windows状态第五十一节](windows-v8-runtime-status.md)。授权已消耗，没有重试、补样、拼接、构建或Runtime修改；不据不利结果放宽预算，也不以源码减法代替性能准入。

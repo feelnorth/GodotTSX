@@ -1805,10 +1805,13 @@ function createEngineTypedHostEvidence(records) {
       abiValid: metrics.engineTypedHostAbiValid ?? null,
       satisfied: metrics.engineTypedHostSatisfied ?? null,
       capabilities: Number.isSafeInteger(capabilities) ? capabilities : null,
+      callSuccessCounterEnabled: metrics.engineTypedHostCallSuccessCounterEnabled ?? null,
       resolveSuccessCount: metrics.engineTypedHostResolveSuccessCount ?? null,
       resolveRejectCount: metrics.engineTypedHostResolveRejectCount ?? null,
       callSuccessCount: metrics.engineTypedHostCallSuccessCount ?? null,
       callRejectCount: metrics.engineTypedHostCallRejectCount ?? null,
+      generatedMethodDispatchCount: metrics.generatedMethodDispatchCount ?? null,
+      generatedPropertyDispatchCount: metrics.generatedPropertyDispatchCount ?? null,
     };
     const failures = [];
     if (processEvidence.mode !== ENGINE_TYPED_HOST_REQUIRED_MODE) failures.push("mode");
@@ -1823,7 +1826,21 @@ function createEngineTypedHostEvidence(records) {
     }
     if (!isNonnegativeInteger(processEvidence.resolveSuccessCount)) failures.push("resolve-success");
     if (processEvidence.resolveRejectCount !== 0) failures.push("resolve-reject");
-    if (!isNonnegativeInteger(processEvidence.callSuccessCount) || processEvidence.callSuccessCount === 0) failures.push("call-success");
+    if (processEvidence.callSuccessCounterEnabled === true) {
+      if (!isNonnegativeInteger(processEvidence.callSuccessCount) || processEvidence.callSuccessCount === 0) failures.push("call-success");
+    } else if (processEvidence.callSuccessCounterEnabled === false) {
+      if (processEvidence.callSuccessCount !== 0) failures.push("call-success-counter-disabled-nonzero");
+      const generatedDispatchCount =
+        processEvidence.generatedMethodDispatchCount + processEvidence.generatedPropertyDispatchCount;
+      if (!isNonnegativeInteger(processEvidence.generatedMethodDispatchCount) ||
+          !isNonnegativeInteger(processEvidence.generatedPropertyDispatchCount) ||
+          generatedDispatchCount === 0) {
+        failures.push("generated-dispatch-evidence");
+      }
+    } else if (!isNonnegativeInteger(processEvidence.callSuccessCount) || processEvidence.callSuccessCount === 0) {
+      // Historical samples predate the explicit counter-mode field.
+      failures.push("call-success");
+    }
     if (processEvidence.callRejectCount !== 0) failures.push("call-reject");
     return { ...processEvidence, satisfiedForEvidence: failures.length === 0, failures };
   });
@@ -2586,9 +2603,9 @@ function renderMarkdown(report) {
     `- requiredCapabilityMask=${report.engineTypedHostEvidence.requiredCapabilityMask}`,
     `- allSatisfied=${report.engineTypedHostEvidence.allSatisfied}`,
     "",
-    "| process | mode | required | probeEnabled | available | abiValid | satisfied | capabilities | resolveSuccess | resolveReject | callSuccess | callReject | evidenceReady |",
-    "| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
-    ...report.engineTypedHostEvidence.processes.map(item => `| process-${item.processIndex} | ${item.mode} | ${item.required} | ${item.probeEnabled} | ${item.available} | ${item.abiValid} | ${item.satisfied} | ${displayMetric(item.capabilities)} | ${displayMetric(item.resolveSuccessCount)} | ${displayMetric(item.resolveRejectCount)} | ${displayMetric(item.callSuccessCount)} | ${displayMetric(item.callRejectCount)} | ${item.satisfiedForEvidence} |`),
+    "| process | mode | required | probeEnabled | available | abiValid | satisfied | capabilities | callSuccessCounter | resolveSuccess | resolveReject | callSuccess | callReject | generatedDispatch | evidenceReady |",
+    "| --- | --- | --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+    ...report.engineTypedHostEvidence.processes.map(item => `| process-${item.processIndex} | ${item.mode} | ${item.required} | ${item.probeEnabled} | ${item.available} | ${item.abiValid} | ${item.satisfied} | ${displayMetric(item.capabilities)} | ${item.callSuccessCounterEnabled} | ${displayMetric(item.resolveSuccessCount)} | ${displayMetric(item.resolveRejectCount)} | ${displayMetric(item.callSuccessCount)} | ${displayMetric(item.callRejectCount)} | ${displayMetric(item.generatedMethodDispatchCount)}+${displayMetric(item.generatedPropertyDispatchCount)} | ${item.satisfiedForEvidence} |`),
     "",
     "## 正式进程执行链",
     "",

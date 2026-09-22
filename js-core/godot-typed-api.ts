@@ -80,6 +80,7 @@ export interface NativeTypedBindingBridge {
     methodId: number,
     args: readonly GodotTypedValue[],
   ): GodotVariant;
+  createCallableFromFunction?(fn: GodotCallableFunction): GodotVariant;
 }
 
 export interface TypedGodotObjectConstructor<T extends TypedGodotObject> {
@@ -1273,6 +1274,7 @@ export interface GlobalTypedGodotNamespace {
     methodId: number,
     args: readonly GodotTypedValue[],
   ): GodotVariant;
+  createCallableFromFunction?(fn: GodotCallableFunction): GodotVariant;
 }
 
 export function createGlobalTypedBindingBridge(
@@ -1347,6 +1349,12 @@ export function createGlobalTypedBindingBridge(
         methodId,
         args.map(normalizeTypedArgument),
       );
+    },
+    createCallableFromFunction(fn) {
+      if (typeof namespace.createCallableFromFunction !== "function") {
+        throw new Error("JSB_METHOD_NOT_BOUND: native callable function factory is not installed.");
+      }
+      return namespace.createCallableFromFunction(fn);
     },
   };
 }

@@ -30,6 +30,23 @@ namespace godot {
 #if defined(JSBRADGE_WITH_V8)
 namespace {
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+class ScopedV8JsTurn final {
+ public:
+  explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
+    if (arena_ != nullptr) arena_->begin_js_turn();
+  }
+  ScopedV8JsTurn(const ScopedV8JsTurn &) = delete;
+  ScopedV8JsTurn &operator=(const ScopedV8JsTurn &) = delete;
+  ~ScopedV8JsTurn() {
+    if (arena_ != nullptr) arena_->end_js_turn();
+  }
+
+ private:
+  V8TypedObjectArena *arena_ = nullptr;
+};
+#endif
+
 std::mutex g_v8_platform_mutex;
 std::unique_ptr<v8::Platform> g_v8_platform;
 uint64_t g_v8_active_isolate_count = 0;
@@ -544,6 +561,10 @@ bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
 }
 
 bool V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  if (is_in_use()) {
+    last_error = make_error("runtime_session_busy", "Cannot tear down bindings while V8 is entered.");
+    return false;
+  }
 #if defined(JSBRADGE_WITH_V8)
   if (typed_object_arena != nullptr && !typed_object_arena->is_owner_thread()) {
     last_error = make_error(
@@ -647,6 +668,22 @@ Dictionary V8Runtime::run_typed_object_arena_probe(
           false);
   report["signalCallableReturnDiscarded"] =
       callable_dispose.get("signalCallableReturnDiscarded", false);
+  report["sharedFunctionStateReused"] =
+      callable_dispose.get("sharedFunctionStateReused", false);
+  report["sharedFunctionStateSurvivesOneWrapper"] =
+      callable_dispose.get("sharedFunctionStateSurvivesOneWrapper", false);
+  report["sharedFunctionStateCleansAfterLastWrapper"] =
+      callable_dispose.get("sharedFunctionStateCleansAfterLastWrapper", false);
+  report["callableFactoryInstalled"] =
+      callable_dispose.get("callableFactoryInstalled", false);
+  report["callableFactoryReturnsNativeCallable"] =
+      callable_dispose.get("callableFactoryReturnsNativeCallable", false);
+  report["callableFactoryCallableCopiesPreserved"] =
+      callable_dispose.get("callableFactoryCallableCopiesPreserved", false);
+  report["callableFactoryWrapperDisposesSafely"] =
+      callable_dispose.get("callableFactoryWrapperDisposesSafely", false);
+  report["callableFactoryBoundary"] =
+      callable_dispose.get("callableFactoryBoundary", Dictionary());
   report["ok"] = bool(Variant(report.get("ok", false))) &&
       bool(Variant(callable_dispose.get("ok", false)));
   return report;
@@ -835,8 +872,18 @@ String V8Runtime::evaluate(const String &source, const String &filename) {
     return String(last_error.get("message", "v8_script_compile_failed"));
   }
   v8::Local<v8::Value> value;
-  if (!script->Run(local_context).ToLocal(&value)) {
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool script_ran = false;
+  {
+    ScopedV8JsTurn turn_scope(typed_object_arena);
+    script_ran = script->Run(local_context).ToLocal(&value);
+  }
+#else
+  const bool script_ran = script->Run(local_context).ToLocal(&value);
+#endif
+  if (!script_ran) {
     last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), filename);
+    (void)drain_pending_jobs();
     return String(last_error.get("message", "v8_exception"));
   }
   if (!drain_pending_jobs()) {
@@ -890,8 +937,26 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
   if (!materialized_argument.IsEmpty()) argument = materialized_argument;
   v8::Local<v8::Value> argv[1] = { argument };
   v8::Local<v8::Value> call_result;
-  if (!raw_function.As<v8::Function>()->Call(local_context, local_context->Global(), 1, argv).ToLocal(&call_result)) {
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool function_called = false;
+  {
+    ScopedV8JsTurn turn_scope(typed_object_arena);
+    function_called = raw_function.As<v8::Function>()->Call(
+        local_context,
+        local_context->Global(),
+        1,
+        argv).ToLocal(&call_result);
+  }
+#else
+  const bool function_called = raw_function.As<v8::Function>()->Call(
+      local_context,
+      local_context->Global(),
+      1,
+      argv).ToLocal(&call_result);
+#endif
+  if (!function_called) {
     last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), function_name);
+    (void)drain_pending_jobs();
     return last_error.duplicate(true);
   }
   if (!drain_pending_jobs()) {
@@ -1228,9 +1293,12 @@ bool V8Runtime::ensure_debug_hook_session() {
 
 void V8Runtime::dispatch_debug_protocol(const Dictionary &message) {
 #if defined(JSBRADGE_WITH_V8)
-  if (inspector_session == nullptr) {
+  if (inspector_session == nullptr || isolate == nullptr) {
     return;
   }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
   const String text = dictionary_to_json(message);
   InspectorStringView protocol_message(text);
   static_cast<v8_inspector::V8InspectorSession *>(inspector_session)->dispatchProtocolMessage(protocol_message.view());
@@ -1495,6 +1563,13 @@ Dictionary V8Runtime::find_generated_source_map_mapping(
 }
 
 void V8Runtime::run_gc() {
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate == nullptr) return;
+  // 清理/析构也可能同步进入 JS；整个执行区间禁止关闭 session。
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+#endif
   if (typed_binding_registry != nullptr) {
     drain_v8_function_callable_cleanup(typed_binding_registry);
   }
@@ -1661,7 +1736,20 @@ bool V8Runtime::drain_pending_jobs() {
   return true;
 }
 
+bool V8Runtime::is_in_use() const {
+#if defined(JSBRADGE_WITH_V8)
+  // 查询目标 isolate 的所有 Enter，不能只比较当前 isolate（A→B 嵌套）。
+  return isolate != nullptr && static_cast<v8::Isolate *>(isolate)->IsInUse();
+#else
+  return false;
+#endif
+}
+
 void V8Runtime::dispose() {
+  if (is_in_use()) {
+    last_error = make_error("runtime_session_busy", "Cannot dispose an entered V8 isolate.");
+    return;
+  }
 #if defined(JSBRADGE_WITH_V8)
   V8TypedObjectArena *arena_after_isolate_dispose = typed_object_arena;
 #if JSBRADGE_ENABLE_TEST_PROBES

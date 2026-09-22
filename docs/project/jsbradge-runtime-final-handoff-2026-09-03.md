@@ -142,11 +142,11 @@ Windows V8
 
 这些事实说明：当前实现的构建、基本 ABI、对象 Host、reload、长会话和一批生命周期语义已经完成大量工程工作；它们不等于通用对象性能架构成功，也不等于完整商业验收闭合。
 
-## 四、最新正式 benchmark 证据
+## 四、截至 2026-09-03 的正式 benchmark 证据
 
 ### 4.1 运行身份和证据协议
 
-最新正式 run：
+当时最新正式 run：
 
 ```text
 runId: windows-v8-canonical-mechanisms-20260903T091857Z-17784
@@ -632,12 +632,12 @@ docs/project/windows-v8-performance-acceptance.md
 
 1. 不使用 Superpowers。
 2. 不执行 `git reset --hard`、`git clean`、`git checkout --` 或任何整树覆盖操作。
-3. `main@c17d2846` 是稳定版本，禁止修改、重写、重新冻结或合并实验代码。当前研发分支是 `codex/full-commercial-framework@c43b5967e65cb32c45783a2856d71a16107129e1`，工作树很脏，必须保留现有成果。
+3. `main@c17d2846` 是稳定版本，禁止修改、重写、重新冻结或合并实验代码。当前研发分支是 `codex/full-commercial-framework@040349fd`，工作树很脏，必须保留现有成果。
 4. ABI 4 `InstanceBindingLifetimeInterest` 已停止；不得恢复，也不得继续给 listener、route、observer 叠补丁。
 5. 禁止 PAPI、字符串 op、JSON 分发、GDScript 业务 fallback、小游戏业务重绘和 benchmark 单 API 特调。
 6. 不得把“GodotJS 尚未实现静态绑定”当成不可复制的理论壁垒，也不得把 JsBradge 当前 generated/direct 优势夸大为永恒架构优势。
-7. 正式 benchmark 的最新 run 是 `windows-v8-canonical-mechanisms-20260903T091857Z-17784`，报告位于 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260903T091857Z-17784/canonical-mechanism-report.json`。其中 `canonicalMechanismMatrixClosed`、`commercialWorkloadsClosed`、`windowsCanonicalPerformanceClosed`、`longSessionAbsoluteMemoryClosed`、`windowsCanonicalCommercialClosed`、`finalCommercialClaimAllowed` 均为 false。除非用户明确重新授权，不得重跑或补样。
-8. 已完成的源码对比证明：GodotJS 和 Puerts 都以 Runtime 外部 pointer map 作为通用对象 identity 基线；当前 JsBradge 的 `Object Host + instance binding` 热路径 identity hit 正式慢约 9.6 倍，首次物化慢约 29%，signal callback 慢约 2 倍。不要重新设计 stable record、PIC、owner-thread 无锁 ObjectDB 或另一种 instance-binding 缓存，也不要先改代码再用 benchmark 猜方向。
+7. 正式 benchmark 的最新 run 是 `windows-v8-canonical-mechanisms-20260907T002139Z-11832`，报告位于 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260907T002139Z-11832/canonical-mechanism-report.json`。其中 `canonicalMechanismMatrixClosed`、`commercialWorkloadsClosed`、`windowsCanonicalPerformanceClosed`、`longSessionAbsoluteMemoryClosed`、`windowsCanonicalCommercialClosed`、`finalCommercialClaimAllowed` 均为 false。该次单次授权已消耗；除非用户再次明确授权，不得重跑或补样。
+8. 已完成的源码对比证明：GodotJS 和 Puerts 都以 Runtime 外部 pointer map 作为通用对象 identity 基线；最新正式 run 的 identity hit 为 8.965893 倍、生命周期 family 为 1.601605，仍未达到持平。`signal_callback=0.947378` 已回到预算内。不要重新设计 stable record、PIC、owner-thread 无锁 ObjectDB 或另一种 instance-binding 缓存，也不要先改代码再用 benchmark 猜方向。
 
 你的第一步必须是写出中文 Go/No-Go 判断，而不是修改 Runtime：
 

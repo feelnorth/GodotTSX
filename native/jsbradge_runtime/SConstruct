@@ -20,6 +20,7 @@ from output_paths import (
     runtime_output_path,
     runtime_shared_object_target,
     validate_runtime_variant_v8_configuration,
+    validate_binding_profile,
 )
 from runtime_sources import get_include_dirs, get_runtime_sources
 from v8_backend import configure_v8
@@ -57,6 +58,7 @@ def configure_web_link_response_file(env, platform_name):
 
 JSBRADGE_ONLY_SCONS_ARGUMENTS = (
     "enable_test_probes",
+    "binding_profile",
     "runtime_variant",
     "runtime_object_root",
     "v8_backend_root",
@@ -64,6 +66,7 @@ JSBRADGE_ONLY_SCONS_ARGUMENTS = (
     "v8_lib_dir",
     "v8_libs",
     "v8_defines",
+    "direct_engine_calls",
 )
 
 
@@ -102,6 +105,10 @@ if is_repo_local_godot_cpp_dir(godot_cpp_dir, default_godot_cpp_dir):
     )
     verify_godot_cpp_checkout(godot_cpp_dir, godot_cpp_lock_path)
 requested_platform = str(ARGUMENTS.get("platform", "windows"))
+binding_profile = validate_binding_profile(
+    ARGUMENTS, requested_platform,
+    ARGUMENTS.get("runtime_variant", os.environ.get("JSBRADGE_RUNTIME_VARIANT", "")),
+)
 if requested_platform == "web" and "threads" not in ARGUMENTS:
     ARGUMENTS["threads"] = "no"
 jsbradge_scons_arguments = filter_godot_cpp_scons_arguments()
@@ -131,6 +138,16 @@ runtime_variant = validate_runtime_variant_v8_configuration(
     platform_name,
     arch_name,
 )
+direct_engine_calls_value = str(ARGUMENTS.get("direct_engine_calls", "no")).strip().lower()
+if direct_engine_calls_value not in ("no", "yes"):
+    raise ValueError("direct_engine_calls must be 'yes' or 'no'.")
+direct_engine_calls = direct_engine_calls_value == "yes"
+if direct_engine_calls and (
+    str(platform_name) != "windows" or
+    runtime_variant != "v8" or
+    binding_profile != "speed"
+):
+    raise ValueError("direct_engine_calls=yes is only supported for the Windows V8 speed profile.")
 env.Append(CPPPATH=[
     os.path.abspath(os.path.join(godot_cpp_dir, "include")),
     os.path.abspath(os.path.join(godot_cpp_dir, "gen", "include")),
@@ -203,6 +220,16 @@ runtime_output_variant = (
     if enable_test_probes
     else runtime_variant
 )
+if binding_profile == "speed":
+    env.Append(CPPDEFINES=[("JSBRADGE_NATIVE_CALL_SPEED", 1)])
+    runtime_output_variant = "v8-speed"
+    if direct_engine_calls:
+        runtime_output_variant += "-direct"
+    if enable_test_probes:
+        runtime_output_variant += "-test-probes"
+else:
+    direct_engine_calls = False
+env.Append(CPPDEFINES=[("JSBRADGE_DIRECT_GDEXTENSION_CALL", 1 if direct_engine_calls else 0)])
 if runtime_variant == "v8":
     configure_v8(env, ARGUMENTS, platform_name, arch_name)
 
@@ -244,6 +271,8 @@ else:
             runtime_variant,
             env,
             enable_test_probes,
+            binding_profile,
+            direct_engine_calls,
         ),
         source=shared_objects,
     )

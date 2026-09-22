@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { buildStartupEnvironment, prepareStartupEnvironment, startupEnvironmentEvidence } = require("./startup-environment.cjs");
 const {
   assertStrictJsonDomain,
   deriveBenchmarkArtifactPaths,
@@ -344,8 +345,7 @@ function buildGodotJsRunnerCommand(options = {}) {
       "--jsbradge-windows-v8-benchmark-core",
     ],
     env: {
-      ...inheritedEnv,
-      ...(options.env || {}),
+      ...buildStartupEnvironment("godotjs", outputPath, inheritedEnv, options.env),
       JSBRADGE_GODOTJS_BENCHMARK_OUTPUT: outputPath,
       JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE: options.buildType || "editor-headless",
     },
@@ -382,6 +382,7 @@ function runGodotJsBenchmark(options = {}) {
     logPath,
     provenancePath,
   };
+  prepareStartupEnvironment(command.env, "godotjs");
   const preRunEvidence = prepareBenchmarkRunEvidence(evidenceOptions);
   const startedAt = new Date().toISOString();
   const result = runWindowsScheduledProcessSync({
@@ -1191,6 +1192,7 @@ function benchmarkLog(command, result, startedAt) {
   return [
     `startedAt=${startedAt}`,
     `command=${JSON.stringify([command.command, ...command.args])}`,
+    `userEnvironment=${JSON.stringify(startupEnvironmentEvidence(command.env))}`,
     `output=${command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT}`,
     `exitCode=${result.status}`,
     "--- stdout ---",

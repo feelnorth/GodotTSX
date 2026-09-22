@@ -3,10 +3,23 @@
 #include "v8_string_conversion.h"
 #if JSBRADGE_ENABLE_TEST_PROBES
 #include "v8_runtime.h"
+#include "v8_native_variant_container_methods.h"
+#include <godot_cpp/core/gdextension_interface_loader.hpp>
+#include <condition_variable>
 #endif
 
 #include "../../core/jsbradge_typed_call_frame.h"
 #include "../../core/jsbradge_typed_class_id.h"
+#include "../../core/jsbradge_builtin_tag.h"
+#include "../../core/jsbradge_native_value.h"
+#include "../../core/jsbradge_native_method_kernel.h"
+#if JSBRADGE_NATIVE_CALL_SPEED
+#include "v8_native_method_entry.h"
+#include "../../generated/godot_native_method_plans.h"
+#include <optional>
+#endif
+#include "../../core/jsbradge_call_local_array.h"
+#include "../../core/jsbradge_engine_typed_host_client.h"
 #include "../../core/native_godot_variant_codec.h"
 #include "../../generated/godot_builtin_method_bindings.h"
 #include "../../generated/godot_typed_bindings.h"
@@ -75,11 +88,82 @@
 #include <new>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace godot {
+
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_ENABLE_TEST_PROBES
+// Test-boundary interposition only: the real Host/session/object are unchanged.
+// All hooks run after the real owner-thread Host operation has returned.
+struct V8RefNoticeProbe {
+  V8TypedObjectArena *arena;
+  const JsBradgeObjectHostV1 *original;
+  JsBradgeObjectHostV1 table;
+  V8RefNoticeProbe *previous;
+  inline static thread_local V8RefNoticeProbe *current = nullptr;
+  std::function<void(V8TypedObjectRecord *)> after_query;
+  std::function<void(V8TypedObjectRecord *)> after_attach;
+  std::function<void(JsBradgeEngineObjectV1)> after_construct;
+  bool fail_query_once = false;
+  unsigned query_count = 0;
+
+  explicit V8RefNoticeProbe(V8TypedObjectArena *p_arena)
+      : arena(p_arena), original(arena->engine_object_host),
+        table(*original), previous(current) {
+    current = this;
+    table.query_binding_state = [](JsBradgeObjectHostSessionV1 session,
+        JsBradgeEngineObjectV1 object, JsBradgeObjectRecordV1 opaque,
+        JsBradgeObjectBindingStateV1 *state) -> uint32_t {
+      auto &probe = *current;
+      const uint32_t result = probe.original->query_binding_state(
+          session, object, opaque, state);
+      probe.query_count += 1;
+      if (result != JSBRADGE_OBJECT_HOST_OK) return result;
+      auto hook = std::move(probe.after_query);
+      probe.after_query = nullptr;
+      if (hook) hook(static_cast<V8TypedObjectRecord *>(opaque));
+      if (probe.fail_query_once) {
+        probe.fail_query_once = false;
+        return JSBRADGE_OBJECT_HOST_ERROR_BINDING_MISMATCH;
+      }
+      return result;
+    };
+    table.attach = [](JsBradgeObjectHostSessionV1 session,
+        JsBradgeEngineObjectV1 object, JsBradgeObjectRecordV1 candidate,
+        JsBradgeObjectRecordV1 *actual, JsBradgeObjectBindingStateV1 *state) {
+      auto &probe = *current;
+      const uint32_t result = probe.original->attach(
+          session, object, candidate, actual, state);
+      auto hook = std::move(probe.after_attach);
+      probe.after_attach = nullptr;
+      if (result == JSBRADGE_OBJECT_HOST_ATTACH_CREATED && hook) {
+        hook(static_cast<V8TypedObjectRecord *>(candidate));
+      }
+      return result;
+    };
+    table.construct_attached = [](JsBradgeObjectHostSessionV1 session,
+        JsBradgeEngineClassV1 cls, JsBradgeObjectRecordV1 candidate,
+        JsBradgeEngineObjectV1 *object, JsBradgeObjectBindingStateV1 *state) {
+      auto &probe = *current;
+      const uint32_t result = probe.original->construct_attached(
+          session, cls, candidate, object, state);
+      auto hook = std::move(probe.after_construct);
+      probe.after_construct = nullptr;
+      if (result == JSBRADGE_OBJECT_HOST_OK && hook) hook(*object);
+      return result;
+    };
+    arena->engine_object_host = &table;
+  }
+  ~V8RefNoticeProbe() {
+    arena->engine_object_host = original;
+    current = previous;
+  }
+  bool drain_once() { return arena->drain_ref_transition_queue_at_safepoint(); }
+};
+#endif
 
 namespace {
 
@@ -197,6 +281,7 @@ void v8_call_static_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args
 void v8_call_utility_function(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_call_builtin_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_call_static_builtin_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_create_callable_from_function(const v8::FunctionCallbackInfo<v8::Value> &args);
 const v8::CFunction *v8_fast_c_function_for_generated_method(
     const JsBradgeGeneratedTypedMethodInfo &info);
 v8::FunctionCallback v8_callback_for_generated_method(
@@ -297,9 +382,9 @@ bool snapshot_v8_typed_object_receiver(
     out = V8TypedReceiverTokenSnapshot();
     return false;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
-  // I3 守卫：test-probes 继续从 field 1 读取 generation，随后由 resolve 阶段与 record
-  // 自身的 generation 交叉核对，用来发现漏置空 token 的失效路径。
+  // Capture the wrapper's generation before any conversion can re-enter JS.
+  // Never dereference candidate before the arena has validated its address:
+  // a recycled record's current generation must not revive an old token.
   const v8::Local<v8::Value> generation =
       receiver->GetInternalField(1).As<v8::Value>();
   if (!generation->IsUint32()) {
@@ -311,11 +396,6 @@ bool snapshot_v8_typed_object_receiver(
     out = V8TypedReceiverTokenSnapshot();
     return false;
   }
-#else
-  // release 不读 tagged 的 field 1：token 非空即代表 record 在本次调用期间有效。
-  // 这里仍填入 record 自身的 generation，供显式销毁等冷路径事务继续使用。
-  out.generation = out.candidate->opaque.generation;
-#endif
   out.arena = arena;
   out.runtime_epoch = arena->runtime_id();
   return true;
@@ -580,9 +660,11 @@ V8DirectTypedMethodData *get_v8_direct_method_data(
     JsBradgeTypedDisposalMode disposal_mode,
     int required_argument_count,
     int argument_count,
-    bool is_vararg);
+    bool is_vararg,
+    const JsBradgeNativeMethodSpec *native_spec,
+    bool container_transaction);
 V8DirectTypedMethodDispatchData *get_v8_direct_method_dispatch_data(uint32_t class_id, const char *js_name);
-void add_v8_direct_method_candidate(
+bool add_v8_direct_method_candidate(
     V8DirectTypedMethodDispatchData *dispatch,
     V8DirectTypedMethodData *method);
 V8DirectTypedPropertyData *get_v8_direct_property_data(
@@ -914,18 +996,6 @@ v8::Local<v8::String> cached_v8_type_name(
   return cached_v8_name(isolate, slot, type);
 }
 
-v8::Local<v8::String> cached_v8_signal_ready(v8::Isolate *isolate) {
-  return cached_v8_name(isolate, V8CachedName::SIGNAL_READY, "ready");
-}
-
-v8::Local<v8::String> cached_v8_signal_tree_exited(v8::Isolate *isolate) {
-  return cached_v8_name(isolate, V8CachedName::SIGNAL_TREE_EXITED, "tree_exited");
-}
-
-v8::Local<v8::String> cached_v8_signal_body_entered(v8::Isolate *isolate) {
-  return cached_v8_name(isolate, V8CachedName::SIGNAL_BODY_ENTERED, "body_entered");
-}
-
 bool ensure_v8_typed_array_intrinsics(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context) {
@@ -983,77 +1053,26 @@ bool validate_v8_typed_array_bounds(
   return true;
 }
 
-enum class KnownGeneratedSignalId {
-  NONE = 0,
-  READY,
-  TREE_EXITED,
-  BODY_ENTERED,
-};
-
-const StringName &cached_signal_name_ready() {
-  static const StringName signal("ready");
-  return signal;
-}
-
-const StringName &cached_signal_name_tree_exited() {
-  static const StringName signal("tree_exited");
-  return signal;
-}
-
-const StringName &cached_signal_name_body_entered() {
-  static const StringName signal("body_entered");
-  return signal;
-}
-
 String v8_value_to_godot(v8::Isolate *isolate, v8::Local<v8::Value> value) {
+  if (value->IsString()) return read_v8_primitive_string(isolate, value.As<v8::String>());
   v8::String::Utf8Value text(isolate, value);
   return *text == nullptr ? String() : String::utf8(*text);
 }
 
-bool v8_known_signal_to_string_name(
+bool v8_value_to_string_name(
     v8::Isolate *isolate,
     v8::Local<v8::Value> value,
-    StringName &out_signal,
-    KnownGeneratedSignalId *out_known_signal_id = nullptr) {
-  if (!value->IsString()) {
-    return false;
-  }
-  if (value->StrictEquals(cached_v8_signal_tree_exited(isolate))) {
-    out_signal = cached_signal_name_tree_exited();
-    if (out_known_signal_id != nullptr) {
-      *out_known_signal_id = KnownGeneratedSignalId::TREE_EXITED;
-    }
+    StringName &out_value) {
+  if (isolate == nullptr || value.IsEmpty() || !value->IsString()) return false;
+  V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
+  if (arena != nullptr &&
+      arena->string_name_from_v8(value.As<v8::String>(), out_value)) {
     return true;
   }
-  if (value->StrictEquals(cached_v8_signal_ready(isolate))) {
-    out_signal = cached_signal_name_ready();
-    if (out_known_signal_id != nullptr) {
-      *out_known_signal_id = KnownGeneratedSignalId::READY;
-    }
-    return true;
-  }
-  if (value->StrictEquals(cached_v8_signal_body_entered(isolate))) {
-    out_signal = cached_signal_name_body_entered();
-    if (out_known_signal_id != nullptr) {
-      *out_known_signal_id = KnownGeneratedSignalId::BODY_ENTERED;
-    }
-    return true;
-  }
-  return false;
-}
-
-bool class_has_known_generated_signal(uint32_t class_id, KnownGeneratedSignalId signal_id) {
-  switch (signal_id) {
-    case KnownGeneratedSignalId::READY:
-    case KnownGeneratedSignalId::TREE_EXITED:
-      return class_id == JSB_CLASS_NODE ||
-          class_id == JSB_CLASS_NODE3D ||
-          class_id == JSB_CLASS_RIGIDBODY3D;
-    case KnownGeneratedSignalId::BODY_ENTERED:
-      return class_id == JSB_CLASS_RIGIDBODY3D;
-    default:
-      return false;
-  }
+  v8::String::Utf8Value utf8(isolate, value);
+  if (*utf8 == nullptr) return false;
+  out_value = StringName(String::utf8(*utf8, utf8.length()));
+  return true;
 }
 
 bool read_v8_number(v8::Local<v8::Context> context, v8::Local<v8::Value> value, double &out_value) {
@@ -1076,6 +1095,7 @@ struct V8FunctionCallableState {
   v8::Global<v8::Context> context;
   v8::Global<v8::Function> function;
   uint64_t identity_token = 0;
+  std::atomic<uint32_t> active_wrapper_count{0};
   std::atomic<bool> callable_valid{false};
   bool cleanup_pending = false;
 #if JSBRADGE_ENABLE_TEST_PROBES
@@ -1107,6 +1127,40 @@ struct V8FunctionCallableState {
   }
 };
 
+struct V8FunctionCallableCacheKey {
+  v8::Isolate *isolate = nullptr;
+  v8::Context *context = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  uint64_t identity_token = 0;
+
+  bool operator==(const V8FunctionCallableCacheKey &other) const {
+    return isolate == other.isolate && context == other.context &&
+        registry == other.registry &&
+        identity_token == other.identity_token;
+  }
+};
+
+struct V8FunctionCallableCacheKeyHash {
+  size_t operator()(const V8FunctionCallableCacheKey &key) const {
+    const size_t isolate_hash = std::hash<void *>()(key.isolate);
+    const size_t context_hash = std::hash<void *>()(key.context);
+    const size_t registry_hash = std::hash<void *>()(key.registry);
+    const size_t token_hash = std::hash<uint64_t>()(key.identity_token);
+    return isolate_hash ^ (context_hash + size_t(0x9e3779b9) +
+        (isolate_hash << 6) + (isolate_hash >> 2)) ^
+        (registry_hash + size_t(0x9e3779b9) +
+        (context_hash << 6) + (context_hash >> 2)) ^
+        (token_hash + size_t(0x9e3779b9) +
+            (registry_hash << 6) + (registry_hash >> 2));
+  }
+};
+
+std::unordered_map<
+    V8FunctionCallableCacheKey,
+    std::weak_ptr<V8FunctionCallableState>,
+    V8FunctionCallableCacheKeyHash>
+    g_v8_function_callable_state_cache;
+
 bool get_or_assign_v8_function_callable_identity(
     v8::Isolate *isolate,
     JsBradgeTypedBindingRegistry *registry,
@@ -1117,6 +1171,121 @@ bool get_or_assign_v8_function_callable_identity(
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   return arena != nullptr && arena->binding_registry() == registry &&
       arena->get_or_assign_function_identity(function, out_identity_token);
+}
+
+bool retain_v8_function_callable_wrapper(
+    const std::shared_ptr<V8FunctionCallableState> &state) {
+  if (state == nullptr) return false;
+  std::lock_guard<std::mutex> state_lock(state->mutex);
+  if (!state->callable_valid.load(std::memory_order_acquire) ||
+      state->isolate == nullptr || state->registry == nullptr ||
+      state->function.IsEmpty()) {
+    return false;
+  }
+  state->active_wrapper_count.fetch_add(1, std::memory_order_relaxed);
+  return true;
+}
+
+bool release_v8_function_callable_wrapper(
+    const std::shared_ptr<V8FunctionCallableState> &state) {
+  if (state == nullptr) return false;
+  std::lock_guard<std::mutex> state_lock(state->mutex);
+  const uint32_t active = state->active_wrapper_count.load(std::memory_order_relaxed);
+  if (active == 0) return false;
+  state->active_wrapper_count.store(active - 1, std::memory_order_relaxed);
+  return active == 1;
+}
+
+std::shared_ptr<V8FunctionCallableState>
+make_v8_function_callable_state_locked(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Function> function,
+    uint64_t identity_token,
+    bool cache_state) {
+  if (isolate == nullptr || registry == nullptr || context.IsEmpty() ||
+      function.IsEmpty() || identity_token == 0) {
+    return nullptr;
+  }
+  const std::shared_ptr<V8FunctionCallableState> state =
+      std::make_shared<V8FunctionCallableState>();
+  state->isolate = isolate;
+  state->registry = registry;
+  state->owner_thread = std::this_thread::get_id();
+  state->identity_token = identity_token;
+  state->context.Reset(isolate, context);
+  state->function.Reset(isolate, function);
+  state->active_wrapper_count.store(1, std::memory_order_relaxed);
+  state->callable_valid.store(true, std::memory_order_release);
+  g_v8_function_callable_states.push_back(state);
+  if (cache_state) {
+    g_v8_function_callable_state_cache.insert_or_assign(
+        V8FunctionCallableCacheKey{
+            isolate, *context, registry, identity_token},
+        state);
+  }
+  return state;
+}
+
+void prune_v8_function_callable_state_cache_locked() {
+  for (auto iterator = g_v8_function_callable_state_cache.begin();
+       iterator != g_v8_function_callable_state_cache.end();) {
+    const std::shared_ptr<V8FunctionCallableState> state = iterator->second.lock();
+    if (state == nullptr) {
+      iterator = g_v8_function_callable_state_cache.erase(iterator);
+      continue;
+    }
+    bool erase = false;
+    {
+      std::lock_guard<std::mutex> state_lock(state->mutex);
+      erase = !state->callable_valid.load(std::memory_order_acquire) ||
+          state->isolate != iterator->first.isolate ||
+          state->registry != iterator->first.registry ||
+          state->identity_token != iterator->first.identity_token ||
+          state->function.IsEmpty();
+    }
+    if (erase) {
+      iterator = g_v8_function_callable_state_cache.erase(iterator);
+    } else {
+      ++iterator;
+    }
+  }
+}
+
+std::shared_ptr<V8FunctionCallableState>
+acquire_v8_function_callable_state(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Function> function,
+    uint64_t identity_token) {
+  if (isolate == nullptr || registry == nullptr || context.IsEmpty() ||
+      function.IsEmpty() || identity_token == 0) {
+    return nullptr;
+  }
+  std::lock_guard<std::mutex> global_lock(g_v8_function_callable_mutex);
+  prune_v8_function_callable_state_cache_locked();
+  const V8FunctionCallableCacheKey key{
+      isolate, *context, registry, identity_token};
+  const auto iterator = g_v8_function_callable_state_cache.find(key);
+  if (iterator != g_v8_function_callable_state_cache.end()) {
+    const std::shared_ptr<V8FunctionCallableState> state = iterator->second.lock();
+    if (state != nullptr) {
+      std::lock_guard<std::mutex> state_lock(state->mutex);
+      if (state->callable_valid.load(std::memory_order_acquire) &&
+          state->isolate == isolate && state->registry == registry &&
+          state->identity_token == identity_token &&
+          !state->function.IsEmpty() &&
+          state->function.Get(isolate)->StrictEquals(function)) {
+        state->active_wrapper_count.fetch_add(1, std::memory_order_relaxed);
+        return state;
+      }
+    }
+    g_v8_function_callable_state_cache.erase(iterator);
+  }
+  return make_v8_function_callable_state_locked(
+      isolate, context, registry, function, identity_token, true);
 }
 
 void defer_v8_function_callable_cleanup(
@@ -1135,6 +1304,7 @@ void defer_v8_function_callable_cleanup(
 
 void prune_v8_function_callable_states() {
   std::lock_guard<std::mutex> global_lock(g_v8_function_callable_mutex);
+  prune_v8_function_callable_state_cache_locked();
   g_v8_function_callable_states.erase(
       std::remove_if(
           g_v8_function_callable_states.begin(),
@@ -1229,6 +1399,20 @@ void invalidate_v8_function_callables(JsBradgeTypedBindingRegistry *registry) {
   std::vector<std::shared_ptr<V8FunctionCallableState>> deferred;
   {
     std::lock_guard<std::mutex> global_lock(g_v8_function_callable_mutex);
+    for (auto iterator = g_v8_function_callable_state_cache.begin();
+         iterator != g_v8_function_callable_state_cache.end();) {
+      const std::shared_ptr<V8FunctionCallableState> state = iterator->second.lock();
+      bool matches_registry = state == nullptr;
+      if (state != nullptr) {
+        std::lock_guard<std::mutex> state_lock(state->mutex);
+        matches_registry = state->registry == registry;
+      }
+      if (matches_registry) {
+        iterator = g_v8_function_callable_state_cache.erase(iterator);
+      } else {
+        ++iterator;
+      }
+    }
     g_v8_function_callable_states.erase(
         std::remove_if(
             g_v8_function_callable_states.begin(),
@@ -1284,40 +1468,62 @@ public:
       JsBradgeTypedBindingRegistry *p_registry,
       v8::Local<v8::Function> p_function,
       uint64_t p_identity_token,
-      const std::shared_ptr<V8DirectSignalCallableOwner> &p_signal_owner = nullptr)
-      : state(std::make_shared<V8FunctionCallableState>()),
-        signal_owner(p_signal_owner) {
-    if (signal_owner != nullptr && !signal_owner->retain_owner()) {
+      const std::shared_ptr<V8DirectSignalCallableOwner> &p_signal_owner = nullptr,
+      const std::shared_ptr<V8FunctionCallableState> &p_state = nullptr,
+      bool p_state_retained = false)
+      : state(p_state), signal_owner(p_signal_owner) {
+    bool owner_retained = false;
+    if (state == nullptr) {
+      if (signal_owner != nullptr && !signal_owner->retain_owner()) {
+        signal_owner.reset();
+        return;
+      }
+      owner_retained = signal_owner != nullptr;
+      std::lock_guard<std::mutex> lock(g_v8_function_callable_mutex);
+      state = make_v8_function_callable_state_locked(
+          p_isolate,
+          p_context,
+          p_registry,
+          p_function,
+          p_identity_token,
+          false);
+      if (state == nullptr) {
+        if (owner_retained) signal_owner->release_owner();
+        signal_owner.reset();
+        return;
+      }
+    } else if (!p_state_retained && !retain_v8_function_callable_wrapper(state)) {
+      state.reset();
+      return;
+    }
+    if (signal_owner != nullptr && !owner_retained &&
+        !signal_owner->retain_owner()) {
+      if (release_v8_function_callable_wrapper(state)) {
+        if (!state->invalidate_on_owner_thread()) {
+          defer_v8_function_callable_cleanup(state);
+        }
+      }
       signal_owner.reset();
       return;
     }
-    state->isolate = p_isolate;
-    state->registry = p_registry;
-    state->owner_thread = std::this_thread::get_id();
-    state->identity_token = p_identity_token;
-    if (p_isolate != nullptr) {
-      state->context.Reset(p_isolate, p_context);
-      state->function.Reset(p_isolate, p_function);
-      state->callable_valid.store(true, std::memory_order_release);
-    }
-    std::lock_guard<std::mutex> lock(g_v8_function_callable_mutex);
-    g_v8_function_callable_states.push_back(state);
   }
 
   ~V8JsFunctionCallable() override {
-    if (!state->invalidate_on_owner_thread()) {
+    if (release_v8_function_callable_wrapper(state)) {
+      if (!state->invalidate_on_owner_thread()) {
 #if JSBRADGE_ENABLE_TEST_PROBES
-      if (g_v8_function_callable_pause_before_defer.load(
-              std::memory_order_acquire) == state.get()) {
-        g_v8_function_callable_pause_reached.store(
-            true, std::memory_order_release);
-        while (!g_v8_function_callable_pause_resume.load(
-            std::memory_order_acquire)) {
-          std::this_thread::yield();
+        if (g_v8_function_callable_pause_before_defer.load(
+                std::memory_order_acquire) == state.get()) {
+          g_v8_function_callable_pause_reached.store(
+              true, std::memory_order_release);
+          while (!g_v8_function_callable_pause_resume.load(
+              std::memory_order_acquire)) {
+            std::this_thread::yield();
+          }
         }
-      }
 #endif
-      defer_v8_function_callable_cleanup(state);
+        defer_v8_function_callable_cleanup(state);
+      }
     }
     if (signal_owner != nullptr) signal_owner->release_owner();
   }
@@ -1542,13 +1748,23 @@ Callable make_v8_function_callable(
           identity_token)) {
     return Callable();
   }
+  const std::shared_ptr<V8FunctionCallableState> state =
+      acquire_v8_function_callable_state(
+          isolate,
+          context,
+          registry,
+          function,
+          identity_token);
+  if (state == nullptr) return Callable();
   return Callable(memnew(V8JsFunctionCallable(
       isolate,
       context,
       registry,
       function,
       identity_token,
-      signal_owner)));
+      signal_owner,
+      state,
+      true)));
 }
 
 v8::Local<v8::Value> make_v8_callable_value(
@@ -2366,213 +2582,217 @@ bool read_v8_packed_color_array_object(
   return true;
 }
 
+// 两种载体只共享 JS 分类与字段观察顺序，不互相构造或复制。
+// native-slot 的 Object 在入口先快照 token，永远不经旧 handle 物化。
+struct V8LegacyTypedValueEncoder : JsBradgeTypedValueCodec {
+  using Value = JsBradgeTypedValue;
+  static constexpr bool materialize_typed_object_handles = true;
+};
+
+struct V8NativeCallValueEncoder : JsBradgeNativeValueEncoder {
+  static constexpr bool materialize_typed_object_handles = false;
+};
+
+JsBradgeBuiltinTag classify_v8_builtin_godot_type(const String &godot_type) noexcept {
+  const int64_t length = godot_type.length();
+  if (length <= 0) return JsBradgeBuiltinTag::UNKNOWN;
+  const char32_t *characters = godot_type.ptr();
+  return classify_jsbradge_builtin_tag(
+      std::u32string_view(characters, static_cast<std::size_t>(length)));
+}
+
+template <typename Encoder>
 bool v8_builtin_object_to_typed_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     v8::Local<v8::Object> object,
-    const String &godot_type,
-    JsBradgeTypedValue &out_value) {
-  if (godot_type == "Vector2i") {
+    JsBradgeBuiltinTag godot_tag,
+    typename Encoder::Value &out_value) {
+  if (godot_tag == JsBradgeBuiltinTag::VECTOR2I) {
     Vector2i value;
     if (!read_v8_vector2i_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_vector2i(value);
+    out_value = Encoder::encode_vector2i(value);
     return true;
   }
-  if (godot_type == "Vector3i") {
+  if (godot_tag == JsBradgeBuiltinTag::VECTOR3I) {
     Vector3i value;
     if (!read_v8_vector3i_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_vector3i(value);
+    out_value = Encoder::encode_vector3i(value);
     return true;
   }
-  if (godot_type == "Vector4") {
+  if (godot_tag == JsBradgeBuiltinTag::VECTOR4) {
     Vector4 value;
     if (!read_v8_vector4_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_vector4(value);
+    out_value = Encoder::encode_vector4(value);
     return true;
   }
-  if (godot_type == "Vector4i") {
+  if (godot_tag == JsBradgeBuiltinTag::VECTOR4I) {
     Vector4i value;
     if (!read_v8_vector4i_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_vector4i(value);
+    out_value = Encoder::encode_vector4i(value);
     return true;
   }
-  if (godot_type == "Quaternion") {
+  if (godot_tag == JsBradgeBuiltinTag::QUATERNION) {
     Quaternion value;
     if (!read_v8_quaternion_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_quaternion(value);
+    out_value = Encoder::encode_quaternion(value);
     return true;
   }
-  if (godot_type == "Plane") {
+  if (godot_tag == JsBradgeBuiltinTag::PLANE) {
     Plane value;
     if (!read_v8_plane_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_plane(value);
+    out_value = Encoder::encode_plane(value);
     return true;
   }
-  if (godot_type == "Basis") {
+  if (godot_tag == JsBradgeBuiltinTag::BASIS) {
     Basis value;
     if (!read_v8_basis_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_basis(value);
+    out_value = Encoder::encode_basis(value);
     return true;
   }
-  if (godot_type == "Transform2D") {
+  if (godot_tag == JsBradgeBuiltinTag::TRANSFORM2D) {
     Transform2D value;
     if (!read_v8_transform2d_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_transform2d(value);
+    out_value = Encoder::encode_transform2d(value);
     return true;
   }
-  if (godot_type == "Transform3D") {
+  if (godot_tag == JsBradgeBuiltinTag::TRANSFORM3D) {
     Transform3D value;
     if (!read_v8_transform3d_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_transform3d(value);
+    out_value = Encoder::encode_transform3d(value);
     return true;
   }
-  if (godot_type == "Rect2") {
+  if (godot_tag == JsBradgeBuiltinTag::RECT2) {
     Rect2 value;
     if (!read_v8_rect2_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_rect2(value);
+    out_value = Encoder::encode_rect2(value);
     return true;
   }
-  if (godot_type == "Rect2i") {
+  if (godot_tag == JsBradgeBuiltinTag::RECT2I) {
     Rect2i value;
     if (!read_v8_rect2i_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_rect2i(value);
+    out_value = Encoder::encode_rect2i(value);
     return true;
   }
-  if (godot_type == "AABB") {
+  if (godot_tag == JsBradgeBuiltinTag::AABB) {
     AABB value;
     if (!read_v8_aabb_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_aabb(value);
+    out_value = Encoder::encode_aabb(value);
     return true;
   }
-  if (godot_type == "Projection") {
+  if (godot_tag == JsBradgeBuiltinTag::PROJECTION) {
     Projection value;
     if (!read_v8_projection_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_projection(value);
+    out_value = Encoder::encode_projection(value);
     return true;
   }
-  if (godot_type == "PackedByteArray") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_BYTE_ARRAY) {
     PackedByteArray value;
     if (!read_v8_packed_byte_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(value);
+    out_value = Encoder::encode_packed_byte_array(value);
     return true;
   }
-  if (godot_type == "PackedInt32Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_INT32_ARRAY) {
     PackedInt32Array value;
     if (!read_v8_packed_int32_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(value);
+    out_value = Encoder::encode_packed_int32_array(value);
     return true;
   }
-  if (godot_type == "PackedInt64Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_INT64_ARRAY) {
     PackedInt64Array value;
     if (!read_v8_packed_int64_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(value);
+    out_value = Encoder::encode_packed_int64_array(value);
     return true;
   }
-  if (godot_type == "PackedFloat32Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_FLOAT32_ARRAY) {
     PackedFloat32Array value;
     if (!read_v8_packed_float32_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(value);
+    out_value = Encoder::encode_packed_float32_array(value);
     return true;
   }
-  if (godot_type == "PackedFloat64Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_FLOAT64_ARRAY) {
     PackedFloat64Array value;
     if (!read_v8_packed_float64_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(value);
+    out_value = Encoder::encode_packed_float64_array(value);
     return true;
   }
-  if (godot_type == "PackedStringArray") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_STRING_ARRAY) {
     PackedStringArray value;
     if (!read_v8_packed_string_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_string_array(value);
+    out_value = Encoder::encode_packed_string_array(value);
     return true;
   }
-  if (godot_type == "PackedVector2Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_VECTOR2_ARRAY) {
     PackedVector2Array value;
     if (!read_v8_packed_vector2_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_vector2_array(value);
+    out_value = Encoder::encode_packed_vector2_array(value);
     return true;
   }
-  if (godot_type == "PackedVector3Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_VECTOR3_ARRAY) {
     PackedVector3Array value;
     if (!read_v8_packed_vector3_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_vector3_array(value);
+    out_value = Encoder::encode_packed_vector3_array(value);
     return true;
   }
-  if (godot_type == "PackedVector4Array") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_VECTOR4_ARRAY) {
     PackedVector4Array value;
     if (!read_v8_packed_vector4_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_vector4_array(value);
+    out_value = Encoder::encode_packed_vector4_array(value);
     return true;
   }
-  if (godot_type == "PackedColorArray") {
+  if (godot_tag == JsBradgeBuiltinTag::PACKED_COLOR_ARRAY) {
     PackedColorArray value;
     if (!read_v8_packed_color_array_object(isolate, context, object, value)) {
       return false;
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_color_array(value);
+    out_value = Encoder::encode_packed_color_array(value);
     return true;
   }
   return false;
-}
-
-bool is_native_codec_builtin_godot_type(const String &godot_type) {
-  return godot_type == "Vector2i" ||
-      godot_type == "Vector3i" ||
-      godot_type == "Vector4" ||
-      godot_type == "Vector4i" ||
-      godot_type == "Rect2" ||
-      godot_type == "Rect2i" ||
-      godot_type == "AABB" ||
-      godot_type == "Quaternion" ||
-      godot_type == "Plane" ||
-      godot_type == "Basis" ||
-      godot_type == "Transform2D" ||
-      godot_type == "Transform3D" ||
-      godot_type == "Projection";
 }
 
 bool v8_object_to_dictionary_slow_path(
@@ -2612,10 +2832,11 @@ bool v8_decode_native_codec_builtin_object(
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
     v8::Local<v8::Object> object,
+    JsBradgeBuiltinTag godot_tag,
     const String &godot_type,
     Variant &out_value,
     V8VariantInputConversionContext &conversion_context) {
-  if (!is_native_codec_builtin_godot_type(godot_type)) {
+  if (!jsbradge_builtin_tag_uses_native_codec(godot_tag)) {
     return false;
   }
 
@@ -2750,6 +2971,9 @@ bool v8_value_to_variant_with_context(
 
   String godot_type;
   const bool has_godot_type = read_v8_string_property(isolate, context, object, "__godotType", godot_type);
+  const JsBradgeBuiltinTag godot_tag = has_godot_type
+      ? classify_v8_builtin_godot_type(godot_type)
+      : JsBradgeBuiltinTag::UNKNOWN;
   if (has_godot_type && godot_type == "StringName") {
     String string_value;
     if (!read_v8_string_property(
@@ -2820,6 +3044,7 @@ bool v8_value_to_variant_with_context(
           context,
           registry,
           object,
+          godot_tag,
           godot_type,
           out_value,
           conversion_context)) {
@@ -2841,8 +3066,10 @@ bool v8_value_to_variant_with_context(
             conversion_context) &&
         target_variant.get_type() == Variant::OBJECT) {
       Object *target = target_variant;
-      if (target != nullptr) {
-        out_value = Callable(target, StringName(v8_value_to_godot(isolate, method_value)));
+      StringName method_name;
+      if (target != nullptr &&
+          v8_value_to_string_name(isolate, method_value, method_name)) {
+        out_value = Callable(target, method_name);
         return true;
       }
     }
@@ -2864,10 +3091,10 @@ bool v8_value_to_variant_with_context(
             conversion_context) &&
         target_variant.get_type() == Variant::OBJECT) {
       Object *target = target_variant;
-      if (target != nullptr) {
-        out_value = Signal(
-            target,
-            StringName(v8_value_to_godot(isolate, signal_name_value)));
+      StringName signal_name;
+      if (target != nullptr &&
+          v8_value_to_string_name(isolate, signal_name_value, signal_name)) {
+        out_value = Signal(target, signal_name);
         return true;
       }
     }
@@ -2904,11 +3131,12 @@ bool v8_value_to_variant_slow_path(
       conversion_context);
 }
 
+template <typename Encoder>
 bool v8_typed_array_snapshot_to_typed_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     v8::Local<v8::Value> value,
-    JsBradgeTypedValue &out_value) {
+    typename Encoder::Value &out_value) {
   if (!value->IsArrayBufferView()) return false;
   if (!value->IsTypedArray() ||
       (!value->IsUint8Array() &&
@@ -2948,7 +3176,7 @@ bool v8_typed_array_snapshot_to_typed_value(
       if (!view->Get(context, index).ToLocal(&item) || !item->IsUint32()) return false;
       array.push_back(uint8_t(item->Uint32Value(context).FromMaybe(0)));
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(array);
+    out_value = Encoder::encode_packed_byte_array(array);
     return true;
   }
   if (value->IsInt32Array()) {
@@ -2958,7 +3186,7 @@ bool v8_typed_array_snapshot_to_typed_value(
       if (!view->Get(context, index).ToLocal(&item) || !item->IsInt32()) return false;
       array.push_back(item->Int32Value(context).FromMaybe(0));
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(array);
+    out_value = Encoder::encode_packed_int32_array(array);
     return true;
   }
   if (value->IsBigInt64Array()) {
@@ -2972,7 +3200,7 @@ bool v8_typed_array_snapshot_to_typed_value(
       }
       array.push_back(integer);
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(array);
+    out_value = Encoder::encode_packed_int64_array(array);
     return true;
   }
   if (value->IsFloat32Array()) {
@@ -2982,7 +3210,7 @@ bool v8_typed_array_snapshot_to_typed_value(
       if (!view->Get(context, index).ToLocal(&item) || !item->IsNumber()) return false;
       array.push_back(float(item->NumberValue(context).FromMaybe(0.0)));
     }
-    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(array);
+    out_value = Encoder::encode_packed_float32_array(array);
     return true;
   }
   PackedFloat64Array array;
@@ -2991,51 +3219,71 @@ bool v8_typed_array_snapshot_to_typed_value(
     if (!view->Get(context, index).ToLocal(&item) || !item->IsNumber()) return false;
     array.push_back(item->NumberValue(context).FromMaybe(0.0));
   }
-  out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(array);
+  out_value = Encoder::encode_packed_float64_array(array);
   return true;
 }
 
-JsBradgeTypedValue v8_value_to_typed_value(
+struct V8CheckedNativeNumber {
+  bool is_integer = false;
+  int64_t integer = 0;
+  double floating = 0.0;
+};
+
+// Shared observation policy: integer classification and failure occur during
+// snapshot, before any later argument getter, independently of the target kind.
+bool snapshot_v8_checked_native_number(v8::Isolate *isolate,
+    v8::Local<v8::Context> context, v8::Local<v8::Value> value,
+    V8CheckedNativeNumber &out) {
+  if (value->IsInt32()) {
+    out.is_integer = true;
+    out.integer = int64_t(value->Int32Value(context).FromMaybe(0));
+    return true;
+  }
+  if (value->IsBigInt()) {
+    out.is_integer = true;
+    return v8_bigint_to_int64(isolate, context, value, out.integer);
+  }
+  const double number = value->NumberValue(context).FromMaybe(0.0);
+  if (std::isfinite(number) && std::trunc(number) == number) {
+    if (std::abs(number) > double(JSBRADGE_MAX_SAFE_INTEGER)) {
+      throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "unsafe integer Number input must be passed as bigint.");
+      return false;
+    }
+    out.is_integer = true;
+    out.integer = static_cast<int64_t>(number);
+  } else {
+    out.is_integer = false;
+    out.floating = number;
+  }
+  return true;
+}
+
+template <typename Encoder>
+typename Encoder::Value v8_value_to_encoded_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
     v8::Local<v8::Value> value) {
   if (value->IsUndefined() || value->IsNull()) {
-    return JsBradgeTypedValue();
+    return typename Encoder::Value();
   }
   if (value->IsBoolean()) {
-    return JsBradgeTypedValueCodec::encode_bool(value->BooleanValue(isolate));
+    return Encoder::encode_bool(value->BooleanValue(isolate));
   }
-  if (value->IsInt32()) {
-    return JsBradgeTypedValueCodec::encode_int(int64_t(value->Int32Value(context).FromMaybe(0)));
-  }
-  if (value->IsBigInt()) {
-    int64_t integer = 0;
-    if (!v8_bigint_to_int64(isolate, context, value, integer)) {
-      return JsBradgeTypedValue();
-    }
-    return JsBradgeTypedValueCodec::encode_int(integer);
-  }
-  if (value->IsNumber()) {
-    const double number = value->NumberValue(context).FromMaybe(0.0);
-    if (std::isfinite(number) && std::trunc(number) == number) {
-      if (std::abs(number) > double(JSBRADGE_MAX_SAFE_INTEGER)) {
-        throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "unsafe integer Number input must be passed as bigint.");
-        return JsBradgeTypedValue();
-      }
-      return JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(number));
-    }
-    return JsBradgeTypedValueCodec::encode_float(number);
+  if (value->IsNumber() || value->IsBigInt()) {
+    V8CheckedNativeNumber number;
+    if (!snapshot_v8_checked_native_number(isolate, context, value, number)) return typename Encoder::Value();
+    return number.is_integer ? Encoder::encode_int(number.integer) : Encoder::encode_float(number.floating);
   }
   if (value->IsString()) {
-    return JsBradgeTypedValueCodec::encode_string(v8_value_to_godot(isolate, value));
+    return Encoder::encode_string(v8_value_to_godot(isolate, value));
   }
   if (value->IsArrayBufferView()) {
-    JsBradgeTypedValue typed_array_value;
-    if (v8_typed_array_snapshot_to_typed_value(isolate, context, value, typed_array_value)) {
+    typename Encoder::Value typed_array_value;
+    if (v8_typed_array_snapshot_to_typed_value<Encoder>(isolate, context, value, typed_array_value)) {
       return typed_array_value;
     }
-    return JsBradgeTypedValue();
+    return typename Encoder::Value();
   }
   if (value->IsObject()) {
     v8::Local<v8::Object> object = value.As<v8::Object>();
@@ -3045,42 +3293,48 @@ JsBradgeTypedValue v8_value_to_typed_value(
           registry,
           object,
           V8_NATIVE_VARIANT_ANY_TYPE);
-      if (record == nullptr) return JsBradgeTypedValue();
-      return JsBradgeTypedValueCodec::encode_variant(record->value);
+      if (record == nullptr) return typename Encoder::Value();
+      return Encoder::encode_variant(record->value);
     }
-    V8TypedObjectRecord *typed_record = decode_v8_typed_object_receiver(isolate, object);
-    if (typed_record != nullptr && typed_record->opaque.registry == registry) {
-      V8TypedGodotObjectOpaque *typed_object = &typed_record->opaque;
-      if (typed_object != nullptr && typed_object->object_handle == 0) {
-        ensure_v8_typed_object_handle(typed_object);
-      }
-      if (typed_object != nullptr && typed_object->object_handle != 0) {
-        return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+    if constexpr (Encoder::materialize_typed_object_handles) {
+      V8TypedObjectRecord *typed_record = decode_v8_typed_object_receiver(isolate, object);
+      if (typed_record != nullptr && typed_record->opaque.registry == registry) {
+        V8TypedGodotObjectOpaque *typed_object = &typed_record->opaque;
+        if (typed_object != nullptr && typed_object->object_handle == 0) {
+          ensure_v8_typed_object_handle(typed_object);
+        }
+        if (typed_object != nullptr && typed_object->object_handle != 0) {
+          return Encoder::encode_object(typed_object->class_id, typed_object->object_handle);
+        }
       }
     }
     if (object->InternalFieldCount() == 1) {
       V8OwnedTypedRid *typed_rid =
           static_cast<V8OwnedTypedRid *>(object->GetAlignedPointerFromInternalField(0));
       if (typed_rid != nullptr && typed_rid->active) {
-        return JsBradgeTypedValueCodec::encode_rid(typed_rid->rid);
+        return Encoder::encode_rid(typed_rid->rid);
       }
     }
 
     String godot_type;
     if (read_v8_string_property(isolate, context, object, "__godotType", godot_type)) {
-      JsBradgeTypedValue typed_builtin;
-      if (v8_builtin_object_to_typed_value(isolate, context, object, godot_type, typed_builtin)) {
+      const JsBradgeBuiltinTag godot_tag = classify_v8_builtin_godot_type(godot_type);
+      typename Encoder::Value typed_builtin;
+      if (v8_builtin_object_to_typed_value<Encoder>(isolate, context, object, godot_tag, typed_builtin)) {
         return typed_builtin;
       }
       if (isolate->HasPendingException()) {
-        return JsBradgeTypedValue();
+        return typename Encoder::Value();
       }
-      if (is_native_codec_builtin_godot_type(godot_type)) {
+      if (jsbradge_builtin_tag_uses_native_codec(godot_tag)) {
         Variant variant_value;
         if (v8_value_to_variant_slow_path(isolate, context, registry, value, variant_value)) {
-          return JsBradgeTypedValueCodec::encode_variant(variant_value);
+          return Encoder::encode_variant(variant_value);
         }
+        if (isolate->HasPendingException()) return typename Encoder::Value();
       }
+    } else if (isolate->HasPendingException()) {
+      return typename Encoder::Value();
     }
 
     v8::Local<v8::Value> x_value;
@@ -3096,9 +3350,11 @@ JsBradgeTypedValue v8_value_to_typed_value(
           read_v8_number(context, y_value, y) &&
           read_v8_number(context, z_value, z) &&
           std::isfinite(x) && std::isfinite(y) && std::isfinite(z)) {
-        return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
+        return Encoder::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
       }
     }
+    // 形状不匹配可以继续试探；getter 已抛错时必须立即停止，不再执行 JS。
+    if (isolate->HasPendingException()) return typename Encoder::Value();
 
     v8::Local<v8::Value> r_value;
     v8::Local<v8::Value> g_value;
@@ -3118,9 +3374,10 @@ JsBradgeTypedValue v8_value_to_typed_value(
           read_v8_number(context, a_value, a) &&
           std::isfinite(r) && std::isfinite(g) &&
           std::isfinite(b) && std::isfinite(a)) {
-        return JsBradgeTypedValueCodec::encode_color(Color(real_t(r), real_t(g), real_t(b), real_t(a)));
+        return Encoder::encode_color(Color(real_t(r), real_t(g), real_t(b), real_t(a)));
       }
     }
+    if (isolate->HasPendingException()) return typename Encoder::Value();
 
     if (object->Get(context, cached_v8_name_x(isolate)).ToLocal(&x_value) &&
         object->Get(context, cached_v8_name_y(isolate)).ToLocal(&y_value)) {
@@ -3129,17 +3386,44 @@ JsBradgeTypedValue v8_value_to_typed_value(
       if (read_v8_number(context, x_value, x) &&
           read_v8_number(context, y_value, y) &&
           std::isfinite(x) && std::isfinite(y)) {
-        return JsBradgeTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
+        return Encoder::encode_vector2(Vector2(real_t(x), real_t(y)));
       }
     }
+    if (isolate->HasPendingException()) return typename Encoder::Value();
 
     Variant variant_value;
     if (v8_value_to_variant_slow_path(isolate, context, registry, value, variant_value)) {
-      return JsBradgeTypedValueCodec::encode_variant(variant_value);
+      return Encoder::encode_variant(variant_value);
     }
   }
 
-  return JsBradgeTypedValue();
+  return typename Encoder::Value();
+}
+
+JsBradgeTypedValue v8_value_to_typed_value(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value) {
+  return v8_value_to_encoded_value<V8LegacyTypedValueEncoder>(
+      isolate, context, registry, value);
+}
+
+template <typename Encoder>
+bool v8_value_to_encoded_value_checked(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value,
+    typename Encoder::Value &out_value) {
+  if (value->IsNumber() || value->IsBigInt()) {
+    V8CheckedNativeNumber number;
+    if (!snapshot_v8_checked_native_number(isolate, context, value, number)) return false;
+    out_value = number.is_integer ? Encoder::encode_int(number.integer) : Encoder::encode_float(number.floating);
+    return !isolate->HasPendingException();
+  }
+  out_value = v8_value_to_encoded_value<Encoder>(isolate, context, registry, value);
+  return !isolate->HasPendingException();
 }
 
 bool v8_value_to_typed_value_checked(
@@ -3148,21 +3432,8 @@ bool v8_value_to_typed_value_checked(
     JsBradgeTypedBindingRegistry *registry,
     v8::Local<v8::Value> value,
     JsBradgeTypedValue &out_value) {
-  if (value->IsBigInt()) {
-    int64_t integer = 0;
-    if (!v8_bigint_to_int64(isolate, context, value, integer)) {
-      return false;
-    }
-  } else if (value->IsNumber()) {
-    const double number = value->NumberValue(context).FromMaybe(0.0);
-    if (std::isfinite(number) && std::trunc(number) == number &&
-        std::abs(number) > double(JSBRADGE_MAX_SAFE_INTEGER)) {
-      throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "unsafe integer Number input must be passed as bigint.");
-      return false;
-    }
-  }
-  out_value = v8_value_to_typed_value(isolate, context, registry, value);
-  return !isolate->HasPendingException();
+  return v8_value_to_encoded_value_checked<V8LegacyTypedValueEncoder>(
+      isolate, context, registry, value, out_value);
 }
 
 bool v8_array_to_packed_snapshot(
@@ -3430,19 +3701,21 @@ v8::Local<v8::Value> typed_scalar_to_v8_value(
   }
 }
 
-bool v8_value_to_typed_descriptor(
+// 旧 descriptor 与 compact 参数共用 envelope 观察顺序，尤其 mode/value getter
+// 及 live-native wrapper 的校验；native view 不得被偷偷展开成普通值。
+template <typename Descriptor>
+bool read_v8_typed_argument_envelope(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
     v8::Local<v8::Value> value,
-    JsBradgeTypedArgDescriptorV2 &out_descriptor,
-    JsBradgePackedArrayKind expected_kind = JsBradgePackedArrayKind::NONE) {
-  if (expected_kind == JsBradgePackedArrayKind::INVALID) {
-    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "PackedArray target signature is ambiguous.");
-    return false;
-  }
+    JsBradgePackedArrayKind expected_kind,
+    Descriptor &out_descriptor,
+    v8::Local<v8::Value> &payload,
+    bool &native_variant_supplied) {
   bool inout = false;
-  v8::Local<v8::Value> payload = value;
+  payload = value;
+  native_variant_supplied = false;
   if (value->IsObject()) {
     v8::Local<v8::Object> object = value.As<v8::Object>();
     v8::Local<v8::Value> mode;
@@ -3480,12 +3753,54 @@ bool v8_value_to_typed_descriptor(
         out_descriptor.flags =
             JSBRADGE_TYPED_ARG_INOUT | JSBRADGE_TYPED_ARG_NATIVE_VARIANT;
       }
+      native_variant_supplied = true;
       return true;
     }
   }
   if (inout) {
     throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "inout() requires a live native Variant container wrapper.");
     return false;
+  }
+  return true;
+}
+
+bool v8_value_to_typed_descriptor(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value,
+    JsBradgeTypedArgDescriptorV2 &out_descriptor,
+    JsBradgePackedArrayKind expected_kind = JsBradgePackedArrayKind::NONE) {
+  if (expected_kind == JsBradgePackedArrayKind::INVALID) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "PackedArray target signature is ambiguous.");
+    return false;
+  }
+  v8::Local<v8::Value> payload;
+  bool native_variant_supplied = false;
+  if (!read_v8_typed_argument_envelope(
+          isolate, context, registry, value, expected_kind,
+          out_descriptor, payload, native_variant_supplied)) {
+    return false;
+  }
+  if (native_variant_supplied) {
+    // The numeric-ID compatibility route copies descriptor.value into its
+    // bounded call frame before the native plan is invoked.  A native wrapper
+    // therefore needs both contracts: the validated view (for ownership and
+    // inout admission) and an ordinary Variant snapshot (for the Callable
+    // codec).  Returning with only native_variant_view leaves frame.data()[i]
+    // as NIL and rejects an otherwise valid Callable input.
+    if (out_descriptor.native_variant_view.input == nullptr ||
+        out_descriptor.native_variant_view.type !=
+            out_descriptor.native_variant_view.input->get_type()) {
+      throw_typed_error(
+          isolate,
+          "JSB_TYPE_MISMATCH",
+          "Native Variant wrapper payload is invalid.");
+      return false;
+    }
+    out_descriptor.value = JsBradgeTypedValueCodec::encode_variant(
+        *out_descriptor.native_variant_view.input);
+    return true;
   }
   if (expected_kind != JsBradgePackedArrayKind::NONE && payload->IsArray()) {
     if (!v8_array_to_packed_snapshot(
@@ -3579,6 +3894,90 @@ V8TypedObjectArgumentKind classify_v8_typed_object_argument(
   return snapshot_v8_typed_object_receiver(isolate, object, out_token)
       ? V8TypedObjectArgumentKind::LIVE_TYPED_OBJECT
       : V8TypedObjectArgumentKind::DISPOSED_TYPED_OBJECT;
+}
+
+// 与 legacy descriptor 分离；这里只保存传参合同，不构造 dense value。
+struct V8NativeCallArgumentDescriptor {
+  JsBradgeNativeVariantRecord *native_variant_record = nullptr;
+  JsBradgeNativeVariantView native_variant_view;
+  uint32_t flags = JSBRADGE_TYPED_ARG_INPUT;
+};
+
+bool snapshot_v8_native_call_argument(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value,
+    JsBradgeNativeValue &out_value,
+    V8TypedReceiverTokenSnapshot &object_token,
+    bool &has_object_token,
+    bool &conversion_may_have_reentered,
+    V8NativeCallArgumentDescriptor &out_descriptor) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+  if (registry != nullptr) registry->note_v8_native_compatibility_decode();
+#endif
+  out_value = JsBradgeNativeValue();
+  object_token = V8TypedReceiverTokenSnapshot();
+  has_object_token = false;
+  conversion_may_have_reentered = value->IsObject();
+  out_descriptor = V8NativeCallArgumentDescriptor();
+  if (value->IsObject()) {
+    const V8TypedObjectArgumentKind argument_kind =
+        classify_v8_typed_object_argument(
+            isolate, value.As<v8::Object>(), object_token);
+    if (argument_kind == V8TypedObjectArgumentKind::LIVE_TYPED_OBJECT) {
+      conversion_may_have_reentered = false;
+      has_object_token = true;
+      // 这里只标记种类；所有 getter 完成后的 token 复核才能写入 native owner。
+      out_value.set_source<void *>(JsBradgeTypedValueKind::OBJECT, nullptr);
+      out_descriptor.flags =
+          JSBRADGE_TYPED_ARG_INPUT | JSBRADGE_TYPED_ARG_SNAPSHOT;
+      return true;
+    }
+    if (argument_kind ==
+        V8TypedObjectArgumentKind::DISPOSED_TYPED_OBJECT) {
+      throw_typed_error(
+          isolate,
+          "JSB_OBJECT_DISPOSED",
+          "Typed Godot Object argument has already been disposed.");
+      return false;
+    }
+  }
+
+  v8::Local<v8::Value> payload;
+  bool native_variant_supplied = false;
+  if (!read_v8_typed_argument_envelope(
+          isolate, context, registry, value, JsBradgePackedArrayKind::NONE,
+          out_descriptor, payload, native_variant_supplied)) {
+    return false;
+  }
+  if (native_variant_supplied) {
+    // Native Variant wrappers are already decoded by the envelope.  Native
+    // slots still need the payload in the ordinary JsBradgeNativeValue so the
+    // generated codec can perform its signature-specific type check (for
+    // example Variant::CALLABLE -> Callable).  Keep the view/flags intact so
+    // inout/output admission remains a separate, explicit policy check.
+    if (out_descriptor.native_variant_view.input == nullptr ||
+        out_descriptor.native_variant_view.type !=
+            out_descriptor.native_variant_view.input->get_type()) {
+      throw_typed_error(
+          isolate,
+          "JSB_TYPE_MISMATCH",
+          "Native Variant wrapper payload is invalid.");
+      return false;
+    }
+    out_value.set_source<Variant>(
+        JsBradgeTypedValueKind::VARIANT,
+        *out_descriptor.native_variant_view.input);
+    return true;
+  }
+  if (!v8_value_to_encoded_value_checked<V8NativeCallValueEncoder>(
+          isolate, context, registry, value, out_value)) {
+    return false;
+  }
+  out_descriptor.flags =
+      JSBRADGE_TYPED_ARG_INPUT | JSBRADGE_TYPED_ARG_SNAPSHOT;
+  return true;
 }
 
 bool snapshot_v8_typed_call_argument(
@@ -3784,19 +4183,222 @@ bool resolve_v8_typed_call_objects(
   return true;
 }
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+struct V8FusedPostCallContext {
+  JsBradgeEngineTypedPostCallContextV1 host_context;
+  std::array<V8TypedReceiverTokenSnapshot, JSBRADGE_TYPED_MAX_ARGS> tokens{};
+  std::array<JsBradgeEngineTypedPostCallTargetV1, JSBRADGE_TYPED_MAX_ARGS> abi_targets{};
+  std::array<JsBradgeObjectBindingStateV1, JSBRADGE_TYPED_MAX_ARGS> states{};
+  std::array<uint8_t, JSBRADGE_TYPED_MAX_ARGS> statuses{};
+  V8TypedObjectArena *arena = nullptr;
+  int count = 0;
+  bool prepared = false;
+
+  V8FusedPostCallContext() {
+    host_context = {};
+  }
+};
+
+uint8_t v8_fused_post_call_target_is_alive(
+    void *context,
+    JsBradgeObjectRecordV1 expected_binding) {
+  auto *arena = static_cast<V8TypedObjectArena *>(context);
+  auto *record = static_cast<V8TypedObjectRecord *>(expected_binding);
+  if (arena == nullptr || record == nullptr || !arena->is_owner_thread() ||
+      !arena->owns_record(record) || !record->active ||
+      record->finalization_complete ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      !record->engine_object_host_binding_active.load(
+          std::memory_order_acquire)) {
+    return 0;
+  }
+  return 1;
+}
+
+bool prepare_v8_fused_post_call_context(
+    V8TypedObjectArena *receiver_arena,
+    const V8TypedReceiverTokenSnapshot *tokens,
+    int token_count,
+    V8FusedPostCallContext &out) {
+  if (receiver_arena == nullptr || tokens == nullptr || token_count <= 0 ||
+      token_count > JSBRADGE_TYPED_MAX_ARGS ||
+      !jsbradge_engine_typed_host_supports_fused_post_call()) {
+    return false;
+  }
+  const JsBradgeObjectHostV1 *object_host =
+      receiver_arena->engine_object_host_for_fused_call();
+  const JsBradgeObjectHostSessionV1 object_host_session =
+      receiver_arena->engine_object_host_session_for_fused_call();
+  if (object_host == nullptr || object_host_session == nullptr ||
+      object_host->query_binding_state == nullptr) {
+    return false;
+  }
+  if (receiver_arena->js_turn_journal_active()) {
+    return false;
+  }
+  for (int index = 0; index < token_count; index += 1) {
+    const V8TypedReceiverTokenSnapshot &token = tokens[index];
+    if (token.arena != receiver_arena || token.candidate == nullptr ||
+        token.runtime_epoch == 0 || token.generation == 0 ||
+        !receiver_arena->owns_record(token.candidate)) {
+      continue;
+    }
+    V8TypedObjectRecord *record = token.candidate;
+    if (!record->active || record->finalization_complete ||
+        record->native_destroyed.load(std::memory_order_acquire) ||
+        !record->engine_object_host_binding_active.load(
+            std::memory_order_acquire) ||
+        record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+        !record->node_compatible || record->host_object_key <= 1) {
+      continue;
+    }
+    bool duplicate = false;
+    for (int prior = 0; prior < out.count; prior += 1) {
+      if (out.tokens[prior].candidate == token.candidate) {
+        duplicate = true;
+        break;
+      }
+    }
+    if (duplicate) continue;
+    if (out.count >= JSBRADGE_TYPED_MAX_ARGS) return false;
+    const int target_index = out.count++;
+    out.arena = receiver_arena;
+    out.tokens[target_index] = token;
+    out.states[target_index] = {};
+    out.states[target_index].struct_size =
+        uint32_t(sizeof(JsBradgeObjectBindingStateV1));
+    out.statuses[target_index] =
+        JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_NOT_QUERIED;
+    out.abi_targets[target_index] = {};
+    out.abi_targets[target_index].struct_size =
+        uint32_t(sizeof(JsBradgeEngineTypedPostCallTargetV1));
+    out.abi_targets[target_index].object_host = object_host;
+    out.abi_targets[target_index].object_host_session = object_host_session;
+    out.abi_targets[target_index].object =
+        reinterpret_cast<JsBradgeEngineObjectPtrV1>(record->host_object_key);
+    out.abi_targets[target_index].expected_binding = record;
+    out.abi_targets[target_index].out_state = &out.states[target_index];
+    out.abi_targets[target_index].out_status = &out.statuses[target_index];
+    out.abi_targets[target_index].alive_context = receiver_arena;
+    out.abi_targets[target_index].is_alive =
+        v8_fused_post_call_target_is_alive;
+  }
+  if (out.count == 0) return false;
+  out.host_context.targets = out.abi_targets.data();
+  out.host_context.target_count = uint32_t(out.count);
+  out.host_context.enabled = true;
+  out.prepared = true;
+  return true;
+}
+
+class ScopedV8FusedPostCallContext final {
+ public:
+  explicit ScopedV8FusedPostCallContext(V8FusedPostCallContext *context)
+      : context_(context) {
+    if (context_ != nullptr && context_->prepared) {
+      jsbradge_push_engine_typed_post_call_context(&context_->host_context);
+      pushed_ = true;
+    }
+  }
+  ScopedV8FusedPostCallContext(const ScopedV8FusedPostCallContext &) = delete;
+  ScopedV8FusedPostCallContext &operator=(
+      const ScopedV8FusedPostCallContext &) = delete;
+  ~ScopedV8FusedPostCallContext() {
+    if (pushed_) {
+      jsbradge_pop_engine_typed_post_call_context(&context_->host_context);
+    }
+  }
+  bool fused_completed() const {
+    return pushed_ && context_->host_context.fused_completed;
+  }
+  V8FusedPostCallContext *context() const {
+    return fused_completed() ? context_ : nullptr;
+  }
+
+ private:
+  V8FusedPostCallContext *context_ = nullptr;
+  bool pushed_ = false;
+};
+
+bool refresh_v8_fused_post_call_target(
+    const V8TypedReceiverTokenSnapshot &token,
+    V8FusedPostCallContext *context) {
+  if (context == nullptr || !context->host_context.fused_completed) return false;
+  for (int index = 0; index < context->count; index += 1) {
+    if (context->tokens[index].arena != token.arena ||
+        context->tokens[index].candidate != token.candidate ||
+        context->tokens[index].runtime_epoch != token.runtime_epoch ||
+        context->tokens[index].generation != token.generation) {
+      continue;
+    }
+    switch (context->statuses[index]) {
+      case JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_STATE:
+        return token.arena->apply_js_owned_node_state_after_fused_query(
+            token, token.candidate, context->states[index]);
+      case JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_NATIVE_DESTROYED:
+        return token.arena->refresh_js_owned_node_state_after_validated_call(
+            token, token.candidate);
+      default:
+        return false;
+    }
+  }
+  return false;
+}
+#endif
+
+template <bool ValidatedReceiver = false>
 bool refresh_v8_typed_node_tokens_after_native_call(
     const V8TypedReceiverTokenSnapshot &receiver_token,
     const V8TypedReceiverTokenSnapshot *argument_tokens,
-    int argument_count) {
+    int argument_count,
+    V8TypedObjectRecord *known_receiver = nullptr,
+    bool receiver_lease_held = false
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , V8FusedPostCallContext *fused_context = nullptr,
+    bool receiver_turn_pinned = false
+#endif
+    ) {
   if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||
       (argument_count != 0 && argument_tokens == nullptr)) {
     return false;
   }
-  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1] = {};
-  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1] = {};
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // A zero-Object call has no second record to de-duplicate. Keep the same
+  // lower-level token/generation/Node-state checks, but avoid the MAX_ARGS
+  // visited carrier and closure used by the general multi-object path.
+  if (argument_count == 0) {
+    // Ordinary method completion must retain receiver ABA/generation proof,
+    // but it is not an ownership transition. JS-owned Node binding state is
+    // reconciled at GC/free/safepoint boundaries, not after every call.
+    ValidatedV8TypedReceiver still_live;
+    if (receiver_token.arena == nullptr) return false;
+    receiver_token.arena->note_node_token_validation_after_callback();
+    return receiver_token.arena != nullptr &&
+        (receiver_turn_pinned
+            ? receiver_token.arena->receiver_turn_pin_valid(
+                receiver_token, receiver_token.candidate)
+            : receiver_lease_held
+            ? receiver_token.arena->invocation_lease_valid(
+                receiver_token.candidate,
+                receiver_token.runtime_epoch,
+                receiver_token.generation)
+            :
+        receiver_token.arena->resolve_record_pointer_after_callback_validation(
+            receiver_token.candidate,
+            receiver_token.runtime_epoch,
+            receiver_token.generation,
+            still_live));
+  }
+#endif
+  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];
+  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1];
   int visited_count = 0;
-  const auto refresh_once = [&visited_arenas, &visited_records, &visited_count](
-      const V8TypedReceiverTokenSnapshot &token) -> bool {
+  const auto refresh_once = [&visited_arenas, &visited_records, &visited_count, known_receiver, receiver_lease_held
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , fused_context, receiver_turn_pinned
+#endif
+      ](
+      const V8TypedReceiverTokenSnapshot &token, bool receiver) -> bool {
     if (token.arena == nullptr || token.candidate == nullptr) return false;
     for (int index = 0; index < visited_count; index += 1) {
       if (visited_arenas[index] == token.arena &&
@@ -3804,15 +4406,46 @@ bool refresh_v8_typed_node_tokens_after_native_call(
         return true;
       }
     }
+#if JSBRADGE_NATIVE_CALL_SPEED
+    if (receiver) {
+      // Receiver ownership state is not re-queried on ordinary completion;
+      // only the callback-local record/generation proof remains here.
+      ValidatedV8TypedReceiver still_live;
+      token.arena->note_node_token_validation_after_callback();
+      if ((receiver_turn_pinned
+          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)
+          : receiver_lease_held
+          ? !token.arena->invocation_lease_valid(
+              token.candidate, token.runtime_epoch, token.generation)
+          : !token.arena->resolve_record_pointer_after_callback_validation(
+              token.candidate,
+              token.runtime_epoch,
+              token.generation,
+              still_live))) return false;
+    }
+    else if (
+        token.arena->js_turn_journal_active() &&
+        token.arena->mark_js_owned_node_state_dirty_after_validated_call(
+            token,
+            token.candidate)) {
+      // The wrapper is pinned for this turn; authoritative state is flushed
+      // at the existing owner-thread safepoint.
+    } else if (
+        fused_context != nullptr &&
+        refresh_v8_fused_post_call_target(token, fused_context)) {
+      // The fused Host already supplied the authoritative state observation.
+    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;
+#else
     if (!token.arena->refresh_js_owned_node_state(token)) return false;
+#endif
     visited_arenas[visited_count] = token.arena;
     visited_records[visited_count] = token.candidate;
     visited_count += 1;
     return true;
   };
-  if (!refresh_once(receiver_token)) return false;
+  if (!refresh_once(receiver_token, true)) return false;
   for (int index = 0; index < argument_count; index += 1) {
-    if (!refresh_once(argument_tokens[index])) return false;
+    if (!refresh_once(argument_tokens[index], false)) return false;
   }
   return true;
 }
@@ -3820,7 +4453,11 @@ bool refresh_v8_typed_node_tokens_after_native_call(
 bool refresh_v8_typed_node_snapshots_after_native_call(
     const V8TypedReceiverTokenSnapshot &receiver_token,
     V8TypedCallArgumentSnapshot *argument_snapshots,
-    int argument_count) {
+    int argument_count
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , V8FusedPostCallContext *fused_context = nullptr
+#endif
+    ) {
   if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||
       (argument_count != 0 && argument_snapshots == nullptr)) {
     return false;
@@ -3835,7 +4472,11 @@ bool refresh_v8_typed_node_snapshots_after_native_call(
   return refresh_v8_typed_node_tokens_after_native_call(
       receiver_token,
       object_tokens,
-      object_count);
+      object_count
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , nullptr, false, fused_context
+#endif
+      );
 }
 
 bool v8_value_to_vector3(
@@ -3906,22 +4547,58 @@ bool direct_v8_typed_method_to_native(
       jsbradge_validated_engine_object(validated.receiver) == nullptr) {
     return false;
   }
-  const bool use_full_registry_dispatch = typed_args.has_output_descriptors() ||
+  // output 的事务提交和额外 vararg 是实参语义，不是尝试失败后的回退。
+  // 普通无输出调用直接执行注册期绑定的 thunk，保留原 cached 入口的
+  // 所有局部验证，但不再经第二个 registry forwarding adapter。
+  const bool use_full_registry_dispatch = method_data.container_transaction || typed_args.has_output_descriptors() ||
       (method_data.is_vararg && typed_args.size() > method_data.argument_count);
-  out_result = use_full_registry_dispatch
-      ? receiver.registry->call_typed_method_v2_validated(
-          receiver.class_id, method_data.method_id, validated, typed_args)
-      : receiver.registry->call_cached_typed_method_v2_validated(
-          method_data.thunk,
-          receiver.class_id,
-          method_data.declaring_class_id,
-          validated,
-          typed_args);
+#if JSBRADGE_NATIVE_CALL_SPEED
+  V8TypedReceiverTokenSnapshot fused_tokens[JSBRADGE_TYPED_MAX_ARGS];
+  int fused_token_count = 0;
+  for (int index = 0; index < argument_count; index += 1) {
+    if (argument_snapshots[index].has_object_token) {
+      fused_tokens[fused_token_count++] = argument_snapshots[index].object_token;
+    }
+  }
+  V8FusedPostCallContext fused_context;
+  prepare_v8_fused_post_call_context(
+      receiver_token.arena,
+      fused_tokens,
+      fused_token_count,
+      fused_context);
+  ScopedV8FusedPostCallContext fused_scope(&fused_context);
+#endif
+  if (use_full_registry_dispatch) {
+    receiver.registry->note_v8_method_plan_dispatch();
+    out_result = receiver.registry->call_typed_method_v2_validated(
+        receiver.class_id, method_data.method_id, validated, typed_args);
+  } else {
+    typed_args.clear_mutations();
+    if (method_data.thunk == nullptr || receiver.class_id == 0 ||
+        method_data.declaring_class_id == 0 ||
+        validated.method_call_kind != JsBradgeTypedMethodCallKind::INSTANCE ||
+        validated.registry != receiver.registry || !validated.receiver.resolved ||
+        validated.receiver.class_id != receiver.class_id ||
+        jsbradge_validated_engine_object(validated.receiver) == nullptr ||
+        typed_args.has_output_descriptors()) {
+      out_result.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+      out_result.message = JsBradgeTypedHandleStore::error_message(out_result.error);
+      return false;
+    }
+    receiver.registry->note_generated_method_dispatch();
+    receiver.registry->note_v8_method_plan_dispatch();
+    out_result = method_data.thunk(
+        receiver.registry->method_plan_handle_store(), validated, typed_args);
+  }
   if (out_result.error != JsBradgeTypedError::OK) return false;
   if (!refresh_v8_typed_node_snapshots_after_native_call(
           receiver_token,
           argument_snapshots,
-          argument_count)) {
+          argument_count
+#if JSBRADGE_NATIVE_CALL_SPEED
+          , fused_scope.context()
+#endif
+          )) {
     out_result.error = JsBradgeTypedError::JSB_OBJECT_DISPOSED;
     out_result.message =
         "Typed Godot Node binding state did not converge after native dispatch.";
@@ -4137,23 +4814,17 @@ bool dispatch_v8_generated_destructive_method(
             callback_data,
             V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,
             V8CallbackSlotRole::METHOD));
-    bool matching_candidate = false;
-    if (method_dispatch != nullptr &&
+    const V8DirectTypedMethodData *method =
+        method_dispatch == nullptr ? nullptr : method_dispatch->method;
+    const bool matching_plan = method != nullptr &&
         method_dispatch->class_id == expected_callback_class_id &&
-        method_dispatch->class_id == class_id) {
-      for (const V8DirectTypedMethodData *candidate : method_dispatch->methods) {
-        if (candidate != nullptr && candidate->method_id == method_id &&
-            candidate->disposal_mode == disposal_mode &&
-            argument_count >= candidate->required_argument_count &&
-            argument_count <= (candidate->is_vararg
-                ? JSBRADGE_TYPED_MAX_ARGS
-                : candidate->argument_count)) {
-          matching_candidate = true;
-          break;
-        }
-      }
-    }
-    if (!matching_candidate) {
+        method_dispatch->class_id == class_id &&
+        method->method_id == method_id && method->disposal_mode == disposal_mode &&
+        argument_count >= method->required_argument_count &&
+        argument_count <= (method->is_vararg
+            ? JSBRADGE_TYPED_MAX_ARGS
+            : method->argument_count);
+    if (!matching_plan) {
       return fail(
           JsBradgeTypedError::JSB_METHOD_NOT_BOUND,
           "Typed Godot destructive method callback data is stale.");
@@ -4243,7 +4914,12 @@ void release_untransferred_v8_typed_object(
     bool owns_native_object,
     bool native_destroyed = false) {
   if (owns_handle && object_handle != 0 && registry != nullptr) {
-    registry->release_object(object_handle);
+    if (native_destroyed) {
+      // 发布失败回滚可能已释放原生所有权；句柄仅撤销记录，不能再次 unref。
+      registry->release_validated_object(object_handle, nullptr, true);
+    } else {
+      registry->release_object(object_handle);
+    }
   } else if (owns_native_object && native_ptr != nullptr && !native_destroyed) {
     if (arena != nullptr) {
       arena->abort_constructed_object(native_ptr);
@@ -4712,6 +5388,66 @@ v8::Local<v8::Object> make_v8_projection_object(v8::Isolate *isolate, v8::Local<
   return object;
 }
 
+// native 返回仅暂存对应标量 POD，并复用既有 JS 布局；不构造 dense 载体。
+JsBradgeTypedBasis native_basis_to_v8_components(const Basis &basis) {
+  const Vector3 x = basis.get_column(0);
+  const Vector3 y = basis.get_column(1);
+  const Vector3 z = basis.get_column(2);
+  return JsBradgeTypedBasis{
+      JsBradgeTypedVector3{x.x, x.y, x.z},
+      JsBradgeTypedVector3{y.x, y.y, y.z},
+      JsBradgeTypedVector3{z.x, z.y, z.z}};
+}
+
+v8::Local<v8::Object> make_v8_basis_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Basis &basis) {
+  return make_v8_basis_object(isolate, context, native_basis_to_v8_components(basis));
+}
+
+v8::Local<v8::Object> make_v8_plane_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Plane &plane) {
+  return make_v8_plane_object(isolate, context, JsBradgeTypedPlane{
+      JsBradgeTypedVector3{plane.normal.x, plane.normal.y, plane.normal.z}, plane.d});
+}
+
+v8::Local<v8::Object> make_v8_transform2d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Transform2D &transform) {
+  const Vector2 origin = transform.get_origin();
+  return make_v8_transform2d_object(isolate, context, JsBradgeTypedTransform2D{
+      JsBradgeTypedVector2{transform[0].x, transform[0].y},
+      JsBradgeTypedVector2{transform[1].x, transform[1].y},
+      JsBradgeTypedVector2{origin.x, origin.y}});
+}
+
+v8::Local<v8::Object> make_v8_transform3d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Transform3D &transform) {
+  return make_v8_transform3d_object(isolate, context, JsBradgeTypedTransform3D{
+      native_basis_to_v8_components(transform.basis),
+      JsBradgeTypedVector3{transform.origin.x, transform.origin.y, transform.origin.z}});
+}
+
+v8::Local<v8::Object> make_v8_rect2_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Rect2 &rect) {
+  return make_v8_rect2_object(isolate, context, JsBradgeTypedRect2{
+      JsBradgeTypedVector2{rect.position.x, rect.position.y},
+      JsBradgeTypedVector2{rect.size.x, rect.size.y}});
+}
+
+v8::Local<v8::Object> make_v8_rect2i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Rect2i &rect) {
+  return make_v8_rect2i_object(isolate, context, JsBradgeTypedRect2i{
+      JsBradgeTypedVector2i{rect.position.x, rect.position.y},
+      JsBradgeTypedVector2i{rect.size.x, rect.size.y}});
+}
+
+v8::Local<v8::Object> make_v8_aabb_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const AABB &aabb) {
+  return make_v8_aabb_object(isolate, context, JsBradgeTypedAABB{
+      JsBradgeTypedVector3{aabb.position.x, aabb.position.y, aabb.position.z},
+      JsBradgeTypedVector3{aabb.size.x, aabb.size.y, aabb.size.z}});
+}
+
+v8::Local<v8::Object> make_v8_projection_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const Projection &projection) {
+  return make_v8_projection_object(isolate, context, JsBradgeTypedProjection{
+      JsBradgeTypedVector4{projection[0].x, projection[0].y, projection[0].z, projection[0].w},
+      JsBradgeTypedVector4{projection[1].x, projection[1].y, projection[1].z, projection[1].w},
+      JsBradgeTypedVector4{projection[2].x, projection[2].y, projection[2].z, projection[2].w},
+      JsBradgeTypedVector4{projection[3].x, projection[3].y, projection[3].z, projection[3].w}});
+}
+
 v8::Local<v8::Value> typed_flat_value_to_v8_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -4999,40 +5735,32 @@ v8::Local<v8::Value> variant_to_v8_value(
       return make_v8_quaternion_object(isolate, context, quaternion.x, quaternion.y, quaternion.z, quaternion.w);
     }
     case Variant::PLANE: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_plane(Plane(value));
-      return make_v8_plane_object(isolate, context, typed.plane);
+      return make_v8_plane_object(isolate, context, Plane(value));
     }
     case Variant::BASIS: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_basis(Basis(value));
-      return make_v8_basis_object(isolate, context, typed.basis);
+      return make_v8_basis_object(isolate, context, Basis(value));
     }
     case Variant::TRANSFORM2D: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform2d(Transform2D(value));
-      return make_v8_transform2d_object(isolate, context, typed.transform2d);
+      return make_v8_transform2d_object(isolate, context, Transform2D(value));
     }
     case Variant::TRANSFORM3D: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform3d(Transform3D(value));
-      return make_v8_transform3d_object(isolate, context, typed.transform3d);
+      return make_v8_transform3d_object(isolate, context, Transform3D(value));
     }
     case Variant::RECT2: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2(Rect2(value));
-      return make_v8_rect2_object(isolate, context, typed.rect2);
+      return make_v8_rect2_object(isolate, context, Rect2(value));
     }
     case Variant::RECT2I: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2i(Rect2i(value));
-      return make_v8_rect2i_object(isolate, context, typed.rect2i);
+      return make_v8_rect2i_object(isolate, context, Rect2i(value));
     }
     case Variant::AABB: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_aabb(AABB(value));
-      return make_v8_aabb_object(isolate, context, typed.aabb);
+      return make_v8_aabb_object(isolate, context, AABB(value));
     }
     case Variant::COLOR: {
       Color color = value;
       return make_v8_color_object(isolate, context, color.r, color.g, color.b, color.a);
     }
     case Variant::PROJECTION: {
-      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_projection(Projection(value));
-      return make_v8_projection_object(isolate, context, typed.projection);
+      return make_v8_projection_object(isolate, context, Projection(value));
     }
     case Variant::NODE_PATH:
       return make_v8_tagged_string_object(
@@ -5245,7 +5973,9 @@ V8DirectTypedMethodData *get_v8_direct_method_data(
     JsBradgeTypedDisposalMode disposal_mode,
     int required_argument_count,
     int argument_count,
-    bool is_vararg) {
+    bool is_vararg,
+    const JsBradgeNativeMethodSpec *native_spec,
+    bool container_transaction) {
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(v8::Isolate::GetCurrent());
   return arena == nullptr
       ? nullptr
@@ -5257,19 +5987,41 @@ V8DirectTypedMethodData *get_v8_direct_method_data(
           disposal_mode,
           required_argument_count,
           argument_count,
-          is_vararg);
+          is_vararg,
+           native_spec,
+           container_transaction);
 }
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+void configure_v8_direct_zero_arg_scalar_method(
+    V8DirectTypedMethodData *data,
+    uint32_t declaring_class_id,
+    uint32_t method_id) {
+  if (data == nullptr) return;
+  JsBradgeTypedZeroArgScalarMethod scalar;
+  if (generated_v8_zero_arg_scalar_method(
+          declaring_class_id, method_id, scalar)) {
+    data->direct_zero_arg_scalar = scalar;
+  }
+}
+#endif
 
 V8DirectTypedMethodDispatchData *get_v8_direct_method_dispatch_data(uint32_t class_id, const char *js_name) {
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(v8::Isolate::GetCurrent());
   return arena == nullptr ? nullptr : arena->get_direct_method_dispatch_data(class_id, js_name);
 }
 
-void add_v8_direct_method_candidate(
+bool add_v8_direct_method_candidate(
     V8DirectTypedMethodDispatchData *dispatch,
     V8DirectTypedMethodData *method) {
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(v8::Isolate::GetCurrent());
-  if (arena != nullptr) arena->add_direct_method_candidate(dispatch, method);
+  if (arena == nullptr || dispatch == nullptr) return false;
+  const bool creates_plan = dispatch->method == nullptr;
+  if (!arena->add_direct_method_candidate(dispatch, method)) return false;
+  if (creates_plan && arena->binding_registry() != nullptr) {
+    arena->binding_registry()->note_v8_method_plan_build();
+  }
+  return true;
 }
 
 V8DirectTypedPropertyData *get_v8_direct_property_data(
@@ -5547,10 +6299,8 @@ void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObject
   V8TypedGodotObjectOpaque *opaque = data.GetParameter();
   V8TypedObjectRecord *record = opaque == nullptr ? nullptr : opaque->owner_record;
   if (record != nullptr && opaque->arena != nullptr) {
-    if (opaque->arena->keep_wrapper_strong(record)) {
-      record->js_object.ClearWeak();
-      return;
-    }
+    // V8 first pass has already decided this weak handle is dead. Roots must
+    // take effect before collection; this callback may not resurrect a handle.
     record->js_object.Reset();
     opaque->arena->enqueue_gc_release(record);
   }
@@ -5759,18 +6509,27 @@ bool configure_v8_typed_constructor_prototype(
             info.disposal_mode,
             info.required_argument_count,
             info.argument_count,
-            info.is_vararg);
-        if (data == nullptr || data->thunk == nullptr) {
+            info.is_vararg,
+            info.native_spec,
+            info.container_transaction);
+        if (data == nullptr || (data->thunk == nullptr && data->native_plan == nullptr)) {
           context->ok = false;
           return;
         }
+#if JSBRADGE_NATIVE_CALL_SPEED
+        configure_v8_direct_zero_arg_scalar_method(
+            data, info.declaring_class_id, info.method_id);
+#endif
         V8DirectTypedMethodDispatchData *dispatch =
             get_v8_direct_method_dispatch_data(context->class_id, info.js_name);
         if (dispatch == nullptr) {
           context->ok = false;
           return;
         }
-        add_v8_direct_method_candidate(dispatch, data);
+        if (!add_v8_direct_method_candidate(dispatch, data)) {
+          context->ok = false;
+          return;
+        }
         if (!context->installed_names.insert(info.js_name).second) return;
         context->install_callback_method(
             String(info.js_name),
@@ -6045,17 +6804,26 @@ bool configure_v8_typed_object_template(
             info.disposal_mode,
             info.required_argument_count,
             info.argument_count,
-            info.is_vararg);
-        if (data == nullptr || data->thunk == nullptr) {
+            info.is_vararg,
+            info.native_spec,
+            info.container_transaction);
+        if (data == nullptr || (data->thunk == nullptr && data->native_plan == nullptr)) {
           context->ok = false;
           return;
         }
+#if JSBRADGE_NATIVE_CALL_SPEED
+        configure_v8_direct_zero_arg_scalar_method(
+            data, info.declaring_class_id, info.method_id);
+#endif
         V8DirectTypedMethodDispatchData *dispatch = get_v8_direct_method_dispatch_data(context->class_id, info.js_name);
         if (dispatch == nullptr) {
           context->ok = false;
           return;
         }
-        add_v8_direct_method_candidate(dispatch, data);
+        if (!add_v8_direct_method_candidate(dispatch, data)) {
+          context->ok = false;
+          return;
+        }
         if (!context->installed_names.insert(info.js_name).second) {
           return;
         }
@@ -6212,6 +6980,74 @@ v8::MaybeLocal<v8::ObjectTemplate> make_v8_typed_object_template(v8::Isolate *is
   return created;
 }
 
+void v8_create_callable_from_function(
+    const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  if (decode_v8_callback_data(
+          isolate,
+          args.Data(),
+          V8CallbackTokenKind::CALLABLE_FACTORY,
+          V8CallbackSlotRole::CALLABLE_FACTORY) == nullptr) {
+    throw_typed_error(
+        isolate,
+        "JSB_METHOD_NOT_BOUND",
+        "Native callable function factory callback is stale.");
+    return;
+  }
+  V8TypedReceiverTokenSnapshot receiver_token;
+  if (!snapshot_v8_typed_object_receiver(
+          isolate,
+          args.This(),
+          receiver_token)) {
+    throw_invalid_v8_typed_receiver(isolate, args.This(), "callable factory");
+    return;
+  }
+  ValidatedV8TypedReceiver validated_namespace;
+  if (!decode_v8_typed_object_receiver(
+          receiver_token,
+          validated_namespace,
+          V8TypedResolveRole::RECEIVER)) {
+    throw_invalid_v8_typed_receiver(isolate, args.This(), "callable factory");
+    return;
+  }
+  JsBradgeTypedBindingRegistry *registry = validated_namespace.registry;
+  if (registry == nullptr) {
+    throw_typed_error(
+        isolate,
+        "JSB_METHOD_NOT_BOUND",
+        "Native callable function factory has no active typed registry.");
+    return;
+  }
+  if (args.Length() != 1 || !args[0]->IsFunction()) {
+    throw_typed_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "Callable.create(Function) requires exactly one JavaScript Function.");
+    return;
+  }
+
+  Callable callable = make_v8_function_callable(
+      isolate,
+      context,
+      registry,
+      args[0].As<v8::Function>());
+  if (callable.is_null()) {
+    throw_typed_error(
+        isolate,
+        "JSB_METHOD_NOT_BOUND",
+        "Callable.create(Function) could not create a V8 callable.");
+    return;
+  }
+
+  args.GetReturnValue().Set(make_v8_native_variant_value(
+      isolate,
+      context,
+      registry,
+      Variant(callable)));
+}
+
 v8::MaybeLocal<v8::ObjectTemplate> create_v8_typed_namespace_template(v8::Isolate *isolate) {
   v8::Local<v8::ObjectTemplate> namespace_template = v8::ObjectTemplate::New(isolate);
   namespace_template->SetInternalFieldCount(JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT);
@@ -6261,7 +7097,12 @@ v8::MaybeLocal<v8::ObjectTemplate> create_v8_typed_namespace_template(v8::Isolat
           "callStaticBuiltinMethod",
           v8_call_static_builtin_typed_method,
           V8CallbackTokenKind::STATIC_BUILTIN_METHOD,
-          V8CallbackSlotRole::STATIC_BUILTIN_METHOD)) {
+          V8CallbackSlotRole::STATIC_BUILTIN_METHOD) ||
+      !install(
+          "createCallableFromFunction",
+          v8_create_callable_from_function,
+          V8CallbackTokenKind::CALLABLE_FACTORY,
+          V8CallbackSlotRole::CALLABLE_FACTORY)) {
     return v8::MaybeLocal<v8::ObjectTemplate>();
   }
   return namespace_template;
@@ -6348,6 +7189,23 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
     return;
   }
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+  V8TypedReceiverTokenSnapshot fused_tokens[JSBRADGE_TYPED_MAX_ARGS];
+  int fused_token_count = 0;
+  V8TypedCallArgumentSnapshot *snapshot_data = argument_snapshots.data();
+  for (int index = 0; index < argument_count; index += 1) {
+    if (snapshot_data[index].has_object_token) {
+      fused_tokens[fused_token_count++] = snapshot_data[index].object_token;
+    }
+  }
+  V8FusedPostCallContext fused_context;
+  prepare_v8_fused_post_call_context(
+      receiver_token.arena,
+      fused_tokens,
+      fused_token_count,
+      fused_context);
+  ScopedV8FusedPostCallContext fused_scope(&fused_context);
+#endif
   JsBradgeTypedCallResult result = validated_receiver.registry->call_typed_method_v2_validated(
       validated_receiver.class_id,
       method_id,
@@ -6361,7 +7219,11 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (!refresh_v8_typed_node_snapshots_after_native_call(
           receiver_token,
           argument_snapshots.data(),
-          argument_count)) {
+          argument_count
+#if JSBRADGE_NATIVE_CALL_SPEED
+          , fused_scope.context()
+#endif
+          )) {
     throw_typed_error(
         isolate,
         "JSB_OBJECT_DISPOSED",
@@ -6606,14 +7468,17 @@ bool v8_direct_method_accepts_argument_count(
   return method_data.is_vararg || argument_count <= method_data.argument_count;
 }
 
-struct V8DirectMethodDispatchSnapshot {
+struct V8DirectMethodPlanView {
   uint32_t class_id = 0;
-  V8DirectTypedMethodData methods[JSBRADGE_V8_MAX_DIRECT_OVERLOADS];
-  int method_count = 0;
+  // 注册期已证明单目标；entered isolate 保住计划寿命。重入后仍须复核
+  // callback slot，不能把元数据不可变误当作 slot 永远有效。
+  const V8DirectTypedMethodDispatchData *plan = nullptr;
+  const V8DirectTypedMethodData *method = nullptr;
 
   void reset() {
     class_id = 0;
-    method_count = 0;
+    plan = nullptr;
+    method = nullptr;
   }
 };
 
@@ -6628,35 +7493,772 @@ struct V8DirectPropertyDispatchSnapshot {
   }
 };
 
-bool snapshot_v8_direct_method_dispatch(
+bool snapshot_v8_direct_method_dispatch_impl(
     v8::Isolate *isolate,
     v8::Local<v8::Value> data,
-    V8DirectMethodDispatchSnapshot &out) {
+    V8DirectMethodPlanView &out,
+    bool trusted_data) {
   out.reset();
-  V8DirectTypedMethodDispatchData *dispatch =
-      static_cast<V8DirectTypedMethodDispatchData *>(decode_v8_callback_data(
-          isolate,
-          data,
-          V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,
-          V8CallbackSlotRole::METHOD));
-  if (dispatch == nullptr ||
-      dispatch->methods.size() > JSBRADGE_V8_MAX_DIRECT_OVERLOADS) {
+  if (isolate == nullptr || data.IsEmpty() || !data->IsObject()) return false;
+  v8::Local<v8::Object> callback_data = data.As<v8::Object>();
+  if (callback_data->InternalFieldCount() < JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT) return false;
+  auto *slot = static_cast<V8StableCallbackSlot *>(
+      callback_data->GetAlignedPointerFromInternalField(0));
+  uint32_t captured_epoch = 0;
+  if (!decode_v8_typed_receiver_uint32(
+          callback_data->GetAlignedPointerFromInternalField(1), captured_epoch)) return false;
+  auto *arena = V8TypedObjectArena::from_isolate(isolate);
+  auto *dispatch = arena == nullptr ? nullptr : static_cast<V8DirectTypedMethodDispatchData *>(
+      trusted_data
+          ? arena->resolve_trusted_callback_slot(
+                slot, V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,
+                V8CallbackSlotRole::METHOD, captured_epoch)
+          : arena->resolve_callback_slot(
+                slot, V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,
+                V8CallbackSlotRole::METHOD, captured_epoch));
+  if (dispatch == nullptr || dispatch->method == nullptr ||
+      (dispatch->method->thunk == nullptr && dispatch->method->native_plan == nullptr)) {
     return false;
   }
   out.class_id = dispatch->class_id;
-  for (V8DirectTypedMethodData *method : dispatch->methods) {
-    if (method == nullptr) return false;
-    out.methods[out.method_count++] = *method;
-  }
+  out.plan = dispatch;
+  out.method = dispatch->method;
   return true;
 }
 
+bool snapshot_v8_direct_method_dispatch(
+    v8::Isolate *isolate,
+    v8::Local<v8::Value> data,
+    V8DirectMethodPlanView &out) {
+  return snapshot_v8_direct_method_dispatch_impl(isolate, data, out, false);
+}
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+bool snapshot_v8_trusted_direct_method_dispatch(
+    v8::Isolate *isolate,
+    v8::Local<v8::Value> data,
+    V8DirectMethodPlanView &out) {
+  return snapshot_v8_direct_method_dispatch_impl(isolate, data, out, true);
+}
+#endif
+
+template <typename T>
+v8::Local<v8::Value> native_actual_value_to_v8(
+    v8::Isolate *isolate, v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry, const T &value) {
+  if constexpr (std::is_same_v<T, std::monostate>) return v8::Undefined(isolate);
+  else if constexpr (std::is_same_v<T, bool>) return v8::Boolean::New(isolate, value);
+  else if constexpr (std::is_same_v<T, int64_t>) return make_v8_int64_value(isolate, value);
+  else if constexpr (std::is_same_v<T, double>) return v8::Number::New(isolate, value);
+  else if constexpr (std::is_same_v<T, String>) return make_v8_string(isolate, value);
+  else if constexpr (std::is_same_v<T, StringName> || std::is_same_v<T, NodePath>) return make_v8_string(isolate, String(value));
+  else if constexpr (std::is_same_v<T, Vector2>) return make_v8_vector2_object(isolate, context, value.x, value.y);
+  else if constexpr (std::is_same_v<T, Vector2i>) return make_v8_vector2i_object(isolate, context, value.x, value.y);
+  else if constexpr (std::is_same_v<T, Vector3>) return make_v8_vector3_object(isolate, context, value.x, value.y, value.z);
+  else if constexpr (std::is_same_v<T, Vector3i>) return make_v8_vector3i_object(isolate, context, value.x, value.y, value.z);
+  else if constexpr (std::is_same_v<T, Vector4>) return make_v8_vector4_object(isolate, context, value.x, value.y, value.z, value.w);
+  else if constexpr (std::is_same_v<T, Vector4i>) return make_v8_vector4i_object(isolate, context, value.x, value.y, value.z, value.w);
+  else if constexpr (std::is_same_v<T, Quaternion>) return make_v8_quaternion_object(isolate, context, value.x, value.y, value.z, value.w);
+  else if constexpr (std::is_same_v<T, Plane>) return make_v8_plane_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Basis>) return make_v8_basis_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Transform2D>) return make_v8_transform2d_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Transform3D>) return make_v8_transform3d_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Rect2>) return make_v8_rect2_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Rect2i>) return make_v8_rect2i_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, AABB>) return make_v8_aabb_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Color>) return make_v8_color_object(isolate, context, value.r, value.g, value.b, value.a);
+  else if constexpr (std::is_same_v<T, Projection>) return make_v8_projection_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, RID>) return make_v8_typed_rid_object(isolate, context, value);
+  else if constexpr (std::is_same_v<T, Variant> || std::is_same_v<T, Callable>) return variant_to_v8_value(isolate, context, registry, Variant(value));
+  else if constexpr (std::is_same_v<T, void *>) return v8::Null(isolate);
+  else return make_v8_native_variant_value(isolate, context, registry, Variant(value));
+}
+
+v8::Local<v8::Value> native_slot_return_to_v8(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeNativeMethodSpec &spec,
+    const JsBradgeNativeCallResult &result) {
+  if (spec.signature->return_type.kind == JSBRADGE_ENGINE_TYPED_VALUE_VOID) return v8::Undefined(isolate);
+  if (spec.signature->return_type.kind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT) {
+    return materialize_v8_engine_object(
+        isolate, context, registry, spec.signature->return_type.class_id, result.engine_object());
+  }
+  // 返回只访问实际 native 类型；不构造 JsBradgeTypedReturnValue/CallResult。
+  return std::visit([&](const auto &value) -> v8::Local<v8::Value> {
+    return native_actual_value_to_v8(isolate, context, registry, value);
+  }, result.value.storage);
+}
+
+void dispatch_v8_native_method_plan(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    const V8DirectMethodPlanView &dispatch_snapshot) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  JsBradgeTypedBindingRegistry *registry = receiver_token.arena->binding_registry();
+  const JsBradgeBoundNativeMethodPlan &native_plan = *dispatch_snapshot.method->native_plan;
+  JsBradgeCallLocalArray<JsBradgeNativeValue, JSBRADGE_TYPED_MAX_ARGS> argument_storage;
+  JsBradgeCallLocalArray<V8TypedReceiverTokenSnapshot, JSBRADGE_TYPED_MAX_ARGS> object_tokens;
+  JsBradgeCallLocalArray<bool, JSBRADGE_TYPED_MAX_ARGS> has_object_tokens;
+  JsBradgeCallLocalArray<V8NativeCallArgumentDescriptor, JSBRADGE_TYPED_MAX_ARGS> descriptors;
+  if (!argument_storage.initialize(std::max(args.Length(), int(native_plan.spec->signature->argument_count))) ||
+      !object_tokens.initialize(args.Length()) || !has_object_tokens.initialize(args.Length()) ||
+      !descriptors.initialize(args.Length())) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native argument storage exceeds the bounded call capacity.");
+    return;
+  }
+  const std::span<JsBradgeNativeValue> arguments = argument_storage.span();
+  int object_token_count = 0;
+  bool conversion_may_have_reentered = false;
+  for (int index = 0; index < args.Length(); ++index) {
+    bool argument_reentered = false;
+    if (!snapshot_v8_native_call_argument(
+            isolate, context, registry, args[index], arguments[index], object_tokens[index],
+            has_object_tokens[index], argument_reentered, descriptors[index])) return;
+    if (has_object_tokens[index]) ++object_token_count;
+    conversion_may_have_reentered = conversion_may_have_reentered || argument_reentered;
+  }
+  if (conversion_may_have_reentered) {
+    V8DirectMethodPlanView revalidated_plan;
+    if (!snapshot_v8_direct_method_dispatch(isolate, args.Data(), revalidated_plan) ||
+        revalidated_plan.plan != dispatch_snapshot.plan ||
+        revalidated_plan.method != dispatch_snapshot.method ||
+        revalidated_plan.class_id != dispatch_snapshot.class_id) {
+      throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data became stale during conversion.");
+      return;
+    }
+  }
+  ValidatedV8TypedReceiver receiver;
+  JsBradgeNativeValidatedCall validated;
+  JsBradgeCallLocalArray<JsBradgeValidatedObject, JSBRADGE_TYPED_MAX_ARGS> validated_objects;
+  JsBradgeCallLocalArray<V8TypedReceiverTokenSnapshot, JSBRADGE_TYPED_MAX_ARGS> refresh_tokens;
+  if (!validated_objects.initialize(args.Length()) || !refresh_tokens.initialize(object_token_count)) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native Object argument storage exceeds the bounded call capacity.");
+    return;
+  }
+  if (!decode_v8_typed_object_receiver(receiver_token, receiver)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver was disposed during conversion.");
+    return;
+  }
+  validated.registry = receiver.registry;
+  validated.receiver = make_validated_v8_object(receiver);
+  validated.arguments = validated_objects.span();
+  int refresh_token_count = 0;
+  for (int index = 0; index < args.Length(); ++index) {
+    if (!has_object_tokens[index]) continue;
+    ValidatedV8TypedReceiver argument;
+    if (!decode_v8_typed_object_receiver(object_tokens[index], argument, V8TypedResolveRole::OBJECT_ARGUMENT) ||
+        argument.registry != receiver.registry) {
+      throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Object argument was disposed during conversion.");
+      return;
+    }
+    validated_objects[index] = make_validated_v8_object(argument);
+    refresh_tokens[refresh_token_count++] = object_tokens[index];
+  }
+  if (dispatch_snapshot.class_id != receiver.class_id) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is stale.");
+    return;
+  }
+  if (!v8_direct_method_accepts_argument_count(*dispatch_snapshot.method, args.Length())) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot method argument count is not bound.");
+    return;
+  }
+  // Native Variant wrappers are admissible only for a generated Callable
+  // input slot.  Other native Variant/container descriptors remain rejected;
+  // inout/output is never admitted by this native-slot route.
+  const JsBradgeNativeSignaturePlan *signature = native_plan.spec->signature;
+  for (int index = 0; index < args.Length(); ++index) {
+    const uint32_t flags = descriptors[index].flags;
+    const bool native_variant =
+        (flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0;
+    const bool callable_slot =
+        signature != nullptr &&
+        size_t(index) < signature->argument_count &&
+        signature->arguments != nullptr &&
+        signature->arguments[index].kind == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE;
+    if ((flags & JSBRADGE_TYPED_ARG_OUTPUT) != 0 ||
+        (native_variant && !callable_slot)) {
+      throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native container descriptors do not match this generated method signature.");
+      return;
+    }
+  }
+  #if JSBRADGE_NATIVE_CALL_SPEED
+  V8FusedPostCallContext fused_context;
+  prepare_v8_fused_post_call_context(
+      receiver_token.arena,
+      refresh_tokens.data(),
+      refresh_token_count,
+      fused_context);
+  ScopedV8FusedPostCallContext fused_scope(&fused_context);
+  #endif
+  JsBradgeNativeCallResult result;
+  if (!jsbradge_invoke_native_method_plan(native_plan, validated, arguments, args.Length(), result)) {
+    const String code = JsBradgeTypedHandleStore::error_message(result.error);
+    throw_typed_error(isolate, code, code);
+    return;
+  }
+  if (!refresh_v8_typed_node_tokens_after_native_call(
+          receiver_token,
+          refresh_tokens.data(),
+          refresh_token_count,
+          nullptr
+#if JSBRADGE_NATIVE_CALL_SPEED
+          , false, fused_scope.context()
+#endif
+          )) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Node binding state did not converge after native dispatch.");
+    return;
+  }
+  args.GetReturnValue().Set(native_slot_return_to_v8(isolate, context, registry, *native_plan.spec, result));
+}
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+struct V8NativeMethodEntryView {
+  V8DirectMethodPlanView dispatch;
+  V8TypedObjectArena *arena = nullptr;
+  uint32_t runtime_epoch = 0;
+};
+
+class V8InvocationLease final {
+ public:
+  V8InvocationLease(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *record,
+      uint32_t epoch,
+      uint32_t generation)
+      : arena_(arena), record_(record) {
+    held_ = arena_ != nullptr && arena_->acquire_invocation_lease(
+        record_, epoch, generation);
+  }
+  V8InvocationLease(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *record,
+      uint32_t epoch,
+      uint32_t generation,
+      bool callback_validation_complete)
+      : arena_(arena), record_(record) {
+    held_ = arena_ != nullptr && callback_validation_complete
+        ? arena_->acquire_invocation_lease_after_callback_validation(
+              record_, epoch, generation)
+        : arena_ != nullptr && arena_->acquire_invocation_lease(
+              record_, epoch, generation);
+  }
+  V8InvocationLease(const V8InvocationLease &) = delete;
+  V8InvocationLease &operator=(const V8InvocationLease &) = delete;
+  ~V8InvocationLease() {
+    if (held_) arena_->release_invocation_lease(record_);
+  }
+  bool held() const { return held_; }
+  bool valid(uint32_t epoch, uint32_t generation) const {
+    return held_ && arena_->invocation_lease_valid(record_, epoch, generation);
+  }
+
+ private:
+  V8TypedObjectArena *arena_ = nullptr;
+  V8TypedObjectRecord *record_ = nullptr;
+  bool held_ = false;
+};
+
+enum class V8DirectScalarCallAdmissionError : uint8_t {
+  NONE = 0,
+  INVALID_RECEIVER,
+  METHOD_NOT_BOUND,
+  SCALAR_METADATA_STALE,
+  RECEIVER_DISPOSED,
+};
+
+struct V8DirectScalarCallAdmission {
+  V8TypedReceiverTokenSnapshot receiver_token;
+  V8DirectMethodPlanView dispatch_snapshot;
+  ValidatedV8TypedReceiver receiver;
+  const JsBradgeTypedZeroArgScalarMethod *scalar = nullptr;
+  V8DirectScalarCallAdmissionError error =
+      V8DirectScalarCallAdmissionError::NONE;
+};
+
+inline bool snapshot_v8_direct_scalar_call_admission(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    V8DirectScalarCallAdmission &out) {
+  out = V8DirectScalarCallAdmission();
+  auto *isolate = args.GetIsolate();
+  if (!snapshot_v8_typed_object_receiver(isolate, args.This(), out.receiver_token)) {
+    out.error = V8DirectScalarCallAdmissionError::INVALID_RECEIVER;
+    return false;
+  }
+  if (!snapshot_v8_trusted_direct_method_dispatch(
+          isolate, args.Data(), out.dispatch_snapshot)) {
+    out.error = V8DirectScalarCallAdmissionError::METHOD_NOT_BOUND;
+    return false;
+  }
+  if (out.dispatch_snapshot.method == nullptr) {
+    out.error = V8DirectScalarCallAdmissionError::METHOD_NOT_BOUND;
+    return false;
+  }
+  const JsBradgeTypedZeroArgScalarMethod &scalar =
+      out.dispatch_snapshot.method->direct_zero_arg_scalar;
+  if (scalar.kind == JsBradgeTypedZeroArgScalarKind::NONE) {
+    out.error = V8DirectScalarCallAdmissionError::SCALAR_METADATA_STALE;
+    return false;
+  }
+  if (out.receiver_token.arena == nullptr ||
+      !out.receiver_token.arena->resolve_record_pointer_after_callback_validation(
+          out.receiver_token.candidate,
+          out.receiver_token.runtime_epoch,
+          out.receiver_token.generation,
+          out.receiver)) {
+    out.error = V8DirectScalarCallAdmissionError::RECEIVER_DISPOSED;
+    return false;
+  }
+  if (out.dispatch_snapshot.class_id != out.receiver.class_id) {
+    out.error = V8DirectScalarCallAdmissionError::SCALAR_METADATA_STALE;
+    return false;
+  }
+  out.scalar = &scalar;
+  out.error = V8DirectScalarCallAdmissionError::NONE;
+  return true;
+}
+
+// Ordinary V8 callback adapter for generated zero-argument scalar methods.
+// This is deliberately separate from V8 Fast API: it may establish a
+// HandleScope, throw the existing typed errors, and retain the callback-local
+// lease/ABA proof used by the normal speed route.
+void v8_direct_typed_zero_arg_scalar_method_call(
+    const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  if (args.Length() != 0) {
+    // Optional arguments (when present) must retain the generic conversion and
+    // default-argument contract.  The generated scalar thunk is only the
+    // zero-supplied-argument shape.
+    v8_direct_typed_method_call(args);
+    return;
+  }
+
+  V8DirectScalarCallAdmission admission;
+  if (!snapshot_v8_direct_scalar_call_admission(args, admission)) {
+    switch (admission.error) {
+      case V8DirectScalarCallAdmissionError::INVALID_RECEIVER:
+        throw_invalid_v8_typed_receiver(isolate, args.This(), "zero-arg scalar method call");
+        break;
+      case V8DirectScalarCallAdmissionError::RECEIVER_DISPOSED:
+        throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver was disposed before scalar dispatch.");
+        break;
+      case V8DirectScalarCallAdmissionError::SCALAR_METADATA_STALE:
+        throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot scalar method metadata is stale.");
+        break;
+      case V8DirectScalarCallAdmissionError::METHOD_NOT_BOUND:
+      default:
+        throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot scalar method data is missing.");
+        break;
+    }
+    return;
+  }
+  const V8TypedReceiverTokenSnapshot &receiver_token = admission.receiver_token;
+  const V8DirectMethodPlanView &dispatch_snapshot = admission.dispatch_snapshot;
+  ValidatedV8TypedReceiver &receiver = admission.receiver;
+  const JsBradgeTypedZeroArgScalarMethod &scalar = *admission.scalar;
+
+  const bool receiver_turn_pinned = receiver_token.arena->pin_receiver_for_js_turn(
+      receiver_token, receiver.record);
+  std::optional<V8InvocationLease> invocation_lease;
+  if (!receiver_turn_pinned) {
+    invocation_lease.emplace(
+        receiver_token.arena,
+        receiver.record,
+        receiver_token.runtime_epoch,
+        receiver_token.generation,
+        true);
+    if (!invocation_lease->held()) {
+      throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver could not acquire an invocation lease.");
+      return;
+    }
+  }
+
+  JsBradgeValidatedScalarCall validated;
+  validated.registry = receiver.registry;
+  validated.receiver = make_validated_v8_object(receiver);
+  bool dispatched = false;
+  bool bool_value = false;
+  int64_t int_value = 0;
+  double float_value = 0.0;
+  switch (scalar.kind) {
+    case JsBradgeTypedZeroArgScalarKind::BOOL:
+      dispatched = scalar.bool_thunk != nullptr && scalar.bool_thunk(validated, bool_value);
+      break;
+    case JsBradgeTypedZeroArgScalarKind::INT:
+      dispatched = scalar.int_thunk != nullptr && scalar.int_thunk(validated, int_value);
+      break;
+    case JsBradgeTypedZeroArgScalarKind::FLOAT:
+      dispatched = scalar.float_thunk != nullptr && scalar.float_thunk(validated, float_value);
+      break;
+    default:
+      break;
+  }
+  if (!dispatched) {
+    const bool still_valid = receiver_turn_pinned
+        ? receiver_token.arena->receiver_turn_pin_valid(
+            receiver_token, receiver.record)
+        : invocation_lease->valid(
+            receiver_token.runtime_epoch,
+            receiver_token.generation);
+    if (!still_valid) {
+      throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver was disposed during scalar dispatch.");
+    } else {
+      throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot scalar method dispatch failed.");
+    }
+    return;
+  }
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+  receiver.registry->note_v8_direct_zero_arg_scalar_dispatch();
+#endif
+  receiver.registry->note_generated_method_dispatch();
+  receiver.registry->note_v8_method_plan_dispatch();
+  if (!refresh_v8_typed_node_tokens_after_native_call<true>(
+          receiver_token,
+          nullptr,
+          0,
+          receiver.record,
+          true,
+          nullptr,
+          receiver_turn_pinned)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver became invalid after scalar dispatch.");
+    return;
+  }
+  switch (scalar.kind) {
+    case JsBradgeTypedZeroArgScalarKind::BOOL:
+      args.GetReturnValue().Set(v8::Boolean::New(isolate, bool_value));
+      break;
+    case JsBradgeTypedZeroArgScalarKind::INT:
+      args.GetReturnValue().Set(make_v8_int64_value(isolate, int_value));
+      break;
+    case JsBradgeTypedZeroArgScalarKind::FLOAT:
+      args.GetReturnValue().Set(v8::Number::New(isolate, float_value));
+      break;
+    default:
+      throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot scalar method return kind is invalid.");
+      break;
+  }
+}
+
+bool snapshot_v8_native_method_entry(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    V8NativeMethodEntryView &out) {
+  out = V8NativeMethodEntryView();
+  auto *isolate = args.GetIsolate();
+  if (isolate == nullptr) return false;
+  // Only installed native callbacks reach this helper. Their private Data is
+  // created and shape-checked by make_v8_callback_data before publication.
+  // Do not apply this assumption to the user-supplied receiver or arguments.
+  auto callback_data = args.Data().As<v8::Object>();
+  auto *slot = static_cast<V8StableCallbackSlot *>(callback_data->GetAlignedPointerFromInternalField(0));
+  uint32_t captured_epoch = 0;
+  if (!decode_v8_typed_receiver_uint32(callback_data->GetAlignedPointerFromInternalField(1), captured_epoch)) return false;
+  auto *arena = V8TypedObjectArena::from_isolate(isolate);
+  // Data 由本 isolate 的注册器建立且不暴露给 JS；slot 字段/epoch/owner 校验仍完整执行。
+  auto *dispatch = arena == nullptr ? nullptr : static_cast<V8DirectTypedMethodDispatchData *>(
+      arena->resolve_trusted_callback_slot(slot, V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,
+          V8CallbackSlotRole::METHOD, captured_epoch));
+  if (dispatch == nullptr || dispatch->method == nullptr || dispatch->method->native_plan == nullptr) return false;
+  out.dispatch.class_id = dispatch->class_id;
+  out.dispatch.plan = dispatch;
+  out.dispatch.method = dispatch->method;
+  out.arena = arena;
+  out.runtime_epoch = captured_epoch;
+  return true;
+}
+
+struct V8NativeSuppliedArgument {
+  std::optional<JsBradgeNativeValue> compatibility;
+  V8TypedReceiverTokenSnapshot object_token;
+  V8NativeCallArgumentDescriptor descriptor;
+  V8TypedObjectArgumentKind object_kind = V8TypedObjectArgumentKind::NON_TYPED_OBJECT;
+  bool direct = false;
+  bool has_object_token = false;
+  bool reentered = false;
+};
+
+struct V8NativeSuppliedFrame {
+  // optional::emplace() must default-initialize the arrays, not zero their
+  // unused raw capacity. Member defaults still initialize all live metadata.
+  V8NativeSuppliedFrame() {}
+
+  JsBradgeCallLocalArray<V8NativeSuppliedArgument, JSBRADGE_TYPED_MAX_ARGS> arguments;
+  JsBradgeCallLocalArray<JsBradgeValidatedObject, JSBRADGE_TYPED_MAX_ARGS> validated_objects;
+  JsBradgeCallLocalArray<V8TypedReceiverTokenSnapshot, JSBRADGE_TYPED_MAX_ARGS> refresh_tokens;
+  int refresh_count = 0;
+  bool reentered = false;
+
+  bool initialize(const v8::FunctionCallbackInfo<v8::Value> &args) {
+    if (!arguments.initialize(args.Length()) || !validated_objects.initialize(args.Length()) ||
+        !refresh_tokens.initialize(args.Length())) return false;
+    // Capture all wrapper identities before the first user getter. A disposed
+    // supplied wrapper still raises at its original snapshot position below.
+    for (int index = 0; index < args.Length(); ++index) {
+      if (args[index]->IsObject()) arguments[index].object_kind = classify_v8_typed_object_argument(
+          args.GetIsolate(), args[index].As<v8::Object>(), arguments[index].object_token);
+    }
+    return true;
+  }
+};
+
+bool snapshot_v8_native_compatibility_argument(
+    const v8::FunctionCallbackInfo<v8::Value> &args, int index,
+    JsBradgeTypedBindingRegistry *registry, V8NativeSuppliedArgument &argument) {
+  auto *isolate = args.GetIsolate();
+  argument.compatibility.emplace();
+  if (argument.object_kind == V8TypedObjectArgumentKind::DISPOSED_TYPED_OBJECT) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Object argument has already been disposed.");
+    return false;
+  }
+  if (argument.object_kind == V8TypedObjectArgumentKind::LIVE_TYPED_OBJECT) {
+    // Preserve an immediate snapshot failure if an earlier getter disposed this
+    // wrapper. Keep the original token for final generation/ABA revalidation.
+    V8TypedReceiverTokenSnapshot current_token;
+    if (classify_v8_typed_object_argument(isolate, args[index].As<v8::Object>(), current_token) !=
+        V8TypedObjectArgumentKind::LIVE_TYPED_OBJECT) {
+      throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Object argument has already been disposed.");
+      return false;
+    }
+    argument.has_object_token = true;
+    argument.compatibility->set_source<void *>(JsBradgeTypedValueKind::OBJECT, nullptr);
+    argument.descriptor.flags = JSBRADGE_TYPED_ARG_INPUT | JSBRADGE_TYPED_ARG_SNAPSHOT;
+    return true;
+  }
+  return snapshot_v8_native_call_argument(isolate, isolate->GetCurrentContext(), registry, args[index],
+      *argument.compatibility, argument.object_token, argument.has_object_token, argument.reentered, argument.descriptor);
+}
+
+template <uint32_t Kind>
+bool snapshot_v8_signature_argument(const v8::FunctionCallbackInfo<v8::Value> &args,
+    int index, JsBradgeTypedBindingRegistry *registry, V8NativeSuppliedArgument &argument,
+    V8NativeActualStorage<typename JsBradgeNativeCodecType<Kind>::Type> &storage) {
+  auto value = args[index];
+  auto *isolate = args.GetIsolate();
+  if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_BOOL) {
+    if (value->IsBoolean()) { storage.emplace(value->BooleanValue(isolate)); argument.direct = true; }
+  } else if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_INT || Kind == JSBRADGE_ENGINE_TYPED_VALUE_FLOAT) {
+    if (value->IsNumber() || value->IsBigInt()) {
+      V8CheckedNativeNumber number;
+      if (!snapshot_v8_checked_native_number(isolate, isolate->GetCurrentContext(), value, number)) return false;
+      if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_FLOAT) {
+        storage.emplace(number.is_integer ? double(number.integer) : number.floating);
+        argument.direct = true;
+      } else if (number.is_integer) {
+        storage.emplace(number.integer);
+        argument.direct = true;
+      }
+    }
+  } else if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_STRING) {
+    if (value->IsString()) { storage.emplace(v8_value_to_godot(isolate, value)); argument.direct = true; }
+  }
+  return argument.direct ? !isolate->HasPendingException()
+      : snapshot_v8_native_compatibility_argument(args, index, registry, argument);
+}
+
+template <uint32_t... Kinds, size_t... Indices>
+bool snapshot_v8_signature_arguments(const v8::FunctionCallbackInfo<v8::Value> &args,
+    JsBradgeTypedBindingRegistry *registry, V8NativeSuppliedFrame &frame,
+    std::tuple<V8NativeActualStorage<typename JsBradgeNativeCodecType<Kinds>::Type>...> &storage,
+    std::index_sequence<Indices...>) {
+  // && preserves snapshot failures and original argument/getter order.
+  if (!((Indices >= size_t(args.Length()) || snapshot_v8_signature_argument<Kinds>(
+          args, int(Indices), registry, frame.arguments[Indices], std::get<Indices>(storage))) && ...)) return false;
+  for (int index = int(sizeof...(Kinds)); index < args.Length(); ++index) {
+    if (!snapshot_v8_native_compatibility_argument(args, index, registry, frame.arguments[index])) return false;
+  }
+  for (int index = 0; index < args.Length(); ++index) frame.reentered |= frame.arguments[index].reentered;
+  return true;
+}
+
+template <size_t Index, uint32_t Kind, typename Storage>
+bool prepare_v8_signature_argument(const JsBradgeNativeMethodSpec &spec,
+    const JsBradgeNativeValidatedCall &validated, int supplied_count,
+    V8NativeSuppliedFrame *frame, Storage &storage, const void **native_arguments,
+    JsBradgeTypedError &error) {
+  using T = typename JsBradgeNativeCodecType<Kind>::Type;
+  if (Index >= size_t(supplied_count)) {
+    // Fixed callback admission proved the complete immutable trailing-default
+    // table; runtime argc was checked after conversion and object revalidation.
+    const size_t default_index = Index - spec.required_argument_count;
+    storage.initialize_default(spec.defaults[default_index].initialize_storage);
+  } else if (!frame->arguments[Index].direct) {
+    auto &argument = frame->arguments[Index];
+    T *prepared = static_cast<T *>(jsbradge_prepare_native_argument<Kind>(
+        spec.signature->arguments[Index].class_id, int(Index), validated, *argument.compatibility));
+    if (prepared == nullptr) { error = JsBradgeTypedError::JSB_TYPE_MISMATCH; return false; }
+    storage.emplace(*prepared);
+  }
+  native_arguments[Index] = storage.get();
+  return true;
+}
+
+template <uint32_t... Kinds, size_t... Indices>
+bool prepare_v8_signature_arguments(const JsBradgeNativeMethodSpec &spec,
+    const JsBradgeNativeValidatedCall &validated, int supplied_count,
+    V8NativeSuppliedFrame *frame,
+    std::tuple<V8NativeActualStorage<typename JsBradgeNativeCodecType<Kinds>::Type>...> &storage,
+    const void **native_arguments, JsBradgeTypedError &error, std::index_sequence<Indices...>) {
+  return (prepare_v8_signature_argument<Indices, Kinds>(spec, validated, supplied_count,
+      frame, std::get<Indices>(storage), native_arguments, error) && ...);
+}
+
+template <uint32_t ReturnKind, JsBradgeNativeReturnOwnership ReturnOwnership, uint32_t... ArgumentKinds>
+void v8_signature_native_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  auto context = isolate->GetCurrentContext();
+  V8TypedReceiverTokenSnapshot receiver_token;
+  if (!snapshot_v8_typed_object_receiver(isolate, args.This(), receiver_token)) {
+    throw_invalid_v8_typed_receiver(isolate, args.This(), "method call");
+    return;
+  }
+  V8NativeMethodEntryView method_entry;
+  if (!snapshot_v8_native_method_entry(args, method_entry)) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is missing.");
+    return;
+  }
+  const V8DirectMethodPlanView &dispatch_snapshot = method_entry.dispatch;
+  auto *registry = receiver_token.arena->binding_registry();
+  if (registry == nullptr || args.Length() > JSBRADGE_TYPED_MAX_ARGS) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return;
+  }
+#if JSBRADGE_ENABLE_TEST_PROBES
+  registry->note_v8_native_full_callback();
+#endif
+  const auto &native_plan = *dispatch_snapshot.method->native_plan;
+  // Copy immutable spec pointer before user code, then revalidate the plan after it.
+  const auto *spec = native_plan.spec;
+  std::tuple<V8NativeActualStorage<typename JsBradgeNativeCodecType<ArgumentKinds>::Type>...> storage;
+  std::optional<V8NativeSuppliedFrame> frame;
+  if (args.Length() != 0) {
+    frame.emplace();
+    if (!frame->initialize(args) || !snapshot_v8_signature_arguments<ArgumentKinds...>(args, registry,
+            *frame, storage, std::index_sequence_for<typename JsBradgeNativeCodecType<ArgumentKinds>::Type...>{})) return;
+  }
+  if (frame && frame->reentered) {
+    V8NativeMethodEntryView revalidated_entry;
+    if (!snapshot_v8_native_method_entry(args, revalidated_entry) ||
+        revalidated_entry.dispatch.plan != dispatch_snapshot.plan ||
+        revalidated_entry.dispatch.method != dispatch_snapshot.method ||
+        revalidated_entry.dispatch.class_id != dispatch_snapshot.class_id ||
+        revalidated_entry.arena != method_entry.arena ||
+        revalidated_entry.runtime_epoch != method_entry.runtime_epoch) {
+      throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data became stale during conversion.");
+      return;
+    }
+    method_entry = revalidated_entry;
+  }
+  ValidatedV8TypedReceiver receiver;
+  if (receiver_token.arena != method_entry.arena ||
+      receiver_token.runtime_epoch != method_entry.runtime_epoch ||
+      !method_entry.arena->resolve_record_pointer_after_callback_validation(
+          receiver_token.candidate, receiver_token.runtime_epoch, receiver_token.generation, receiver)) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver was disposed during conversion.");
+    return;
+  }
+  V8InvocationLease invocation_lease(
+      receiver_token.arena,
+      receiver.record,
+      receiver_token.runtime_epoch,
+      receiver_token.generation);
+  if (!invocation_lease.held()) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver could not acquire an invocation lease.");
+    return;
+  }
+  JsBradgeNativeValidatedCall validated;
+  validated.registry = receiver.registry;
+  validated.receiver = make_validated_v8_object(receiver);
+  if (frame) {
+    validated.arguments = frame->validated_objects.span();
+    for (int index = 0; index < args.Length(); ++index) {
+      auto &snapshot = frame->arguments[index];
+      if (!snapshot.has_object_token) continue;
+      ValidatedV8TypedReceiver argument;
+      if (!decode_v8_typed_object_receiver(snapshot.object_token, argument, V8TypedResolveRole::OBJECT_ARGUMENT) ||
+          argument.registry != receiver.registry) {
+        throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Object argument was disposed during conversion.");
+        return;
+      }
+      frame->validated_objects[index] = make_validated_v8_object(argument);
+      frame->refresh_tokens[frame->refresh_count++] = snapshot.object_token;
+    }
+  }
+  if (dispatch_snapshot.class_id != receiver.class_id) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is stale.");
+    return;
+  }
+  if (!v8_direct_method_accepts_argument_count(*dispatch_snapshot.method, args.Length())) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot method argument count is not bound.");
+    return;
+  }
+  constexpr std::array<uint32_t, sizeof...(ArgumentKinds)> signature_kinds = {
+      ArgumentKinds...};
+  if (frame) for (int index = 0; index < args.Length(); ++index) {
+    const uint32_t flags = frame->arguments[index].descriptor.flags;
+    const bool native_variant =
+        (flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0;
+    const bool callable_slot =
+        size_t(index) < signature_kinds.size() &&
+        signature_kinds[size_t(index)] == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE;
+    if ((flags & JSBRADGE_TYPED_ARG_OUTPUT) != 0 ||
+        (native_variant && !callable_slot)) {
+      throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native container descriptors do not match this generated method signature.");
+      return;
+    }
+  }
+  JsBradgeTypedError error = JsBradgeTypedError::OK;
+  std::array<const void *, sizeof...(ArgumentKinds)> native_arguments;
+  // Cold metadata admission + generated signature matching prove fixed arity,
+  // storage shape and the bound handle. Dynamic receiver/class/argc checks above
+  // remain mandatory; numeric and compact entries keep the generic validator.
+  if (!prepare_v8_signature_arguments<ArgumentKinds...>(*spec, validated, args.Length(),
+          frame ? &*frame : nullptr, storage, native_arguments.data(), error,
+          std::index_sequence_for<typename JsBradgeNativeCodecType<ArgumentKinds>::Type...>{})) {
+    const String code = JsBradgeTypedHandleStore::error_message(error);
+    throw_typed_error(isolate, code, code);
+    return;
+  }
+  V8FusedPostCallContext fused_context;
+  prepare_v8_fused_post_call_context(
+      receiver_token.arena,
+      frame ? frame->refresh_tokens.data() : nullptr,
+      frame ? frame->refresh_count : 0,
+      fused_context);
+  ScopedV8FusedPostCallContext fused_scope(&fused_context);
+  V8NativeActualReturn<ReturnKind, ReturnOwnership> result;
+  if (!jsbradge_invoke_prepared_native_method(native_plan, validated, native_arguments.data(),
+          result.pointer(), uint32_t(sizeof...(ArgumentKinds)), false, error)) {
+    const String code = JsBradgeTypedHandleStore::error_message(error);
+    throw_typed_error(isolate, code, code);
+    return;
+  }
+  if (!refresh_v8_typed_node_tokens_after_native_call<true>(receiver_token,
+          frame ? frame->refresh_tokens.data() : nullptr, frame ? frame->refresh_count : 0,
+          receiver.record,
+          true,
+          fused_scope.context())) {
+    throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Node binding state did not converge after native dispatch.");
+    return;
+  }
+  if constexpr (ReturnKind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT) {
+    args.GetReturnValue().Set(materialize_v8_engine_object(isolate, context, registry,
+        spec->signature->return_type.class_id, result.engine_object()));
+  } else {
+    args.GetReturnValue().Set(native_actual_value_to_v8(isolate, context, registry, result.value));
+  }
+}
+#include "../../generated/godot_v8_native_method_entries.inc"
+#endif
+
 bool v8_fast_api_enabled() {
-  static const bool enabled = []() {
-    const char *configured = std::getenv("JSBRADGE_V8_FAST_API");
-    return configured == nullptr || std::string(configured) != "0";
-  }();
-  return enabled;
+  // Signature compatibility alone does not prove no JS re-entry/allocation or
+  // error equivalence. Keep generated assets, but quarantine their admission
+  // until that contract is verified. No environment override can bypass it.
+  return false;
 }
 
 const v8::CFunction *v8_fast_c_function_for_generated_method(
@@ -6675,6 +8277,18 @@ v8::FunctionCallback v8_callback_for_generated_method(
     return v8_direct_typed_destructive_method_call;
   }
   if (info.disposal_mode != JsBradgeTypedDisposalMode::NONE) return nullptr;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeTypedZeroArgScalarMethod scalar;
+  if (generated_v8_zero_arg_scalar_method(
+          info.declaring_class_id, info.method_id, scalar)) {
+    return v8_direct_typed_zero_arg_scalar_method_call;
+  }
+  if (info.native_spec != nullptr && info.native_spec == find_generated_godot_native_method_spec(
+          info.declaring_class_id, info.method_id)) {
+    v8::FunctionCallback native = generated_v8_native_method_callback(info.declaring_class_id, info.method_id);
+    if (native != nullptr) return native;
+  }
+#endif
   v8::FunctionCallback specialized = generated_v8_specialized_method_callback(
       info.declaring_class_id,
       info.method_id);
@@ -6801,17 +8415,16 @@ void v8_direct_typed_destructive_method_call(
     throw_invalid_v8_typed_receiver(isolate, receiver, "destructive method call");
     return;
   }
-  V8DirectMethodDispatchSnapshot dispatch_snapshot;
+  V8DirectMethodPlanView dispatch_snapshot;
   if (!snapshot_v8_direct_method_dispatch(
-          isolate, args.Data(), dispatch_snapshot) ||
-      dispatch_snapshot.method_count != 1) {
+          isolate, args.Data(), dispatch_snapshot)) {
     throw_typed_error(
         isolate,
         "JSB_METHOD_NOT_BOUND",
         "Typed Godot destructive method requires one stable generated binding.");
     return;
   }
-  const V8DirectTypedMethodData &method_data = dispatch_snapshot.methods[0];
+  const V8DirectTypedMethodData &method_data = *dispatch_snapshot.method;
   if (dispatch_snapshot.class_id == 0 ||
       method_data.direct_destructive_thunk == nullptr ||
       method_data.disposal_mode == JsBradgeTypedDisposalMode::NONE ||
@@ -6840,6 +8453,7 @@ void v8_direct_typed_destructive_method_call(
           v8::Local<v8::Value>(),
           args.GetReturnValue(),
           result)) {
+    receiver_token.arena->binding_registry()->note_v8_method_plan_dispatch();
     return;
   }
   const String code = typed_error_code_for_result(result);
@@ -6849,37 +8463,18 @@ void v8_direct_typed_destructive_method_call(
       result.message.is_empty() ? code : result.message);
 }
 
-void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
+_NO_INLINE_ void dispatch_v8_legacy_method_plan(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    const V8DirectMethodPlanView &dispatch_snapshot,
+    JsBradgeTypedBindingRegistry *registry) {
   v8::Isolate *isolate = args.GetIsolate();
-  v8::HandleScope handle_scope(isolate);
   v8::Local<v8::Object> receiver = args.This();
-  V8TypedReceiverTokenSnapshot receiver_token;
-  if (!snapshot_v8_typed_object_receiver(isolate, receiver, receiver_token)) {
-    throw_invalid_v8_typed_receiver(isolate, receiver, "method call");
-    return;
-  }
-  V8DirectMethodDispatchSnapshot dispatch_snapshot;
-  if (!snapshot_v8_direct_method_dispatch(
-          isolate, args.Data(), dispatch_snapshot)) {
-    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is missing.");
-    return;
-  }
-  JsBradgeTypedBindingRegistry *registry = receiver_token.arena->binding_registry();
-  if (registry == nullptr || args.Length() > JSBRADGE_TYPED_MAX_ARGS) {
-    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
-    return;
-  }
-
-  bool has_direct_required_object_candidate = false;
-  for (int index = 0; index < dispatch_snapshot.method_count; index += 1) {
-    const V8DirectTypedMethodData &method_data = dispatch_snapshot.methods[index];
-    if (method_data.direct_required_object_thunk != nullptr &&
-        args.Length() == method_data.required_argument_count) {
-      has_direct_required_object_candidate = true;
-      break;
-    }
-  }
-  if (has_direct_required_object_candidate) {
+  const V8DirectTypedMethodData &method_data = *dispatch_snapshot.method;
+  const bool accepts_argument_count =
+      v8_direct_method_accepts_argument_count(method_data, args.Length());
+  if (method_data.direct_required_object_thunk != nullptr &&
+      args.Length() == method_data.required_argument_count) {
     V8TypedReceiverTokenSnapshot
         direct_argument_tokens[JSBRADGE_TYPED_MAX_ARGS];
     bool direct_arguments_ready = true;
@@ -6915,18 +8510,26 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
             "Typed Godot direct Object method metadata is stale.");
         return;
       }
-      for (int index = 0; index < dispatch_snapshot.method_count; index += 1) {
-        const V8DirectTypedMethodData &method_data =
-            dispatch_snapshot.methods[index];
-        if (method_data.direct_required_object_thunk == nullptr ||
-            args.Length() != method_data.required_argument_count ||
-            !method_data.direct_required_object_thunk(direct_validated)) {
-          continue;
-        }
+      // 只有快形状已执行时才返回；类型不匹配的 false 沿原通用 codec
+      // 产生既有错误。快形状的拒绝不能执行 native 或触发 JS getter。
+#if JSBRADGE_NATIVE_CALL_SPEED
+      V8FusedPostCallContext fused_context;
+      prepare_v8_fused_post_call_context(
+          receiver_token.arena,
+          direct_argument_tokens,
+          args.Length(),
+          fused_context);
+      ScopedV8FusedPostCallContext fused_scope(&fused_context);
+#endif
+      if (method_data.direct_required_object_thunk(direct_validated)) {
         if (!refresh_v8_typed_node_tokens_after_native_call(
                 receiver_token,
                 direct_argument_tokens,
-                args.Length())) {
+                args.Length()
+#if JSBRADGE_NATIVE_CALL_SPEED
+                , nullptr, false, fused_scope.context()
+#endif
+                )) {
           throw_typed_error(
               isolate,
               "JSB_OBJECT_DISPOSED",
@@ -6934,6 +8537,7 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
           return;
         }
         direct_receiver.registry->note_generated_method_dispatch();
+        direct_receiver.registry->note_v8_method_plan_dispatch();
         args.GetReturnValue().Set(v8::Undefined(isolate));
         return;
       }
@@ -6953,25 +8557,12 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
       throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
       return;
     }
-    JsBradgePackedArrayKind expected_kind = JsBradgePackedArrayKind::NONE;
-    bool found_signature = false;
-    for (int candidate_index = 0;
-         candidate_index < dispatch_snapshot.method_count;
-         candidate_index += 1) {
-      const V8DirectTypedMethodData &method_data =
-          dispatch_snapshot.methods[candidate_index];
-      if (!v8_direct_method_accepts_argument_count(method_data, args.Length())) continue;
-      const JsBradgePackedArrayKind candidate = index < method_data.argument_count
-          ? jsbradge_packed_array_kind_at(method_data.packed_array_signature, index)
-          : JsBradgePackedArrayKind::NONE;
-      if (!found_signature) {
-        expected_kind = candidate;
-        found_signature = true;
-      } else if (candidate != expected_kind) {
-        expected_kind = JsBradgePackedArrayKind::INVALID;
-        break;
-      }
-    }
+    // 错误 arity 仍先以 NONE 转换，再按原顺序拒绝；不跳过 getter，
+    // 也不把显式 undefined 当成缺席默认值。额外 vararg 没有 packed 约束。
+    const JsBradgePackedArrayKind expected_kind =
+        accepts_argument_count && index < method_data.argument_count
+        ? jsbradge_packed_array_kind_at(method_data.packed_array_signature, index)
+        : JsBradgePackedArrayKind::NONE;
     if (!snapshot_v8_typed_call_argument(
             isolate,
             context,
@@ -6993,12 +8584,8 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
     }
   }
 
-  for (int index = 0; index < dispatch_snapshot.method_count; index += 1) {
-    const V8DirectTypedMethodData &method_data = dispatch_snapshot.methods[index];
-    if (method_data.disposal_mode == JsBradgeTypedDisposalMode::NONE ||
-        !v8_direct_method_accepts_argument_count(method_data, args.Length())) {
-      continue;
-    }
+  if (method_data.disposal_mode != JsBradgeTypedDisposalMode::NONE &&
+      accepts_argument_count) {
     JsBradgeTypedCallResult result;
     if (dispatch_v8_generated_destructive_method(
             isolate,
@@ -7014,6 +8601,7 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
             args.Data(),
             args.GetReturnValue(),
             result)) {
+      registry->note_v8_method_plan_dispatch();
       return;
     }
     const String code = typed_error_code_for_result(result);
@@ -7021,11 +8609,16 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
     return;
   }
 
-  if (conversion_may_have_reentered &&
-      !snapshot_v8_direct_method_dispatch(
-          isolate, args.Data(), dispatch_snapshot)) {
-    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data became stale during conversion.");
-    return;
+  if (conversion_may_have_reentered) {
+    V8DirectMethodPlanView revalidated_plan;
+    if (!snapshot_v8_direct_method_dispatch(
+            isolate, args.Data(), revalidated_plan) ||
+        revalidated_plan.plan != dispatch_snapshot.plan ||
+        revalidated_plan.method != dispatch_snapshot.method ||
+        revalidated_plan.class_id != dispatch_snapshot.class_id) {
+      throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data became stale during conversion.");
+      return;
+    }
   }
   ValidatedV8TypedReceiver validated_receiver;
   JsBradgeValidatedObjectCall validated;
@@ -7046,11 +8639,7 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
   }
   JsBradgeTypedCallResult last_result;
   last_result.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;
-  for (int index = 0; index < dispatch_snapshot.method_count; index += 1) {
-    const V8DirectTypedMethodData &method_data = dispatch_snapshot.methods[index];
-    if (!v8_direct_method_accepts_argument_count(method_data, args.Length())) {
-      continue;
-    }
+  if (accepts_argument_count) {
     const bool direct_success = direct_v8_typed_method_to_native(
             isolate,
             context,
@@ -7068,12 +8657,38 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
     if (direct_success) {
       return;
     }
-    if (last_result.error != JsBradgeTypedError::JSB_METHOD_NOT_BOUND) {
-      break;
-    }
   }
   const String code = JsBradgeTypedHandleStore::error_message(last_result.error);
   throw_typed_error(isolate, code, last_result.message.is_empty() ? code : last_result.message);
+}
+
+void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Local<v8::Object> receiver = args.This();
+  V8TypedReceiverTokenSnapshot receiver_token;
+  if (!snapshot_v8_typed_object_receiver(isolate, receiver, receiver_token)) {
+    throw_invalid_v8_typed_receiver(isolate, receiver, "method call");
+    return;
+  }
+  V8DirectMethodPlanView dispatch_snapshot;
+  if (!snapshot_v8_direct_method_dispatch(
+          isolate, args.Data(), dispatch_snapshot)) {
+    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is missing.");
+    return;
+  }
+  JsBradgeTypedBindingRegistry *registry = receiver_token.arena->binding_registry();
+  if (registry == nullptr || args.Length() > JSBRADGE_TYPED_MAX_ARGS) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+    return;
+  }
+
+  const V8DirectTypedMethodData &method_data = *dispatch_snapshot.method;
+  if (method_data.native_plan != nullptr) {
+    dispatch_v8_native_method_plan(args, receiver_token, dispatch_snapshot);
+    return;
+  }
+  dispatch_v8_legacy_method_plan(args, receiver_token, dispatch_snapshot, registry);
 }
 
 void v8_direct_typed_property_get(
@@ -8870,6 +10485,13 @@ void v8_call_builtin_typed_method_internal(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     bool static_call) {
   v8::Isolate *isolate = args.GetIsolate();
+#if JSBRADGE_ENABLE_TEST_PROBES
+  if (!static_call) {
+    V8TypedObjectArena *probe_arena =
+        isolate == nullptr ? nullptr : V8TypedObjectArena::from_isolate(isolate);
+    if (probe_arena != nullptr) probe_arena->note_builtin_method_call();
+  }
+#endif
   v8::HandleScope handle_scope(isolate);
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   const V8CallbackTokenKind callback_kind = static_call
@@ -9138,7 +10760,9 @@ bool V8TypedObjectArena::set_refcounted_wrapper_external_reference_on_owner_thre
       record->native_destroyed.load(std::memory_order_acquire)) {
     return false;
   }
-  if (record->js_object.IsEmpty()) return !referenced;
+  // A legal late Ref notice cannot resurrect a collected wrapper. The native
+  // retain is released separately; a later materialization may cold-rebind it.
+  if (record->js_object.IsEmpty()) return true;
   if (referenced) {
     if (record->js_object.IsWeak()) record->js_object.ClearWeak();
     record->awaiting_gc_release = false;
@@ -9156,8 +10780,12 @@ bool V8TypedObjectArena::set_refcounted_wrapper_external_reference_on_owner_thre
 bool V8TypedObjectArena::set_js_owned_node_attached_on_owner_thread(
     V8TypedObjectRecord *record,
     bool attached) {
-  if (!is_owner_thread() || record == nullptr || !owns_record(record) ||
-      !record->active || record->finalization_complete ||
+#if !JSBRADGE_NATIVE_CALL_SPEED
+  if (!is_owner_thread() || record == nullptr || !owns_record(record)) return false;
+#endif
+  // speed 的唯一生产调用点是已验证 token/cold query；现有 Host query 不重入 JS 或 owner 回收。
+  // 原生失效仍可能由其他线程发布，以下存活与所有权判定不能合并掉。
+  if (record == nullptr || !record->active || record->finalization_complete ||
       record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
       !record->node_compatible ||
       record->native_destroyed.load(std::memory_order_acquire)) {
@@ -9189,6 +10817,32 @@ bool V8TypedObjectArena::set_js_owned_node_attached_on_owner_thread(
   }
   return true;
 }
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+bool V8TypedObjectArena::restore_js_owned_node_wrapper_root_on_owner_thread(
+    V8TypedObjectRecord *record) {
+  if (!is_owner_thread() || record == nullptr || !owns_record(record) ||
+      !record->active || record->finalization_complete ||
+      record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+      !record->node_compatible ||
+      record->native_destroyed.load(std::memory_order_acquire)) {
+    return false;
+  }
+  if (record->js_object.IsEmpty()) return true;
+  if (keep_wrapper_strong(record)) {
+    if (record->js_object.IsWeak()) record->js_object.ClearWeak();
+    record->awaiting_gc_release = false;
+    return true;
+  }
+  if (!record->js_object.IsWeak()) {
+    record->js_object.SetWeak(
+        &record->opaque,
+        v8_typed_object_weak_callback,
+        v8::WeakCallbackType::kParameter);
+  }
+  return true;
+}
+#endif
 
 void dispatch_v8_generated_required_object_method(
     v8::Local<v8::Object> receiver,
@@ -9251,7 +10905,7 @@ void dispatch_v8_generated_required_object_method(
 bool dispatch_v8_generated_zero_arg_bool_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectBoolMethodThunk direct_thunk) {
+    JsBradgeTypedDirectBoolScalarThunk direct_thunk) {
   v8::Isolate *isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   bool dispatched = false;
@@ -9278,7 +10932,7 @@ bool dispatch_v8_generated_zero_arg_bool_method(
     finish();
     return false;
   }
-  JsBradgeValidatedObjectCall validated_call;
+  JsBradgeValidatedScalarCall validated_call;
   validated_call.registry = validated_receiver.registry;
   validated_call.receiver = make_validated_v8_object(validated_receiver);
   bool result = false;
@@ -9291,7 +10945,7 @@ bool dispatch_v8_generated_zero_arg_bool_method(
 int64_t dispatch_v8_generated_zero_arg_int_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectIntMethodThunk direct_thunk) {
+    JsBradgeTypedDirectIntScalarThunk direct_thunk) {
   v8::Isolate *isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   bool dispatched = false;
@@ -9318,7 +10972,7 @@ int64_t dispatch_v8_generated_zero_arg_int_method(
     finish();
     return 0;
   }
-  JsBradgeValidatedObjectCall validated_call;
+  JsBradgeValidatedScalarCall validated_call;
   validated_call.registry = validated_receiver.registry;
   validated_call.receiver = make_validated_v8_object(validated_receiver);
   int64_t result = 0;
@@ -9331,7 +10985,7 @@ int64_t dispatch_v8_generated_zero_arg_int_method(
 double dispatch_v8_generated_zero_arg_float_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectFloatMethodThunk direct_thunk) {
+    JsBradgeTypedDirectFloatScalarThunk direct_thunk) {
   v8::Isolate *isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   bool dispatched = false;
@@ -9358,7 +11012,7 @@ double dispatch_v8_generated_zero_arg_float_method(
     finish();
     return 0.0;
   }
-  JsBradgeValidatedObjectCall validated_call;
+  JsBradgeValidatedScalarCall validated_call;
   validated_call.registry = validated_receiver.registry;
   validated_call.receiver = make_validated_v8_object(validated_receiver);
   double result = 0.0;
@@ -9484,9 +11138,8 @@ bool prepare_v8_generated_fixed_vararg_string_name_method(
           declaring_class_id)) {
     return false;
   }
-  v8::String::Utf8Value utf8(isolate, args[0]);
-  if (*utf8 == nullptr) return false;
-  out_value = StringName(String::utf8(*utf8, utf8.length()));
+  if (!receiver_token.arena->string_name_from_v8(
+          args[0].As<v8::String>(), out_value)) return false;
   out_validated.registry = out_receiver.registry;
   out_validated.receiver = make_validated_v8_object(out_receiver);
   return true;
@@ -10207,14 +11860,32 @@ Dictionary run_v8_runtime_function_callable_dispose_probe() {
   bool ordinaryCallableReturnPreserved = false;
   bool ordinaryCallableForeignContextFallback = false;
   bool signalCallableReturnDiscarded = false;
+  bool sharedFunctionStateReused = false;
+  bool sharedFunctionStateSurvivesOneWrapper = false;
+  bool sharedFunctionStateCleansAfterLastWrapper = false;
+  bool callableFactoryInstalled = false;
+  bool callableFactoryReturnsNativeCallable = false;
+  bool callableFactoryCallableCopiesPreserved = false;
+  bool callableFactoryWrapperDisposesSafely = false;
+  Array callable_factory_boundary_failures;
+  int callable_factory_boundary_checks = 0;
+  const auto factory_boundary_check = [&](bool passed, const char *name) {
+    callable_factory_boundary_checks += 1;
+    if (!passed) callable_factory_boundary_failures.append(String(name));
+  };
   {
     JsBradgeTypedBindingRegistry registry;
     V8Runtime runtime;
     const bool initialized = runtime.initialize() &&
         runtime.install_typed_godot_bindings(&registry);
+    v8::Isolate *probe_isolate = nullptr;
+    v8::Global<v8::Object> old_namespace_global;
+    v8::Global<v8::Function> old_factory_global;
+    v8::Global<v8::Function> factory_source_global;
     if (initialized) {
-      v8::Isolate *probe_isolate =
+      probe_isolate =
           static_cast<v8::Isolate *>(runtime.isolate);
+      {
       v8::Isolate::Scope isolate_scope(probe_isolate);
       v8::HandleScope handle_scope(probe_isolate);
       v8::Local<v8::Context> probe_context =
@@ -10303,6 +11974,323 @@ Dictionary run_v8_runtime_function_callable_dispose_probe() {
         signal_callable = Callable();
         release_queue->close();
       }
+
+      int shared_invocation_count = 0;
+      v8::Local<v8::Function> shared_function;
+      if (v8::Function::New(
+              probe_context,
+              [](const v8::FunctionCallbackInfo<v8::Value> &info) {
+                int *count = static_cast<int *>(
+                    info.Data().As<v8::External>()->Value());
+                *count += 1;
+              },
+              v8::External::New(probe_isolate, &shared_invocation_count))
+              .ToLocal(&shared_function)) {
+        const std::shared_ptr<V8DirectSignalReleaseQueue> first_release_queue =
+            std::make_shared<V8DirectSignalReleaseQueue>();
+        const std::shared_ptr<V8DirectSignalReleaseQueue> second_release_queue =
+            std::make_shared<V8DirectSignalReleaseQueue>();
+        const std::shared_ptr<V8DirectSignalCallableOwner> first_owner =
+            std::make_shared<V8DirectSignalCallableOwner>(
+                first_release_queue, 1, 1, ObjectID(), 1, 1,
+                UINT64_C(0xffffffffffffffd2));
+        const std::shared_ptr<V8DirectSignalCallableOwner> second_owner =
+            std::make_shared<V8DirectSignalCallableOwner>(
+                second_release_queue, 1, 1, ObjectID(), 1, 1,
+                UINT64_C(0xffffffffffffffd2));
+        Callable first_callable = make_v8_function_callable(
+            probe_isolate,
+            probe_context,
+            &registry,
+            shared_function,
+            0,
+            first_owner);
+        Callable second_callable = make_v8_function_callable(
+            probe_isolate,
+            probe_context,
+            &registry,
+            shared_function,
+            0,
+            second_owner);
+        V8JsFunctionCallable *first_impl = dynamic_cast<V8JsFunctionCallable *>(
+            first_callable.get_custom());
+        V8JsFunctionCallable *second_impl = dynamic_cast<V8JsFunctionCallable *>(
+            second_callable.get_custom());
+        std::shared_ptr<V8FunctionCallableState> shared_state;
+        if (first_impl != nullptr && second_impl != nullptr) {
+          shared_state = first_impl->state_for_test();
+          sharedFunctionStateReused =
+              shared_state != nullptr &&
+              shared_state == second_impl->state_for_test() &&
+              first_callable.is_valid() && second_callable.is_valid();
+          first_callable = Callable();
+          Variant second_return;
+          GDExtensionCallError second_error = {};
+          second_impl->call(nullptr, 0, second_return, second_error);
+          sharedFunctionStateSurvivesOneWrapper =
+              second_callable.is_valid() &&
+              second_error.error == GDEXTENSION_CALL_OK &&
+              shared_invocation_count == 1;
+          second_callable = Callable();
+          sharedFunctionStateCleansAfterLastWrapper =
+              shared_state != nullptr && state_is_fully_clean(shared_state) &&
+              state_pending_count(shared_state) == 0;
+        }
+        first_release_queue->close();
+        second_release_queue->close();
+      }
+
+      JsBradgeTypedBindingRegistry *factory_registry = &registry;
+      v8::Local<v8::Value> namespace_value;
+      v8::Local<v8::Value> factory_value;
+      v8::Local<v8::Function> factory_function;
+      if (probe_context->Global()
+              ->Get(
+                  probe_context,
+                  make_v8_ascii_string(probe_isolate, "__jsbradgeTypedGodot"))
+              .ToLocal(&namespace_value) &&
+          namespace_value->IsObject() &&
+          namespace_value.As<v8::Object>()
+              ->Get(
+                  probe_context,
+                  make_v8_ascii_string(probe_isolate, "createCallableFromFunction"))
+              .ToLocal(&factory_value) &&
+          factory_value->IsFunction() &&
+          factory_value.As<v8::Function>()->IsFunction()) {
+        callableFactoryInstalled = true;
+        factory_function = factory_value.As<v8::Function>();
+        old_namespace_global.Reset(
+            probe_isolate, namespace_value.As<v8::Object>());
+        old_factory_global.Reset(probe_isolate, factory_function);
+      }
+      if (callableFactoryInstalled) {
+        int factory_invocation_count = 0;
+        v8::Local<v8::Function> factory_source_function;
+        if (v8::Function::New(
+                probe_context,
+                [](const v8::FunctionCallbackInfo<v8::Value> &info) {
+                  int *count = static_cast<int *>(
+                      info.Data().As<v8::External>()->Value());
+                  *count += 1;
+                },
+                v8::External::New(probe_isolate, &factory_invocation_count))
+                .ToLocal(&factory_source_function)) {
+          factory_source_global.Reset(probe_isolate, factory_source_function);
+          v8::TryCatch factory_try_catch(probe_isolate);
+          v8::Local<v8::Value> factory_args[] = {factory_source_function};
+          v8::Local<v8::Value> wrapper_value;
+          if (factory_function
+                  ->Call(
+                      probe_context,
+                      namespace_value.As<v8::Object>(),
+                      1,
+                      factory_args)
+                  .ToLocal(&wrapper_value) &&
+              !factory_try_catch.HasCaught() &&
+              wrapper_value->IsObject() &&
+              is_v8_native_variant_wrapper(wrapper_value.As<v8::Object>())) {
+            v8::Local<v8::Object> wrapper = wrapper_value.As<v8::Object>();
+            JsBradgeNativeVariantRecord *record = require_v8_native_variant(
+                probe_isolate,
+                factory_registry,
+                wrapper,
+                Variant::CALLABLE);
+            if (record != nullptr) {
+              Variant converted_value;
+              const bool converted = v8_value_to_variant_slow_path(
+                  probe_isolate,
+                  probe_context,
+                  factory_registry,
+                  wrapper_value,
+                  converted_value);
+              callableFactoryReturnsNativeCallable =
+                  converted && converted_value.get_type() == Variant::CALLABLE;
+              Callable first_callable = converted_value;
+              Callable second_callable = first_callable;
+              GDExtensionCallError first_error = {};
+              Variant first_return;
+              if (!first_callable.is_null()) {
+                V8JsFunctionCallable *first_impl =
+                    dynamic_cast<V8JsFunctionCallable *>(
+                        first_callable.get_custom());
+                if (first_impl != nullptr) {
+                  first_impl->call(nullptr, 0, first_return, first_error);
+                }
+              }
+              first_callable = Callable();
+              GDExtensionCallError second_error = {};
+              Variant second_return;
+              if (!second_callable.is_null()) {
+                V8JsFunctionCallable *second_impl =
+                    dynamic_cast<V8JsFunctionCallable *>(
+                        second_callable.get_custom());
+                if (second_impl != nullptr) {
+                  second_impl->call(nullptr, 0, second_return, second_error);
+                }
+              }
+              callableFactoryCallableCopiesPreserved =
+                  first_error.error == GDEXTENSION_CALL_OK &&
+                  second_error.error == GDEXTENSION_CALL_OK &&
+                  factory_invocation_count == 2 &&
+                  second_callable.is_valid();
+
+              v8::Local<v8::Value> dispose_value;
+              bool disposed = false;
+              if (wrapper->Get(
+                          probe_context,
+                          make_v8_ascii_string(probe_isolate, "dispose"))
+                      .ToLocal(&dispose_value) &&
+                  dispose_value->IsFunction()) {
+                v8::Local<v8::Value> ignored;
+                disposed = dispose_value.As<v8::Function>()
+                                ->Call(
+                                    probe_context,
+                                    wrapper,
+                                    0,
+                                    nullptr)
+                                .ToLocal(&ignored) &&
+                    !factory_try_catch.HasCaught();
+                factory_try_catch.Reset();
+                if (!disposed) {
+                  disposed = wrapper->GetAlignedPointerFromInternalField(0) == nullptr;
+                }
+              }
+              callableFactoryWrapperDisposesSafely =
+                  disposed &&
+                  wrapper->GetAlignedPointerFromInternalField(0) == nullptr &&
+                  second_callable.is_valid();
+              second_callable = Callable();
+            }
+          }
+          if (factory_try_catch.HasCaught()) factory_try_catch.Reset();
+
+          const auto rejects_factory_call = [&](
+              v8::Local<v8::Function> factory,
+              v8::Local<v8::Value> receiver,
+              int count,
+              v8::Local<v8::Value> *values,
+              const char *expected_code) {
+            v8::TryCatch rejected(probe_isolate);
+            v8::Local<v8::Value> result;
+            const bool returned = factory->Call(
+                probe_context, receiver, count, values).ToLocal(&result);
+            if (returned || !rejected.HasCaught()) return false;
+            v8::String::Utf8Value message(probe_isolate, rejected.Exception());
+            const bool matches = *message != nullptr &&
+                String::utf8(*message).contains(expected_code);
+            rejected.Reset();
+            return matches;
+          };
+          factory_boundary_check(rejects_factory_call(
+              factory_function, v8::Object::New(probe_isolate), 1,
+              factory_args, "JSB_METHOD_NOT_BOUND"), "plain-receiver");
+          factory_boundary_check(rejects_factory_call(
+              factory_function, namespace_value, 0, nullptr,
+              "JSB_TYPE_MISMATCH"), "missing-function");
+          v8::Local<v8::Value> wrong_args[] = {v8::Integer::New(probe_isolate, 7)};
+          factory_boundary_check(rejects_factory_call(
+              factory_function, namespace_value, 1, wrong_args,
+              "JSB_TYPE_MISMATCH"), "non-function");
+          v8::Local<v8::Value> extra_args[] = {
+              factory_source_function, v8::Undefined(probe_isolate)};
+          factory_boundary_check(rejects_factory_call(
+              factory_function, namespace_value, 2, extra_args,
+              "JSB_TYPE_MISMATCH"), "extra-argument");
+          {
+            V8TypedReceiverTokenSnapshot namespace_token;
+            const bool captured = snapshot_v8_typed_object_receiver(
+                probe_isolate, namespace_value.As<v8::Object>(), namespace_token);
+            V8TypedReceiverTokenRestorationGuard guard(namespace_value.As<v8::Object>());
+            const uint32_t wrong_generation = namespace_token.generation == 1 ? 2 : 1;
+            factory_boundary_check(captured && guard.replace(
+                namespace_token.candidate, namespace_token.runtime_epoch,
+                wrong_generation) && rejects_factory_call(
+                    factory_function, namespace_value, 1, factory_args,
+                    "JSB_OBJECT_DISPOSED"), "stale-generation");
+          }
+        }
+      }
+    }
+      }
+
+    if (initialized) {
+      const bool rebound = runtime.dispose_typed_godot_bindings(&registry) &&
+          runtime.install_typed_godot_bindings(&registry);
+      {
+        v8::Isolate::Scope rebound_isolate_scope(probe_isolate);
+        v8::HandleScope rebound_handle_scope(probe_isolate);
+        v8::Local<v8::Context> rebound_context =
+            static_cast<v8::Global<v8::Context> *>(runtime.context)
+                ->Get(probe_isolate);
+        v8::Context::Scope rebound_context_scope(rebound_context);
+        const v8::Local<v8::Object> old_namespace =
+            old_namespace_global.Get(probe_isolate);
+        const v8::Local<v8::Function> old_factory =
+            old_factory_global.Get(probe_isolate);
+        const v8::Local<v8::Function> source_function =
+            factory_source_global.Get(probe_isolate);
+        v8::Local<v8::Value> new_namespace;
+        v8::Local<v8::Value> new_factory;
+        const bool new_factory_ready = rebound &&
+            rebound_context->Global()
+                ->Get(
+                    rebound_context,
+                    make_v8_ascii_string(probe_isolate, "__jsbradgeTypedGodot"))
+                .ToLocal(&new_namespace) &&
+            new_namespace->IsObject() &&
+            new_namespace.As<v8::Object>()
+                ->Get(
+                    rebound_context,
+                    make_v8_ascii_string(
+                        probe_isolate, "createCallableFromFunction"))
+                .ToLocal(&new_factory) &&
+            new_factory->IsFunction();
+        v8::Local<v8::Value> source_args[] = {source_function};
+        const auto rejects_rebound_factory_call = [&](
+            v8::Local<v8::Function> factory,
+            v8::Local<v8::Value> receiver,
+            const char *expected_code) {
+          v8::TryCatch rejected(probe_isolate);
+          v8::Local<v8::Value> result;
+          const bool returned = factory->Call(
+              rebound_context,
+              receiver,
+              1,
+              source_args).ToLocal(&result);
+          if (returned || !rejected.HasCaught()) return false;
+          v8::String::Utf8Value message(
+              probe_isolate, rejected.Exception());
+          const bool matches = *message != nullptr &&
+              String::utf8(*message).contains(expected_code);
+          rejected.Reset();
+          return matches;
+        };
+        factory_boundary_check(
+            new_factory_ready && rejects_rebound_factory_call(
+                old_factory,
+                new_namespace,
+                "JSB_METHOD_NOT_BOUND"),
+            "old-callback-new-namespace");
+        factory_boundary_check(
+            new_factory_ready && rejects_rebound_factory_call(
+                new_factory.As<v8::Function>(),
+                old_namespace,
+                "JSB_OBJECT_DISPOSED"),
+            "new-callback-old-namespace");
+        v8::Local<v8::Value> new_callable;
+        factory_boundary_check(
+            new_factory_ready &&
+                new_factory.As<v8::Function>()
+                    ->Call(
+                        rebound_context,
+                        new_namespace,
+                        1,
+                        source_args)
+                    .ToLocal(&new_callable) &&
+                new_callable->IsObject() &&
+                is_v8_native_variant_wrapper(new_callable.As<v8::Object>()),
+            "new-session-accepts-valid-call");
+      }
     }
     runtime.dispose();
   }
@@ -10317,17 +12305,50 @@ Dictionary run_v8_runtime_function_callable_dispose_probe() {
       ordinaryCallableForeignContextFallback;
   report["signalCallableReturnDiscarded"] =
       signalCallableReturnDiscarded;
+  report["sharedFunctionStateReused"] = sharedFunctionStateReused;
+  report["sharedFunctionStateSurvivesOneWrapper"] =
+      sharedFunctionStateSurvivesOneWrapper;
+  report["sharedFunctionStateCleansAfterLastWrapper"] =
+      sharedFunctionStateCleansAfterLastWrapper;
+  report["callableFactoryInstalled"] = callableFactoryInstalled;
+  report["callableFactoryReturnsNativeCallable"] =
+      callableFactoryReturnsNativeCallable;
+  report["callableFactoryCallableCopiesPreserved"] =
+      callableFactoryCallableCopiesPreserved;
+  report["callableFactoryWrapperDisposesSafely"] =
+      callableFactoryWrapperDisposesSafely;
+  Dictionary factory_boundary_report;
+  factory_boundary_report["ok"] = callable_factory_boundary_checks == 8 &&
+      callable_factory_boundary_failures.is_empty();
+  factory_boundary_report["checks"] = callable_factory_boundary_checks;
+  factory_boundary_report["failures"] = callable_factory_boundary_failures;
+  factory_boundary_report["timingCollected"] = false;
+  factory_boundary_report["generationCaseIsGuardMutation"] = true;
+  report["callableFactoryBoundary"] = factory_boundary_report;
   report["ok"] = directBackendDisposeClosesFunctionCallablesBeforeIsolate &&
       coreTypedThenRuntimeDoubleDisposeIdempotent &&
       ordinaryCallableReturnPreserved &&
       ordinaryCallableForeignContextFallback &&
-      signalCallableReturnDiscarded;
+      signalCallableReturnDiscarded && sharedFunctionStateReused &&
+      sharedFunctionStateSurvivesOneWrapper &&
+      sharedFunctionStateCleansAfterLastWrapper &&
+      callableFactoryInstalled && callableFactoryReturnsNativeCallable &&
+      callableFactoryCallableCopiesPreserved &&
+      callableFactoryWrapperDisposesSafely &&
+      bool(factory_boundary_report["ok"]);
 #else
   report["directBackendDisposeClosesFunctionCallablesBeforeIsolate"] = false;
   report["coreTypedThenRuntimeDoubleDisposeIdempotent"] = false;
   report["ordinaryCallableReturnPreserved"] = false;
   report["ordinaryCallableForeignContextFallback"] = false;
   report["signalCallableReturnDiscarded"] = false;
+  report["sharedFunctionStateReused"] = false;
+  report["sharedFunctionStateSurvivesOneWrapper"] = false;
+  report["sharedFunctionStateCleansAfterLastWrapper"] = false;
+  report["callableFactoryInstalled"] = false;
+  report["callableFactoryReturnsNativeCallable"] = false;
+  report["callableFactoryCallableCopiesPreserved"] = false;
+  report["callableFactoryWrapperDisposesSafely"] = false;
   report["ok"] = false;
 #endif
   return report;
@@ -10625,6 +12646,109 @@ Dictionary run_v8_native_variant_cross_runtime_typed_call_probe(
   return report;
 }
 
+static Dictionary run_v8_string_input_self_test(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry) {
+  Dictionary report;
+  Array failures;
+  const auto check = [&](bool value, const char *label) {
+    if (!value) failures.push_back(String(label));
+  };
+  const char *source = R"JS((() => {
+    const cases = [
+      ['', true], ['arbitrary-key-37', true], ['caf\u00e9\u00ff', true],
+      ['\u4e2d\u6587', true], ['\ud83d\ude80', true], ['x\ufeffy', true],
+      ['a'.repeat(255), true], ['b'.repeat(256), true], ['c'.repeat(257), false],
+      ['long'.repeat(1024), false], ['\u4e2d'.repeat(256), true],
+      ['a'.repeat(254) + '\ud83d\ude80', true],
+      ['a'.repeat(255) + '\ud83d\ude80', false],
+      ['\0abc', false], ['ab\0cd', false], ['ab\0', false],
+      ['\ufeffabc', false], ['\ufffeabc', false], ['\ufeff\ufeffabc', false],
+      ['\ud800', false], ['\udc00', false], ['\ud800x', false],
+      ['\ud800\ud800\udc00', false], ['\ud800\udc00\udc00', false],
+      ['x'.repeat(255) + '\ud800', false],
+      [('prefix-' + 'q'.repeat(80)).slice(7), true],
+      [Array.from({length: 40}, (_, i) => String.fromCharCode(128+i)).join(''), true]
+    ];
+    return cases;
+  })())JS";
+  v8::Local<v8::Script> script;
+  v8::Local<v8::Value> value;
+  v8::TryCatch try_catch(isolate);
+  if (!v8::Script::Compile(context, v8::String::NewFromUtf8(isolate, source).ToLocalChecked()).ToLocal(&script) ||
+      !script->Run(context).ToLocal(&value) || !value->IsArray()) {
+    report["ok"] = false;
+    report["error"] = "string-input corpus failed";
+    return report;
+  }
+  const auto corpus = value.As<v8::Array>();
+  const Dictionary before = registry->get_methodbind_ptrcall_report();
+  int64_t eligible_count = 0;
+  for (uint32_t index = 0; index < corpus->Length(); ++index) {
+    const auto item = corpus->Get(context, index).ToLocalChecked().As<v8::Array>();
+    const auto string = item->Get(context, 0).ToLocalChecked().As<v8::String>();
+    eligible_count += item->Get(context, 1).ToLocalChecked()->IsTrue() ? 1 : 0;
+    // Exact old implementation, independent of the new helper and classifier.
+    v8::String::Utf8Value legacy(isolate, string);
+    const String expected = *legacy == nullptr ? String() : String::utf8(*legacy);
+    check(v8_value_to_godot(isolate, string) == expected, "primitive-codec");
+    Variant scalar;
+    check(try_v8_scalar_value_to_godot_variant(isolate, context, string, scalar) ==
+              V8ScalarConversionStatus::CONVERTED && scalar.get_type() == Variant::STRING &&
+              String(scalar) == expected, "scalar-type-and-value");
+    check(check_v8_packed_string_input_for_test(isolate, context, registry, string, expected),
+        "general-and-typed-packed-input");
+  }
+  const Dictionary after = registry->get_methodbind_ptrcall_report();
+  const int64_t direct = int64_t(after["v8StringInputDirectCount"]) - int64_t(before["v8StringInputDirectCount"]);
+  const int64_t legacy_count = int64_t(after["v8StringInputLegacyCount"]) - int64_t(before["v8StringInputLegacyCount"]);
+  const int64_t expected_direct = JSBRADGE_NATIVE_CALL_SPEED ? eligible_count * 4 : 0;
+  check(direct == expected_direct && legacy_count == int64_t(corpus->Length()) * 4 - expected_direct,
+      "actual-helper-path-counts");
+  // Coercive Value conversion must retain the original getter/call order,
+  // including Utf8Value's handling of a failed ToString.
+  for (bool throws : {false, true}) {
+    const char *coercion_source = throws
+        ? "({log:[],get toString(){this.log.push('get');return function(){this.log.push('call');throw Error('coercion-stop');}}})"
+        : "({log:[],get toString(){this.log.push('get');return function(){this.log.push('call');return 'coerced-value';}}})";
+    v8::Local<v8::Value> object;
+    check(v8::Script::Compile(context, v8::String::NewFromUtf8(isolate, coercion_source).ToLocalChecked()).ToLocal(&script) &&
+        script->Run(context).ToLocal(&object) && object->IsObject(), "coercion-setup");
+    if (object.IsEmpty() || !object->IsObject()) continue;
+    String expected;
+    bool old_threw = false;
+    {
+      v8::TryCatch caught(isolate);
+      v8::String::Utf8Value text(isolate, object);
+      expected = *text == nullptr ? String() : String::utf8(*text);
+      old_threw = caught.HasCaught();
+    }
+    {
+      v8::TryCatch caught(isolate);
+      const String actual = v8_value_to_godot(isolate, object);
+      check(actual == expected && caught.HasCaught() == old_threw, "coercion-result-and-exception");
+    }
+    const auto log = object.As<v8::Object>()->Get(context,
+        v8::String::NewFromUtf8Literal(isolate, "log")).ToLocalChecked().As<v8::Array>();
+    check(log->Length() == 4, "coercion-exactly-once");
+    for (uint32_t i = 0; i < log->Length(); ++i) {
+      v8::String::Utf8Value text(isolate, log->Get(context, i).ToLocalChecked());
+      check(*text != nullptr && std::string(*text) == ((i & 1) ? "call" : "get"), "coercion-order");
+    }
+  }
+  check(!try_catch.HasCaught(), "unexpected-exception");
+  report["ok"] = failures.is_empty();
+  report["failures"] = failures;
+  report["cases"] = int64_t(corpus->Length());
+  report["eligibleCases"] = eligible_count;
+  report["directInputs"] = direct;
+  report["legacyInputs"] = legacy_count;
+  report["coercionCases"] = 2;
+  report["timingCollected"] = false;
+  return report;
+}
+
 Dictionary run_v8_typed_object_arena_probe(
     void *target_isolate,
     void *target_context,
@@ -10654,11 +12778,128 @@ Dictionary run_v8_typed_object_arena_probe(
   Object *shared = memnew(Object);
   const ObjectID shared_id(shared->get_instance_id());
   V8TypedObjectRecord *target_record = nullptr;
+  Dictionary validation_phase_self_test;
+  Dictionary trusted_call_boundary_self_test;
+  Dictionary string_input_self_test;
   V8TypedObjectRecord *other_record = nullptr;
   bool target_identity_same = false;
   bool target_lookup_same = false;
   bool target_wrapper_strong = false;
   bool cross_session_identity_isolated = false;
+  bool string_name_cache_same_handle_hit = false;
+  bool string_name_cache_hash_collision_safe = false;
+  bool string_name_cache_lru_bounded = false;
+  bool string_name_cache_clear_zero_residual = false;
+
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+
+    target_arena->clear_string_name_cache_for_test();
+    string_input_self_test = run_v8_string_input_self_test(target_v8, context, target_registry);
+    const Dictionary collision_before = target_arena->snapshot();
+    const v8::Local<v8::String> collision_left =
+        v8::String::NewFromUtf8(
+            target_v8,
+            "jsbradge_cache_collision_left",
+            v8::NewStringType::kNormal).ToLocalChecked();
+    const v8::Local<v8::String> collision_right =
+        v8::String::NewFromUtf8(
+            target_v8,
+            "jsbradge_cache_collision_right",
+            v8::NewStringType::kNormal).ToLocalChecked();
+    StringName collision_left_first;
+    StringName collision_right_first;
+    StringName collision_left_second;
+    const bool collision_calls_succeeded =
+        target_arena->string_name_from_v8_for_test(
+            collision_left, 73, collision_left_first) &&
+        target_arena->string_name_from_v8_for_test(
+            collision_right, 73, collision_right_first) &&
+        target_arena->string_name_from_v8_for_test(
+            collision_left, 73, collision_left_second);
+    const Dictionary collision_after = target_arena->snapshot();
+    string_name_cache_same_handle_hit = collision_calls_succeeded &&
+        collision_left_first == collision_left_second &&
+        int64_t(collision_after.get("stringNameCacheHitCount", 0)) ==
+            int64_t(collision_before.get("stringNameCacheHitCount", 0)) + 1;
+    string_name_cache_hash_collision_safe = collision_calls_succeeded &&
+        collision_left_first == StringName("jsbradge_cache_collision_left") &&
+        collision_right_first == StringName("jsbradge_cache_collision_right") &&
+        collision_left_first != collision_right_first &&
+        int64_t(collision_after.get("stringNameCacheMissCount", 0)) ==
+            int64_t(collision_before.get("stringNameCacheMissCount", 0)) + 2 &&
+        int64_t(collision_after.get(
+            "stringNameCacheHashCollisionCount", 0)) >=
+            int64_t(collision_before.get(
+                "stringNameCacheHashCollisionCount", 0)) + 1 &&
+        int64_t(collision_after.get("stringNameCacheEntryCount", 0)) == 2;
+
+    target_arena->clear_string_name_cache_for_test();
+    const Dictionary capacity_before = target_arena->snapshot();
+    v8::Global<v8::String> first_key;
+    v8::Global<v8::String> second_key;
+    bool fill_succeeded = true;
+    for (int index = 0; index < 512; index += 1) {
+      const std::string text =
+          std::string("jsbradge_cache_lru_") + std::to_string(index);
+      const v8::Local<v8::String> key = v8::String::NewFromUtf8(
+          target_v8,
+          text.c_str(),
+          v8::NewStringType::kNormal).ToLocalChecked();
+      if (index == 0) first_key.Reset(target_v8, key);
+      if (index == 1) second_key.Reset(target_v8, key);
+      StringName converted;
+      fill_succeeded = target_arena->string_name_from_v8_for_test(
+          key, index, converted) &&
+          converted == StringName(String::utf8(text.c_str())) &&
+          fill_succeeded;
+    }
+    StringName first_before_overflow;
+    StringName overflow_value;
+    StringName first_after_overflow;
+    StringName second_after_eviction;
+    const v8::Local<v8::String> first_local = first_key.Get(target_v8);
+    const bool first_touched = target_arena->string_name_from_v8_for_test(
+        first_local, 0, first_before_overflow);
+    const v8::Local<v8::String> overflow_key = v8::String::NewFromUtf8(
+        target_v8,
+        "jsbradge_cache_lru_512",
+        v8::NewStringType::kNormal).ToLocalChecked();
+    const bool overflow_inserted = target_arena->string_name_from_v8_for_test(
+        overflow_key, 512, overflow_value);
+    const bool first_survived = target_arena->string_name_from_v8_for_test(
+        first_local, 0, first_after_overflow);
+    const v8::Local<v8::String> second_local = second_key.Get(target_v8);
+    const bool second_reinserted = target_arena->string_name_from_v8_for_test(
+        second_local, 1, second_after_eviction);
+    const Dictionary capacity_after = target_arena->snapshot();
+    string_name_cache_lru_bounded = fill_succeeded && first_touched &&
+        overflow_inserted && first_survived && second_reinserted &&
+        first_before_overflow == StringName("jsbradge_cache_lru_0") &&
+        first_after_overflow == first_before_overflow &&
+        overflow_value == StringName("jsbradge_cache_lru_512") &&
+        second_after_eviction == StringName("jsbradge_cache_lru_1") &&
+        int64_t(capacity_after.get("stringNameCacheCapacity", 0)) == 512 &&
+        int64_t(capacity_after.get("stringNameCacheEntryCount", 0)) == 512 &&
+        int64_t(capacity_after.get("stringNameCacheLiveGlobalCount", 0)) == 512 &&
+        int64_t(capacity_after.get("stringNameCacheMissCount", 0)) ==
+            int64_t(capacity_before.get("stringNameCacheMissCount", 0)) + 514 &&
+        int64_t(capacity_after.get("stringNameCacheHitCount", 0)) ==
+            int64_t(capacity_before.get("stringNameCacheHitCount", 0)) + 2 &&
+        int64_t(capacity_after.get("stringNameCacheEvictionCount", 0)) ==
+            int64_t(capacity_before.get("stringNameCacheEvictionCount", 0)) + 2;
+    first_key.Reset();
+    second_key.Reset();
+    target_arena->clear_string_name_cache_for_test();
+    const Dictionary cleared = target_arena->snapshot();
+    string_name_cache_clear_zero_residual =
+        int64_t(cleared.get("stringNameCacheEntryCount", -1)) == 0 &&
+        int64_t(cleared.get("stringNameCacheLiveGlobalCount", -1)) == 0;
+  }
 
   {
     v8::Isolate::Scope isolate_scope(target_v8);
@@ -10695,6 +12936,13 @@ Dictionary run_v8_typed_object_arena_probe(
           lookup->StrictEquals(first);
       target_wrapper_strong = target_record != nullptr &&
           !target_record->js_object.IsWeak();
+      validation_phase_self_test = target_arena->validation_phase_self_test(target_record);
+#if JSBRADGE_NATIVE_CALL_SPEED
+      trusted_call_boundary_self_test = target_arena->trusted_call_boundary_self_test(target_record);
+#else
+      trusted_call_boundary_self_test["available"] = false;
+      trusted_call_boundary_self_test["ok"] = true;
+#endif
     }
   }
   {
@@ -10731,6 +12979,15 @@ Dictionary run_v8_typed_object_arena_probe(
       int64_t(other_bound.get("engineObjectHostLiveBindingCount", 0)) == 1;
 
   memdelete(shared);
+  const Dictionary target_before_native_drain = target_arena->snapshot();
+  const Dictionary other_before_native_drain = other_arena->snapshot();
+  const bool native_free_identity_erased_before_drain =
+      int64_t(target_before_native_drain.get("identityMapEntryCount", -1)) == 0 &&
+      int64_t(other_before_native_drain.get("identityMapEntryCount", -1)) == 0 &&
+      int64_t(target_before_native_drain.get("identityMapNativeFreeEraseCount", -1)) ==
+          int64_t(target_bound.get("identityMapNativeFreeEraseCount", -2)) + 1 &&
+      int64_t(other_before_native_drain.get("identityMapNativeFreeEraseCount", -1)) ==
+          int64_t(other_bound.get("identityMapNativeFreeEraseCount", -2)) + 1;
   const bool native_free_queued_for_both = target_record != nullptr &&
       other_record != nullptr &&
       target_record->native_destroyed.load(std::memory_order_acquire) &&
@@ -10754,6 +13011,126 @@ Dictionary run_v8_typed_object_arena_probe(
       int64_t(target_after_external.get("engineObjectHostLiveBindingCount", -1)) == 0 &&
       int64_t(other_after_external.get("engineObjectHostLiveBindingCount", -1)) == 0 &&
       ObjectDB::get_instance(uint64_t(shared_id)) == nullptr;
+
+  bool identity_publication_failure_transactional = true;
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+    const auto balanced_after_failure = [&](const Dictionary &prior) {
+      const Dictionary current = target_arena->snapshot();
+      for (const char *key : {"identityMapEntryCount", "activeRecordCount",
+               "engineObjectHostLiveBindingCount", "pendingNativeDestroyCount",
+               "pendingGcReleaseCount", "pendingRefTransitionCount"}) {
+        if (int64_t(current.get(key, -1)) != int64_t(prior.get(key, -2))) return false;
+      }
+      return int64_t(current.get("identityMapPublicationFailureCount", -1)) ==
+          int64_t(prior.get("identityMapPublicationFailureCount", -2)) + 1;
+    };
+    // 真正的 construct_attached 路线：注入后须撤销刚创建的 native Object。
+    {
+      const Dictionary prior = target_arena->snapshot();
+      v8::TryCatch expected_error(target_v8);
+      target_arena->fail_next_identity_map_publication_for_test();
+      const v8::Local<v8::Value> failed = materialize_v8_constructed_godot_object(
+          target_v8, context, target_registry, JSB_CLASS_OBJECT);
+      const uint64_t failed_id =
+          target_arena->last_identity_map_publication_failure_object_id_for_test();
+      identity_publication_failure_transactional =
+          identity_publication_failure_transactional && expected_error.HasCaught() &&
+          failed->IsUndefined() && failed_id != 0 &&
+          ObjectDB::get_instance(failed_id) == nullptr && balanced_after_failure(prior);
+    }
+    // 借入普通 Object：失败不得删掉 native 对象，随后重新物化仍能成功。
+    {
+      Object *borrowed = memnew(Object);
+      const uint64_t borrowed_id = borrowed->get_instance_id();
+      const Dictionary prior = target_arena->snapshot();
+      target_arena->fail_next_identity_map_publication_for_test();
+      const v8::Local<v8::Value> failed = materialize_v8_typed_object(
+          target_v8, context, target_registry, JSB_CLASS_OBJECT,
+          0, false, borrowed, false);
+      identity_publication_failure_transactional =
+          identity_publication_failure_transactional && failed->IsNull() &&
+          ObjectDB::get_instance(borrowed_id) == borrowed && balanced_after_failure(prior);
+      const v8::Local<v8::Value> recovered = materialize_v8_typed_object(
+          target_v8, context, target_registry, JSB_CLASS_OBJECT,
+          0, false, borrowed, false);
+      identity_publication_failure_transactional =
+          identity_publication_failure_transactional && recovered->IsObject();
+      memdelete(borrowed);
+      identity_publication_failure_transactional =
+          target_arena->drain_gc_queue_at_safepoint() && identity_publication_failure_transactional;
+    }
+    // 借入 Ref：分别验证直接桥接引用与已持有 handle 的引用失败回滚。
+    for (bool owns_handle : {false, true}) {
+      Ref<RefCounted> borrowed;
+      borrowed.instantiate();
+      const uint64_t borrowed_id = borrowed->get_instance_id();
+      const int32_t reference_count = borrowed->get_reference_count();
+      const Dictionary prior = target_arena->snapshot();
+      const int64_t handles_before = int64_t(
+          target_registry->get_methodbind_ptrcall_report().get("activeHandleCount", -1));
+      const uint64_t handle = owns_handle
+          ? target_registry->bind_object(borrowed.ptr(), JSB_CLASS_REFCOUNTED, false)
+          : 0;
+      target_arena->fail_next_identity_map_publication_for_test();
+      const v8::Local<v8::Value> failed = materialize_v8_typed_object(
+          target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+          handle, owns_handle, borrowed.ptr(), false);
+      identity_publication_failure_transactional =
+          identity_publication_failure_transactional && (!owns_handle || handle != 0) &&
+          failed->IsNull() && ObjectDB::get_instance(borrowed_id) == borrowed.ptr() &&
+          borrowed->get_reference_count() == reference_count && balanced_after_failure(prior) &&
+          int64_t(target_registry->get_methodbind_ptrcall_report().get("activeHandleCount", -1)) ==
+              handles_before;
+    }
+  }
+
+  bool native_ref_return_failure_released = false;
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+    Ref<Resource> source;
+    source.instantiate();
+    const JsBradgeBoundNativeMethodPlan *plan = target_registry->resolve_native_method_plan(
+        JSB_CLASS_RESOURCE, JSB_METHOD_RESOURCE_DUPLICATE, JSB_CLASS_RESOURCE);
+    JsBradgeValidatedObjectCall validated;
+    validated.registry = target_registry;
+    validated.receiver = {source.ptr(), JSB_CLASS_RESOURCE, true};
+    const Dictionary prior = target_arena->snapshot();
+    uint64_t returned_id = 0;
+    bool failure_observed = false;
+    {
+      JsBradgeNativeValue arguments[JSBRADGE_TYPED_MAX_ARGS];
+      JsBradgeNativeCallResult result;
+      if (plan != nullptr && jsbradge_invoke_native_method_plan(*plan, validated, arguments, 0, result) &&
+          result.owns_ptrcall_ref && result.engine_object() != nullptr) {
+        // 仅测试观察 ObjectID，不把此 godot-cpp 物化放到生产命中路径。
+        Object *returned = internal::get_object_instance_binding(
+            reinterpret_cast<GodotObject *>(result.engine_object()));
+        if (returned != nullptr) {
+          returned_id = returned->get_instance_id();
+          target_arena->fail_next_identity_map_publication_for_test();
+          const v8::Local<v8::Value> failed = materialize_v8_engine_object(
+              target_v8, context, target_registry, JSB_CLASS_RESOURCE, result.engine_object());
+          failure_observed = failed->IsNull() && ObjectDB::get_instance(returned_id) != nullptr;
+        }
+      }
+    } // 失败后也必须由真实 raw Ref-slot guard 归还临时引用。
+    const Dictionary current = target_arena->snapshot();
+    native_ref_return_failure_released = failure_observed && returned_id != 0 &&
+        ObjectDB::get_instance(returned_id) == nullptr &&
+        int64_t(current.get("identityMapEntryCount", -1)) == int64_t(prior.get("identityMapEntryCount", -2)) &&
+        int64_t(current.get("engineObjectHostLiveBindingCount", -1)) ==
+            int64_t(prior.get("engineObjectHostLiveBindingCount", -2)) &&
+        int64_t(current.get("activeRecordCount", -1)) == int64_t(prior.get("activeRecordCount", -2));
+  }
 
   bool js_owned_destroyed_once = false;
   bool explicit_destroy_used_host_callback = false;
@@ -10898,6 +13275,9 @@ Dictionary run_v8_typed_object_arena_probe(
   }
 
   bool refcounted_initially_weak = false;
+  bool refcounted_strong_before_drain = false;
+  bool refcounted_bookkeeping_deferred = false;
+  bool refcounted_demotion_deferred = false;
   bool refcounted_strong_after_reference = false;
   bool refcounted_weak_after_dereference = false;
   bool refcounted_final_release_confirmed = false;
@@ -10945,12 +13325,24 @@ Dictionary run_v8_typed_object_arena_probe(
           ObjectDB::get_instance(uint64_t(ref_object_id)) == ref_object;
     }
     Ref<RefCounted> external_reference(ref_object);
+    refcounted_strong_before_drain = ref_record != nullptr &&
+        !ref_record->js_object.IsEmpty() && !ref_record->js_object.IsWeak();
+    // An early root promotion must not consume the queue or its parity ledger.
+    refcounted_bookkeeping_deferred = ref_record != nullptr &&
+        ref_record->queued_for_ref_transition.load(std::memory_order_acquire) &&
+        ref_record->ref_transition_consumed_count == 0 &&
+        !ref_record->ref_external_reference;
     const bool referenced_drained =
         target_arena->drain_gc_queue_at_safepoint();
     refcounted_strong_after_reference = referenced_drained &&
         ref_record != nullptr && !ref_record->js_object.IsWeak() &&
         ref_object->get_reference_count() == 2;
     external_reference.unref();
+    refcounted_demotion_deferred = ref_record != nullptr &&
+        !ref_record->js_object.IsWeak() &&
+        ref_record->queued_for_ref_transition.load(std::memory_order_acquire) &&
+        ref_record->ref_transition_consumed_count == 1 &&
+        ref_record->ref_external_reference;
     const bool dereferenced_drained =
         target_arena->drain_gc_queue_at_safepoint();
     refcounted_weak_after_dereference = dereferenced_drained &&
@@ -10974,6 +13366,223 @@ Dictionary run_v8_typed_object_arena_probe(
         int64_t(ref_after.get("pendingRefTransitionCount", -1)) == 0 &&
         int64_t(ref_after.get("engineObjectHostLiveBindingCount", -1)) ==
             int64_t(ref_before.get("engineObjectHostLiveBindingCount", -1));
+  }
+
+  bool ref_gc_before_late_reference = false;
+  bool ref_late_reference_released_once = false;
+  bool ref_late_reference_cold_identity = false;
+  bool ref_late_reference_final_release = false;
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+    RefCounted *late_native = memnew(RefCounted);
+    const ObjectID late_id(late_native->get_instance_id());
+    V8TypedObjectRecord *late_record = nullptr;
+    {
+      v8::HandleScope wrapper_scope(target_v8);
+      const v8::Local<v8::Value> wrapper = materialize_v8_typed_object(
+          target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+          0, false, late_native, true);
+      if (!wrapper.IsEmpty() && wrapper->IsObject()) {
+        late_record = decode_v8_typed_object_receiver(
+            target_v8, wrapper.As<v8::Object>());
+      }
+    }
+    // Real GC ends this wrapper's lifetime. The arena still owns one native
+    // retain until its normal safepoint, so the worker's borrow below is valid.
+    target_v8->LowMemoryNotification();
+    ref_gc_before_late_reference = late_record != nullptr &&
+        late_record->js_object.IsEmpty() &&
+        late_record->queued_for_gc_release.load(std::memory_order_acquire) &&
+        late_native->get_reference_count() == 1;
+    Ref<RefCounted> late_external;
+    if (ref_gc_before_late_reference) {
+      std::thread late_worker([&]() {
+        late_external = Ref<RefCounted>(late_native);
+      });
+      late_worker.join();
+      const bool acquired = late_external.is_valid() &&
+          late_native->get_reference_count() == 2 &&
+          late_record->queued_for_ref_transition.load(std::memory_order_acquire);
+      const Dictionary before_release = target_arena->snapshot();
+      const bool drained = target_arena->drain_gc_queue_at_safepoint();
+      const Dictionary after_release = target_arena->snapshot();
+      ref_late_reference_released_once = acquired && drained &&
+          ObjectDB::get_instance(uint64_t(late_id)) == late_native &&
+          late_native->get_reference_count() == 1 &&
+          int64_t(after_release.get("directRefReleaseCount", 0)) ==
+              int64_t(before_release.get("directRefReleaseCount", 0)) + 1 &&
+          int64_t(after_release.get("rejectedRefTransitionCount", -1)) ==
+              int64_t(before_release.get("rejectedRefTransitionCount", -2)) &&
+          int64_t(after_release.get("pendingRefTransitionCount", -1)) == 0;
+      if (ref_late_reference_released_once) {
+        {
+          v8::HandleScope replacement_scope(target_v8);
+          const v8::Local<v8::Value> first = materialize_v8_typed_object(
+              target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+              0, false, late_native, false);
+          const v8::Local<v8::Value> second = materialize_v8_typed_object(
+              target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+              0, false, late_native, false);
+          ref_late_reference_cold_identity = !first.IsEmpty() &&
+              !second.IsEmpty() && first->IsObject() &&
+              first->StrictEquals(second) &&
+              late_native->get_reference_count() == 2;
+        }
+        late_external.unref();
+        const bool demotion_drained = target_arena->drain_gc_queue_at_safepoint();
+        target_v8->LowMemoryNotification();
+        ref_late_reference_final_release = demotion_drained &&
+            target_arena->drain_gc_queue_at_safepoint() &&
+            ObjectDB::get_instance(uint64_t(late_id)) == nullptr;
+      }
+    }
+  }
+
+  Dictionary ref_retirement_evidence;
+  bool ref_retirement_cases_passed = true;
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+    const auto run_retirement_case = [&](bool closing, bool fail_once) {
+      Dictionary evidence;
+      struct HookState {
+        RefCounted *native = nullptr;
+        Ref<RefCounted> external;
+        V8TypedObjectArena *arena = nullptr;
+        bool closing = false;
+        bool fail_once = false;
+        bool closing_phase_observed = false;
+        bool retiring_before_detach = false;
+        bool worker_published = false;
+      } state;
+      bool released_once = false;
+      bool retry_preserved = !fail_once;
+      bool clean_close = false;
+      bool gc_cleared = false;
+      bool wrapper_ready = false;
+      ObjectID native_id;
+      {
+        V8TypedObjectArena retirement_arena(target_v8, target_registry);
+        v8::Global<v8::Value> close_root;
+        const bool started = retirement_arena.start_session(target_registry, nullptr);
+        V8TypedObjectRecord *record = nullptr;
+        if (started) {
+          state.native = memnew(RefCounted);
+          native_id = ObjectID(state.native->get_instance_id());
+          {
+            v8::HandleScope wrapper_scope(target_v8);
+            const v8::Local<v8::Value> wrapper = materialize_v8_typed_object(
+                target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+                0, false, state.native, true);
+            if (!wrapper.IsEmpty() && wrapper->IsObject()) {
+              record = decode_v8_typed_object_receiver(
+                  target_v8, wrapper.As<v8::Object>());
+              if (closing) close_root.Reset(target_v8, wrapper);
+            }
+          }
+          if (!closing) target_v8->LowMemoryNotification();
+          gc_cleared = record != nullptr && record->js_object.IsEmpty() &&
+              record->queued_for_gc_release.load(std::memory_order_acquire) &&
+              state.native->get_reference_count() == 1;
+          wrapper_ready = closing
+              ? record != nullptr && !record->js_object.IsEmpty() &&
+                    state.native->get_reference_count() == 1
+              : gc_cleared;
+        }
+        if (wrapper_ready) {
+          const uint32_t generation = record->opaque.generation;
+          state.arena = &retirement_arena;
+          state.closing = closing;
+          state.fail_once = fail_once;
+          retirement_arena.set_ref_release_hook_for_test(
+              [](void *data, V8TypedObjectRecord *retiring_record) {
+                auto &hook = *static_cast<HookState *>(data);
+                hook.closing_phase_observed = !hook.closing ||
+                    bool(Variant(hook.arena->snapshot().get("disposed", false)));
+                hook.retiring_before_detach = !retiring_record->active &&
+                    retiring_record->disposal_in_progress &&
+                    retiring_record->direct_ref_retained &&
+                    !retiring_record->native_destroyed.load(std::memory_order_acquire) &&
+                    retiring_record->engine_object_host_binding_active.load(
+                        std::memory_order_acquire);
+                std::thread worker([&]() {
+                  hook.external = Ref<RefCounted>(hook.native);
+                });
+                worker.join();
+                hook.worker_published = hook.external.is_valid() &&
+                    hook.native->get_reference_count() == 2 &&
+                    retiring_record->queued_for_ref_transition.load(
+                        std::memory_order_acquire);
+                return !hook.fail_once;
+              }, &state);
+          const Dictionary before_release = retirement_arena.snapshot();
+          bool released = closing ? retirement_arena.teardown()
+                                  : retirement_arena.drain_gc_queue_at_safepoint();
+          if (fail_once) {
+            const Dictionary failed = retirement_arena.snapshot();
+            retry_preserved = record->direct_ref_retained &&
+                record->awaiting_gc_release && !record->finalization_complete &&
+                !record->disposal_in_progress && record->opaque.generation == generation &&
+                !record->native_destroyed.load(std::memory_order_acquire) &&
+                state.native->get_reference_count() == 2 &&
+                int64_t(failed.get("directRefReleaseCount", -1)) ==
+                    int64_t(before_release.get("directRefReleaseCount", -2)) &&
+                int64_t(failed.get("rejectedRefTransitionCount", -1)) == 0;
+            evidence["afterInjectedFailure"] = failed;
+            released = closing ? retirement_arena.teardown()
+                               : retirement_arena.drain_gc_queue_at_safepoint();
+          }
+          const Dictionary after = retirement_arena.snapshot();
+          released_once = released && state.external.is_valid() &&
+              ObjectDB::get_instance(uint64_t(native_id)) == state.native &&
+              state.native->get_reference_count() == 1 &&
+              int64_t(after.get("directRefReleaseCount", -1)) ==
+                  int64_t(before_release.get("directRefReleaseCount", -2)) + 1 &&
+              int64_t(after.get("pendingRefTransitionCount", -1)) == 0 &&
+              int64_t(after.get("pendingGcReleaseCount", -1)) == 0 &&
+              int64_t(after.get("rejectedRefTransitionCount", -1)) == 0 &&
+              int64_t(after.get("engineObjectHostLiveBindingCount", -1)) == 0 &&
+              int64_t(after.get("engineObjectHostCallbacksInFlight", -1)) == 0;
+          evidence["after"] = after;
+        }
+        clean_close = retirement_arena.teardown();
+        close_root.Reset();
+      }
+      target_v8->SetData(0, target_arena);
+      state.external.unref();
+      const bool native_reclaimed = uint64_t(native_id) != 0 &&
+          ObjectDB::get_instance(uint64_t(native_id)) == nullptr;
+      // Destroyed auxiliary arenas must have removed their GC callback/data.
+      target_v8->LowMemoryNotification();
+      evidence["gcCleared"] = gc_cleared;
+      evidence["wrapperReady"] = wrapper_ready;
+      evidence["closingPhaseObserved"] = state.closing_phase_observed;
+      evidence["retiringBeforeDetach"] = state.retiring_before_detach;
+      evidence["workerPublished"] = state.worker_published;
+      evidence["retryPreserved"] = retry_preserved;
+      evidence["releasedOnce"] = released_once;
+      evidence["cleanClose"] = clean_close;
+      evidence["nativeReclaimed"] = native_reclaimed;
+      evidence["ok"] = wrapper_ready && state.closing_phase_observed &&
+          state.retiring_before_detach &&
+          state.worker_published && retry_preserved && released_once &&
+          clean_close && native_reclaimed;
+      return evidence;
+    };
+    for (int scenario = 0; scenario < 4; scenario += 1) {
+      const Dictionary evidence = run_retirement_case(
+          (scenario & 1) != 0, (scenario & 2) != 0);
+      ref_retirement_evidence[String::num_int64(scenario)] = evidence;
+      ref_retirement_cases_passed = ref_retirement_cases_passed &&
+          bool(Variant(evidence.get("ok", false)));
+    }
   }
 
   bool node_initially_weak = false;
@@ -11337,6 +13946,330 @@ Dictionary run_v8_typed_object_arena_probe(
         ObjectDB::get_instance(uint64_t(external_child_id)) == nullptr;
   }
 
+  bool ref_notice_reordering_observed = false;
+  bool ref_notice_gc_preserved = false;
+  bool ref_notice_state_reconciled = false;
+  bool ref_notice_final_release = false;
+  Dictionary ref_notice_order_evidence;
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+    // Pause only this test object's script hook, before Godot takes the binding
+    // mutex. Native refcounts and both Host notifications remain real.
+    struct RefOrderHook {
+      std::mutex mutex;
+      std::condition_variable changed;
+      bool armed = true;
+      bool paused = false;
+      bool resume = false;
+      bool timed_out = false;
+      bool detached = false;
+    } hook;
+    static const GDExtensionScriptInstanceInfo3 hook_info = []() {
+      GDExtensionScriptInstanceInfo3 info{};
+      info.refcount_decremented_func = [](GDExtensionScriptInstanceDataPtr data)
+          -> GDExtensionBool {
+        auto &state = *static_cast<RefOrderHook *>(data);
+        std::unique_lock<std::mutex> lock(state.mutex);
+        if (state.armed) {
+          state.armed = false;
+          state.paused = true;
+          state.changed.notify_all();
+          if (!state.changed.wait_for(lock, std::chrono::seconds(5),
+                  [&]() { return state.resume; })) {
+            state.timed_out = true;
+          }
+        }
+        return 1;
+      };
+      info.free_func = [](GDExtensionScriptInstanceDataPtr data) {
+        static_cast<RefOrderHook *>(data)->detached = true;
+      };
+      return info;
+    }();
+    RefCounted *native = memnew(RefCounted);
+    const ObjectID native_id(native->get_instance_id());
+    V8TypedObjectRecord *record = nullptr;
+    const Dictionary before_order = target_arena->snapshot();
+    {
+      v8::HandleScope wrapper_scope(target_v8);
+      const v8::Local<v8::Value> wrapper = materialize_v8_typed_object(
+          target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+          0, false, native, true);
+      if (!wrapper.IsEmpty() && wrapper->IsObject()) {
+        record = decode_v8_typed_object_receiver(target_v8, wrapper.As<v8::Object>());
+        wrapper.As<v8::Object>()->Set(context,
+            v8::String::NewFromUtf8Literal(target_v8, "refOrderWitness"),
+            v8::Integer::New(target_v8, 73129)).Check();
+      }
+    }
+    Ref<RefCounted> old_external;
+    Ref<RefCounted> new_external;
+    if (record != nullptr && record->direct_ref_retained) {
+      const uint64_t initial_published =
+          record->ref_transition_published.load(std::memory_order_acquire);
+      // Foreign acquisition intentionally stays pending: no JS roots or owner
+      // safepoint are inserted before the GC that follows the reordered notices.
+      std::thread initial_worker([&]() { old_external = Ref<RefCounted>(native); });
+      initial_worker.join();
+      const bool initially_weak_pending = old_external.is_valid() &&
+          native->get_reference_count() == 2 && record->js_object.IsWeak() &&
+          record->ref_transition_consumed_count == 0;
+      const GDExtensionScriptInstancePtr script_instance =
+          gdextension_interface::script_instance_create3(&hook_info, &hook);
+      gdextension_interface::object_set_script_instance(native->_owner, script_instance);
+      std::thread releasing_worker([&]() { old_external.unref(); });
+      bool paused = false;
+      {
+        std::unique_lock<std::mutex> lock(hook.mutex);
+        paused = hook.changed.wait_for(lock, std::chrono::seconds(5),
+            [&]() { return hook.paused; });
+      }
+      const bool native_one_before_new_ref = paused && native->get_reference_count() == 1;
+      if (native_one_before_new_ref) {
+        std::thread acquiring_worker([&]() { new_external = Ref<RefCounted>(native); });
+        acquiring_worker.join();
+      }
+      const uint64_t before_delayed_false =
+          record->ref_transition_published.load(std::memory_order_acquire);
+      {
+        std::lock_guard<std::mutex> lock(hook.mutex);
+        hook.resume = true;
+      }
+      hook.changed.notify_all();
+      releasing_worker.join();
+      // Both workers have left the test ScriptInstance before its data expires.
+      gdextension_interface::object_set_script_instance(native->_owner, nullptr);
+      const uint64_t after_delayed_false =
+          record->ref_transition_published.load(std::memory_order_acquire);
+      ref_notice_reordering_observed = initially_weak_pending &&
+          native_one_before_new_ref && new_external.is_valid() &&
+          native->get_reference_count() == 2 && !hook.timed_out && hook.detached &&
+          (before_delayed_false >> 1) == (initial_published >> 1) + 2 &&
+          (before_delayed_false & 1) == 1 &&
+          (after_delayed_false >> 1) == (initial_published >> 1) + 3 &&
+          (after_delayed_false & 1) == 0;
+      ref_notice_order_evidence["initiallyWeakPending"] = initially_weak_pending;
+      ref_notice_order_evidence["nativeOneBeforeNewRef"] = native_one_before_new_ref;
+      ref_notice_order_evidence["beforeDelayedFalse"] = int64_t(before_delayed_false);
+      ref_notice_order_evidence["afterDelayedFalse"] = int64_t(after_delayed_false);
+      ref_notice_order_evidence["nativeReferenceCount"] = native->get_reference_count();
+      ref_notice_order_evidence["hookTimedOut"] = hook.timed_out;
+      ref_notice_order_evidence["hookDetached"] = hook.detached;
+      target_v8->LowMemoryNotification();
+      if (!record->js_object.IsEmpty()) {
+        v8::HandleScope check_scope(target_v8);
+        const v8::Local<v8::Object> preserved = record->js_object.Get(target_v8);
+        v8::Local<v8::Value> witness;
+        ref_notice_gc_preserved = !record->js_object.IsWeak() &&
+            preserved->Get(context,
+                v8::String::NewFromUtf8Literal(target_v8, "refOrderWitness"))
+                .ToLocal(&witness) && witness->IsInt32() &&
+            witness.As<v8::Int32>()->Value() == 73129;
+      }
+      const bool reconciled = target_arena->drain_gc_queue_at_safepoint();
+      const Dictionary after_order = target_arena->snapshot();
+      ref_notice_state_reconciled = reconciled &&
+          !record->js_object.IsEmpty() && !record->js_object.IsWeak() &&
+          record->ref_external_reference && native->get_reference_count() == 2 &&
+          record->ref_transition_consumed_count == (after_delayed_false >> 1) &&
+          int64_t(after_order.get("rejectedRefTransitionCount", -1)) ==
+              int64_t(before_order.get("rejectedRefTransitionCount", -2)) &&
+          int64_t(after_order.get("pendingRefTransitionCount", -1)) == 0;
+      ref_notice_order_evidence["afterReconcile"] = after_order;
+      new_external.unref();
+      const bool demoted = target_arena->drain_gc_queue_at_safepoint() &&
+          !record->js_object.IsEmpty() && record->js_object.IsWeak() &&
+          !record->ref_external_reference && native->get_reference_count() == 1;
+      target_v8->LowMemoryNotification();
+      const bool released = target_arena->drain_gc_queue_at_safepoint();
+      const Dictionary final_order = target_arena->snapshot();
+      ref_notice_final_release = demoted && released &&
+          ObjectDB::get_instance(uint64_t(native_id)) == nullptr &&
+          int64_t(final_order.get("directRefReleaseCount", -1)) ==
+              int64_t(before_order.get("directRefReleaseCount", -2)) + 1 &&
+          int64_t(final_order.get("pendingRefTransitionCount", -1)) == 0 &&
+          int64_t(final_order.get("pendingGcReleaseCount", -1)) == 0;
+      ref_notice_order_evidence["demotedAfterRelease"] = demoted;
+      ref_notice_order_evidence["final"] = final_order;
+    }
+  }
+
+  Dictionary ref_notice_boundary_evidence;
+  bool ref_notice_boundary_cases_passed = true;
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+    V8RefNoticeProbe probe(target_arena);
+    const auto wrap = [&](RefCounted *native) {
+      v8::HandleScope wrapper_scope(target_v8);
+      const v8::Local<v8::Value> value = materialize_v8_typed_object(
+          target_v8, context, target_registry, JSB_CLASS_REFCOUNTED,
+          0, false, native, true);
+      return !value.IsEmpty() && value->IsObject()
+          ? decode_v8_typed_object_receiver(target_v8, value.As<v8::Object>())
+          : nullptr;
+    };
+    const auto acquire = [](Ref<RefCounted> &ref, RefCounted *native) {
+      std::thread worker([&]() { ref = Ref<RefCounted>(native); });
+      worker.join();
+    };
+    const auto release = [](Ref<RefCounted> &ref) {
+      std::thread worker([&]() { ref.unref(); });
+      worker.join();
+    };
+    const auto check = [&](const char *name, bool passed) {
+      ref_notice_boundary_evidence[name] = passed;
+      ref_notice_boundary_cases_passed = ref_notice_boundary_cases_passed && passed;
+    };
+    RefCounted *native = memnew(RefCounted);
+    const ObjectID native_id(native->get_instance_id());
+    V8TypedObjectRecord *record = wrap(native);
+    Ref<RefCounted> external;
+    if (record != nullptr) {
+      const uint32_t generation = record->opaque.generation;
+      const int64_t rejected_before = target_arena->snapshot().get(
+          "rejectedRefTransitionCount", -1);
+      acquire(external, native);
+      probe.fail_query_once = true;
+      const unsigned queries_before = probe.query_count;
+      const bool failed = !probe.drain_once();
+      check("queryFailurePreservesPending", failed &&
+          probe.query_count == queries_before + 1 && record->direct_ref_retained &&
+          record->opaque.generation == generation && native->get_reference_count() == 2 &&
+          record->ref_transition_consumed_count == 0 &&
+          record->queued_for_ref_transition.load(std::memory_order_acquire) &&
+          !record->js_object.IsEmpty() && !record->js_object.IsWeak() &&
+          int64_t(target_arena->snapshot().get("rejectedRefTransitionCount", -2)) ==
+              rejected_before);
+      target_v8->LowMemoryNotification();
+      check("queryFailureGcPreservesWrapper", !record->js_object.IsEmpty());
+      probe.fail_query_once = false;
+      check("queryFailureRetries", probe.drain_once() &&
+          probe.query_count == queries_before + 2 && record->ref_external_reference &&
+          !record->js_object.IsEmpty() && !record->js_object.IsWeak() &&
+          record->ref_transition_consumed_count == 1 &&
+          !record->queued_for_ref_transition.load(std::memory_order_acquire));
+
+      release(external); // Query sees one; a newer acquisition arrives on return.
+      const uint64_t consumed_before_acquire = record->ref_transition_consumed_count;
+      probe.after_query = [&](V8TypedObjectRecord *) { acquire(external, native); };
+      const unsigned acquire_queries = probe.query_count;
+      const bool acquire_drain = probe.drain_once();
+      check("queryAcquireRaceDefers", acquire_drain &&
+          probe.query_count == acquire_queries + 1 && native->get_reference_count() == 2 &&
+          record->ref_transition_consumed_count == consumed_before_acquire &&
+          record->queued_for_ref_transition.load(std::memory_order_acquire) &&
+          !record->js_object.IsEmpty() && !record->js_object.IsWeak());
+      probe.after_query = nullptr;
+      check("queryAcquireRaceConverges", probe.drain_once() &&
+          record->ref_external_reference && !record->js_object.IsWeak() &&
+          !record->queued_for_ref_transition.load(std::memory_order_acquire));
+
+      release(external);
+      acquire(external, native); // Query sees two; a newer release arrives on return.
+      const uint64_t consumed_before_release = record->ref_transition_consumed_count;
+      probe.after_query = [&](V8TypedObjectRecord *) { release(external); };
+      const bool release_drain = probe.drain_once();
+      check("queryReleaseRaceDefers", release_drain &&
+          native->get_reference_count() == 1 &&
+          record->ref_transition_consumed_count == consumed_before_release &&
+          record->queued_for_ref_transition.load(std::memory_order_acquire) &&
+          !record->js_object.IsEmpty() && !record->js_object.IsWeak());
+      probe.after_query = nullptr;
+      check("queryReleaseRaceConverges", probe.drain_once() &&
+          !record->ref_external_reference && record->js_object.IsWeak() &&
+          !record->queued_for_ref_transition.load(std::memory_order_acquire));
+      external.unref();
+      (void)probe.drain_once();
+      target_v8->LowMemoryNotification();
+      check("queryCasesNativeReclaimed", target_arena->drain_gc_queue_at_safepoint() &&
+          ObjectDB::get_instance(uint64_t(native_id)) == nullptr);
+    } else {
+      check("queryFixtureCreated", false);
+    }
+
+    RefCounted *attached = memnew(RefCounted);
+    const ObjectID attached_id(attached->get_instance_id());
+    Ref<RefCounted> attach_external;
+    probe.after_attach = [&](V8TypedObjectRecord *) { acquire(attach_external, attached); };
+    V8TypedObjectRecord *attached_record = wrap(attached);
+    check("attachDoesNotConsumeNotice", attached_record != nullptr &&
+        attached->get_reference_count() == 2 &&
+        attached_record->ref_transition_consumed_count == 0 &&
+        (attached_record->ref_transition_published.load(std::memory_order_acquire) >> 1) == 1 &&
+        !attached_record->js_object.IsWeak());
+    check("attachReconciles", probe.drain_once() && attached_record != nullptr &&
+        attached_record->ref_external_reference &&
+        attached_record->engine_object_host_reference_count == 2 &&
+        !attached_record->queued_for_ref_transition.load(std::memory_order_acquire));
+    attach_external.unref();
+    (void)probe.drain_once();
+    target_v8->LowMemoryNotification();
+    check("attachNativeReclaimed", target_arena->drain_gc_queue_at_safepoint() &&
+        ObjectDB::get_instance(uint64_t(attached_id)) == nullptr);
+
+    RefCounted *cold = memnew(RefCounted);
+    const ObjectID cold_id(cold->get_instance_id());
+    V8TypedObjectRecord *cold_record = target_arena->allocate(
+        JSB_CLASS_REFCOUNTED, 0, false, cold, true);
+    Ref<RefCounted> cold_external;
+    acquire(cold_external, cold);
+    release(cold_external);
+    V8TypedObjectRecord *cold_wrapped = wrap(cold);
+    check("coldPendingFalseRootsWrapper", cold_record != nullptr &&
+        cold_wrapped == cold_record && cold->get_reference_count() == 1 &&
+        cold_record->ref_transition_consumed_count == 0 &&
+        cold_record->ref_transition_published.load(std::memory_order_acquire) == 4 &&
+        !cold_record->js_object.IsWeak());
+    check("coldPendingConverges", probe.drain_once() && cold_record != nullptr &&
+        !cold_record->ref_external_reference && cold_record->js_object.IsWeak());
+    target_v8->LowMemoryNotification();
+    check("coldNativeReclaimed", target_arena->drain_gc_queue_at_safepoint() &&
+        ObjectDB::get_instance(uint64_t(cold_id)) == nullptr);
+
+    Ref<RefCounted> constructed_external;
+    RefCounted *constructed_native = nullptr;
+    probe.after_construct = [&](JsBradgeEngineObjectV1 object) {
+      const uint64_t id = gdextension_interface::object_get_instance_id(object);
+      constructed_native = Object::cast_to<RefCounted>(ObjectDB::get_instance(id));
+      if (constructed_native != nullptr) acquire(constructed_external, constructed_native);
+    };
+    V8TypedObjectRecord *constructed_record = target_arena->construct_typed_object(
+        target_arena->own_constructor_data(JSB_CLASS_REFCOUNTED, "RefCounted"));
+    const ObjectID constructed_id = constructed_record != nullptr
+        ? constructed_record->opaque.object_id : ObjectID();
+    check("constructorPreservesNotice", constructed_record != nullptr &&
+        constructed_external.is_valid() && constructed_native->get_reference_count() == 2 &&
+        constructed_record->ref_transition_consumed_count == 0 &&
+        (constructed_record->ref_transition_published.load(std::memory_order_acquire) >> 1) == 1 &&
+        constructed_record->queued_for_ref_transition.load(std::memory_order_acquire));
+    if (constructed_record != nullptr && constructed_native != nullptr) {
+      // The constructor already owns the native retain and identity record.
+      // Match production constructor binding, not a second JS-owned allocation.
+      v8::HandleScope constructed_scope(target_v8);
+      const auto wrapper = materialize_v8_typed_record(
+          target_v8, context, constructed_record);
+      check("constructorBindsSingleRetain", !wrapper.IsEmpty() && wrapper->IsObject() &&
+          constructed_native->get_reference_count() == 2);
+    }
+    check("constructorReconciles", probe.drain_once() && constructed_record != nullptr &&
+        constructed_record->ref_external_reference &&
+        !constructed_record->js_object.IsEmpty() && !constructed_record->js_object.IsWeak());
+    constructed_external.unref();
+    (void)probe.drain_once();
+    target_v8->LowMemoryNotification();
+    check("constructorNativeReclaimed", target_arena->drain_gc_queue_at_safepoint() &&
+        uint64_t(constructed_id) != 0 && ObjectDB::get_instance(uint64_t(constructed_id)) == nullptr);
+    ref_notice_boundary_evidence["queryCount"] = probe.query_count;
+  }
+
   const Dictionary after = target_arena->snapshot();
   const bool object_host_backend_active =
       String(after.get("lifetimeBackend", "")) ==
@@ -11344,17 +14277,32 @@ Dictionary run_v8_typed_object_arena_probe(
       bool(after.get("engineObjectHostSessionOpen", false));
   const bool no_ref_transition_escaped =
       int64_t(after.get("rejectedRefTransitionCount", -1)) == 0;
+  const Dictionary native_kernel_self_test = jsbradge_native_method_kernel_self_test();
   const bool ok = target_identity_same && target_lookup_same &&
+      bool(Variant(native_kernel_self_test.get("ok", false))) &&
+      bool(Variant(validation_phase_self_test.get("ok", false))) &&
+      bool(Variant(trusted_call_boundary_self_test.get("ok", false))) &&
+      bool(Variant(string_input_self_test.get("ok", false))) &&
       target_wrapper_strong && cross_session_identity_isolated &&
       one_target_wrapper_created && host_live_once_per_session &&
       native_free_queued_for_both &&
+      native_free_identity_erased_before_drain &&
+      identity_publication_failure_transactional &&
+      native_ref_return_failure_released &&
       external_native_free_converged && js_owned_destroyed_once &&
       explicit_destroy_used_host_callback &&
       generated_return_explicit_free_committed && object_host_backend_active &&
       no_ref_transition_escaped && refcounted_initially_weak &&
+      refcounted_strong_before_drain && refcounted_bookkeeping_deferred &&
+      refcounted_demotion_deferred &&
       refcounted_strong_after_reference &&
       refcounted_weak_after_dereference &&
       refcounted_final_release_confirmed &&
+      ref_gc_before_late_reference && ref_late_reference_released_once &&
+      ref_late_reference_cold_identity && ref_late_reference_final_release &&
+      ref_retirement_cases_passed && ref_notice_reordering_observed &&
+      ref_notice_gc_preserved && ref_notice_state_reconciled &&
+      ref_notice_final_release && ref_notice_boundary_cases_passed &&
       refcounted_explicit_free_rejected && node_initially_weak &&
       node_strong_after_attach && node_attached_gc_preserved_identity &&
       node_attached_explicit_free_committed && node_ownership_stable &&
@@ -11362,7 +14310,11 @@ Dictionary run_v8_typed_object_arena_probe(
       node_external_attach_refresh && node_parent_native_destroy_converged &&
       int64_t(after.get("jsOwnedNodeCount", -1)) == 0 &&
       int64_t(after.get("nodeStateQueryFailureCount", -1)) == 0 &&
-      int64_t(after.get("engineObjectHostLiveBindingCount", -1)) == 0;
+      int64_t(after.get("engineObjectHostLiveBindingCount", -1)) == 0 &&
+      string_name_cache_same_handle_hit &&
+      string_name_cache_hash_collision_safe &&
+      string_name_cache_lru_bounded &&
+      string_name_cache_clear_zero_residual;
   report["ok"] = ok;
   report["errorCode"] = ok ? "" : "JSB_ENGINE_OBJECT_HOST_ARENA_FAILED";
   report["lifetimeBackend"] = after.get("lifetimeBackend", "");
@@ -11370,10 +14322,29 @@ Dictionary run_v8_typed_object_arena_probe(
   report["targetLookupSame"] = target_lookup_same;
   report["targetWrapperStrong"] = target_wrapper_strong;
   report["crossSessionIdentityIsolated"] = cross_session_identity_isolated;
+  report["stringNameCacheSameHandleHit"] =
+      string_name_cache_same_handle_hit;
+  report["stringNameCacheHashCollisionSafe"] =
+      string_name_cache_hash_collision_safe;
+  report["stringNameCacheLruBounded"] = string_name_cache_lru_bounded;
+  report["stringNameCacheClearZeroResidual"] =
+      string_name_cache_clear_zero_residual;
   report["oneTargetWrapperCreated"] = one_target_wrapper_created;
   report["objectHostBackendActive"] = object_host_backend_active;
   report["hostLiveOncePerSession"] = host_live_once_per_session;
   report["nativeFreeQueuedForBoth"] = native_free_queued_for_both;
+  report["nativeFreeIdentityErasedBeforeDrain"] = native_free_identity_erased_before_drain;
+  report["identityPublicationFailureTransactional"] = identity_publication_failure_transactional;
+  report["nativeRefReturnFailureReleased"] = native_ref_return_failure_released;
+  report["nativeKernelSelfTest"] = native_kernel_self_test;
+  report["validationPhaseSelfTest"] = validation_phase_self_test;
+  report["trustedCallBoundarySelfTest"] = trusted_call_boundary_self_test;
+  report["stringInputSelfTest"] = string_input_self_test;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  report["methodEntryViewSizeBytes"] = int64_t(sizeof(V8NativeMethodEntryView));
+#else
+  report["methodEntryViewSizeBytes"] = 0;
+#endif
   report["externalNativeFreeConverged"] = external_native_free_converged;
   report["jsOwnedDestroyedOnce"] = js_owned_destroyed_once;
   report["explicitDestroyUsedHostCallback"] = explicit_destroy_used_host_callback;
@@ -11381,6 +14352,22 @@ Dictionary run_v8_typed_object_arena_probe(
       generated_return_explicit_free_committed;
   report["noRefTransitionEscaped"] = no_ref_transition_escaped;
   report["refcountedInitiallyWeak"] = refcounted_initially_weak;
+  report["refcountedStrongBeforeDrain"] = refcounted_strong_before_drain;
+  report["refcountedBookkeepingDeferred"] = refcounted_bookkeeping_deferred;
+  report["refcountedDemotionDeferred"] = refcounted_demotion_deferred;
+  report["refGcBeforeLateReference"] = ref_gc_before_late_reference;
+  report["refLateReferenceReleasedOnce"] = ref_late_reference_released_once;
+  report["refLateReferenceColdIdentity"] = ref_late_reference_cold_identity;
+  report["refLateReferenceFinalRelease"] = ref_late_reference_final_release;
+  report["refRetirementCasesPassed"] = ref_retirement_cases_passed;
+  report["refRetirementEvidence"] = ref_retirement_evidence;
+  report["refNoticeReorderingObserved"] = ref_notice_reordering_observed;
+  report["refNoticeGcPreserved"] = ref_notice_gc_preserved;
+  report["refNoticeStateReconciled"] = ref_notice_state_reconciled;
+  report["refNoticeFinalRelease"] = ref_notice_final_release;
+  report["refNoticeOrderEvidence"] = ref_notice_order_evidence;
+  report["refNoticeBoundaryCasesPassed"] = ref_notice_boundary_cases_passed;
+  report["refNoticeBoundaryEvidence"] = ref_notice_boundary_evidence;
   report["refcountedStrongAfterReference"] =
       refcounted_strong_after_reference;
   report["refcountedWeakAfterDereference"] =

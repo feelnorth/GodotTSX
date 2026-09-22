@@ -1,8 +1,14 @@
 # Windows V8 对象生命周期架构
 
-状态：当前唯一架构仍有效。2026-09-03 正式 run 暴露的显式 `Object.free()` 与自动 GC 所有权混用问题，已经按第十三节完成通用 intent 分离，并通过真实 generated 返回物与前五生命周期场景的动态正确性验证。raw Engine Object 的构造、返回物化、identity 和 direct V8 调用主链保持不变；主工作树已经重新闭合 Windows development-stage 与统一五产物准入，当前输入的 r3 clean-checkout 可重建与统一 admission 也已闭合。最新正式 run 在启动双方引擎进程前因调度证据采集超时失败，这不推翻对象生命周期设计，也不产生性能结论；基础设施修复见第十四节。正式性能准入尚未闭合。
+最新补正（2026-09-10，18.16 Runtime-only 批）：后文按日期保留的“Ref 回调只发布／入队”及“通知严格交替／最后 bool 即当前状态”均不是当前完整合同。owner-thread true 在入队后单向提升现有根，worker 只发布；GC prologue 和首次 wrapper 绑定对未核对通知保守保活，GC 内不查 Host。正常安全点通过既有 Host V1 query_binding_state 查询实际计数；失败或出现新通知不消费旧快照，保留 queue pin、native retain 和强根，待后续核对。attach／constructor 不吞掉已到达通知；weak first-pass 只 Reset，不复活；已真正回收后的迟到 Ref 按原 4.2／12.2 冷重建许可处理。18.15 的确切一份 retain 归还、detach 后退休收尾和失败重试不变。实际产物及有限交错测试仅由 Windows 状态第三十八节维护，不称全部 GC 并发证明；18.14 的 Godot 核心改造已撤回，Host／Godot 核心、外部 identity map 与孤儿 Node GC 均未改。
 
-结论：Windows V8 使用 **Engine-resident Object Host + session-token instance binding + Runtime stable record**。仓库只维护这一套对象身份与销毁模型。本文只维护源码调用图、成本判断和架构不变量；实现进度见 `windows-v8-runtime-status.md`。
+本文保留当前实现与历史专项证明；目标架构以 [2026-09-07 独立审查稿及第十二节实施合同](jsbradge-final-architecture-and-handoff-2026-09-04.md) 为准。当前确认业务销毁与桥接回收的职责分离，现有孤儿 GC 兜底保留；旧 D1 删减提案不是当前实施前提，GC 所有权语义未切换。
+
+状态（2026-09-08）：第十七节安全修正优先于此前 I3 的充分性证明。release 存活/session/generation 校验及 Fast API 隔离继续保留，Host ABI 未改。普通实例 native-slot 与外部 identity map 的结构／功能验收事实见 `windows-v8-runtime-status.md` 第二十节，对当前完整候选的最新单次正式性能失败见第二十一节。实施合同在唯一目标架构第十二节；保留必要安全检查，当前不默认追加局部优化或新的生命周期改造。本次性能验收没有修改 Runtime。
+
+历史构建记录中“主工作树已经重新闭合 Windows development-stage 与统一五产物准入”和“当前输入的 r3 clean-checkout 可重建与统一 admission 也已闭合”只对应各自旧快照，不能替代当前未提交安全增量的独立重建。
+
+当前源码结论（2026-09-08）：Windows V8 的 identity 命中已改为 **Runtime 外部 pointer map + 现有 wrapper 弱引用／必要 roots**；Engine-resident Object Host 的 session-token instance binding 保留在 attach、失效通知与回收链，不再承担热 identity 查找。原 Runtime stable record 仅作现有存储，其 generation/GC 协议保留，没有新增第四种缓存。下文早期“当前对象链路”按日期保留为历史；本批具体实施、安全与成本只维护于目标架构第十二节，动态事实见 `windows-v8-runtime-status.md` 第二十节。
 
 ## 一、审计范围与源码版本
 
@@ -455,3 +461,54 @@ I3 是唯一新增的人工不变量，它的失效方式是"新增了一条失�
 1. 静态：禁止在 `V8TypedObjectRecord` 上出现新的 `active = false`、`native_destroyed.store(true)` 或 generation 推进位置而不伴随 token 置空；这一条按位置清单断言，不按具体类名或方法名断言。
 2. 动态：对每一条 15.3 中标记为"是"的路径，验证失效后从旧 wrapper 调用方法会稳定抛出，而不是访问已回收 record。现有双 session arena、reload、长会话与 soak 门禁已经覆盖这些路径的销毁与归零，需要补的是"旧 receiver 再调用"这一侧的断言。
 3. 显式 free 路径今天已经通过 `tombstone_v8_typed_object_token` 满足 I3（`v8_typed_bindings.cpp:5593`），可作为其余路径的实现样板。
+
+## 十六、2026-09-07 正式验证对生命周期结论的影响
+
+**实测：** 最新单次正式 run `windows-v8-canonical-mechanisms-20260907T002139Z-11832` 中，`method_call` 几何均值/上界为 `0.761720/0.773476`，达到 Layer 1 的 `≤0.95` 预测。该结果与 I3 落地后“release receiver 只读一次 token”的设计相容，但端到端样本没有隔离 receiver、Host、MethodBind 和其他同时存在的成本，不能把全部变化单独归因给 I3。
+
+**实测：** 对象域仍未闭合：`object_identity_cache_hit` 为 `8.965893/9.150671`，是唯一未通过的原子场景；五场景等权的 `object_lifecycle` family 为 `1.601605/1.619130`，超过 `1.05/1.10` 持平预算。五个 identity 进程比值分别为 `8.819708`、`8.851838`、`9.301394`、`9.169743`、`8.701117`，不是单进程离群。
+
+**由实测推导：** I3 正确性证明与 receiver 热路径减法没有被正式样本推翻，但它没有解决对象 identity 主 blocker。**未验证假设：** identity 剩余成本具体落在哪些 pointer-map、弱引用、Host 或物化步骤尚未由最新调用图重新量化；不得从 family 汇总值反推，也不得发明第四种缓存。既定结构仍是 Runtime 外部 pointer map + 弱引用，产品目标只求持平。
+
+## 十七、2026-09-07 调用安全修正设计（实施前冻结）
+
+本节取代第十五节“非空 token 即有效”的证明与第十六节对该证明的认可。用户已授权先处理正确性，再评估共享 typed 调用内核；本批不实现新 identity 缓存、不恢复动态运行时双路、不实现 Layer 3、不运行正式 benchmark。
+
+### 17.1 源码事实与失效窗口
+
+**实测（源码）：** `accept_engine_object_host_native_free` 在原生析构回调中设置 `native_destroyed=true` 后入队，不立即清空 V8 token；`drain_native_destroy_queue_at_safepoint` 才执行失效清理。release 的 `resolve_record_pointer_fields` 却把 native-destroyed、active、session 与 generation 校验编译掉。`parent.free()` 可以同步销毁 child，child 的 record 尚未回收而 native pointer 已失效；同一段 JS 随后的 child 调用不能依赖下一次 safepoint。
+
+**由实测推导：** record 存储稳定不等于 native Object 存活，单线程不排除同步重入。I3 仍是回收前清空旧 token 的必要防线，但不是删除 release 存活/generation 校验的充分条件。新设计恢复 release 与 test-probes 相同的有效性判定；探针只增加计数，不再独占安全检查。
+
+### 17.2 本批修改边界
+
+1. receiver snapshot 从 wrapper 的 field 1 读取 generation，不提前解引用尚未验证的 record。保留 field 0 单次读取。
+2. `resolve_record_pointer` 恢复 arena 地址区间验证；`resolve_record_pointer_fields` 恢复 owner thread、session/epoch、generation、active、native-destroyed、registry 与 owner-record 一致性验证。参数转换可进入 JS，转换后必须使用此前捕获的 generation 再验证，不能从已复用 record 读取“新 generation”冒充旧 token。
+3. 继续在回收前清空 token、Reset Global，并保留现有 MPSC 与回收顺序。通知已经发生、但清理尚未 drain 的窗口由 native-destroyed 检查拒绝；不在每次调用前偷偷 drain 队列。
+4. 暂时隔离 generated Fast API 的注册资格：所有无安全契约证明的签名统一使用已有普通 callback；`JSBRADGE_V8_FAST_API=1` 不能绕过隔离。生成表与实现保留，不含方法名白名单，不修改普通 typed/ptrcall 语义或 StringName LRU。
+5. Fast API 恢复前必须独立证明无 JS 重入/JS 堆分配及完整错误等价性。当前 V8 13.6 的 `FastApiCallbackOptions` 实际结构不含 `fallback` 字段，不能照抄头部旧示例实现不存在的回退接口。
+
+### 17.3 非计时验证与安全证明边界
+
+静态门禁先对当前实现产生预期失败，再验证 release 预处理结果仍有完整守卫、snapshot 不提前解引用 record、两个 prototype 安装入口共用不可被环境变量覆盖的 Fast API 隔离点。动态验证分别加载正式 release 与 test-probes DLL，覆盖热调用后 free 的错误、父销毁后立即访问旧 child、旧 child 作为 Object 参数、方法借用的类型拒绝、同步信号回调中的级联销毁、转换 getter 内销毁/重建、session restart 和 teardown 归零；test-probes 热循环 Fast API 计数必须为 0。全部只检查结果、错误与计数，不采集耗时。
+
+**证明范围：** 失效通知已发布时，acquire 读取 native-destroyed 将拒绝旧 receiver；record 回收复用时，wrapper 捕获的 generation/session 阻止 ABA。此证明不声称“一次 atomic 检查可阻止任意线程在检查之后并发 memdelete 同一个 Object”；那仍依赖既有 Godot/Host 的线程与所有权契约，本批不更改或悄悄缩减承诺，也不新增 pin/listener/observer。
+
+### 17.4 五维成本与八问
+
+- **完整步骤减法：** 本批是正确性修复，不是提速方案；删除的是未经语义证明的 Fast API 注册及“仅探针有安全检查”的分歧，运行时反而恢复必要检查。
+- **通用性：** 所有 receiver/Object 参数与 generated 方法走相同规则，不按类名、信号名或 benchmark 场景特判。
+- **线程/ABA/回收：** 按 17.3 的限定范围证明；队列推迟回收而非推迟安全拒绝，现有 pointer-map 目标与生命周期模型不在本批改写。
+- **包体：** 保留 generated 代码与 V8，不预支裁剪收益；修复后记录相邻 release DLL 差值，但不把链接布局变化归因给单个守卫。
+- **平台矩阵：** 只在 Windows V8 构建、验证；Android V8 源码可共享但真机未验证；微信/抖音 WASM 不使用本 native V8 Fast API，仍冻结，不以 Windows 修复冒充跨端闭合。
+- **维护：** 增加 release/test-probes 两套相同负向动态用例；暂时减少 Fast/slow 语义分歧，后续恢复资格必须有版本绑定的证据。
+- **Amdahl：** `T_new = T_old + T_restored_checks + T_slow_callback_difference`，没有新的正式样本，增量未知；旧 run 的三项性能阈值不能迁移到修复产物，不重跑或补样。
+- **参照补齐后的价值：** 类型生成、可审计构建、reload/rollback、错误诊断与交付稳定性；不靠省掉安全检查或扩大 Fast API 数量宣称领先。
+
+## 十八、2026-09-07 独立静态审查补正
+
+**实测（权威源码核验）：** V8 13.6.233.17 的 FastApiCallbackOptions 确实没有 fallback 字段，但 compiler lowering 已包含 PropagateException，官方 d8/test/mjsunit 用例验证 fast callback 抛错且不进入 slow callback。因此“没有旧 fallback 接口”不能推出“Fast API 无法正确报错”。当前隔离不自动解除；JS 重入、成功路径行为与本项目错误/数值集成仍需独立资格证明。
+
+**实测（参照源码）：** 固定 GodotJS 快照对非 RefCounted 通常以 external_rc=1 保持 strong Global；receiver 转换也并非只读裸指针，还调用 ObjectDB 验证。JsBradge 自动孤儿 Node GC/挂树强弱切换不是与参照完全相同的免费语义。当前调用帧用 raw storage 按需 placement-new，不能把 MAX_ARGS 容量算成零实参时的构造次数。
+
+**由实测推导（设计选择，未实施）：** 新主案建议以显式非 Ref 生命周期换取职责层面的状态轮询减法，配合不可变 BindingPlan 与共享 codec；这涉及 D1 产品契约，未确认前不删除旧 GC 用例或实现。完整路径、条件证明、五维成本和 P1/P2/P3 门只维护于目标设计稿。本轮未修改 Runtime、生成器、Host 或二进制，也未运行 benchmark。

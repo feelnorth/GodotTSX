@@ -167,6 +167,52 @@ JsBradgeNativeVariantRecord *require_typed_receiver(
       expected_type);
 }
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+v8::Local<v8::Object> resolve_explicit_native_receiver(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    int &argument_offset,
+    bool &shape_validated) {
+  argument_offset = 0;
+  shape_validated = is_v8_native_variant_wrapper(args.This());
+  if (shape_validated) return args.This();
+  if (args.Length() > 0 && args[0]->IsObject()) {
+    v8::Local<v8::Object> explicit_receiver = args[0].As<v8::Object>();
+    if (is_v8_native_variant_wrapper(explicit_receiver)) {
+      argument_offset = 1;
+      shape_validated = true;
+      return explicit_receiver;
+    }
+  }
+  return args.This();
+}
+
+JsBradgeNativeVariantRecord *require_mutating_receiver(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    Variant::Type expected_type,
+    int &argument_offset,
+    JsBradgeTypedBindingRegistry **out_registry = nullptr) {
+  bool shape_validated = false;
+  v8::Local<v8::Object> receiver = resolve_explicit_native_receiver(
+      args, argument_offset, shape_validated);
+  v8::Isolate *isolate = args.GetIsolate();
+  // No user code/argument conversion occurs between shape selection and this
+  // validation. Shape is NOT a lifetime proof: keep the existing record checks.
+  JsBradgeTypedBindingRegistry *registry = callback_registry(isolate, args.Data());
+  if (registry == nullptr) return nullptr;
+  if (out_registry != nullptr) *out_registry = registry;
+  JsBradgeNativeVariantRecord *record = shape_validated
+      ? require_trusted_v8_native_variant_callback(isolate, registry, receiver, expected_type)
+      : require_v8_native_variant_callback(isolate, registry, receiver, expected_type);
+  if (record == nullptr) return nullptr;
+  if (expected_type == V8_NATIVE_VARIANT_ANY_TYPE &&
+      !is_container_type(record->value.get_type())) {
+    throw_container_error(isolate, "JSB_TYPE_MISMATCH",
+        "Native Variant wrapper is not a supported container.");
+    return nullptr;
+  }
+  return record;
+}
+#else
 v8::Local<v8::Object> resolve_explicit_native_receiver(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     int &argument_offset) {
@@ -181,6 +227,7 @@ v8::Local<v8::Object> resolve_explicit_native_receiver(
   }
   return args.This();
 }
+#endif
 
 bool read_index(
     v8::Isolate *isolate,
@@ -424,8 +471,7 @@ bool convert_packed_input(
           "PackedStringArray element must be a string.");
       return false;
     }
-    const v8::String::Utf8Value text(isolate, value);
-    out_value.string = String::utf8(*text == nullptr ? "" : *text);
+    out_value.string = read_v8_primitive_string(isolate, value.As<v8::String>());
     return true;
   }
 
@@ -838,8 +884,7 @@ bool convert_packed_input_typed(
           "PackedStringArray element must be a string.");
       return false;
     }
-    const v8::String::Utf8Value text(isolate, value);
-    out_value.string = String::utf8(*text == nullptr ? "" : *text);
+    out_value.string = read_v8_primitive_string(isolate, value.As<v8::String>());
     return true;
   } else if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY) {
     if (decode_v8_typed_vector2(
@@ -1202,11 +1247,17 @@ void array_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   int argument_offset = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record = require_mutating_receiver(
+      args, Variant::ARRAY, argument_offset, &registry);
+#else
   v8::Local<v8::Object> receiver =
       resolve_explicit_native_receiver(args, argument_offset);
   JsBradgeTypedBindingRegistry *registry = nullptr;
   JsBradgeNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), receiver, Variant::ARRAY, &registry);
+#endif
   if (record == nullptr) return;
   if (args.Length() < argument_offset + 2) {
     throw_container_error(
@@ -1236,11 +1287,17 @@ void array_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   int argument_offset = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record = require_mutating_receiver(
+      args, Variant::ARRAY, argument_offset, &registry);
+#else
   v8::Local<v8::Object> receiver =
       resolve_explicit_native_receiver(args, argument_offset);
   JsBradgeTypedBindingRegistry *registry = nullptr;
   JsBradgeNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), receiver, Variant::ARRAY, &registry);
+#endif
   if (record == nullptr) return;
   Array *array = VariantInternal::get_array(&record->value);
   if (array == nullptr) return;
@@ -1357,11 +1414,17 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   int argument_offset = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record = require_mutating_receiver(
+      args, ExpectedType, argument_offset, &registry);
+#else
   v8::Local<v8::Object> receiver =
       resolve_explicit_native_receiver(args, argument_offset);
   JsBradgeTypedBindingRegistry *registry = nullptr;
   JsBradgeNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), receiver, ExpectedType, &registry);
+#endif
   if (record == nullptr) return;
   if (args.Length() < argument_offset + 2) {
     throw_container_error(
@@ -1397,11 +1460,17 @@ void packed_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   int argument_offset = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record = require_mutating_receiver(
+      args, ExpectedType, argument_offset, &registry);
+#else
   v8::Local<v8::Object> receiver =
       resolve_explicit_native_receiver(args, argument_offset);
   JsBradgeTypedBindingRegistry *registry = nullptr;
   JsBradgeNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), receiver, ExpectedType, &registry);
+#endif
   if (record == nullptr) return;
   const int argument_count = args.Length() - argument_offset;
   if (argument_count == 1) {
@@ -1542,11 +1611,17 @@ void set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   int argument_offset = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record =
+      require_mutating_receiver(args, V8_NATIVE_VARIANT_ANY_TYPE, argument_offset, &registry);
+#else
   v8::Local<v8::Object> receiver =
       resolve_explicit_native_receiver(args, argument_offset);
   JsBradgeTypedBindingRegistry *registry = nullptr;
   JsBradgeNativeVariantRecord *record =
       require_receiver(isolate, args.Data(), receiver, &registry);
+#endif
   if (record == nullptr) return;
   if (args.Length() < argument_offset + 2) {
     throw_container_error(
@@ -4178,6 +4253,34 @@ Dictionary run_v8_native_variant_container_self_test(
     return report;
   }
 
+  bool mutator_registry_checks = false;
+  {
+    v8::HandleScope scope(isolate);
+    JsBradgeTypedBindingRegistry foreign_registry;
+    V8NativeVariantWrapperState *foreign_state =
+        create_v8_native_variant_wrapper_state(isolate, &foreign_registry);
+    v8::Local<v8::Object> wrapper;
+    if (foreign_state != nullptr && make_v8_native_variant_wrapper(
+            state, isolate, context, registry, Array()).ToLocal(&wrapper)) {
+      const auto rejected = [&](v8::Local<v8::Value> data,
+                                v8::Local<v8::Object> receiver) {
+        v8::TryCatch caught(isolate);
+        v8::Local<v8::Function> callback;
+        v8::Local<v8::Value> ignored;
+        return v8::Function::New(context, array_push_callback, data).ToLocal(&callback) &&
+            !callback->Call(context, receiver, 0, nullptr).ToLocal(&ignored) &&
+            exception_has_code(isolate, caught, "JSB_RUNTIME_MISMATCH");
+      };
+      // Actual foreign callback registry, not a forged lifetime/identity token.
+      mutator_registry_checks = rejected(v8::External::New(isolate, foreign_state), wrapper) &&
+          rejected(v8::Undefined(isolate), v8::Object::New(isolate));
+      mutator_registry_checks = dispose_object(isolate, context, wrapper) && mutator_registry_checks;
+    }
+    dispose_v8_native_variant_wrapper_state(foreign_state);
+    foreign_registry.teardown_native_variants();
+  }
+  report["mutatorRegistryChecks"] = mutator_registry_checks;
+
   bool array_methods = false;
   bool dictionary_methods = false;
   bool packed_methods = true;
@@ -5254,7 +5357,7 @@ Dictionary run_v8_native_variant_container_self_test(
       dictionary_duplicate_semantics && packed_value_semantics &&
       packed_duplicate_isolation && packed_snapshot_contents;
   report["methodMatrixComplete"] = method_matrix_complete;
-  report["ok"] = method_matrix_complete && array_value_semantics &&
+  report["ok"] = mutator_registry_checks && method_matrix_complete && array_value_semantics &&
       array_duplicate_semantics && dictionary_value_semantics &&
       dictionary_duplicate_semantics && packed_value_semantics &&
       float32_boundaries && float64_boundaries && float_special_values &&
@@ -5283,6 +5386,21 @@ Dictionary run_v8_native_variant_container_self_test(
       stress_methods && stress_zero_leak &&
       stress_delta_exact;
   return report;
+}
+#endif
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+bool check_v8_packed_string_input_for_test(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::String> value,
+    const String &expected) {
+  PackedInput general;
+  PackedInput typed;
+  return convert_packed_input(isolate, context, registry, Variant::PACKED_STRING_ARRAY, value, general) &&
+      convert_packed_input_typed<Variant::PACKED_STRING_ARRAY>(isolate, context, registry, value, typed) &&
+      general.string == expected && typed.string == expected;
 }
 #endif
 

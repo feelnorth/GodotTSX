@@ -60,12 +60,26 @@ assert.match(godotjs, /push_back/u);
 assert.match(jsbradge, /addChild/u);
 assert.match(jsbradge, /getParent/u);
 assert.match(jsbradge, /\.dispose\(\)/u);
+assert.match(jsbradge, /commercialChurnCallable/u);
+assert.match(jsbradge, /node\.connect\("tree_exited", state\.commercialChurnCallable\)/u);
+assert.doesNotMatch(
+  jsbradge,
+  /node\.connect\("tree_exited", state\.signalCallback\)/u,
+  "JsBradge scene_churn must use the pre-created Callable wrapper.",
+);
 for (const runnerSource of [
   require("node:fs").readFileSync(require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/godotjs-runner.cjs"), "utf8"),
   require("node:fs").readFileSync(require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/jsbradge-runner.cjs"), "utf8"),
 ]) {
   assert.match(runnerSource, /commercialTypedPropertyOwner: null/u);
 }
+const jsbradgeRunnerSource = require("node:fs").readFileSync(
+  require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/jsbradge-runner.cjs"),
+  "utf8",
+);
+assert.match(jsbradgeRunnerSource, /commercialChurnCallable: null/u);
+assert.match(jsbradgeRunnerSource, /CallableVariant\.create\(state\.signalCallback\)/u);
+assert.match(jsbradgeRunnerSource, /commercialChurnCallable\.dispose\(\)/u);
 
 const frame = evidence.contract.commercialWorkloads.find(item => item.id === "frame_mixed");
 assert.equal(frame.persistentNativeWrappers, 512);

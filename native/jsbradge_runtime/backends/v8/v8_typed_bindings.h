@@ -81,15 +81,15 @@ void dispatch_v8_generated_required_object_method(
 bool dispatch_v8_generated_zero_arg_bool_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectBoolMethodThunk direct_thunk);
+    JsBradgeTypedDirectBoolScalarThunk direct_thunk);
 int64_t dispatch_v8_generated_zero_arg_int_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectIntMethodThunk direct_thunk);
+    JsBradgeTypedDirectIntScalarThunk direct_thunk);
 double dispatch_v8_generated_zero_arg_float_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectFloatMethodThunk direct_thunk);
+    JsBradgeTypedDirectFloatScalarThunk direct_thunk);
 void dispatch_v8_generated_bool_arg_void_method(
     v8::Local<v8::Object> receiver,
     bool value,

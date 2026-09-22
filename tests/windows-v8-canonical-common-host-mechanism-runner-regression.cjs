@@ -26,16 +26,25 @@ assert.equal(COMMON_HOST_BUILD_TYPE, "template-release-headless");
 assert.deepEqual(parseArgs(["--run-id", "formal-once"]), { runId: "formal-once" });
 assert.throws(() => parseArgs(["--batch-count", "2"]), /unknown_argument/u);
 assert.throws(() => parseArgs(["--prior-input", "old.json"]), /unknown_argument/u);
+assert.deepEqual(parseArgs(["--binding-profile=speed"]), { bindingProfile: "speed" });
+assert.deepEqual(parseArgs(["--binding-profile=speed", "--direct-engine-calls"]), {
+  bindingProfile: "speed",
+  directEngineCalls: true,
+});
+assert.throws(() => parseArgs(["--binding-profile=invalid"]), /binding profile/u);
+assert.throws(() => parseArgs(["--binding-profile="]), /binding profile/u);
+assert.throws(() => parseArgs(["--binding-profile=speed", "--binding-profile=compact"]), /duplicate_argument/u);
+assert.throws(() => parseArgs(["--runtime-dll"]), /missing_argument_value/u);
 assert.equal(
   packageJson.scripts["benchmark:windows-v8-canonical-mechanisms"],
   "node tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs",
 );
 assert.equal(
   packageJson.scripts["validate:windows-v8-canonical-admission"],
-  "npm run validate:engine-typed-host-windows-stage-artifacts && npm run validate:windows-v8-canonical-common-host",
+  "node tools/windows-v8-canonical-commercial/validate-admission.cjs",
 );
 for (const marker of [
-  "godot.windows.template_release.x86_64.godotjs462typeddual.exe",
+  "godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe",
   "common-host.provenance.json",
   "jsbradge-windows-v8-canonical-independent-process-sampling-v1",
   "independentProcessPerSample",

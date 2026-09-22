@@ -9781,8 +9781,16 @@ function installGodotBuiltinMethodFacades() {
         return getGodotRuntimeBridge().callBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["RID"], GODOT_FULL_BUILTIN_METHOD_IDS["RID.get_id"], this, []);
     });
     // @generated-builtin-facade Callable.create
+    // @generated-callable-function-factory Callable.create(Function)
     installGodotBuiltinMethodFacade(CallableVariant, "create", "Callable.create", function (variant, method) {
-        return getGodotRuntimeBridge().callStaticBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], GODOT_FULL_BUILTIN_METHOD_IDS["Callable.create"], [variant, method]);
+        if (typeof variant === "function" && method === undefined) {
+            const factory = getGodotRuntimeBridge().createCallableFromFunction;
+            if (typeof factory !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native callable function factory is not installed.");
+            }
+            return factory(variant);
+        }
+        return getGodotRuntimeBridge().callStaticBuiltinMethod(GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], GODOT_FULL_BUILTIN_METHOD_IDS["Callable.create"], method === undefined ? [variant] : [variant, method]);
     });
     // @generated-builtin-facade Callable.callv
     installGodotBuiltinMethodFacade(CallableVariant.prototype, "callv", "Callable.callv", function (arguments_) {

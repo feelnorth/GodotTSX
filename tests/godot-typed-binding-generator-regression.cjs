@@ -117,6 +117,20 @@ assert.match(facade, /getInstanceId\(\):\s*GodotInt64/);
 assert.match(facade, /type GodotInt64/);
 assert.match(facade, /get position\(\):\s*Vector2/);
 assert.match(facade, /get color\(\):\s*Color/);
+assert.match(
+  facade,
+  /play\([^)]*\)[\s\S]*?if \(arguments\.length === 0\) \{[\s\S]*?nativeMethod\.call\(nativeObject\)[\s\S]*?nativeMethod\.apply\(nativeObject,/u,
+  "Generated direct methods with optional arguments must skip array/slice/apply for the omitted-default shape while retaining the existing non-zero-arity path.",
+);
+assert.ok(
+  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length > 0,
+  "Generated speed-only facade branches must carry an explicit profile marker.",
+);
+assert.equal(
+  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length,
+  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END/g) || []).length,
+  "Generated speed-only facade markers must be balanced.",
+);
 assert.equal(manifest.schemaVersion, 1);
 assert.ok(manifest.typedFastPathMembers.includes("RigidBody3D.apply_central_impulse"));
 assert.ok(manifest.variantSlowPathMembers.includes("ProjectSettings.get_setting"));

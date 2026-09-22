@@ -34,6 +34,10 @@ const runtimeSources = fs.readFileSync(
   path.join(root, "native/jsbradge_runtime/build/scons/runtime_sources.py"),
   "utf8",
 );
+const dispatchDiagnostic = fs.readFileSync(
+  path.join(root, "tests/run-v8-fast-api-dispatch-diagnostic.cjs"),
+  "utf8",
+);
 
 function functionBody(source, signature) {
   const start = source.indexOf(signature);
@@ -56,6 +60,7 @@ assert.match(bindings, /v8::FunctionTemplate::New\([\s\S]*?fast_c_function\)/u);
 assert.match(bindings, /#include\s+"\.\.\/\.\.\/generated\/godot_v8_fast_bindings\.h"/u);
 assert.match(runtimeSources, /generated\/godot_v8_fast_bindings\.cpp/u);
 assert.match(generatedHeader, /generated_v8_fast_method/u);
+assert.match(generatedHeader, /generated_v8_zero_arg_scalar_method/u);
 assert.match(generatedSource, /v8::CFunction::Make\(jsb_v8_fast_required_object_/u);
 assert.match(generatedSource, /v8::CFunction::Make\(jsb_v8_fast_zero_arg_bool_/u);
 assert.match(generatedSource, /v8::CFunction::Make\(jsb_v8_fast_zero_arg_int_/u);
@@ -128,8 +133,10 @@ assert.equal(
   "Both constructor prototypes and external object templates must call the single signature-family eligibility rule.",
 );
 const enabled = functionBody(bindings, "bool v8_fast_api_enabled(");
-assert.match(enabled, /std::getenv\("JSBRADGE_V8_FAST_API"\)/u);
-assert.match(enabled, /std::string\(configured\)\s*!=\s*"0"/u);
+assert.match(enabled, /return false;/u,
+  "Fast API 在无重入/分配/错误等价性证明前必须统一隔离。");
+assert.doesNotMatch(enabled, /getenv|return true|configured/u,
+  "环境变量不得绕过 Fast API 安全隔离。");
 assert.doesNotMatch(fastMethod, /getenv|JSBRADGE_V8_FAST_API/u);
 
 const collectSignature = "function collectV8FastRequiredObjectMethods(";
@@ -172,6 +179,8 @@ assert.match(emitter, /collectV8FastRequiredObjectMethods/u);
 assert.match(emitter, /collectV8FastZeroArgScalarMethods/u);
 assert.match(emitter, /collectV8FastSingleScalarArgVoidMethods/u);
 assert.match(emitter, /v8::CFunction::Make/u);
+assert.match(emitter, /zeroArgScalarEntries/u);
+assert.match(emitter, /generated_v8_zero_arg_scalar_method/u);
 assert.doesNotMatch(emitter, /Node|add_child|remove_child|allowlist/i);
 
 const generatedInfos = [...generatedSource.matchAll(
@@ -200,6 +209,57 @@ assert.match(generatedSource, /dispatch_v8_generated_zero_arg_bool_method/u);
 assert.match(generatedSource, /dispatch_v8_generated_zero_arg_int_method/u);
 assert.match(generatedSource, /dispatch_v8_generated_zero_arg_float_method/u);
 assert.match(generatedSource, /jsb_v8_fast_zero_arg_int_Node_get_child_count/u);
+assert.match(generatedSource, /V8GeneratedZeroArgScalarMethodEntry/u);
+assert.match(generatedSource, /jsb_typed_direct_zero_arg_int_call_Node_get_child_count/u);
+assert.match(generatedSource, /generated_v8_zero_arg_scalar_method/u);
+
+const scalarCallback = functionBody(
+  bindings,
+  "void v8_direct_typed_zero_arg_scalar_method_call(",
+);
+const scalarAdmission = functionBody(
+  bindings,
+  "inline bool snapshot_v8_direct_scalar_call_admission(",
+);
+for (const requiredStep of [
+  "snapshot_v8_typed_object_receiver",
+  "snapshot_v8_trusted_direct_method_dispatch",
+  "resolve_record_pointer_after_callback_validation",
+  "direct_zero_arg_scalar",
+]) {
+  assert.match(
+    scalarAdmission,
+    new RegExp(requiredStep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u"),
+    `zero-arg scalar admission must retain ${requiredStep}`,
+  );
+}
+for (const requiredStep of [
+  "V8InvocationLease",
+  "refresh_v8_typed_node_tokens_after_native_call<true>",
+]) {
+  assert.match(
+    scalarCallback,
+    new RegExp(requiredStep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u"),
+    `zero-arg scalar callback must retain ${requiredStep}`,
+  );
+}
+assert.match(scalarCallback, /args\.Length\(\)\s*!=\s*0[\s\S]*v8_direct_typed_method_call/u);
+assert.match(scalarCallback, /note_generated_method_dispatch/u);
+assert.match(scalarCallback, /note_v8_method_plan_dispatch/u);
+assert.doesNotMatch(scalarCallback, /v8_fast_api_enabled|FastApiCallbackOptions/u);
+const callbackSelection = functionBody(
+  bindings.slice(
+    bindings.lastIndexOf("v8::FunctionCallback v8_callback_for_generated_method("),
+  ),
+  "v8::FunctionCallback v8_callback_for_generated_method(",
+);
+assert.match(callbackSelection, /generated_v8_zero_arg_scalar_method/u);
+assert.match(callbackSelection, /v8_direct_typed_zero_arg_scalar_method_call/u);
+assert.ok(
+  callbackSelection.indexOf("generated_v8_zero_arg_scalar_method") <
+    callbackSelection.indexOf("generated_v8_native_method_callback"),
+  "ordinary scalar callback must be selected before the generic native signature callback.",
+);
 
 for (const [kind, dispatchName] of [
   ["bool", "dispatch_v8_generated_bool_arg_void_method"],
@@ -260,11 +320,27 @@ for (const signature of [
   );
 }
 
-for (const counter of ["fast_api_method_call_count", "fast_api_method_reject_count"]) {
+for (const counter of [
+  "builtin_method_call_count",
+  "fast_api_method_call_count",
+  "fast_api_method_reject_count",
+]) {
   assert.match(arenaHeader, new RegExp(counter, "u"));
   assert.match(arenaSource, new RegExp(counter, "u"));
 }
+assert.match(arenaHeader, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?note_builtin_method_call/u);
+assert.match(arenaSource, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?callBuiltinMethodCount/u);
+const builtinCallback = functionBody(bindings, "void v8_call_builtin_typed_method_internal(");
+assert.match(
+  builtinCallback,
+  /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?note_builtin_method_call/u,
+  "callBuiltinMethod counter must be compiled out of release builds.",
+);
 assert.match(arenaHeader, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?note_fast_api_method_result/u);
 assert.match(arenaSource, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?fastApiMethodCallCount/u);
+assert.match(dispatchDiagnostic, /jsbradge\/generated\/godot\.full\.generated\.js/u);
+assert.match(dispatchDiagnostic, /jsbradge\/generated\/godot\.full\.ids\.js/u);
+assert.match(dispatchDiagnostic, /callBuiltinMethodCount/u);
 
-console.log("V8 Fast API method signature-family regression passed.");
+require("./v8-scalar-carrier-regression.cjs");
+console.log("V8 Fast API signature assets and safety quarantine regression passed.");

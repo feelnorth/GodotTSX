@@ -75,6 +75,9 @@ assert.match(client, /host->struct_size\s*<\s*sizeof\(JsBradgeEngineTypedHostV1\
 assert.match(client, /required_capabilities/u);
 assert.match(client, /struct LoadedEngineTypedHost/u);
 assert.match(client, /g_probe_enabled/u);
+assert.match(client, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*g_call_success_count/u);
+assert.match(client, /note_engine_typed_host_call_result\(bool ok\)/u);
+assert.match(client, /if\s*\(!ok\)\s*g_call_reject_count\.fetch_add/u);
 assert.match(client, /std::call_once/u);
 assert.match(client, /if\s*\(!g_probe_enabled\.load/u);
 assert.match(client, /result\.available\s*=\s*true/u);
@@ -88,6 +91,7 @@ for (const field of [
   "hostAvailable",
   "abiValid",
   "satisfied",
+  "callSuccessCounterEnabled",
   "capabilities",
   "resolveSuccessCount",
   "resolveRejectCount",
@@ -121,6 +125,7 @@ for (const field of [
   "engineTypedHostAvailable",
   "engineTypedHostAbiValid",
   "engineTypedHostSatisfied",
+  "engineTypedHostCallSuccessCounterEnabled",
   "engineTypedHostCapabilities",
   "engineTypedHostResolveSuccessCount",
   "engineTypedHostResolveRejectCount",

@@ -72,7 +72,13 @@ def validate_runtime_variant(runtime_variant):
 
 def runtime_build_key(runtime_variant):
     variant = validate_runtime_variant(runtime_variant)
-    if variant == "v8-test-probes":
+    if variant in (
+        "v8-test-probes",
+        "v8-speed",
+        "v8-speed-test-probes",
+        "v8-speed-direct",
+        "v8-speed-direct-test-probes",
+    ):
         return variant
     return "v8" if variant == "v8" else "quickjs"
 
@@ -231,6 +237,15 @@ def configuration_name(target_name):
     return "debug" if "debug" in str(target_name) else "release"
 
 
+def validate_binding_profile(arguments, platform_name, runtime_variant):
+    profile = str(arguments.get("binding_profile", "compact"))
+    if profile not in ("compact", "speed"):
+        raise ValueError("binding_profile must be 'compact' or 'speed'.")
+    if profile == "speed" and (str(platform_name) != "windows" or str(runtime_variant) != "v8"):
+        raise ValueError("binding_profile=speed is only supported for Windows V8; other platforms remain frozen.")
+    return profile
+
+
 def configuration_dir(target_name, runtime_variant):
     configuration = configuration_name(target_name)
     variant = str(runtime_variant or "").strip()
@@ -245,7 +260,25 @@ def runtime_output_path(
     runtime_variant,
     env,
     enable_test_probes=False,
+    binding_profile="compact",
+    direct_engine_calls=False,
 ):
+    profile = validate_binding_profile({"binding_profile": binding_profile}, platform_name, runtime_variant)
+    if profile == "speed":
+        if direct_engine_calls and (
+            str(platform_name) != "windows" or
+            str(runtime_variant) != "v8"
+        ):
+            raise ValueError("direct_engine_calls is only supported for Windows V8.")
+        if enable_test_probes and str(target_name) != "template_release":
+            raise ValueError("Speed test-probes require template_release.")
+        suffix = "v8-speed"
+        if direct_engine_calls:
+            suffix += "-direct"
+        if enable_test_probes:
+            suffix += "-test-probes"
+        return os.path.join("..", "..", ".generated-checks", "native-runtime-speed", "windows",
+                            configuration_dir(target_name, suffix), "jsbradge_runtime")
     if enable_test_probes:
         if (
             str(platform_name) != "windows" or

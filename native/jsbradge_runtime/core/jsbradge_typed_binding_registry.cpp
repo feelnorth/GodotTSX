@@ -5,6 +5,8 @@
 #include "../generated/godot_typed_bindings.h"
 #include "jsbradge_typed_class_id.h"
 #include "jsbradge_typed_return.h"
+#include "jsbradge_native_method_kernel.h"
+#include "jsbradge_engine_typed_host_client.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -2261,7 +2263,8 @@ void JsBradgeTypedBindingRegistry::register_typed_method(
     uint64_t packed_array_signature,
     uint32_t declaring_class_id,
     JsBradgeTypedDisposalMode disposal_mode,
-    bool is_static) {
+    bool is_static,
+    bool container_transaction) {
   if (thunk == nullptr) {
     return;
   }
@@ -2269,11 +2272,76 @@ void JsBradgeTypedBindingRegistry::register_typed_method(
   if (declaring_class_id == 0) declaring_class_id = class_id;
   if (!is_typed_class_compatible(class_id, declaring_class_id)) return;
 
-  methods.insert(key(class_id, method_id), {thunk, declaring_class_id, disposal_mode, is_static});
+  TypedMethodEntry entry;
+  entry.thunk = thunk;
+  entry.declaring_class_id = declaring_class_id;
+  entry.disposal_mode = disposal_mode;
+  entry.is_static = is_static;
+  entry.container_transaction = container_transaction;
+  methods.insert(key(class_id, method_id), entry);
   if (disposal_mode != JsBradgeTypedDisposalMode::NONE) {
     method_disposal_modes_by_id.insert(method_id, disposal_mode);
   }
   method_packed_array_signatures.insert(key(class_id, method_id), packed_array_signature);
+}
+
+void JsBradgeTypedBindingRegistry::register_native_method(
+    uint32_t class_id,
+    const JsBradgeNativeMethodSpec &spec) {
+  if (spec.declaring_class_id == 0 || spec.method_id == 0 || spec.method_hash == 0 ||
+      spec.signature == nullptr || spec.engine_descriptor == nullptr ||
+      spec.class_name == nullptr || spec.method_name == nullptr ||
+      spec.signature->argument_count > JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS ||
+      spec.required_argument_count > spec.signature->argument_count ||
+      spec.default_count != spec.signature->argument_count - spec.required_argument_count ||
+      !is_typed_class_compatible(class_id, spec.declaring_class_id)) return;
+  const uint64_t plan_key = key(spec.declaring_class_id, spec.method_id);
+  JsBradgeBoundNativeMethodPlan *plan = nullptr;
+  JsBradgeBoundNativeMethodPlan *const *existing = native_method_plans.getptr(plan_key);
+  if (existing != nullptr) {
+    plan = *existing;
+    if (plan == nullptr || plan->spec != &spec) return;
+  } else {
+    std::unique_ptr<JsBradgeBoundNativeMethodPlan> owned(new JsBradgeBoundNativeMethodPlan);
+    owned->spec = &spec;
+    plan = owned.get();
+    native_method_plan_storage.push_back(std::move(owned));
+    native_method_plans.insert(plan_key, plan);
+  }
+  // Runtime 构造早于 Host enable；此处仅注册 spec，callback 发布前才
+  // 解析完整签名。解析失败不能静默恢复旧逐 API thunk。
+  const uint64_t method_key = key(class_id, spec.method_id);
+  const TypedMethodEntry *previous = methods.getptr(method_key);
+  if (previous != nullptr && (!previous->native_slot || previous->native_plan != plan)) return;
+  TypedMethodEntry entry;
+  entry.native_plan = plan;
+  entry.declaring_class_id = spec.declaring_class_id;
+  entry.native_slot = true;
+  methods.insert(method_key, entry);
+  method_packed_array_signatures.insert(method_key, uint64_t(0));
+}
+
+const JsBradgeBoundNativeMethodPlan *JsBradgeTypedBindingRegistry::resolve_native_method_plan(
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t declaring_class_id) {
+  TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+  if (entry == nullptr || !entry->native_slot || entry->declaring_class_id != declaring_class_id ||
+      entry->native_plan == nullptr || entry->native_plan->spec == nullptr) return nullptr;
+  JsBradgeBoundNativeMethodPlan *plan = entry->native_plan;
+  if (!plan->resolution_attempted) {
+    if (jsbradge_engine_typed_host() == nullptr) return nullptr;
+    const JsBradgeNativeMethodSpec &spec = *plan->spec;
+    plan->resolution_attempted = true;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    if (spec.signature == nullptr || spec.signature->executor == nullptr ||
+        spec.signature->executor->matches == nullptr || spec.signature->executor->prepare == nullptr ||
+        !spec.signature->executor->matches(*spec.signature)) return nullptr;
+#endif
+    plan->engine_method = jsbradge_resolve_engine_typed_method_descriptor(
+        spec.class_name, spec.method_name, spec.method_hash, *spec.engine_descriptor);
+  }
+  return plan->engine_method == nullptr ? nullptr : plan;
 }
 
 void JsBradgeTypedBindingRegistry::register_typed_property_getter(
@@ -2443,7 +2511,7 @@ JsBradgeTypedMethodThunk JsBradgeTypedBindingRegistry::resolve_typed_method_thun
     uint32_t declaring_class_id,
     JsBradgeTypedDisposalMode disposal_mode) const {
   const TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
-  if (entry == nullptr || entry->thunk == nullptr ||
+  if (entry == nullptr || entry->native_slot || entry->thunk == nullptr ||
       entry->declaring_class_id != declaring_class_id ||
       entry->disposal_mode != disposal_mode) {
     return nullptr;
@@ -2683,6 +2751,40 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
   report["propertyPtrcallDispatchCount"] = int64_t(property_ptrcall_dispatch_count);
   report["methodBindVariantCallDispatchCount"] = int64_t(method_bind_call_dispatch_count);
   report["generatedMethodDispatchCount"] = int64_t(generated_method_dispatch_count);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  report["bindingPlanBuildCount"] = int64_t(v8_method_plan_build_count);
+  report["bindingPlanDispatchCount"] = int64_t(v8_method_plan_dispatch_count);
+  report["legacyCachedAdapterCallCount"] = int64_t(legacy_cached_adapter_call_count);
+  report["nativeSlotPlanCount"] = int64_t(native_method_plan_storage.size());
+  uint64_t native_resolved_plans = 0;
+  uint64_t native_rejected_plans = 0;
+  for (const std::unique_ptr<JsBradgeBoundNativeMethodPlan> &plan : native_method_plan_storage) {
+    if (plan->engine_method != nullptr) native_resolved_plans += 1;
+    else if (plan->resolution_attempted) native_rejected_plans += 1;
+  }
+  report["nativeSlotResolvedPlanCount"] = int64_t(native_resolved_plans);
+  report["nativeSlotRejectedPlanCount"] = int64_t(native_rejected_plans);
+  report["nativeSlotValueBytes"] = int64_t(sizeof(JsBradgeNativeValue));
+  report["nativeSlotReturnBytes"] = int64_t(sizeof(JsBradgeNativeCallResult));
+  report["nativeSlotMethodSpecBytes"] = int64_t(sizeof(JsBradgeNativeMethodSpec));
+  report["nativeSlotBoundPlanLogicalBytes"] = int64_t(native_method_plan_storage.size() * sizeof(JsBradgeBoundNativeMethodPlan));
+  report["nativeSlotDispatchCount"] = int64_t(native_slot_dispatch_count);
+  report["v8NativeFullCallbackCount"] = int64_t(v8_native_full_callback_count);
+  report["v8DirectZeroArgScalarDispatchCount"] = int64_t(v8_direct_zero_arg_scalar_dispatch_count);
+  report["v8NativeCompatibilityDecodeCount"] = int64_t(v8_native_compatibility_decode_count);
+  report["v8NativeHostPtrcallCount"] = int64_t(v8_native_host_ptrcall_count);
+  report["v8StringInputDirectCount"] = int64_t(v8_string_input_direct_count);
+  report["v8StringInputLegacyCount"] = int64_t(v8_string_input_legacy_count);
+  report["nativeCallProfile"] = JSBRADGE_NATIVE_CALL_SPEED ? "speed" : "compact";
+  report["nativeSlotSpeedDispatchCount"] = int64_t(native_slot_speed_dispatch_count);
+  report["nativeSlotArgumentStorageCount"] = int64_t(native_slot_argument_storage_count);
+  report["nativeSlotNumericFrameDispatchCount"] = int64_t(native_slot_frame_dispatch_count);
+  Dictionary native_signature_dispatches;
+  for (const KeyValue<uint32_t, uint64_t> &entry : native_slot_signature_dispatch_counts) {
+    native_signature_dispatches[String::num_uint64(entry.key)] = int64_t(entry.value);
+  }
+  report["nativeSlotSignatureDispatchCounts"] = native_signature_dispatches;
+#endif
   report["generatedPropertyDispatchCount"] = int64_t(generated_property_dispatch_count);
   report["ptrcallDispatchMissCount"] = int64_t(ptrcall_dispatch_miss_count);
   report["activeHandleCount"] = int64_t(handle_store.active_handle_count());
@@ -2697,6 +2799,45 @@ void JsBradgeTypedBindingRegistry::note_generated_property_dispatch() {
 
 void JsBradgeTypedBindingRegistry::note_generated_method_dispatch() {
   generated_method_dispatch_count += 1;
+}
+
+JsBradgeTypedHandleStore &JsBradgeTypedBindingRegistry::method_plan_handle_store() {
+  return handle_store;
+}
+
+#if !defined(JSBRADGE_WITH_V8) || !JSBRADGE_NATIVE_CALL_SPEED || JSBRADGE_ENABLE_TEST_PROBES
+void JsBradgeTypedBindingRegistry::note_v8_method_plan_build() {
+#if JSBRADGE_ENABLE_TEST_PROBES
+  v8_method_plan_build_count += 1;
+#endif
+}
+
+void JsBradgeTypedBindingRegistry::note_v8_method_plan_dispatch() {
+#if JSBRADGE_ENABLE_TEST_PROBES
+  v8_method_plan_dispatch_count += 1;
+#endif
+}
+#endif
+
+void JsBradgeTypedBindingRegistry::note_native_slot_dispatch(
+    uint32_t signature_id,
+    bool numeric_frame_entry,
+    uint32_t argument_slot_count) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+  native_slot_dispatch_count += 1;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  native_slot_speed_dispatch_count += 1;
+#endif
+  native_slot_argument_storage_count += argument_slot_count;
+  if (numeric_frame_entry) native_slot_frame_dispatch_count += 1;
+  uint64_t *count = native_slot_signature_dispatch_counts.getptr(signature_id);
+  if (count == nullptr) native_slot_signature_dispatch_counts.insert(signature_id, uint64_t(1));
+  else *count += 1;
+#else
+  (void)signature_id;
+  (void)numeric_frame_entry;
+  (void)argument_slot_count;
+#endif
 }
 
 JsBradgeNativeVariantArena &JsBradgeTypedBindingRegistry::native_variants() {
@@ -3070,7 +3211,7 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2_valid
   }
 
   TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
-  if (entry == nullptr || entry->thunk == nullptr) {
+  if (entry == nullptr || (!entry->native_slot && entry->thunk == nullptr)) {
     return make_not_bound_error();
   }
   if (validated.method_call_kind != call_kind) {
@@ -3092,9 +3233,20 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2_valid
         "JSB_DESTRUCTIVE_METHOD_REQUIRES_DISPOSAL_TICKET");
   }
 
+  if (entry->native_slot) {
+    if (call_kind != JsBradgeTypedMethodCallKind::INSTANCE || has_output_descriptors ||
+        !validate_receiver(class_id, entry->declaring_class_id, validated)) {
+      return make_ptrcall_type_mismatch();
+    }
+    const JsBradgeBoundNativeMethodPlan *plan =
+        resolve_native_method_plan(class_id, method_id, entry->declaring_class_id);
+    if (plan == nullptr) return make_not_bound_error();
+    return jsbradge_invoke_native_method_frame(*plan, validated, frame);
+  }
+
   JsBradgeTypedCallResult ptrcall_result;
   if (call_kind == JsBradgeTypedMethodCallKind::INSTANCE &&
-      !has_output_descriptors && try_call_methodbind_ptrcall_method(
+      !entry->container_transaction && !has_output_descriptors && try_call_methodbind_ptrcall_method(
           class_id,
           method_id,
           validated,
@@ -3152,6 +3304,9 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_cached_typed_method_v
     uint32_t declaring_class_id,
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &frame) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+  legacy_cached_adapter_call_count += 1;
+#endif
   frame.clear_mutations();
   // Direct V8 dispatch has already resolved the stable record. Keep this check
   // local so the hot path does not repeat the registry lookup/compatibility walk.
@@ -3178,7 +3333,7 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_destructive_met
     JsBradgeTypedCallFrame &frame) {
   frame.clear_mutations();
   TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
-  if (entry == nullptr || entry->thunk == nullptr) {
+  if (entry == nullptr || entry->native_slot || entry->thunk == nullptr) {
     return make_not_bound_error();
   }
   if (disposal_mode == JsBradgeTypedDisposalMode::NONE ||

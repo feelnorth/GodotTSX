@@ -10,11 +10,25 @@ struct JsBradgeEngineTypedHostClientSnapshot {
   bool probe_enabled = false;
   bool available = false;
   bool abi_valid = false;
+  bool call_success_counter_enabled = false;
   uint64_t capabilities = 0;
   uint64_t resolve_success_count = 0;
   uint64_t resolve_reject_count = 0;
   uint64_t call_success_count = 0;
   uint64_t call_reject_count = 0;
+};
+
+// Runtime-local scope carried around one generated raw ptrcall.  The Host
+// never retains this address; it is consumed synchronously by the first
+// matching raw ptrcall and nested/re-entrant calls fall back to the ordinary
+// entry.
+struct JsBradgeEngineTypedPostCallContextV1 {
+  const JsBradgeEngineTypedPostCallTargetV1 *targets = nullptr;
+  uint32_t target_count = 0;
+  bool enabled = false;
+  bool consumed = false;
+  bool fused_completed = false;
+  JsBradgeEngineTypedPostCallContextV1 *previous = nullptr;
 };
 
 void jsbradge_enable_engine_typed_host_client();
@@ -69,6 +83,21 @@ bool jsbradge_call_engine_typed_raw_ptrcall(
     void *object,
     const void **arguments,
     void *return_value);
+// Scalar thunks have no object targets and do not establish a fused post-call
+// context.  This entry keeps the same Host ABI call but deliberately does not
+// inspect the caller's TLS fused context (which may belong to an outer
+// re-entrant call).
+bool jsbradge_call_engine_typed_raw_ptrcall_unfused(
+    JsBradgeEngineMethodHandleV1 method,
+    void *object,
+    const void **arguments,
+    void *return_value);
+
+bool jsbradge_engine_typed_host_supports_fused_post_call();
+void jsbradge_push_engine_typed_post_call_context(
+    JsBradgeEngineTypedPostCallContextV1 *context);
+void jsbradge_pop_engine_typed_post_call_context(
+    JsBradgeEngineTypedPostCallContextV1 *context);
 
 JsBradgeEngineTypedHostClientSnapshot jsbradge_engine_typed_host_client_snapshot();
 

@@ -9,11 +9,24 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const expectedDocs = [
   "docs/SKILL.md",
+  "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
+  "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
+  "docs/project/jsbradge-host-call-telemetry-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
+  "docs/project/jsbradge-lifecycle-source-audit-2026-09-17.md",
+  "docs/project/jsbradge-method-call-boundary-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
   "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
+  "docs/project/jsbradge-release-probe-erasure-cost-model-2026-09-17.md",
   "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+  "docs/project/jsbradge-zero-arg-scalar-callback-route-2026-09-15.md",
+  "docs/project/jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
+  "docs/project/jsbradge-zero-arg-trusted-callback-cost-model-2026-09-16.md",
   "docs/project/windows-v8-object-lifecycle-architecture.md",
   "docs/project/windows-v8-performance-acceptance.md",
   "docs/project/windows-v8-runtime-status.md",
+  "docs/superpowers/plans/2026-09-21-node-state-safepoint-journal.md",
+  "docs/superpowers/plans/2026-09-21-scalar-admission.md",
 ];
 // 交接文档正文有意记录了一个已被删除的历史文件名，因此它不进入"反引号 .md 引用必须存在"
 // 这一项内容检查；三份状态事实文档与路线裁决文档继续接受全部内容检查。
@@ -22,6 +35,57 @@ const strictReferenceDocs = expectedDocs.filter(
 );
 
 assert.deepEqual(listDocs(), expectedDocs);
+
+const finalArchitecture = read("docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md");
+for (const phrase of [
+  "generated JS 本地 fast facade",
+  "callBuiltinMethodCount=0",
+  "V8 Fast API 结构性不适用",
+  "业务销毁与桥接回收职责分开",
+  "源码核验不冒充动态测试",
+  "不取消现有孤儿 Node GC 兜底",
+  "P1/P2/P3 证明门",
+  "PropagateException",
+  "fast-api-calls-throw.js",
+  "jsbradge-platform-assumption-verification-2026-09-04.md",
+]) {
+  assert.match(finalArchitecture, new RegExp(escapeRegExp(phrase)));
+}
+for (const staleClaim of [
+  /值类型保留原生标量调用/u,
+  /builtin 的性能来源是原生绑定/u,
+  /归属仍未闭合/u,
+  /若无 JIT，Fast API 命中率为 0/u,
+]) {
+  assert.doesNotMatch(finalArchitecture, staleClaim, `最终架构仍含已被探针推翻的口径：${staleClaim}`);
+}
+
+const platformVerification = read("docs/project/jsbradge-platform-assumption-verification-2026-09-04.md");
+for (const phrase of [
+  "iOS JavaScriptCore",
+  "开发工具 NW.js",
+  "开发工具 Electron",
+  "小游戏暂不支持 GDExtension",
+  "可编译/链接",
+  "更准确说法是“不适用”",
+]) {
+  assert.match(platformVerification, new RegExp(escapeRegExp(phrase)));
+}
+
+const layerDesign = read("docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md");
+assert.match(layerDesign, /callBuiltinMethodCount=0/u);
+assert.match(layerDesign, /当前阻塞点/u);
+for (const phrase of [
+  "兼容节点 API 不检查 batch 状态，也不隐式 flush",
+  "REENTRANT_SUBMIT",
+  "commandIndex",
+  "显式固定容量",
+  "逐元素临近调用校验不得删除",
+  "净增 3,584 bytes",
+]) {
+  assert.match(layerDesign, new RegExp(escapeRegExp(phrase)));
+}
+assert.match(read("docs/project/jsbradge-product-route-go-no-go-2026-09-03.md"), /二次更正：所测 builtin 是 generated JS 本地 fast facade/u);
 
 const status = read("docs/project/windows-v8-runtime-status.md");
 const runtimeProvenance = [
@@ -37,7 +101,7 @@ const commonHostProvenance = readJson(
 );
 for (const phrase of [
   "当前可验证事实",
-  "codex/full-commercial-framework@c43b5967",
+  "codex/full-commercial-framework@040349fd",
   "Windows V8 只允许 `engine-object-host-v1` 和 `engine-typed-host-required`",
   "Runtime 不再支持 `stock-gdextension` 可选模式",
   "benchmark core 只负责固定五对进程的原始样本、等价性和 provenance",
@@ -54,7 +118,7 @@ for (const phrase of [
   "CommonJS ScriptInstance 生命周期",
   "full-property-failure-manifest.json",
   "失败时必须保留 stdout、stderr、退出状态、完整命令",
-  "主工作树已经基于当前输入重新通过完整 Windows development-stage 与统一五产物非计时准入",
+  "当前主工作树完整 Windows development-stage 与统一五产物非计时准入均以退出码 0 通过",
   "当前输入的 clean-checkout 可重建已闭合",
   "正式性能准入尚未闭合",
   "没有性能结论",
@@ -69,11 +133,13 @@ for (const phrase of [
   "70493dfe07fb44b9726df9b341d9e7fa0c0826ed3c675f1e5e16c8c541fff21f",
   "generatedReturnExplicitFreeCommitted=true",
   "windows-v8-canonical-mechanisms-20260903T081206Z-39948",
+  "windows-v8-canonical-mechanisms-20260903T091857Z-17784",
   "2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c",
-  "零正式进程、零 raw sample、零 provenance",
+  "没有任何 GodotJS 或 JsBradge 正式进程、raw sample、sample 或 provenance",
   "Psapi.dll!GetPerformanceInfo",
   "下一次正式 run 仍须新的单次明确授权",
   "不能宣称 Windows 已冻结或框架已达到完整商业级",
+  "callBuiltinMethodCount=0",
 ]) {
   assert.match(status, new RegExp(escapeRegExp(phrase)));
 }
@@ -88,7 +154,10 @@ for (const relativePath of [...runtimeProvenance, ...hostProvenance]) {
     `${relativePath} 的当前产物 SHA 必须同步到状态文档`,
   );
 }
-assert.match(status, /当前结论：[^\r\n]*正确性重放[^\r\n]*主工作树[^\r\n]*完整 Windows development-stage[^\r\n]*统一五产物非计时准入[^\r\n]*r3 clean-checkout 可重建[^\r\n]*已闭合/u);
+// 状态文档必须能如实记录重建后的待验状态，不能强迫新 DLL 继承上批通过结论。
+// 本轮只重建 speed/compact Runtime 并做限定非计时诊断；完整 stage 结果不能从上一产物继承。
+assert.match(status, /(?:当前正式结论：[^\r\n]*windows-v8-canonical-mechanisms-20260921T012854Z-30496[^\r\n]*八项闭合／允许标志均为 false|当前产物：[^\r\n]*本次正式性能消费 speed release)/u);
+assert.match(status, /(?:当前结论|补充结论)：[^\r\n]*上一批 r3 clean-checkout[^\r\n]*不能冒充当前未提交增量/u);
 assert.doesNotMatch(status, /当前结论：[^\r\n]*正式性能准入[^\r\n]*已闭合/u);
 
 const architecture = read("docs/project/windows-v8-object-lifecycle-architecture.md");

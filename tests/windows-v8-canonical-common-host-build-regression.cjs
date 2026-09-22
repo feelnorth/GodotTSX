@@ -68,11 +68,11 @@ for (const marker of [
 }
 assert.equal(
   packageJson.scripts["build:windows-v8-canonical-common-host"],
-  "node tools/windows-v8-canonical-commercial/build-common-host.cjs",
+  "node tools/windows-v8-canonical-commercial/build-common-host-shared-v8.cjs",
 );
 assert.equal(
   packageJson.scripts["validate:windows-v8-canonical-common-host"],
-  "node tools/windows-v8-canonical-commercial/build-common-host.cjs --check",
+  "node tools/windows-v8-canonical-commercial/build-common-host-shared-v8.cjs --check",
 );
 assert.doesNotMatch(source, /module_GodotJS_enabled=no/u);
 assert.doesNotMatch(source, /target=editor/u);

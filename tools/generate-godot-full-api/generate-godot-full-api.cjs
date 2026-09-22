@@ -972,6 +972,10 @@ function emitBuiltinMethodFacades(registry) {
       const publicName = safePublicName(method.name, usedNames);
       const { args } = builtinMethodArgs(method);
       const returnType = tsType(method.returnType);
+      const callableFunctionFactory = cls.name === "Callable" && method.name === "create" && method.isStatic;
+      const facadeArgs = callableFunctionFactory
+        ? "variant: GodotVariant | GodotCallableFunction, method?: string"
+        : args;
       const classKey = JSON.stringify(builtinClassKey(cls));
       const methodKeyText = JSON.stringify(builtinMethodKey(cls, method));
       const target = method.isStatic ? host.exportName : `${host.exportName}.prototype`;
@@ -982,6 +986,9 @@ function emitBuiltinMethodFacades(registry) {
         throw new Error(`Native builtin facade mapping '${builtinKey}' expected '${expectedNativePublicName}', got '${publicName}'.`);
       }
       lines.push(`  // @generated-builtin-facade ${builtinMethodKey(cls, method)}`);
+      if (callableFunctionFactory) {
+        lines.push("  // @generated-callable-function-factory Callable.create(Function)");
+      }
       if (expectedNativePublicName !== undefined) {
         lines.push(`  // @generated-native-builtin-facade-reuse ${builtinKey}`);
       }
@@ -989,12 +996,23 @@ function emitBuiltinMethodFacades(registry) {
       lines.push(`    ${target},`);
       lines.push(`    ${JSON.stringify(publicName)},`);
       lines.push(`    ${JSON.stringify(builtinKey)},`);
-      lines.push(`    function(${method.isStatic ? "" : `this: ${receiverType}${args.length > 0 ? ", " : ""}`}${args}): ${returnType} {`);
+      lines.push(`    function(${method.isStatic ? "" : `this: ${receiverType}${facadeArgs.length > 0 ? ", " : ""}`}${facadeArgs}): ${returnType} {`);
       if (method.isStatic) {
+        if (callableFunctionFactory) {
+          lines.push("    if (typeof variant === \"function\" && method === undefined) {");
+          lines.push("      const factory = getGodotRuntimeBridge().createCallableFromFunction;");
+          lines.push("      if (typeof factory !== \"function\") {");
+          lines.push("        throw new Error(\"JSB_METHOD_NOT_BOUND: native callable function factory is not installed.\");");
+          lines.push("      }");
+          lines.push("      return factory(variant as GodotCallableFunction) as " + returnType + ";");
+          lines.push("    }");
+        }
         lines.push("    return getGodotRuntimeBridge().callStaticBuiltinMethod(");
         lines.push(`      GODOT_FULL_BUILTIN_CLASS_IDS[${classKey}],`);
         lines.push(`      GODOT_FULL_BUILTIN_METHOD_IDS[${methodKeyText}],`);
-        lines.push(`      ${builtinMethodCallArgs(method)},`);
+        lines.push(callableFunctionFactory
+          ? "      method === undefined ? [variant] : [variant, method],"
+          : `      ${builtinMethodCallArgs(method)},`);
         lines.push(`    ) as ${returnType};`);
         lines.push("    },");
         lines.push("  );");
@@ -1276,6 +1294,11 @@ function emitDeclarationBuiltinMethodFacades(registry) {
     for (const method of cls.methods || []) {
       const publicName = safePublicName(method.name, usedNames);
       const { args } = builtinMethodArgs(method);
+      if (cls.name === "Callable" && method.name === "create" && method.isStatic) {
+        staticLines.push(`    function create(fn: GodotCallableFunction): ${tsType(method.returnType)};`);
+        staticLines.push(`    function create(variant: GodotVariant, method: string): ${tsType(method.returnType)};`);
+        continue;
+      }
       (method.isStatic ? staticLines : instanceLines).push(
         `    ${method.isStatic ? "function " : ""}${publicName}(${args}): ${tsType(method.returnType)};`,
       );

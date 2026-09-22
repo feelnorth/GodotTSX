@@ -227,8 +227,9 @@ assert.doesNotMatch(
 assert.match(v8ArenaHeader, /V8TypedObjectRecord \*owner_record/, "V8 typed opaque must point back to its Runtime-private wrapper record.");
 assert.match(v8Arena, /record->opaque\.owner_record = record/, "V8 typed object creation must not scan wrapper records to find itself.");
 assert.match(v8, /cached_v8_name_x/, "V8 Vector3 conversion must reuse cached field names.");
-assert.match(v8, /v8_known_signal_to_string_name/, "Generated signal hot paths must avoid repeated string conversion for known signals.");
-assert.match(v8, /class_has_known_generated_signal/, "Known generated signals must avoid Object::has_signal on hot paths.");
+assert.match(v8, /v8_value_to_string_name/, "StringName inputs must share the arena-level conversion cache.");
+assert.match(v8Arena, /V8TypedObjectArena::string_name_from_v8/, "V8 StringName conversion must use the bounded arena cache.");
+assert.doesNotMatch(v8, /KnownGeneratedSignalId|cached_signal_name_|class_has_known_generated_signal/, "StringName conversion must not contain benchmark-name allowlists.");
 assert.match(
   generatedCpp,
   /jsb_typed_get_Node_name[\s\S]*?target->get_name\(\)/,

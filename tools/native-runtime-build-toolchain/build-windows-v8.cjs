@@ -7,6 +7,7 @@ const path = require("node:path");
 const {
   createBuildInputSnapshot,
   createWindowsV8BuildDescriptor,
+  windowsV8RuntimeArtifactDefinition,
   windowsV8RuntimeBuildInputPaths,
   writeNativeRuntimeArtifactProvenance,
 } = require("./native-runtime-artifact-freshness.cjs");
@@ -15,6 +16,11 @@ const root = path.resolve(__dirname, "..", "..");
 const cliArguments = process.argv.slice(2);
 const debug = cliArguments.includes("--debug");
 const testProbes = cliArguments.includes("--test-probes");
+const directEngineCalls = cliArguments.includes("--direct-engine-calls");
+const profileArguments = cliArguments.filter(argument => argument.startsWith("--binding-profile="));
+if (profileArguments.length > 1) throw new Error("Windows V8 binding profile may only be selected once.");
+const bindingProfile = profileArguments.length === 0 ? "compact" : profileArguments[0].slice("--binding-profile=".length);
+createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls });
 const jobsArguments = cliArguments.filter(argument => argument.startsWith("--jobs="));
 if (jobsArguments.length > 1) {
   throw new Error("Windows V8 build jobs may only be selected once.");
@@ -28,6 +34,8 @@ if (!Number.isSafeInteger(jobs) || jobs < 1) {
 const unknownArguments = cliArguments.filter(argument =>
   argument !== "--debug" &&
   argument !== "--test-probes" &&
+  argument !== "--direct-engine-calls" &&
+  !argument.startsWith("--binding-profile=") &&
   !argument.startsWith("--jobs=")
 );
 if (unknownArguments.length > 0) {
@@ -43,19 +51,11 @@ if (process.platform !== "win32") {
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
 const v8BackendRoot = path.join(root, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
 const target = debug ? "template_debug" : "template_release";
-const artifactPath = debug
-  ? path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll")
-  : testProbes
-    ? path.join(root, ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "jsbradge_runtime.dll")
-    : path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
-const artifactLabel = debug
-  ? "windows-debug-v8"
-  : testProbes
-    ? "windows-release-v8-test-probes"
-    : "windows-release-v8";
-const build = createWindowsV8BuildDescriptor({
+const { artifactPath, artifactLabel, build } = windowsV8RuntimeArtifactDefinition(root, {
   target,
   testProbes,
+  bindingProfile,
+  directEngineCalls,
 });
 const buildInputPaths = windowsV8RuntimeBuildInputPaths(root, { target });
 createBuildInputSnapshot(root, buildInputPaths);
@@ -71,6 +71,8 @@ const sconsArguments = [
   "runtime_variant=v8",
   `v8_backend_root=${v8BackendRoot}`,
   `enable_test_probes=${testProbes ? "yes" : "no"}`,
+  `binding_profile=${bindingProfile}`,
+  `direct_engine_calls=${directEngineCalls ? "yes" : "no"}`,
 ];
 
 const result = childProcess.spawnSync(resolvePython(), sconsArguments, {

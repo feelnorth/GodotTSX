@@ -60,7 +60,7 @@ assert.match(
 
 for (const signature of [
   "void v8_typed_method_call(",
-  "void v8_direct_typed_method_call(",
+  "void dispatch_v8_legacy_method_plan(",
   "void v8_call_singleton_typed_method(",
   "void v8_call_utility_function(",
   "void v8_call_builtin_typed_method_internal(",
@@ -96,7 +96,6 @@ assert.doesNotMatch(
 );
 
 for (const [snapshotType, snapshotFunction] of [
-  ["V8DirectMethodDispatchSnapshot", "bool snapshot_v8_direct_method_dispatch("],
   ["V8DirectPropertyDispatchSnapshot", "bool snapshot_v8_direct_property_dispatch("],
 ]) {
   const declaration = bindings.match(
@@ -129,7 +128,7 @@ for (const signature of [
   );
 }
 
-const directMethod = findFunctionBody(bindings, "void v8_direct_typed_method_call(");
+const directMethod = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan(");
 assert.match(
   directMethod,
   /conversion_may_have_reentered\s*=\s*conversion_may_have_reentered\s*\|\|[\s\S]*?argument_snapshot->conversion_may_have_reentered/u,
@@ -137,9 +136,14 @@ assert.match(
 );
 assert.match(
   directMethod,
-  /if\s*\(\s*conversion_may_have_reentered\s*&&[\s\S]*?snapshot_v8_direct_method_dispatch/u,
+  /if\s*\(\s*conversion_may_have_reentered\s*\)[\s\S]*?snapshot_v8_direct_method_dispatch/u,
   "direct methods must refresh callback metadata only after a potentially reentrant conversion",
 );
+
+assert.doesNotMatch(bindings, /V8DirectMethodDispatchSnapshot|dispatch_snapshot\.methods/u,
+  "单目标计划不得恢复候选数组快照");
+assert.match(directMethod, /revalidated_plan\.plan != dispatch_snapshot\.plan/u,
+  "重入后必须确认仍是原不可变计划");
 
 console.log("V8 typed call argument snapshot buffer regression passed.");
 

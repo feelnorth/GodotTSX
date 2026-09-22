@@ -360,6 +360,53 @@ uint8_t call_raw_ptrcall(
   return 1;
 }
 
+uint8_t call_raw_ptrcall_with_binding_state(
+    JsBradgeEngineMethodHandleV1 method_handle,
+    JsBradgeEngineObjectPtrV1 object,
+    const void **arguments,
+    void *return_value,
+    const JsBradgeEngineTypedPostCallTargetV1 *targets,
+    uint32_t target_count) {
+  if (target_count > 0 && targets == nullptr) return 0;
+  if (!call_raw_ptrcall(method_handle, object, arguments, return_value)) return 0;
+  for (uint32_t index = 0; index < target_count; index += 1) {
+    const JsBradgeEngineTypedPostCallTargetV1 &target = targets[index];
+    if (target.out_status != nullptr) {
+      *target.out_status =
+          JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_QUERY_ERROR;
+    }
+    if (target.struct_size < sizeof(JsBradgeEngineTypedPostCallTargetV1) ||
+        target.object_host == nullptr ||
+        target.object_host_session == nullptr ||
+        target.object == nullptr ||
+        target.expected_binding == nullptr ||
+        target.out_state == nullptr ||
+        target.out_status == nullptr ||
+        target.is_alive == nullptr) {
+      continue;
+    }
+    if (!target.is_alive(target.alive_context, target.expected_binding)) {
+      *target.out_status =
+          JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_NATIVE_DESTROYED;
+      continue;
+    }
+    JsBradgeObjectBindingStateV1 state{
+        uint32_t(sizeof(JsBradgeObjectBindingStateV1))};
+    const uint32_t query_result = target.object_host->query_binding_state(
+        target.object_host_session,
+        target.object,
+        target.expected_binding,
+        &state);
+    if (query_result != JSBRADGE_OBJECT_HOST_OK ||
+        (state.flags & JSBRADGE_OBJECT_BINDING_NODE) == 0) {
+      continue;
+    }
+    *target.out_state = state;
+    *target.out_status = JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_STATE;
+  }
+  return 1;
+}
+
 uint8_t call_bool_arg_void(
     JsBradgeEngineMethodHandleV1 method_handle,
     JsBradgeEngineObjectPtrV1 object,
@@ -412,7 +459,8 @@ const JsBradgeEngineTypedHostV1 *get_engine_typed_host() {
           JSBRADGE_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA |
           JSBRADGE_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS |
           JSBRADGE_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS |
-          JSBRADGE_ENGINE_TYPED_CAPABILITY_STATIC_METHOD,
+          JSBRADGE_ENGINE_TYPED_CAPABILITY_STATIC_METHOD |
+          JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE,
       resolve_method,
       call_bool_arg_void,
       call_int_arg_void,
@@ -425,6 +473,7 @@ const JsBradgeEngineTypedHostV1 *get_engine_typed_host() {
       call_float_arg_discard,
       resolve_method_descriptor,
       call_raw_ptrcall,
+      call_raw_ptrcall_with_binding_state,
   };
   return &host;
 }

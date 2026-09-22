@@ -5,12 +5,14 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 
 const nativeRuntimeRelativeDir = path.join("native", "jsbradge_runtime");
-const sourceExtensions = new Set([".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".py"]);
+const sourceExtensions = new Set([".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".inc", ".py"]);
 const sourceFileNames = new Set(["SConstruct", "SConscript"]);
 
 function createWindowsV8BuildDescriptor({
   target = "template_release",
   testProbes = false,
+  bindingProfile = "compact",
+  directEngineCalls = false,
   ...unsupported
 } = {}) {
   if (target !== "template_release" && target !== "template_debug") {
@@ -24,6 +26,15 @@ function createWindowsV8BuildDescriptor({
   if (typeof testProbes !== "boolean") {
     throw new TypeError("Windows V8 testProbes provenance flag must be boolean.");
   }
+  if (bindingProfile !== "compact" && bindingProfile !== "speed") {
+    throw new Error(`Unsupported Windows V8 binding profile: ${bindingProfile}`);
+  }
+  if (typeof directEngineCalls !== "boolean") {
+    throw new TypeError("Windows V8 directEngineCalls provenance flag must be boolean.");
+  }
+  if (directEngineCalls && bindingProfile !== "speed") {
+    throw new Error("Windows V8 directEngineCalls requires bindingProfile=speed.");
+  }
   if (target === "template_debug" && testProbes) {
     throw new Error("Windows V8 debug and test-probe provenance modes are separate.");
   }
@@ -34,6 +45,24 @@ function createWindowsV8BuildDescriptor({
     runtimeVariant: "v8",
     lifetimeBackend: "engine-object-host-v1",
     testProbes,
+    bindingProfile,
+    directEngineCalls,
+  };
+}
+
+function windowsV8RuntimeArtifactDefinition(root, options = {}) {
+  const build = createWindowsV8BuildDescriptor(options);
+  const configuration = build.target === "template_debug" ? "debug" : "release";
+  const suffix = `v8${build.bindingProfile === "speed" ? "-speed" : ""}${build.directEngineCalls ? "-direct" : ""}${build.testProbes ? "-test-probes" : ""}`;
+  const parent = build.bindingProfile === "speed"
+    ? path.join(root, ".generated-checks", "native-runtime-speed", "windows")
+    : build.testProbes
+      ? path.join(root, ".generated-checks", "native-runtime-test-probes", "windows")
+      : path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows");
+  return {
+    artifactPath: path.join(parent, `${configuration}-${suffix}`, "jsbradge_runtime.dll"),
+    artifactLabel: `windows-${configuration}-${suffix}`,
+    build,
   };
 }
 
@@ -448,6 +477,7 @@ module.exports = {
   createBuildInputSnapshot,
   createNativeRuntimeSourceSnapshot,
   createWindowsV8BuildDescriptor,
+  windowsV8RuntimeArtifactDefinition,
   nativeRuntimeArtifactProvenancePath,
   windowsV8RuntimeBuildInputPaths,
   writeNativeRuntimeArtifactProvenance,

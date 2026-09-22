@@ -14,6 +14,13 @@ const generator = fs.readFileSync(
   "utf8",
 );
 const generated = readRepositoryGeneratedTypedBindings(root);
+const routes = JSON.parse(fs.readFileSync(path.join(root,
+  "native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
+const migrated = new Set(routes.routes.filter(item => item.route === "native-slots")
+  .map(item => `jsb_typed_call_${item.className}_${item.methodName}`));
+assert.equal(migrated.size, routes.nativeMethodCount);
+// 迁移的函数仅在非 V8 历史分支；由新生成门证明它们从 Windows 生产中排除。
+require("./v8-native-slot-generation-regression.cjs");
 
 // The Engine Typed Host branch must consume the stable raw owner first. Any
 // wrapper materialization before that branch turns the generic path back into
@@ -31,10 +38,16 @@ while ((match = functionPattern.exec(generated)) !== null) {
   });
 }
 
-const hostFunctions = functions.filter((item) =>
+const allSourceHostFunctions = functions.filter((item) =>
   item.body.includes("jsbradge_engine_typed_host()"),
 );
-assert.ok(hostFunctions.length >= 30000, `Engine Typed Host coverage unexpectedly shrank: ${hostFunctions.length}`);
+const migratedHostFunctions = allSourceHostFunctions.filter(item => migrated.has(item.name));
+assert.equal(functions.filter(item => migrated.has(item.name)).length, migrated.size,
+  "每条 migrated API 必须有且仅有一份已退出 Windows 的历史 typed 胶水");
+// 少量旧标量 thunk 经专用 helper 调 Host，函数自身没有 host marker；不能漏算或重复算。
+assert.ok(migratedHostFunctions.length <= migrated.size);
+const hostFunctions = allSourceHostFunctions.filter(item => !migrated.has(item.name));
+assert.ok(hostFunctions.length > 0, "属性/静态/事务等保留 Host 路线不可丢失");
 
 const wrapperBeforeHost = /(?:require_validated_receiver_native_ptr\s*\(|decode_object_pointer\s*<|decode_validated_object_pointer\s*<|internal::get_object_instance_binding\s*\(|ObjectDB::|dynamic_cast\s*<|_gde_internal_constructor\s*\()/u;
 const objectArgumentDecoder = /(?:decode_object_pointer|decode_validated_object_pointer)\s*</u;
@@ -76,7 +89,7 @@ assert.match(generator, /emitEngineTypedArgumentCarriers\s*\(/u);
 assert.match(generator, /decode_validated_engine_object/u);
 
 console.log(
-  `Windows V8 generated Host wrapperless 门禁通过：${hostFunctions.length} 个 Host thunk，Object 参数 raw 解码 ${hostFunctions.filter((item) => objectArgumentDecoder.test(item.body)).length} 个。`,
+  `Windows V8 wrapperless 门禁通过：${migrated.size} 个共享 native-slot API；${hostFunctions.length} 个保留 Host thunk，Object 参数 raw 解码 ${hostFunctions.filter((item) => objectArgumentDecoder.test(item.body)).length} 个。`,
 );
 
 function findMatchingBrace(source, open) {

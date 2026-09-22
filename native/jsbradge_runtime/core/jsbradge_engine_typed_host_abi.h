@@ -1,5 +1,7 @@
 #pragma once
 
+#include "jsbradge_engine_object_host_abi.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -38,6 +40,10 @@ enum JsBradgeEngineTypedCapabilityV1 {
   JSBRADGE_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS = UINT64_C(1) << 12,
   JSBRADGE_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS = UINT64_C(1) << 13,
   JSBRADGE_ENGINE_TYPED_CAPABILITY_STATIC_METHOD = UINT64_C(1) << 14,
+  // Optional speed-only entry.  It is deliberately appended to the ABI
+  // table so the existing typed ptrcall contract remains byte-for-byte
+  // stable for compact/fallback consumers.
+  JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE = UINT64_C(1) << 15,
 };
 
 enum JsBradgeEngineTypedValueKindV1 {
@@ -149,6 +155,38 @@ typedef uint8_t (*JsBradgeEngineCallRawPtrcallV1)(
     const void **arguments,
     void *return_value);
 
+enum JsBradgeEngineTypedPostCallTargetStatusV1 {
+  JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_NOT_QUERIED = 0,
+  JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_STATE = 1,
+  JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_NATIVE_DESTROYED = 2,
+  JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_QUERY_ERROR = 3,
+};
+
+typedef uint8_t (*JsBradgeEngineTypedPostCallTargetAliveV1)(
+    void *context,
+    JsBradgeObjectRecordV1 expected_binding);
+
+typedef struct JsBradgeEngineTypedPostCallTargetV1 {
+  uint32_t struct_size;
+  uint32_t reserved;
+  const JsBradgeObjectHostV1 *object_host;
+  JsBradgeObjectHostSessionV1 object_host_session;
+  JsBradgeEngineObjectPtrV1 object;
+  JsBradgeObjectRecordV1 expected_binding;
+  JsBradgeObjectBindingStateV1 *out_state;
+  uint8_t *out_status;
+  void *alive_context;
+  JsBradgeEngineTypedPostCallTargetAliveV1 is_alive;
+} JsBradgeEngineTypedPostCallTargetV1;
+
+typedef uint8_t (*JsBradgeEngineCallRawPtrcallWithBindingStateV1)(
+    JsBradgeEngineMethodHandleV1 method,
+    JsBradgeEngineObjectPtrV1 object,
+    const void **arguments,
+    void *return_value,
+    const JsBradgeEngineTypedPostCallTargetV1 *targets,
+    uint32_t target_count);
+
 typedef struct JsBradgeEngineTypedHostV1 {
   uint32_t abi_version;
   uint32_t struct_size;
@@ -165,6 +203,7 @@ typedef struct JsBradgeEngineTypedHostV1 {
   JsBradgeEngineCallFloatArgDiscardV1 call_float_arg_discard;
   JsBradgeEngineResolveMethodDescriptorV1 resolve_method_descriptor;
   JsBradgeEngineCallRawPtrcallV1 call_raw_ptrcall;
+  JsBradgeEngineCallRawPtrcallWithBindingStateV1 call_raw_ptrcall_with_binding_state;
 } JsBradgeEngineTypedHostV1;
 
 typedef const JsBradgeEngineTypedHostV1 *(*JsBradgeGetEngineTypedHostV1)(void);

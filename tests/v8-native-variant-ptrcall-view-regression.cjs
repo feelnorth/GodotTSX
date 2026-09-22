@@ -27,7 +27,7 @@ check("call frame exposes the fixed native Variant view", () => {
 });
 
 check("V8 direct records install a view without a handle or typed-value container snapshot", () => {
-  const body = functionBody(v8Source, "v8_value_to_typed_descriptor");
+  const body = functionBody(v8Source, "read_v8_typed_argument_envelope");
   const directStart = body.indexOf("is_v8_native_variant_wrapper");
   const directEnd = body.indexOf("if (inout)", directStart);
   assert.notEqual(directStart, -1);
@@ -72,7 +72,12 @@ check("MethodBind ptrcall receives the call frame and decodes container views di
     registrySource,
     "JsBradgeTypedBindingRegistry::call_typed_method_v2_validated",
   );
-  assert.match(validatedCallV2, /try_call_methodbind_ptrcall_method\([\s\S]*?frame/);
+  assert.match(validatedCallV2, /call_typed_method_v2_validated_internal\([\s\S]*?frame/);
+  const validatedCallV2Internal = functionBody(
+    registrySource,
+    "JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal",
+  );
+  assert.match(validatedCallV2Internal, /try_call_methodbind_ptrcall_method\([\s\S]*?frame/);
   const dispatch = functionBody(registrySource, "dispatch_signature_family_methodbind_ptrcall");
   assert.match(dispatch, /native_variant_view\s*\(/);
   assert.match(dispatch, /decode_ptrcall_arg\([\s\S]*?native_view/);
@@ -108,9 +113,9 @@ check("return materialization and CallOutcome preserve the original wrapper iden
 });
 
 check("wrong-runtime validation happens before a view is installed", () => {
-  const descriptorBody = functionBody(v8Source, "v8_value_to_typed_descriptor");
-  const requireIndex = descriptorBody.indexOf("require_v8_native_variant");
-  const viewIndex = descriptorBody.indexOf("native_variant_view.input");
+  const envelopeBody = functionBody(v8Source, "read_v8_typed_argument_envelope");
+  const requireIndex = envelopeBody.indexOf("require_v8_native_variant");
+  const viewIndex = envelopeBody.indexOf("native_variant_view.input");
   assert.notEqual(requireIndex, -1);
   assert.notEqual(viewIndex, -1);
   assert.ok(requireIndex < viewIndex);

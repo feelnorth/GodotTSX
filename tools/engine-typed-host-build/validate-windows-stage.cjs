@@ -8,10 +8,18 @@ const path = require("node:path");
 const {
   assertNativeRuntimeArtifactFresh,
   createWindowsV8BuildDescriptor,
+  windowsV8RuntimeArtifactDefinition,
   windowsV8RuntimeBuildInputPaths,
 } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+const profileArguments = process.argv.slice(2);
+assert.ok(profileArguments.length <= 2 && profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value) || value === "--direct-engine-calls"),
+  "Windows stage validator only accepts --binding-profile=compact|speed and --direct-engine-calls.");
+const bindingProfile = profileArguments.find(value => value.startsWith("--binding-profile="))?.slice("--binding-profile=".length) || "compact";
+const directEngineCalls = profileArguments.includes("--direct-engine-calls");
+assert.ok(!directEngineCalls || bindingProfile === "speed",
+  "--direct-engine-calls requires --binding-profile=speed.");
 const buildInputPaths = windowsV8RuntimeBuildInputPaths(root);
 const expectedEngineTypedHostAbiSha256 = sha256(
   path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h"),
@@ -19,24 +27,10 @@ const expectedEngineTypedHostAbiSha256 = sha256(
 const expectedEngineObjectHostAbiSha256 = sha256(
   path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h"),
 );
-const artifacts = [
-  {
-    label: "windows-release-v8",
-    path: path.join(
-      root,
-      "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll",
-    ),
-    testProbes: false,
-  },
-  {
-    label: "windows-release-v8-test-probes",
-    path: path.join(
-      root,
-      ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll",
-    ),
-    testProbes: true,
-  },
-];
+const artifacts = [false, true].map(testProbes => {
+  const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile, testProbes, directEngineCalls });
+  return { label: artifact.artifactLabel, path: artifact.artifactPath, testProbes };
+});
 
 const evidence = artifacts.map((artifact) => {
   const freshness = assertNativeRuntimeArtifactFresh({
@@ -44,7 +38,7 @@ const evidence = artifacts.map((artifact) => {
     artifactPath: artifact.path,
     artifactLabel: artifact.label,
     requireProvenance: true,
-    expectedBuild: createWindowsV8BuildDescriptor({ testProbes: artifact.testProbes }),
+    expectedBuild: createWindowsV8BuildDescriptor({ testProbes: artifact.testProbes, bindingProfile, directEngineCalls }),
     buildInputPaths,
   });
   assert.equal(freshness.fresh, true);
@@ -60,6 +54,8 @@ const evidence = artifacts.map((artifact) => {
 });
 
 assert.notEqual(evidence[0].sha256, evidence[1].sha256, "正式 DLL 与 test-probes DLL 不得相同");
+assert.equal(evidence[0].provenance.sourceFingerprint, evidence[1].provenance.sourceFingerprint,
+  "Selected release and test-probes must come from the same Runtime source.");
 for (const item of evidence) {
   assert.equal(item.provenance.engineTypedHostAbiSha256, expectedEngineTypedHostAbiSha256);
   assert.equal(item.provenance.engineObjectHostAbiSha256, expectedEngineObjectHostAbiSha256);

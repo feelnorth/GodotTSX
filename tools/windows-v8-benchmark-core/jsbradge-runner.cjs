@@ -6,6 +6,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { buildStartupEnvironment, prepareStartupEnvironment, startupEnvironmentEvidence } = require("./startup-environment.cjs");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const {
   assertStrictJsonDomain,
@@ -26,6 +27,7 @@ const {
   assertArtifactsIdentical,
   assertNativeRuntimeArtifactFresh,
   createWindowsV8BuildDescriptor,
+  windowsV8RuntimeArtifactDefinition,
   windowsV8RuntimeBuildInputPaths,
 } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const {
@@ -155,9 +157,12 @@ function createJsBradgeBenchmarkProject(options = {}) {
   const runtimeArtifactEvidence = copyRequiredProjectFiles(projectDir, {
     typedHostMode,
     runtimeArtifactPath: options.runtimeArtifactPath,
+    expectedRuntimeArtifactSha256: options.expectedRuntimeArtifactSha256,
     runtimeArtifactValidation: options.runtimeArtifactValidation,
     runtimeArtifactEvidence: options.runtimeArtifactEvidence,
     expectedTestProbes: options.expectedTestProbes,
+    bindingProfile: options.bindingProfile,
+    directEngineCalls: options.directEngineCalls === true,
   });
   const evidenceExtension = stageBenchmarkEvidenceExtension(projectDir);
 
@@ -165,7 +170,7 @@ function createJsBradgeBenchmarkProject(options = {}) {
   writeFile(path.join(projectDir, "scenes/windows_v8_benchmark/windows_v8_benchmark.tscn"), benchmarkSceneSource());
   writeFile(path.join(projectDir, "scripts/ts/WindowsV8Benchmark.ts"), benchmarkTsSource());
   writeFile(path.join(projectDir, "tests/headless_windows_v8_benchmark_validation.gd"), benchmarkValidationSource());
-  const buildResult = writeBenchmarkSampleBundle(sampleDir);
+  const buildResult = writeBenchmarkSampleBundle(sampleDir, options.bindingProfile);
   const stagingManifestPath = path.join(projectDir, "jsbradge-windows-benchmark-staging.json");
   fs.rmSync(stagingManifestPath, { force: true });
   const stagingBeforeManifest = inspectWindowsBenchmarkProjectStaging(rootDir, projectDir);
@@ -174,6 +179,7 @@ function createJsBradgeBenchmarkProject(options = {}) {
     JSON.stringify({
       schema: "jsbradge-windows-benchmark-minimal-staging-v1",
       platform: "windows",
+      bindingProfile: buildResult.bindingProfile,
       measuredScope: "all-required-project-and-sample-files-excluding-this-manifest",
       measuredFileCount: stagingBeforeManifest.fileCount,
       measuredTotalBytes: stagingBeforeManifest.totalBytes,
@@ -215,6 +221,7 @@ function createJsBradgeBenchmarkProject(options = {}) {
     manifestPath: path.join(sampleDir, "jsbradge.bundle.json"),
     entryPath: path.join(sampleDir, "entry.js"),
     resources: buildResult.resources,
+    bindingProfile: buildResult.bindingProfile,
     evidenceExtension,
     runtimeArtifactEvidence,
     stagingEvidence,
@@ -443,8 +450,7 @@ function buildJsBradgeRunnerCommand(options = {}) {
       "res://tests/headless_windows_v8_benchmark_validation.gd",
     ],
     env: {
-      ...process.env,
-      ...(options.env || {}),
+      ...buildStartupEnvironment("jsbradge", outputPath, options.inheritProcessEnv === false ? {} : process.env, options.env),
       JSBRADGE_ENGINE_TYPED_HOST_MODE: typedHostMode,
       JSBRADGE_JS_SAMPLE_OUTPUT: outputPath,
       JSBRADGE_BENCHMARK_BUILD_TYPE: options.buildType || "editor-headless",
@@ -492,6 +498,7 @@ function runJsBradgeBenchmark(options = {}) {
     provenancePath,
     runtimeLibraryKey: "windows.debug.x86_64",
   };
+  prepareStartupEnvironment(command.env, "jsbradge");
   const preRunEvidence = prepareBenchmarkRunEvidence(evidenceOptions);
   const startedAt = new Date().toISOString();
   const result = runWindowsScheduledProcessSync({
@@ -599,7 +606,7 @@ function resolveStagedRuntimeArtifactPath(projectDir) {
   return runtimeArtifactPath;
 }
 
-function writeBenchmarkSampleBundle(sampleDir) {
+function writeBenchmarkSampleBundle(sampleDir, bindingProfile = "compact") {
   const tempSourceDir = fs.mkdtempSync(path.join(os.tmpdir(), "windows-v8-benchmark-src-"));
   try {
     writeFile(path.join(tempSourceDir, "entry.js"), benchmarkEntrySource());
@@ -609,8 +616,9 @@ function writeBenchmarkSampleBundle(sampleDir) {
       sourceDir: tempSourceDir,
       outputDir: sampleDir,
       commercial: true,
+      bindingProfile,
     });
-    writeFile(path.join(sampleDir, "jsbradge.bundle.json"), benchmarkManifestSource(buildResult.resources));
+    writeFile(path.join(sampleDir, "jsbradge.bundle.json"), benchmarkManifestSource(buildResult.resources, buildResult.bindingProfile));
     return buildResult;
   } finally {
     fs.rmSync(tempSourceDir, { recursive: true, force: true });
@@ -618,14 +626,21 @@ function writeBenchmarkSampleBundle(sampleDir) {
 }
 
 function copyRequiredProjectFiles(projectDir, options = {}) {
+  const selected = windowsV8RuntimeArtifactDefinition(root, {
+    bindingProfile: options.bindingProfile === undefined ? "compact" : options.bindingProfile,
+    testProbes: options.expectedTestProbes ?? USE_TEST_PROBE_RUNTIME,
+    directEngineCalls: options.directEngineCalls === true,
+  });
   const sourceRuntimeArtifact = path.resolve(
-    options.runtimeArtifactPath || SOURCE_V8_RUNTIME_ARTIFACT,
+    options.runtimeArtifactPath || selected.artifactPath,
   );
   const sourceRuntimeEvidence = assertBenchmarkRuntimeArtifactReady({
     artifactPath: sourceRuntimeArtifact,
     validation: options.runtimeArtifactValidation,
     verifiedEvidence: options.runtimeArtifactEvidence,
     expectedTestProbes: options.expectedTestProbes,
+    bindingProfile: options.bindingProfile,
+    directEngineCalls: options.directEngineCalls === true,
   });
   const addonDir = path.join(projectDir, "addons", "jsbradge_runtime");
   const v8Dir = path.join(projectDir, "addons", "jsbradge_runtime", "bin", "windows", "release-v8");
@@ -641,6 +656,11 @@ function copyRequiredProjectFiles(projectDir, options = {}) {
     artifactPath: path.join(v8Dir, "jsbradge_runtime.dll"),
     artifactLabel: "windows-v8-benchmark-core-release-v8",
   })];
+  if (options.expectedRuntimeArtifactSha256 !== undefined) {
+    assert.match(options.expectedRuntimeArtifactSha256, /^[a-f0-9]{64}$/u, "Admitted Runtime SHA must be explicit");
+    assert.equal(stagedArtifactEvidence[0].sha256, options.expectedRuntimeArtifactSha256,
+      "Staged Runtime changed from the artifact admitted before sampling");
+  }
   writeFile(
     path.join(addonDir, "jsbradge_runtime.gdextension"),
     windowsBenchmarkRuntimeDescriptorSource(),
@@ -681,16 +701,28 @@ function copyRequiredProjectFiles(projectDir, options = {}) {
 }
 
 function assertBenchmarkRuntimeArtifactReady(options = {}) {
-  const artifactPath = path.resolve(options.artifactPath || SOURCE_V8_RUNTIME_ARTIFACT);
   const expectedTestProbes = options.expectedTestProbes ?? USE_TEST_PROBE_RUNTIME;
   const expectedBuild = createWindowsV8BuildDescriptor({
     testProbes: expectedTestProbes,
+    bindingProfile: options.bindingProfile === undefined ? "compact" : options.bindingProfile,
+    directEngineCalls: options.directEngineCalls === true,
   });
+  const selected = windowsV8RuntimeArtifactDefinition(root, {
+    testProbes: expectedTestProbes, bindingProfile: expectedBuild.bindingProfile,
+    directEngineCalls: expectedBuild.directEngineCalls,
+  });
+  const artifactPath = path.resolve(options.artifactPath || selected.artifactPath);
   if (options.validation === "provenance-snapshot") {
     const provenance = options.verifiedEvidence?.provenanceValidation;
     assert.ok(provenance && typeof provenance === "object", "Historical benchmark Runtime requires orchestrator-verified provenance evidence");
     assert.equal(provenance.artifactSha256, options.verifiedEvidence.sha256, "Historical benchmark Runtime evidence hash mismatch");
-    assert.deepEqual(provenance.build, expectedBuild, "Historical benchmark Runtime build evidence mismatch");
+    if (Object.hasOwn(provenance.build, "bindingProfile")) {
+      assert.deepEqual(provenance.build, expectedBuild, "Historical benchmark Runtime build evidence mismatch");
+    } else {
+      assert.equal(options.bindingProfile, undefined, "Unlabelled historical Runtime cannot be assigned a profile");
+      const { bindingProfile: _notInHistoricalEvidence, ...legacyExpectedBuild } = expectedBuild;
+      assert.deepEqual(provenance.build, legacyExpectedBuild, "Historical benchmark Runtime build evidence mismatch");
+    }
     return {
       fresh: null,
       currentWorktreeFresh: false,
@@ -707,9 +739,7 @@ function assertBenchmarkRuntimeArtifactReady(options = {}) {
   return assertNativeRuntimeArtifactFresh({
     root,
     artifactPath,
-    artifactLabel: expectedTestProbes
-      ? "windows-v8-benchmark-core-windows-release-v8-test-probes"
-      : "windows-v8-benchmark-core-windows-release-v8",
+    artifactLabel: `windows-v8-benchmark-core-windows-release-v8${expectedBuild.directEngineCalls ? "-direct" : ""}${expectedTestProbes ? "-test-probes" : ""}`,
     requireProvenance: true,
     expectedBuild,
     buildInputPaths: windowsV8RuntimeBuildInputPaths(root, {
@@ -861,12 +891,13 @@ function benchmarkSourceManifest() {
   }, null, 2);
 }
 
-function benchmarkManifestSource(resources = ["entry.js"]) {
+function benchmarkManifestSource(resources = ["entry.js"], bindingProfile = "compact") {
   return JSON.stringify({
     name: "windows-v8-benchmark",
     entry: "entry.js",
     modules: Array.from(new Set(resources)).sort(),
     owner: "typescript",
+    bindingProfile,
     requestedEngine: "v8",
     runtimePlatform: "windows",
     targetEvidenceClosed: true,
@@ -1195,6 +1226,7 @@ func _counter_snapshot(runtime: Node) -> Dictionary:
 		"engineTypedHostAbiValid": engine_typed_host.get("abiValid", null),
 		"engineTypedHostSatisfied": engine_typed_host.get("satisfied", null),
 		"engineTypedHostCapabilities": engine_typed_host.get("capabilities", null),
+		"engineTypedHostCallSuccessCounterEnabled": engine_typed_host.get("callSuccessCounterEnabled", null),
 		"engineTypedHostResolveSuccessCount": engine_typed_host.get("resolveSuccessCount", null),
 		"engineTypedHostResolveRejectCount": engine_typed_host.get("resolveRejectCount", null),
 		"engineTypedHostCallSuccessCount": engine_typed_host.get("callSuccessCount", null),
@@ -1235,6 +1267,7 @@ func _counter_snapshot_reliable(value: Dictionary) -> bool:
 		and value.get("engineTypedHostAbiValid", null) != null \
 		and value.get("engineTypedHostSatisfied", null) != null \
 		and value.get("engineTypedHostCapabilities", null) != null \
+		and value.get("engineTypedHostCallSuccessCounterEnabled", null) != null \
 		and value.get("engineTypedHostResolveSuccessCount", null) != null \
 		and value.get("engineTypedHostResolveRejectCount", null) != null \
 		and value.get("engineTypedHostCallSuccessCount", null) != null \
@@ -1283,6 +1316,7 @@ func _counter_delta(before: Dictionary, after: Dictionary) -> Dictionary:
 			"engineTypedHostAbiValid": null,
 			"engineTypedHostSatisfied": null,
 			"engineTypedHostCapabilities": null,
+			"engineTypedHostCallSuccessCounterEnabled": null,
 			"engineTypedHostResolveSuccessCount": null,
 			"engineTypedHostResolveRejectCount": null,
 			"engineTypedHostCallSuccessCount": null,
@@ -1324,6 +1358,7 @@ func _counter_delta(before: Dictionary, after: Dictionary) -> Dictionary:
 		"engineTypedHostAbiValid": bool(after.get("engineTypedHostAbiValid", false)),
 		"engineTypedHostSatisfied": bool(after.get("engineTypedHostSatisfied", false)),
 		"engineTypedHostCapabilities": int(after.get("engineTypedHostCapabilities", 0)),
+		"engineTypedHostCallSuccessCounterEnabled": bool(after.get("engineTypedHostCallSuccessCounterEnabled", false)),
 		"engineTypedHostResolveSuccessCount": int(after.get("engineTypedHostResolveSuccessCount", 0)) - int(before.get("engineTypedHostResolveSuccessCount", 0)),
 		"engineTypedHostResolveRejectCount": int(after.get("engineTypedHostResolveRejectCount", 0)) - int(before.get("engineTypedHostResolveRejectCount", 0)),
 		"engineTypedHostCallSuccessCount": int(after.get("engineTypedHostCallSuccessCount", 0)) - int(before.get("engineTypedHostCallSuccessCount", 0)),
@@ -1692,6 +1727,7 @@ function benchmarkEntrySource() {
         commercialFrameSignalConnected: false,
         commercialChurnNodes: [],
         commercialChurnPersistentNodes: [],
+        commercialChurnCallable: null,
         commercialDataArrays: [],
         commercialDataDictionaries: [],
         commercialDataPacked: [],
@@ -1704,6 +1740,7 @@ function benchmarkEntrySource() {
       state.signalCallback = function () {
         state.signalCallbackInvocationCount += 1;
       };
+      state.commercialChurnCallable = CallableVariant.create(state.signalCallback);
       state.packedDescriptors = createPackedDescriptors();
       const measurements = warmupScenariosInterleaved(state, SCENARIOS);
       const scenarios = measureScenariosInterleaved(state, measurements);
@@ -1746,6 +1783,13 @@ function benchmarkEntrySource() {
     executeCleanupSteps([
       function () { if (state) cleanupCommercialFrameMixed(state); },
       function () { if (state) cleanupCommercialSceneChurn(state); },
+      function () {
+        if (state && state.commercialChurnCallable &&
+            typeof state.commercialChurnCallable.dispose === "function") {
+          state.commercialChurnCallable.dispose();
+          state.commercialChurnCallable = null;
+        }
+      },
       function () { if (state) cleanupCommercialDataPipeline(state); },
       function () {
         if (state) {
@@ -2182,6 +2226,7 @@ function benchmarkLog(command, result, startedAt) {
   return [
     `startedAt=${startedAt}`,
     `command=${JSON.stringify([command.command, ...command.args])}`,
+    `userEnvironment=${JSON.stringify(startupEnvironmentEvidence(command.env))}`,
     `output=${command.env.JSBRADGE_JS_SAMPLE_OUTPUT}`,
     `exitCode=${result.status}`,
     "--- stdout ---",
@@ -2222,6 +2267,7 @@ module.exports = {
   DEFAULT_JSBRADGE_BENCHMARK_TIMEOUT_MS,
   WINDOWS_BENCHMARK_PROJECT_INPUT_BUDGET_BYTES,
   createJsBradgeBenchmarkProject,
+  copyRequiredProjectFiles,
   createJsBradgeSampleFromRaw,
   resolveStagedRuntimeArtifactPath,
   resolveJsBradgeGodotExecutable,

@@ -14,6 +14,8 @@ const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp
 const classIdSource = read("native/jsbradge_runtime/core/jsbradge_typed_class_id.cpp");
 const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
 const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const nativeKernel = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp");
+const nativeCodec = read("native/jsbradge_runtime/core/jsbradge_native_method_codec.h");
 const handlesHeader = read("native/jsbradge_runtime/core/jsbradge_typed_handles.h");
 const handlesSource = read("native/jsbradge_runtime/core/jsbradge_typed_handles.cpp");
 const typedGenerator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
@@ -146,7 +148,7 @@ check("every non-destructive public callback has one validated receiver and no s
     "void v8_typed_property_set(",
     "void v8_typed_signal_connect(",
     "void v8_typed_signal_is_connected(",
-    "void v8_direct_typed_method_call(",
+    "void dispatch_v8_legacy_method_plan(",
     "void v8_direct_typed_property_get(",
     "void v8_direct_typed_property_set(",
     "void v8_direct_typed_property_get_function(",
@@ -187,7 +189,7 @@ check("every non-destructive public callback has one validated receiver and no s
   );
 
   for (const [signature, freshnessMarker, resolveMarker, nativeMarker] of [
-    ["void v8_direct_typed_method_call(", "snapshot_v8_direct_method_dispatch", "resolve_v8_typed_call_objects", "direct_v8_typed_method_to_native"],
+    ["void dispatch_v8_legacy_method_plan(", "snapshot_v8_direct_method_dispatch", "resolve_v8_typed_call_objects", "direct_v8_typed_method_to_native"],
     ["void v8_direct_typed_property_get(", "snapshot_v8_direct_property_dispatch", "decode_v8_typed_object_receiver", "direct_v8_typed_property_get_to_native"],
     ["void v8_direct_typed_property_set(", "snapshot_v8_direct_property_dispatch", "resolve_v8_typed_call_objects", "direct_v8_typed_property_set_to_native"],
     ["void v8_direct_typed_property_get_function(", "snapshot_v8_direct_property_dispatch", "decode_v8_typed_object_receiver", "direct_v8_typed_property_get_to_native"],
@@ -218,7 +220,7 @@ check("reentrant argument conversion completes before any receiver or Object arg
     ["void v8_typed_property_set(", ["snapshot_v8_typed_call_argument"]],
     ["void v8_typed_signal_connect(", ["snapshot_v8_typed_call_argument"]],
     ["void v8_typed_signal_is_connected(", ["snapshot_v8_typed_call_argument"]],
-    ["void v8_direct_typed_method_call(", ["snapshot_v8_typed_call_argument"]],
+    ["void dispatch_v8_legacy_method_plan(", ["snapshot_v8_typed_call_argument"]],
     ["void v8_direct_typed_property_set(", ["snapshot_v8_typed_property_argument"]],
     ["void v8_direct_typed_property_set_function(", ["snapshot_v8_typed_property_argument"]],
     ["void v8_direct_typed_signal_connect(", ["snapshot_v8_typed_call_argument"]],
@@ -246,47 +248,152 @@ check("direct dispatch is generated and the handcrafted benchmark switch is gone
   assert.match(generatedPtrcall, /"set_position"/);
 });
 
-check("direct generated methods cache their thunk and bypass per-call registry lookup", () => {
+check("direct generated methods bind one target and bypass the cached registry adapter", () => {
   const methodData = arenaHeader.match(/struct V8DirectTypedMethodData \{[\s\S]*?\n\};/u);
   assert.ok(methodData, "V8DirectTypedMethodData missing");
   assert.match(methodData[0], /JsBradgeTypedMethodThunk\s+thunk\s*=\s*nullptr/);
+  assert.match(methodData[0], /const JsBradgeBoundNativeMethodPlan\s*\*\s*native_plan\s*=\s*nullptr/);
+  const dispatchData = arenaHeader.match(/struct V8DirectTypedMethodDispatchData \{[\s\S]*?\n\};/u);
+  assert.ok(dispatchData, "V8DirectTypedMethodDispatchData missing");
+  assert.match(dispatchData[0], /const V8DirectTypedMethodData\s*\*\s*method\s*=\s*nullptr/);
+  assert.doesNotMatch(dispatchData[0], /std::vector|methods\s*\[/);
   assert.match(registryHeader, /resolve_typed_method_thunk\s*\(/);
   assert.match(registryHeader, /call_cached_typed_method_v2_validated\s*\(/);
 
+  // 兼容入口仍须遵守原验证合同；普通 callback 不再经这个 forwarding adapter。
   const resolver = findFunctionBody(registrySource, "JsBradgeTypedBindingRegistry::resolve_typed_method_thunk(");
   assert.match(resolver, /methods\.getptr\s*\(/);
   assert.match(resolver, /entry->thunk/);
+  assert.match(resolver, /entry->native_slot\s*\|\|\s*entry->thunk\s*==\s*nullptr/);
   const cachedCall = findFunctionBody(registrySource, "JsBradgeTypedBindingRegistry::call_cached_typed_method_v2_validated(");
   assert.match(cachedCall, /thunk\s*\(\s*handle_store\s*,\s*validated\s*,\s*frame\s*\)/u);
   assert.doesNotMatch(cachedCall, /methods\.getptr|try_call_methodbind_ptrcall_method|validate_receiver/);
 
   const arenaLookup = findFunctionBody(arenaSource, "V8TypedObjectArena::get_direct_method_data(");
   assert.match(arenaLookup, /registry->resolve_typed_method_thunk\s*\(/);
-  assert.equal(
-    Array.from(bindings.matchAll(/data == nullptr \|\| data->thunk == nullptr/g)).length,
-    2,
-    "Prototype-backed and ObjectTemplate-backed generated method installers must fail closed on a missing thunk.",
+  assert.match(
+    arenaLookup,
+    /data->thunk\s*=\s*registry\s*==\s*nullptr\s*\|\|\s*native_spec\s*!=\s*nullptr\s*\?\s*nullptr\s*:\s*registry->resolve_typed_method_thunk/u,
   );
+  assert.match(arenaLookup, /registry->resolve_native_method_plan\s*\(/);
+  assert.match(arenaLookup, /data->native_plan\s*==\s*nullptr\s*\|\|\s*data->native_plan->spec\s*!=\s*native_spec\)\s*return nullptr/u);
+  const methodVisitors = Array.from(bindings.matchAll(
+    /visit_v8_generated_typed_methods\(\s*class_id,\s*\[\]\(const JsBradgeGeneratedTypedMethodInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
+  ));
+  assert.equal(methodVisitors.length, 2, "prototype and object-template method visitors must be present");
+  for (const visitor of methodVisitors) {
+    assert.match(
+      visitor[1],
+      /if\s*\(data\s*==\s*nullptr\s*\|\|\s*\(data->thunk\s*==\s*nullptr\s*&&\s*data->native_plan\s*==\s*nullptr\)\)\s*\{\s*context->ok\s*=\s*false;\s*return;/u,
+      "each generated installer must fail closed unless its fixed thunk or resolved native plan exists",
+    );
+  }
+  const addTarget = findFunctionBody(arenaSource, "V8TypedObjectArena::add_direct_method_candidate(");
+  assert.match(addTarget, /if\s*\(dispatch->method\s*==\s*nullptr\)\s*\{\s*dispatch->method\s*=\s*method;/u);
+  for (const field of ["declaring_class_id", "method_id", "thunk", "native_plan", "disposal_mode", "container_transaction"]) {
+    assert.ok(addTarget.includes(`candidate->${field} == method->${field}`), `duplicate method must preserve ${field}`);
+  }
+  assert.equal(countMatches(addTarget, /dispatch->method\s*=\s*method\s*;/g), 1);
+
   const directCall = findFunctionBody(bindings, "bool direct_v8_typed_method_to_native(");
-  assert.match(directCall, /method_data\.thunk/);
-  assert.match(directCall, /call_cached_typed_method_v2_validated\s*\(/);
+  assert.match(directCall, /method_data\.thunk\s*\(\s*receiver\.registry->method_plan_handle_store\s*\(\)\s*,\s*validated\s*,\s*typed_args\s*\)/u);
+  assert.doesNotMatch(directCall, /call_cached_typed_method_v2_validated\s*\(|resolve_typed_method_thunk\s*\(/);
+  for (const guard of [
+    /method_data\.thunk\s*==\s*nullptr/,
+    /receiver\.class_id\s*==\s*0/,
+    /method_data\.declaring_class_id\s*==\s*0/,
+    /validated\.method_call_kind\s*!=\s*JsBradgeTypedMethodCallKind::INSTANCE/,
+    /validated\.registry\s*!=\s*receiver\.registry/,
+    /!validated\.receiver\.resolved/,
+    /validated\.receiver\.class_id\s*!=\s*receiver\.class_id/,
+    /jsbradge_validated_engine_object\(validated\.receiver\)\s*==\s*nullptr/,
+  ]) assert.match(directCall, guard, "direct bound thunk must retain the removed adapter's local safety guards");
   assert.match(directCall, /has_output_descriptors\s*\(\)/);
+  assert.match(directCall, /use_full_registry_dispatch\s*=\s*method_data\.container_transaction\s*\|\|/);
   assert.doesNotMatch(directCall, /typed_args\.size\s*\(\)\s*==\s*method_data\.argument_count/);
   assert.match(directCall, /call_typed_method_v2_validated\s*\(/);
-  const callback = findFunctionBody(bindings, "void v8_direct_typed_method_call(");
+  assert.match(directCall, /refresh_v8_typed_node_snapshots_after_native_call\s*\(/);
+  const callback = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan(");
   assert.match(callback, /direct_v8_typed_method_to_native\s*\([\s\S]*?method_data/u);
+  const entry = findFunctionBody(bindings, "void v8_direct_typed_method_call(");
+  assert.match(entry, /if\s*\(method_data\.native_plan\s*!=\s*nullptr\)\s*\{\s*dispatch_v8_native_method_plan\(args, receiver_token, dispatch_snapshot\);\s*return;/u);
   assert.match(
     callback,
     /bool\s+requires_original_args\s*=\s*false[\s\S]*?if\s*\(requires_original_args\)[\s\S]*?v8::Array::New/u,
   );
   assert.match(
     callback,
-    /if\s*\(conversion_may_have_reentered\s*&&[\s\S]*?snapshot_v8_direct_method_dispatch/u,
+    /if\s*\(conversion_may_have_reentered\)\s*\{[\s\S]*?snapshot_v8_direct_method_dispatch/u,
   );
+  for (const field of ["plan", "method", "class_id"]) {
+    assert.ok(callback.includes(`revalidated_plan.${field} != dispatch_snapshot.${field}`));
+  }
   assert.match(
     directCall,
     /if\s*\(\s*!requires_original_args\s*\)[\s\S]*?typed_return_to_v8_value\s*\(/u,
   );
+});
+
+check("native plans preserve one-pass receiver validation, callback freshness, Object roles and GC convergence", () => {
+  const snapshotEntry = findFunctionBody(bindings, "bool snapshot_v8_direct_method_dispatch(");
+  assert.match(snapshotEntry, /return snapshot_v8_direct_method_dispatch_impl\(isolate, data, out, false\);/u);
+  const snapshot = findFunctionBody(bindings, "bool snapshot_v8_direct_method_dispatch_impl(");
+  assert.match(snapshot, /InternalFieldCount\(\) < JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT/u);
+  assert.match(snapshot, /decode_v8_typed_receiver_uint32\([\s\S]*?captured_epoch\)\) return false/u);
+  for (const resolverName of ["resolve_trusted_callback_slot", "resolve_callback_slot"]) {
+    assert.match(snapshot, new RegExp(resolverName + "\\(\\s*slot, V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,\\s*V8CallbackSlotRole::METHOD, captured_epoch\\)", "u"));
+  }
+  assert.match(snapshot, /dispatch->method->thunk\s*==\s*nullptr\s*&&\s*dispatch->method->native_plan\s*==\s*nullptr/u);
+  const nativeCall = findFunctionBody(bindings, "void dispatch_v8_native_method_plan(");
+  assert.doesNotMatch(nativeCall, /JsBradgeTypedCallFrame\b|call_cached_typed_method|resolve_typed_method_thunk|Object::cast_to|dynamic_cast|ensure_v8_typed_object_handle/);
+  assert.equal(countMatches(nativeCall, /decode_v8_typed_object_receiver\s*\(\s*receiver_token/g), 1);
+  assert.match(nativeCall, /decode_v8_typed_object_receiver\(object_tokens\[index\], argument, V8TypedResolveRole::OBJECT_ARGUMENT\)/u);
+  assert.match(nativeCall, /argument\.registry\s*!=\s*receiver\.registry/u);
+  assert.match(nativeCall, /dispatch_snapshot\.class_id\s*!=\s*receiver\.class_id/u);
+  for (const field of ["plan", "method", "class_id"]) {
+    assert.ok(nativeCall.includes(`revalidated_plan.${field} != dispatch_snapshot.${field}`));
+  }
+  assertInOrder(nativeCall, [
+    "snapshot_v8_native_call_argument(",
+    "if (conversion_may_have_reentered)",
+    "snapshot_v8_direct_method_dispatch(",
+    "decode_v8_typed_object_receiver(receiver_token",
+    "V8TypedResolveRole::OBJECT_ARGUMENT",
+    "dispatch_snapshot.class_id != receiver.class_id",
+    "!v8_direct_method_accepts_argument_count",
+    "jsbradge_invoke_native_method_plan(",
+    "refresh_v8_typed_node_tokens_after_native_call(",
+    "native_slot_return_to_v8(",
+  ]);
+  const invoke = findFunctionBody(nativeKernel, "bool jsbradge_invoke_native_method_plan(");
+  const validateNative = findFunctionBody(nativeKernel, "bool jsbradge_validate_native_method_call(");
+  const invokePrepared = findFunctionBody(nativeKernel, "bool jsbradge_invoke_prepared_native_method(");
+  assert.match(invoke, /if \(!jsbradge_validate_native_method_call\(plan, validated, supplied_argument_count,\s*arguments\.size\(\), arguments\.data\(\) != nullptr, result\.error\)\) return false;/u);
+  assertInOrder(invoke, ["jsbradge_validate_native_method_call(", "return jsbradge_invoke_prepared_native_method("]);
+  for (const guard of [
+    /plan\.engine_method\s*==\s*nullptr/,
+    /validated\.registry\s*==\s*nullptr/,
+    /!validated\.receiver\.resolved/,
+    /validated\.method_call_kind\s*!=\s*JsBradgeTypedMethodCallKind::INSTANCE/,
+    /jsbradge_validated_engine_object\(validated\.receiver\)\s*==\s*nullptr/,
+    /!validated\.registry->is_typed_class_compatible\(validated\.receiver\.class_id, spec->declaring_class_id\)/,
+  ]) assert.match(validateNative, guard);
+  assert.equal(countMatches(invokePrepared, /jsbradge_call_engine_typed_raw_ptrcall\s*\(/g), 1);
+  assert.doesNotMatch(invoke + validateNative + invokePrepared, /resolve_typed_method_thunk|call_cached_typed_method|ObjectDB|Object::cast_to|dynamic_cast/);
+  const prepare = findFunctionBody(nativeKernel, "bool prepare_argument(");
+  assert.match(prepare, /case JSBRADGE_ENGINE_TYPED_VALUE_OBJECT:\s*return jsbradge_prepare_native_argument<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT>\(\s*type\.class_id, argument_index, validated, value\) != nullptr;/u);
+  const prepareCodec = findFunctionBody(nativeCodec, "void *jsbradge_prepare_native_argument(");
+  assert.match(prepareCodec, /!object\.resolved\s*\|\|\s*!validated\.registry->is_typed_class_compatible\(object\.class_id, class_id\)/u);
+  assert.match(prepareCodec, /jsbradge_validated_engine_object\(object\)[\s\S]*?engine_object\s*==\s*nullptr\)\s*return nullptr/u);
+  const nativeReturn = findFunctionBody(bindings, "v8::Local<v8::Value> native_slot_return_to_v8(");
+  assert.match(nativeReturn, /materialize_v8_engine_object\s*\([\s\S]*?result\.engine_object\(\)/u);
+  const initializeReturn = findFunctionBody(nativeKernel, "bool JsBradgeNativeCallResult::initialize(");
+  const releaseReturn = findFunctionBody(nativeKernel, "JsBradgeNativeCallResult::~JsBradgeNativeCallResult(");
+  assert.match(initializeReturn, /if \(signature\.return_ownership == JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER\)\s*\{\s*return jsbradge_initialize_native_result<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT,\s*JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER>\(\*this\);\s*\}\s*return jsbradge_initialize_native_result<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT,\s*JsBradgeNativeReturnOwnership::BORROWED_OBJECT>\(\*this\);/u);
+  const initializeCodec = findFunctionBody(nativeCodec, "bool jsbradge_initialize_native_result(");
+  assert.match(initializeCodec, /result\.owns_ptrcall_ref\s*=\s*Ownership\s*==\s*JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER/u);
+  assert.match(releaseReturn, /if\s*\(owns_ptrcall_ref\)\s*\{[\s\S]*?gdextension_interface::ref_set_object\(&object_value, nullptr\)/u);
+  assert.equal(countMatches(releaseReturn, /ref_set_object\s*\(/g), 1, "returned Ref slot must release exactly its transferred reference; borrowed Object must not release");
 });
 
 check("generated typed thunks use validated static pointers with no release RTTI or handle re-resolve", () => {
@@ -307,7 +414,7 @@ check("generated typed thunks use validated static pointers with no release RTTI
   assert.doesNotMatch(classIdSource, /Object::cast_to|dynamic_cast/);
   const allocation = findFunctionBody(
     arenaSource,
-    "V8TypedObjectRecord *V8TypedObjectArena::allocate(",
+    "V8TypedObjectRecord *V8TypedObjectArena::allocate_in_valid_context(",
   );
   assert.match(allocation, /is_typed_object_compatible\s*\(/);
   assert.match(allocation, /static_cast<RefCounted\s*\*>\s*\(/);
@@ -397,7 +504,7 @@ check("generated destructive lifecycle metadata keeps queue_free on its disposal
     /"queue_free"[^\n]*jsb_typed_direct_destructive_call_Node_queue_free[^\n]*DEFERRED_QUEUE_FREE/u,
   );
   assert.match(generatedTypedHeader, /JsBradgeTypedDisposalMode/);
-  const directCallback = findFunctionBody(bindings, "void v8_direct_typed_method_call(");
+  const directCallback = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan(");
   assert.match(directCallback, /dispatch_v8_generated_destructive_method\s*\(/);
   assert.doesNotMatch(directCallback, /switch\s*\(/);
   const destructiveDispatch = findFunctionBody(bindings, "bool dispatch_v8_generated_destructive_method(");
@@ -518,7 +625,8 @@ check("receiver and Object arguments use stable-record resolver roles", () => {
   assert.match(tokenResolver, /decode_v8_typed_object_receiver\(receiver_token, out_receiver\)/);
   assert.match(tokenResolver, /V8TypedResolveRole::OBJECT_ARGUMENT/);
   assert.match(tokenResolver, /object_argument\.registry != out_receiver\.registry/);
-  assert.match(objectHostRunner, /artifactLabel:\s*"windows-release-v8"[\s\S]*requireProvenance:\s*true/);
+  assert.match(objectHostRunner, /const releaseArtifact = windowsV8RuntimeArtifactDefinition\(root, \{ bindingProfile \}\);/);
+  assert.match(objectHostRunner, /artifactLabel:\s*releaseArtifact\.artifactLabel,\s*requireProvenance:\s*true,\s*expectedBuild:\s*releaseArtifact\.build/);
 });
 
 check("generic and direct signal queries use validated Runtime records", () => {
@@ -606,4 +714,12 @@ function firstIndexOf(source, needles) {
 
 function countMatches(source, pattern) {
   return Array.from(source.matchAll(pattern)).length;
+}
+
+function assertInOrder(source, markers) {
+  let cursor = -1;
+  for (const marker of markers) {
+    cursor = source.indexOf(marker, cursor + 1);
+    assert.ok(cursor >= 0, `Missing or reordered safety step: ${marker}`);
+  }
 }

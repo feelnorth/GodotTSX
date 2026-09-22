@@ -29,7 +29,8 @@ const directCallbacks = [
 
 for (const callback of directCallbacks) {
   const body = functionBody(v8Methods, callback);
-  assert.match(body, /require_receiver\s*\(/, `${callback} must unwrap a direct native record.`);
+  assert.match(body, callback === "set_callback" ? /require_mutating_receiver\s*\(/ : /require_receiver\s*\(/,
+    `${callback} must unwrap a direct native record.`);
   assert.match(body, /record->value/, `${callback} must operate on the direct Variant value.`);
   assert.doesNotMatch(body, /VariantCell|variant_cell|variant_cells\s*\(|release_queue/);
 }

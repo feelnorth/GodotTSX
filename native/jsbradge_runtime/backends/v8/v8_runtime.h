@@ -46,6 +46,7 @@ public:
   void run_gc() override;
   Dictionary get_runtime_stats() const override;
   Dictionary get_memory_usage() const override;
+  bool is_in_use() const;
   void dispose() override;
 #if JSBRADGE_ENABLE_TEST_PROBES
   Dictionary run_native_variant_cross_runtime_typed_call_probe(

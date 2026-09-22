@@ -999,6 +999,7 @@ void JsBradgeRuntime::_bind_methods() {
 }
 
 void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
+  if (reject_v8_session_mutation("initialize_runtime")) return;
   jsbradge_native_trace("initialize_runtime:begin");
   runtime_selection_options = options.duplicate(true);
   requested_runtime_engine = normalize_requested_runtime_engine(options);
@@ -1060,6 +1061,7 @@ bool JsBradgeRuntime::is_bundle_manifest_loaded(const String &manifest_path) con
 }
 
 void JsBradgeRuntime::prepare_typed_abi_dispatcher(const Dictionary &options) {
+  if (reject_v8_session_mutation("prepare_typed_abi_dispatcher")) return;
   jsbradge_native_trace("prepare_typed_abi_dispatcher:begin");
   runtime_selection_options = options.duplicate(true);
   native_runtime_platform = normalize_native_runtime_platform(options);
@@ -1603,6 +1605,9 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
 }
 
 Dictionary JsBradgeRuntime::load_bundle_manifest(const Dictionary &manifest) {
+  if (reject_v8_session_mutation("load_bundle_manifest")) {
+    return make_dispatch_error("runtime_session_busy", "V8 execution must return before replacing a bundle.", Dictionary());
+  }
   if (reload_in_progress) {
     return make_dispatch_error(
         "runtime_reload_reentrant",
@@ -2764,6 +2769,9 @@ Dictionary JsBradgeRuntime::finish_reload_transaction(
 Dictionary JsBradgeRuntime::reload_bundle_transaction(
     const Dictionary &candidate_manifest,
     const String &success_code) {
+  if (reject_v8_session_mutation("reload_bundle_transaction")) {
+    return make_dispatch_error("runtime_session_busy", "V8 execution must return before reload.", Dictionary());
+  }
   if (reload_in_progress) {
     return make_dispatch_error(
         "runtime_reload_reentrant",
@@ -3317,6 +3325,8 @@ Dictionary JsBradgeRuntime::get_runtime_health() const {
   engine_typed_host_health["hostAvailable"] = engine_typed_host.available;
   engine_typed_host_health["abiValid"] = engine_typed_host.abi_valid;
   engine_typed_host_health["satisfied"] = engine_typed_host.abi_valid;
+  engine_typed_host_health["callSuccessCounterEnabled"] =
+      engine_typed_host.call_success_counter_enabled;
   engine_typed_host_health["capabilities"] = int64_t(engine_typed_host.capabilities);
   engine_typed_host_health["resolveSuccessCount"] =
       int64_t(engine_typed_host.resolve_success_count);
@@ -5168,7 +5178,29 @@ void JsBradgeRuntime::dispose_runtime() {
   dispose_runtime_internal(false);
 }
 
+bool JsBradgeRuntime::reject_v8_session_mutation(const String &operation) {
+  if (!v8_backend.is_in_use()) return false;
+  Dictionary diagnostic;
+  diagnostic["ok"] = false;
+  diagnostic["code"] = "runtime_session_busy";
+  diagnostic["errorCode"] = "runtime_session_busy";
+  diagnostic["operation"] = operation;
+  diagnostic["message"] = "V8 execution is active; session state was not replaced. Retry after returning to the host.";
+  // BUSY 只发布诊断，不清 options、bundle、epoch 或正在执行的绑定。
+  record_diagnostic(diagnostic);
+  return true;
+}
+
+void JsBradgeRuntime::_notification(int what) {
+  if (what == NOTIFICATION_PREDELETE && v8_backend.is_in_use()) {
+    // Godot 仍可能执行 Node 摘树/子树清理；这里只保护活动 isolate 的实际析构。
+    cancel_free();
+    reject_v8_session_mutation("free");
+  }
+}
+
 void JsBradgeRuntime::dispose_runtime_internal(bool preserve_reload_state) {
+  if (reject_v8_session_mutation("dispose_runtime")) return;
   teardown_backend_session();
   release_backend_payload_handles();
 #if JSBRADGE_RUNTIME_VARIANT_V8
@@ -5340,6 +5372,7 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
 void JsBradgeRuntime::switch_backend_session(
     NativeJsRuntimeBackend *selected_backend,
     bool host_dispatcher) {
+  if (reject_v8_session_mutation("switch_backend_session")) return;
   if (selected_backend == nullptr) {
 #if JSBRADGE_RUNTIME_VARIANT_V8
     selected_backend = &v8_backend;
@@ -5360,6 +5393,7 @@ void JsBradgeRuntime::switch_backend_session(
 }
 
 void JsBradgeRuntime::teardown_backend_session() {
+  if (reject_v8_session_mutation("teardown_backend_session")) return;
   set_process(false);
 
   Dictionary teardown;

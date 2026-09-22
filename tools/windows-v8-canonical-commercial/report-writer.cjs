@@ -40,6 +40,9 @@ function createCanonicalCommercialReport(input, options = {}) {
   const contract = contractEvidence.contract;
   const blockers = [];
   const processPairs = Array.isArray(input.processPairs) ? input.processPairs : [];
+  const comparisonQualification = hasProfileEvidence(input)
+    ? createComparisonQualification(input, contract.sampling.processPairs) : null;
+  if (comparisonQualification) blockers.push(...comparisonQualification.blockers);
   if (processPairs.length !== contract.sampling.processPairs) {
     blockers.push(`process-pair-count:${processPairs.length}-required-${contract.sampling.processPairs}`);
   }
@@ -72,6 +75,7 @@ function createCanonicalCommercialReport(input, options = {}) {
     evidenceTooling: structuredClone(input.evidenceTooling),
     samplingProtocol: structuredClone(input.samplingProtocol),
     artifacts: structuredClone(input.artifacts),
+    ...(comparisonQualification ? { comparisonQualification } : {}),
     requiredProcessPairCount: contract.sampling.processPairs,
     processPairCount: processPairs.length,
     processPairs: processPairs.map(summarizePair),
@@ -90,11 +94,13 @@ function createCanonicalCommercialReport(input, options = {}) {
     crossPlatformSynchronizationAllowed: false,
   };
   report.canonicalMechanismMatrixClosed =
+    (!comparisonQualification || comparisonQualification.passed) &&
     completePairs.length === contract.sampling.processPairs &&
     scenarioEvidence.length > 0 &&
     mechanismFamilies.every(item => item.passed === true) &&
     !report.blockers.some(item => item.startsWith("scenario:") || item.startsWith("family:"));
   report.commercialWorkloadsClosed =
+    (!comparisonQualification || comparisonQualification.passed) &&
     completePairs.length === contract.sampling.processPairs &&
     commercialWorkloads.length === contract.commercialWorkloads.length &&
     commercialWorkloads.every(item => item.passed === true);
@@ -135,6 +141,62 @@ function validateInputEnvelope(input, contractEvidence) {
   if (input.longSession !== null && input.longSession !== undefined) {
     assertPlainObject(input.longSession, "input.longSession");
   }
+  if (hasProfileEvidence(input)) validateProfileEvidence(input);
+}
+
+// Legacy unlabelled inputs remain historical evidence, never an inferred profile.
+function hasProfileEvidence(value) {
+  return Object.hasOwn(value.samplingProtocol || {}, "bindingProfile") ||
+    Object.hasOwn(value.samplingProtocol || {}, "sameV8VersionRequired") ||
+    Object.hasOwn(value.artifacts?.jsbradgeRuntime || {}, "bindingProfile") ||
+    Object.hasOwn(value.artifacts?.jsbradgeRuntime || {}, "v8BuildVersion") ||
+    Object.hasOwn(value.artifacts?.godotjs || {}, "v8BuildVersion") ||
+    (value.processPairs || []).some(pair => Object.hasOwn(pair, "bindingProfile") || Object.hasOwn(pair, "jsEngineVersions"));
+}
+
+function normalizeV8VersionTag(value) {
+  assert.equal(typeof value, "string", "V8 runtime tag must be a string");
+  const match = /^v8(?:-|\s+)(\d+\.\d+\.\d+\.\d+)$/i.exec(value.trim());
+  assert.ok(match, `Invalid complete V8 runtime tag: ${value}`);
+  return match[1];
+}
+
+function validateProfileEvidence(value) {
+  const profile = value.artifacts.jsbradgeRuntime.bindingProfile;
+  assert.ok(profile === "compact" || profile === "speed", "Canonical binding profile must be explicit");
+  assert.equal(value.samplingProtocol.bindingProfile, profile, "Canonical sampling/profile mismatch");
+  assert.equal(value.samplingProtocol.sameV8VersionRequired, true, "Same V8 version qualification cannot be disabled");
+  for (const engine of ["jsbradgeRuntime", "godotjs"]) {
+    assert.match(value.artifacts[engine].v8BuildVersion, /^\d+\.\d+\.\d+\.\d+$/, `${engine} V8 build version missing`);
+    assertSha(value.artifacts[engine].v8VersionHeaderSha256, `${engine} V8 header evidence missing`);
+  }
+  for (const pair of value.processPairs) {
+    assert.equal(pair.bindingProfile, profile, `Mixed binding profile in process ${pair.processIndex}`);
+    assert.equal(pair.runtimeArtifactSha256, value.artifacts.jsbradgeRuntime.artifactSha256,
+      `Selected/observed Runtime artifact mismatch in process ${pair.processIndex}`);
+    assertPlainObject(pair.jsEngineVersions, "Actual V8 version pair missing");
+    normalizeV8VersionTag(pair.jsEngineVersions.godotjs);
+    normalizeV8VersionTag(pair.jsEngineVersions.jsbradge);
+  }
+}
+
+function createComparisonQualification(value, expectedProcessPairs) {
+  validateProfileEvidence(value);
+  const expected = { jsbradge: value.artifacts.jsbradgeRuntime.v8BuildVersion, godotjs: value.artifacts.godotjs.v8BuildVersion };
+  const blockers = [];
+  if (expected.jsbradge !== expected.godotjs) blockers.push("comparison:v8-build-version-mismatch");
+  if (value.processPairs.length !== expectedProcessPairs) blockers.push("comparison:actual-version-evidence-incomplete");
+  const observed = value.processPairs.map(pair => {
+    const versions = { jsbradge: normalizeV8VersionTag(pair.jsEngineVersions.jsbradge),
+      godotjs: normalizeV8VersionTag(pair.jsEngineVersions.godotjs) };
+    if (versions.jsbradge !== versions.godotjs) blockers.push(`comparison:actual-v8-version-mismatch:process-${pair.processIndex}`);
+    for (const engine of ["jsbradge", "godotjs"]) {
+      if (versions[engine] !== expected[engine]) blockers.push(`comparison:v8-build-runtime-mismatch:${engine}:process-${pair.processIndex}`);
+    }
+    return { processIndex: pair.processIndex, ...versions };
+  });
+  return { scope: "same-version-and-selected-artifact", bindingProfile: value.artifacts.jsbradgeRuntime.bindingProfile,
+    buildVersions: expected, actualVersions: observed, passed: blockers.length === 0, blockers };
 }
 
 function validateSamplingProtocol(value, input, contractEvidence) {
@@ -428,6 +490,17 @@ function validateCanonicalCommercialReport(report, options = {}) {
   assert.equal(report.crossPlatformSynchronizationAllowed, false);
   assert.equal(report.requiredProcessPairCount, contractEvidence.contract.sampling.processPairs);
   assert.equal(report.processPairCount, report.processPairs.length);
+  if (hasProfileEvidence(report)) {
+    const qualification = createComparisonQualification(report, report.requiredProcessPairCount);
+    assert.deepEqual(report.comparisonQualification, qualification, "Comparison qualification does not match observed evidence");
+    for (const blocker of qualification.blockers) assert.ok(report.blockers.includes(blocker), "Comparison blocker was removed");
+    if (!qualification.passed) {
+      assert.equal(report.canonicalMechanismMatrixClosed, false);
+      assert.equal(report.commercialWorkloadsClosed, false);
+    }
+  } else {
+    assert.equal(Object.hasOwn(report, "comparisonQualification"), false, "Unlabelled legacy report cannot claim modern qualification");
+  }
   const integrity = report.reportIntegrity;
   assertPlainObject(integrity, "report.reportIntegrity");
   assert.equal(integrity.algorithm, "sha256-canonical-json-without-report-integrity-v1");
@@ -476,6 +549,8 @@ function summarizePair(pair) {
     provenanceVerified: pair.provenanceVerified,
     commonHostVerified: pair.commonHostVerified,
     sourceEvidence: structuredClone(pair.sourceEvidence),
+    ...(Object.hasOwn(pair, "bindingProfile") ? { bindingProfile: pair.bindingProfile,
+      runtimeArtifactSha256: pair.runtimeArtifactSha256, jsEngineVersions: structuredClone(pair.jsEngineVersions) } : {}),
     scenarioCount: pair.scenarios.length,
     workloadCount: pair.workloads.length,
   };
@@ -566,6 +641,7 @@ module.exports = {
   EVIDENCE_TOOL_IDS,
   DEFAULT_OUTPUT_PATH,
   createCanonicalCommercialReport,
+  normalizeV8VersionTag,
   validateCanonicalCommercialReport,
   writeCanonicalCommercialReport,
 };

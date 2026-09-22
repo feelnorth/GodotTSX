@@ -62,7 +62,7 @@ const ownsRecordAddress = findFunctionBody(arena, "V8TypedObjectArena::owns_reco
 const freeCallback = findFunctionBody(bindings, "void v8_free_direct_typed_godot_object");
 const fusedDispose = findFunctionBody(arena, "V8TypedObjectArena::dispose_validated_receiver");
 const genericMethodCallback = findFunctionBody(bindings, "void v8_typed_method_call");
-const directMethodCallback = findFunctionBody(bindings, "void v8_direct_typed_method_call");
+const directMethodCallback = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan");
 const typedErrorCode = findFunctionBody(bindings, "String typed_error_code_for_result");
 
 assert.equal((prepare.match(/owns_record(?:_address)?\s*\(/g) || []).length, 1, "free prepare must perform one membership validation");
@@ -167,14 +167,42 @@ assert.match(rawDestroy, /JSBRADGE_OBJECT_OWNERSHIP_EXPLICIT/);
 assert.match(rawDestroy, /rollback_signal_disconnect_transaction/);
 assert.match(
   nativeFreeCallback,
-  /engine_object_host_binding_active\.store\([\s\S]*?active_direct_native_release[\s\S]*?direct_native_release_confirmed\.store\([\s\S]*?compare_exchange_strong\([\s\S]*?queued_for_native_destroy[\s\S]*?enqueue_native_destroy\(record\)/,
-  "Object Host native-free callback must separate synchronous confirmation from external-destroy queueing",
+  /engine_object_host_binding_active\.store\([\s\S]*?native_destroyed\.compare_exchange_strong\([\s\S]*?erase_engine_identity_record\([\s\S]*?active_direct_native_release[\s\S]*?direct_native_release_confirmed\.store\([\s\S]*?return;[\s\S]*?if\s*\(!first_native_free\)\s*return;[\s\S]*?queued_for_native_destroy\.compare_exchange_strong\([\s\S]*?enqueue_native_destroy\(record\)/,
+  "Object Host native-free must synchronously tombstone and erase identity before either direct confirmation or external-destroy queueing",
 );
 assert.match(
-  finalizeRelease,
-  /release_refcounted_through_host[\s\S]*?destroy_js_owned_through_host[\s\S]*?tombstone_host_binding_before_release\(record\)[\s\S]*?engine_object_host->release_refcounted\([\s\S]*?engine_object_host->destroy\(/,
-  "Owner-thread finalization must route RefCounted and JS-owned destruction through Object Host",
+  nativeFreeCallback,
+  /erase_engine_identity_record\(\s*record,\s*reinterpret_cast<uintptr_t>\(object\),\s*binding_runtime_id,\s*binding_generation,\s*true\)/,
+  "native-free exact erase must use the validated owner, Runtime epoch and generation captured from this Host binding",
 );
+const directConfirmationStart = nativeFreeCallback.indexOf("for (DirectNativeReleaseContext *direct = active_direct_native_release");
+const externalQueueStart = nativeFreeCallback.indexOf("if (!first_native_free) return;");
+assert.ok(directConfirmationStart >= 0 && externalQueueStart > directConfirmationStart);
+const directConfirmation = nativeFreeCallback.slice(directConfirmationStart, externalQueueStart);
+assert.match(directConfirmation, /direct->arena\s*!=\s*this\s*\|\|\s*direct->record\s*!=\s*record/);
+assert.match(directConfirmation, /direct->owner_key\s*!=\s*reinterpret_cast<uintptr_t>\(object\)/);
+assert.match(directConfirmation, /direct_native_release_confirmed\.store\(\s*true,\s*std::memory_order_release\);\s*return;/);
+assert.doesNotMatch(directConfirmation, /queued_for_native_destroy|enqueue_native_destroy/);
+assert.doesNotMatch(nativeFreeCallback.slice(externalQueueStart), /direct_native_release_confirmed/);
+const exactIdentityErase = findFunctionBody(arena, "bool V8TypedObjectArena::erase_engine_identity_record");
+assert.match(exactIdentityErase, /std::lock_guard<std::mutex>\s+lock\(engine_identity_mutex\)/);
+assert.match(exactIdentityErase, /engine_identity_records\.find\(object_key\)/);
+for (const guard of [
+  /found->second\.record\s*!=\s*record/,
+  /found->second\.runtime_id\s*!=\s*runtime_id/,
+  /found->second\.generation\s*!=\s*generation/,
+]) assert.match(exactIdentityErase, guard, "identity erase must reject a recycled-address/epoch/generation mismatch");
+assert.match(exactIdentityErase, /return false;\s*\}\s*engine_identity_records\.erase\(found\)/);
+assert.match(
+  finalizeRelease,
+  /release_refcounted_through_host[\s\S]*?destroy_js_owned_through_host[\s\S]*?tombstone_host_binding_before_release\(record\)[\s\S]*?release_retained_refcounted_through_host\([\s\S]*?engine_object_host->destroy\(/,
+  "Ref 必须通过现有通用 Host 归还一份引用；JS-owned 销毁仍走原 Host 确认事务",
+);
+assert.doesNotMatch(finalizeRelease, /engine_object_host->release_refcounted\(|record->ref_external_reference/,
+  "不能按滞后的 Ref 布尔状态选择要求 native 必然死亡的入口。");
+assert.match(finalizeRelease,
+  /release_retained_refcounted_through_host\([\s\S]*?record->disposal_in_progress = false;\s*return false;[\s\S]*?record->direct_ref_retained = false;[\s\S]*?direct_ref_release_count \+= 1/,
+  "Host 前失败必须留下待还引用；成功后才能清 retain 和记一次 release。");
 assert.match(
   typedErrorCode,
   /JSB_SIGNAL_LIFECYCLE_ROLLBACK_FAILED/,

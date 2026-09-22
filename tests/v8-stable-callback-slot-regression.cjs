@@ -130,7 +130,8 @@ check("resolver proves membership before dereferencing and validates every slot 
     assert.match(resolveFields, new RegExp(escapeRegExp(field)));
   }
   assert.match(resolveFields, /captured_epoch\s*==\s*0|captured_epoch\s*!=\s*candidate->active_epoch/);
-  assert.match(resolveFields, /runtime_epoch_exhausted/);
+  assert.match(resolve, /callback_context_valid\(/);
+  assert.match(findFunctionBody(arenaSource, "V8TypedObjectArena::callback_context_valid"), /runtime_epoch_exhausted/);
   assert.match(resolve, /resolve_callback_slot_fields\s*\(/);
 });
 

@@ -121,8 +121,10 @@ public:
 
 protected:
   static void _bind_methods();
+  void _notification(int what);
 
 private:
+  bool reject_v8_session_mutation(const String &operation);
   void dispose_runtime_internal(bool preserve_reload_state);
   bool initialized = false;
   bool bundle_loaded = false;

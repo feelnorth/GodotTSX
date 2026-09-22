@@ -975,6 +975,12 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             }
             return namespace.callStaticBuiltinMethod(builtinClassId, methodId, args.map(normalizeTypedArgument));
         },
+        createCallableFromFunction(fn) {
+            if (typeof namespace.createCallableFromFunction !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native callable function factory is not installed.");
+            }
+            return namespace.createCallableFromFunction(fn);
+        },
     };
 }
 export class MemoryTypedBindingBridge {

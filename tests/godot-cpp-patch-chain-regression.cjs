@@ -515,6 +515,7 @@ function assertCrlfTransactionContract() {
   assert.match(applySource, /core\.autocrlf[\s\S]*core\.eol/u, "预演必须复制 local 换行配置。");
   assert.match(nodeSource, /GIT_CONFIG_GLOBAL/u, "Node Git 环境必须禁用全局配置。");
   assert.match(pythonSource, /GIT_CONFIG_GLOBAL/u, "Python Git 环境必须禁用全局配置。");
+  assert.match(pythonSource, /safe\.directory=\{Path\(checkout_path\)\.resolve\(\)\.as_posix\(\)\}/u, "Python Git 查询必须只信任当前 checkout。");
 }
 
 function createCrlfFixtureSuite(tempRoot) {
