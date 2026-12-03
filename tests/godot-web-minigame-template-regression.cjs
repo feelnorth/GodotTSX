@@ -700,10 +700,36 @@ assert.strictEqual(hotSandbox.__receivedEvents.length, 1);
 assert.strictEqual(hotSandbox.__freedLocks, 3);
 
 const {
+  STATIC_TEMPLATE_ZIP_BY_PROFILE,
   WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS,
+  WEB_MINIGAME_PROFILE_FLAGS,
+  WEB_MINIGAME_STATIC_SCONS_FLAGS,
   assertWasmMiniGameFeatureCompat,
   ensureWebEmscriptenClockPatch,
+  mergeSconsFlags,
+  resolveBuildProfile,
 } = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
+assert.strictEqual(resolveBuildProfile(["--profile=2d-ultra"]), "2d-ultra");
+assert.match(STATIC_TEMPLATE_ZIP_BY_PROFILE["2d-ultra"], /web_nothreads_release_2d_ultra\.zip$/);
+const merged2dUltraFlags = mergeSconsFlags(
+  WEB_MINIGAME_STATIC_SCONS_FLAGS,
+  WEB_MINIGAME_PROFILE_FLAGS["2d-ultra"],
+);
+for (const expectedFlag of [
+  "disable_3d=yes",
+  "disable_physics_2d=yes",
+  "module_text_server_fb_enabled=no",
+  "module_basis_universal_enabled=no",
+  "deprecated=no",
+  "brotli=no",
+]) {
+  assert.ok(merged2dUltraFlags.includes(expectedFlag), `2d-ultra SCons 参数缺少 ${expectedFlag}`);
+}
+assert.strictEqual(
+  merged2dUltraFlags.includes("module_text_server_fb_enabled=yes"),
+  false,
+  "2d-ultra 合并后的 SCons 参数不得保留冲突的 module_text_server_fb_enabled=yes。",
+);
 assert.ok(Array.isArray(WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS) && WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS.includes("--mvp-features"));
 assert.strictEqual(WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS.includes("--all-features"), false);
 const builderScriptSource = fs.readFileSync(

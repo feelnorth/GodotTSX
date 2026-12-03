@@ -76,7 +76,6 @@
   const EMPTY_FAST_ARGS = Object.freeze([]);
   const directSlotHandles = [];
   const directSlotEntries = [];
-  const sharedUtf8Decoder = typeof TextDecoder === "function" ? new TextDecoder("utf-8") : null;
   let pendingGodotEvents = [];
   let retryTimerScheduled = false;
 
@@ -92,6 +91,236 @@
       safeSetDefault(GameGlobal, name, value);
     }
   }
+
+  function isUtf8LabelSupported(label) {
+    const normalized = String(label || "utf-8").trim().toLowerCase();
+    return (
+      normalized === "utf-8" ||
+      normalized === "utf8" ||
+      normalized === "unicode-1-1-utf-8" ||
+      normalized === "unicode11utf8" ||
+      normalized === "unicode20utf8" ||
+      normalized === "x-unicode20utf8"
+    );
+  }
+
+  function readCodePointAt(str, index) {
+    const hi = str.charCodeAt(index);
+    if (hi >= 0xd800 && hi <= 0xdbff && index + 1 < str.length) {
+      const lo = str.charCodeAt(index + 1);
+      if (lo >= 0xdc00 && lo <= 0xdfff) {
+        return { cp: 0x10000 + ((hi - 0xd800) << 10) + (lo - 0xdc00), step: 2 };
+      }
+      return { cp: 0xfffd, step: 1 };
+    }
+    if (hi >= 0xdc00 && hi <= 0xdfff) {
+      return { cp: 0xfffd, step: 1 };
+    }
+    return { cp: hi, step: 1 };
+  }
+
+  function encodeUtf8Bytes(input) {
+    const str = input === undefined ? "" : String(input);
+    const out = new Uint8Array(str.length * 3);
+    let written = 0;
+    for (let i = 0; i < str.length;) {
+      const next = readCodePointAt(str, i);
+      const cp = next.cp;
+      i += next.step;
+      if (cp <= 0x7f) {
+        out[written++] = cp;
+      } else if (cp <= 0x7ff) {
+        out[written++] = 0xc0 | (cp >> 6);
+        out[written++] = 0x80 | (cp & 0x3f);
+      } else if (cp <= 0xffff) {
+        out[written++] = 0xe0 | (cp >> 12);
+        out[written++] = 0x80 | ((cp >> 6) & 0x3f);
+        out[written++] = 0x80 | (cp & 0x3f);
+      } else {
+        out[written++] = 0xf0 | (cp >> 18);
+        out[written++] = 0x80 | ((cp >> 12) & 0x3f);
+        out[written++] = 0x80 | ((cp >> 6) & 0x3f);
+        out[written++] = 0x80 | (cp & 0x3f);
+      }
+    }
+    return out.subarray(0, written);
+  }
+
+  function toReadableUint8View(input) {
+    if (input instanceof Uint8Array) {
+      return input;
+    }
+    if (input && typeof input === "object" && ArrayBuffer.isView(input)) {
+      return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    }
+    const tag = Object.prototype.toString.call(input);
+    if (
+      input instanceof ArrayBuffer ||
+      tag === "[object ArrayBuffer]" ||
+      (typeof SharedArrayBuffer === "function" && input instanceof SharedArrayBuffer) ||
+      tag === "[object SharedArrayBuffer]"
+    ) {
+      return new Uint8Array(input);
+    }
+    throw new TypeError("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
+  }
+
+  function decodeUtf8Buffer(bytes, fatal, ignoreBom) {
+    let start = 0;
+    const len = bytes.length;
+    if (!ignoreBom && len >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      start = 3;
+    }
+    let out = "";
+    let i = start;
+    while (i < len) {
+      const b0 = bytes[i];
+      if (b0 < 0x80) {
+        out += String.fromCharCode(b0);
+        i += 1;
+        continue;
+      }
+      if (b0 >= 0xc2 && b0 <= 0xdf) {
+        if (i + 1 < len && (bytes[i + 1] & 0xc0) === 0x80) {
+          out += String.fromCharCode(((b0 & 0x1f) << 6) | (bytes[i + 1] & 0x3f));
+          i += 2;
+          continue;
+        }
+        if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+        out += "\ufffd";
+        i += 1;
+        continue;
+      }
+      if (b0 >= 0xe0 && b0 <= 0xef) {
+        if (i + 2 < len) {
+          const b1 = bytes[i + 1];
+          const b2 = bytes[i + 2];
+          const validB1 = b0 === 0xe0
+            ? (b1 >= 0xa0 && b1 <= 0xbf)
+            : b0 === 0xed
+              ? (b1 >= 0x80 && b1 <= 0x9f)
+              : ((b1 & 0xc0) === 0x80);
+          if (validB1 && (b2 & 0xc0) === 0x80) {
+            out += String.fromCharCode(((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f));
+            i += 3;
+            continue;
+          }
+        }
+        if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+        out += "\ufffd";
+        i += 1;
+        continue;
+      }
+      if (b0 >= 0xf0 && b0 <= 0xf4) {
+        if (i + 3 < len) {
+          const b1 = bytes[i + 1];
+          const b2 = bytes[i + 2];
+          const b3 = bytes[i + 3];
+          const validB1 = b0 === 0xf0
+            ? (b1 >= 0x90 && b1 <= 0xbf)
+            : b0 === 0xf4
+              ? (b1 >= 0x80 && b1 <= 0x8f)
+              : ((b1 & 0xc0) === 0x80);
+          if (validB1 && (b2 & 0xc0) === 0x80 && (b3 & 0xc0) === 0x80) {
+            const cp = (((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f)) - 0x10000;
+            out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+            i += 4;
+            continue;
+          }
+        }
+        if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+        out += "\ufffd";
+        i += 1;
+        continue;
+      }
+      if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+      out += "\ufffd";
+      i += 1;
+    }
+    return out;
+  }
+
+  function installMiniGameTextCodecCompat() {
+    if (typeof root.TextEncoder !== "function") {
+      const MiniTextEncoder = function TextEncoder() {
+        if (!(this instanceof MiniTextEncoder)) {
+          throw new TypeError("Failed to construct 'TextEncoder': Please use the 'new' operator.");
+        }
+        this.encoding = "utf-8";
+      };
+      MiniTextEncoder.prototype.encode = function encode(input) {
+        return new Uint8Array(encodeUtf8Bytes(input));
+      };
+      MiniTextEncoder.prototype.encodeInto = function encodeInto(source, destination) {
+        if (!(destination instanceof Uint8Array)) {
+          throw new TypeError("Failed to execute 'encodeInto' on 'TextEncoder': parameter 2 is not of type 'Uint8Array'.");
+        }
+        const str = source === undefined ? "" : String(source);
+        let read = 0;
+        let written = 0;
+        const limit = destination.length;
+        for (let i = 0; i < str.length;) {
+          const next = readCodePointAt(str, i);
+          const cp = next.cp;
+          const need = cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4;
+          if (written + need > limit) {
+            break;
+          }
+          if (need === 1) {
+            destination[written++] = cp;
+          } else if (need === 2) {
+            destination[written++] = 0xc0 | (cp >> 6);
+            destination[written++] = 0x80 | (cp & 0x3f);
+          } else if (need === 3) {
+            destination[written++] = 0xe0 | (cp >> 12);
+            destination[written++] = 0x80 | ((cp >> 6) & 0x3f);
+            destination[written++] = 0x80 | (cp & 0x3f);
+          } else {
+            destination[written++] = 0xf0 | (cp >> 18);
+            destination[written++] = 0x80 | ((cp >> 12) & 0x3f);
+            destination[written++] = 0x80 | ((cp >> 6) & 0x3f);
+            destination[written++] = 0x80 | (cp & 0x3f);
+          }
+          i += next.step;
+          read += next.step;
+        }
+        return { read: read, written: written };
+      };
+      mirrorGlobal("TextEncoder", MiniTextEncoder);
+    }
+
+    if (typeof root.TextDecoder !== "function") {
+      const MiniTextDecoder = function TextDecoder(label, options) {
+        if (!(this instanceof MiniTextDecoder)) {
+          throw new TypeError("Failed to construct 'TextDecoder': Please use the 'new' operator.");
+        }
+        if (label !== undefined && !isUtf8LabelSupported(label)) {
+          throw new RangeError("Failed to construct 'TextDecoder': The encoding label provided is not supported.");
+        }
+        const opts = options && typeof options === "object" ? options : {};
+        this.encoding = "utf-8";
+        this.fatal = Boolean(opts.fatal);
+        this.ignoreBOM = Boolean(opts.ignoreBOM);
+      };
+      MiniTextDecoder.prototype.decode = function decode(input, options) {
+        if (options !== undefined && options !== null && typeof options !== "object") {
+          throw new TypeError("Failed to execute 'decode' on 'TextDecoder': parameter 2 is not of type 'TextDecodeOptions'.");
+        }
+        if (input === undefined || input === null) {
+          return "";
+        }
+        return decodeUtf8Buffer(toReadableUint8View(input), this.fatal, this.ignoreBOM);
+      };
+      mirrorGlobal("TextDecoder", MiniTextDecoder);
+    }
+  }
+
+  installMiniGameTextCodecCompat();
+  const sharedUtf8Decoder = typeof root.TextDecoder === "function"
+    ? new root.TextDecoder("utf-8")
+    : typeof TextDecoder === "function"
+      ? new TextDecoder("utf-8")
+      : null;
 
   function decodeUtf8View(heapU8, ptr, len) {
     if (!heapU8 || len <= 0) {

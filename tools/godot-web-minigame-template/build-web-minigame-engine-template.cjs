@@ -24,6 +24,7 @@ const STATIC_TEMPLATE_ZIP_BY_PROFILE = Object.freeze({
   full: targetStaticTemplateZipPath,
   "3d-lite": path.join(root, "godot-js-bridge-demo", "export_templates", "web_nothreads_release_3d_lite.zip"),
   "2d-lite": path.join(root, "godot-js-bridge-demo", "export_templates", "web_nothreads_release_2d_lite.zip"),
+  "2d-ultra": path.join(root, "godot-js-bridge-demo", "export_templates", "web_nothreads_release_2d_ultra.zip"),
 });
 const backupDir = path.join(root, ".generated-checks", "web-template-backup");
 const jobs = Math.max(1, Math.min(os.cpus().length, 16));
@@ -180,6 +181,50 @@ const WEB_MINIGAME_PROFILE_FLAGS = Object.freeze({
     "module_msdfgen_enabled=no",
     "module_webp_enabled=no",
   ]),
+  // 极限纯 2D 小游戏裁剪档位（Brotli q11 实测 ~2.91 MiB / 3.06 MB）：
+  // 适用于无内置 2D 物理与内置动态矢量字体（TextServerFB/FreeType）需求的轻量纯 2D 项目（文字走位图字/图集字或平台字体），可直接装入 4 MB 主包。
+  "2d-ultra": Object.freeze([
+    "debug_symbols=no",
+    "deprecated=no",
+    "minizip=no",
+    "brotli=no",
+    "vulkan=no",
+    "use_volk=no",
+    "disable_exceptions=yes",
+    "disable_3d=yes",
+    "disable_physics_2d=yes",
+    "disable_physics_3d=yes",
+    "disable_navigation_2d=yes",
+    "disable_navigation_3d=yes",
+    "disable_overrides=yes",
+    "module_text_server_fb_enabled=no",
+    "module_freetype_enabled=no",
+    "module_godot_physics_2d_enabled=no",
+    "module_godot_physics_3d_enabled=no",
+    "module_navigation_2d_enabled=no",
+    "module_navigation_3d_enabled=no",
+    "module_basis_universal_enabled=no",
+    "module_astcenc_enabled=no",
+    "module_etcpak_enabled=no",
+    "module_bcdec_enabled=no",
+    "module_ktx_enabled=no",
+    "module_hdr_enabled=no",
+    "module_tga_enabled=no",
+    "module_bmp_enabled=no",
+    "module_jpg_enabled=no",
+    "module_webp_enabled=no",
+    "module_svg_enabled=no",
+    "module_tinyexr_enabled=no",
+    "module_ogg_enabled=no",
+    "module_vorbis_enabled=no",
+    "module_mp3_enabled=no",
+    "module_gridmap_enabled=no",
+    "module_noise_enabled=no",
+    "module_raycast_enabled=no",
+    "module_msdfgen_enabled=no",
+    "module_regex_enabled=no",
+    "module_zip_enabled=no",
+  ]),
 });
 
 function resolvePython() {
@@ -328,9 +373,31 @@ function resolveBuildMode(argv = process.argv.slice(2)) {
 function resolveBuildProfile(argv = process.argv.slice(2)) {
   const profile = resolveCliOption(argv, "profile", "full");
   if (!Object.prototype.hasOwnProperty.call(WEB_MINIGAME_PROFILE_FLAGS, profile)) {
-    throw new Error(`无效的 Web 导出模板裁剪档位：${profile}（可选：full、3d-lite、2d-lite）。`);
+    throw new Error(`无效的 Web 导出模板裁剪档位：${profile}（可选：full、3d-lite、2d-lite、2d-ultra）。`);
   }
   return profile;
+}
+
+/** 按 `key=value` 的 `key` 合并多组 SCons 参数，后置覆盖前置并保持顺序去重。 */
+function mergeSconsFlags(...flagGroups) {
+  const merged = [];
+  const indexByKey = new Map();
+  for (const group of flagGroups) {
+    if (!Array.isArray(group)) continue;
+    for (const rawFlag of group) {
+      const flag = String(rawFlag || "").trim();
+      if (!flag) continue;
+      const eqIndex = flag.indexOf("=");
+      const key = eqIndex > 0 ? flag.slice(0, eqIndex) : flag;
+      if (indexByKey.has(key)) {
+        merged[indexByKey.get(key)] = flag;
+      } else {
+        indexByKey.set(key, merged.length);
+        merged.push(flag);
+      }
+    }
+  }
+  return merged;
 }
 
 function resolveLtoMode(argv = process.argv.slice(2), mode = "static") {
@@ -614,7 +681,7 @@ function main() {
 
     const baseSconsFlags = mode === "static" ? WEB_MINIGAME_STATIC_SCONS_FLAGS : WEB_MINIGAME_SCONS_FLAGS;
     const profileFlags = mode === "static" ? WEB_MINIGAME_PROFILE_FLAGS[profile] : [];
-    const sconsFlags = [...baseSconsFlags, ...profileFlags, `lto=${lto}`];
+    const sconsFlags = mergeSconsFlags(baseSconsFlags, profileFlags, [`lto=${lto}`]);
     const sconsArgs = ["-m", "SCons", "-C", godotSrcDir, `-j${jobs}`, ...sconsFlags];
     runCommandOrThrow(
       python,
@@ -688,6 +755,7 @@ module.exports = {
   ensureGles3Webgl2UniformBudgetPatch,
   ensureWebEmscriptenClockPatch,
   main,
+  mergeSconsFlags,
   resolveBuildProfile,
   resolveLtoMode,
   resolveWasmOptMode,

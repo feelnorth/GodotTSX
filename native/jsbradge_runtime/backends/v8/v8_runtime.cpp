@@ -279,6 +279,433 @@ uint64_t g_v8_active_isolate_count = 0;
 bool g_v8_platform_initialized = false;
 bool g_v8_platform_shutdown = false;
 
+bool is_ascii_whitespace(char ch) {
+  return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f';
+}
+
+bool is_utf8_encoding_label(const std::string &raw) {
+  size_t begin = 0;
+  size_t end = raw.size();
+  while (begin < end && is_ascii_whitespace(raw[begin])) begin += 1;
+  while (end > begin && is_ascii_whitespace(raw[end - 1])) end -= 1;
+  std::string normalized;
+  normalized.reserve(end - begin);
+  for (size_t i = begin; i < end; i += 1) {
+    char c = raw[i];
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
+    normalized.push_back(c);
+  }
+  return normalized == "utf-8" ||
+         normalized == "utf8" ||
+         normalized == "unicode-1-1-utf-8" ||
+         normalized == "unicode11utf8" ||
+         normalized == "unicode20utf8" ||
+         normalized == "x-unicode20utf8";
+}
+
+bool is_valid_utf8_bytes(const uint8_t *data, size_t len) {
+  size_t i = 0;
+  while (i < len) {
+    const uint8_t b0 = data[i];
+    if (b0 <= 0x7F) {
+      i += 1;
+      continue;
+    }
+    if (b0 >= 0xC2 && b0 <= 0xDF) {
+      if (i + 1 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      if ((b1 & 0xC0) != 0x80) return false;
+      i += 2;
+      continue;
+    }
+    if (b0 == 0xE0) {
+      if (i + 2 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      const uint8_t b2 = data[i + 2];
+      if (b1 < 0xA0 || b1 > 0xBF || (b2 & 0xC0) != 0x80) return false;
+      i += 3;
+      continue;
+    }
+    if ((b0 >= 0xE1 && b0 <= 0xEC) || b0 == 0xEE || b0 == 0xEF) {
+      if (i + 2 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      const uint8_t b2 = data[i + 2];
+      if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80) return false;
+      i += 3;
+      continue;
+    }
+    if (b0 == 0xED) {
+      if (i + 2 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      const uint8_t b2 = data[i + 2];
+      if (b1 < 0x80 || b1 > 0x9F || (b2 & 0xC0) != 0x80) return false;
+      i += 3;
+      continue;
+    }
+    if (b0 == 0xF0) {
+      if (i + 3 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      const uint8_t b2 = data[i + 2];
+      const uint8_t b3 = data[i + 3];
+      if (b1 < 0x90 || b1 > 0xBF || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) return false;
+      i += 4;
+      continue;
+    }
+    if (b0 >= 0xF1 && b0 <= 0xF3) {
+      if (i + 3 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      const uint8_t b2 = data[i + 2];
+      const uint8_t b3 = data[i + 3];
+      if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) return false;
+      i += 4;
+      continue;
+    }
+    if (b0 == 0xF4) {
+      if (i + 3 >= len) return false;
+      const uint8_t b1 = data[i + 1];
+      const uint8_t b2 = data[i + 2];
+      const uint8_t b3 = data[i + 3];
+      if (b1 < 0x80 || b1 > 0x8F || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) return false;
+      i += 4;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+void throw_v8_type_error(v8::Isolate *isolate, const char *message) {
+  isolate->ThrowException(
+      v8::Exception::TypeError(
+          v8::String::NewFromUtf8(isolate, message, v8::NewStringType::kNormal).ToLocalChecked()));
+}
+
+void throw_v8_range_error(v8::Isolate *isolate, const char *message) {
+  isolate->ThrowException(
+      v8::Exception::RangeError(
+          v8::String::NewFromUtf8(isolate, message, v8::NewStringType::kNormal).ToLocalChecked()));
+}
+
+void v8_text_encoder_ctor(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  v8::Isolate *isolate = info.GetIsolate();
+  if (!info.IsConstructCall()) {
+    throw_v8_type_error(isolate, "Failed to construct 'TextEncoder': Please use the 'new' operator.");
+    return;
+  }
+  info.GetReturnValue().Set(info.This());
+}
+
+void v8_text_encoder_encoding_getter(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  info.GetReturnValue().Set(v8::String::NewFromUtf8Literal(info.GetIsolate(), "utf-8"));
+}
+
+void v8_text_encoder_encode(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  v8::Isolate *isolate = info.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  if (info.Length() < 1 || info[0]->IsUndefined()) {
+    v8::Local<v8::ArrayBuffer> empty_ab = v8::ArrayBuffer::New(isolate, 0);
+    info.GetReturnValue().Set(v8::Uint8Array::New(empty_ab, 0, 0));
+    return;
+  }
+  v8::Local<v8::String> input_str;
+  if (!info[0]->ToString(context).ToLocal(&input_str)) {
+    return;
+  }
+  const size_t capacity = input_str->Utf8LengthV2(isolate);
+  if (capacity == 0) {
+    v8::Local<v8::ArrayBuffer> empty_ab = v8::ArrayBuffer::New(isolate, 0);
+    info.GetReturnValue().Set(v8::Uint8Array::New(empty_ab, 0, 0));
+    return;
+  }
+  v8::Local<v8::ArrayBuffer> ab = v8::ArrayBuffer::New(isolate, capacity);
+  void *raw_ptr = ab->Data();
+  const size_t written = raw_ptr != nullptr
+      ? input_str->WriteUtf8V2(
+            isolate,
+            static_cast<char *>(raw_ptr),
+            capacity,
+            v8::String::WriteFlags::kReplaceInvalidUtf8)
+      : 0;
+  info.GetReturnValue().Set(v8::Uint8Array::New(ab, 0, written));
+}
+
+void v8_text_encoder_encode_into(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  v8::Isolate *isolate = info.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  if (info.Length() < 2 || !info[1]->IsUint8Array()) {
+    throw_v8_type_error(isolate, "Failed to execute 'encodeInto' on 'TextEncoder': parameter 2 is not of type 'Uint8Array'.");
+    return;
+  }
+  v8::Local<v8::String> input_str = v8::String::Empty(isolate);
+  if (!info[0]->IsUndefined()) {
+    if (!info[0]->ToString(context).ToLocal(&input_str)) {
+      return;
+    }
+  }
+  v8::Local<v8::Uint8Array> dest = info[1].As<v8::Uint8Array>();
+  v8::Local<v8::ArrayBuffer> ab = dest->Buffer();
+  size_t written = 0;
+  size_t read = 0;
+  if (!ab->WasDetached()) {
+    const size_t byte_offset = dest->ByteOffset();
+    const size_t byte_len = dest->ByteLength();
+    const size_t ab_len = ab->ByteLength();
+    void *base_ptr = ab->Data();
+    if (base_ptr != nullptr && byte_len > 0 && byte_offset <= ab_len && byte_len <= ab_len - byte_offset) {
+      written = input_str->WriteUtf8V2(
+          isolate,
+          static_cast<char *>(base_ptr) + byte_offset,
+          byte_len,
+          v8::String::WriteFlags::kReplaceInvalidUtf8,
+          &read);
+    }
+  }
+  v8::Local<v8::Object> result = v8::Object::New(isolate);
+  (void)result->CreateDataProperty(
+      context,
+      v8::String::NewFromUtf8Literal(isolate, "read"),
+      v8::Number::New(isolate, static_cast<double>(read)));
+  (void)result->CreateDataProperty(
+      context,
+      v8::String::NewFromUtf8Literal(isolate, "written"),
+      v8::Number::New(isolate, static_cast<double>(written)));
+  info.GetReturnValue().Set(result);
+}
+
+constexpr int kTextDecoderFlagFatal = 1 << 0;
+constexpr int kTextDecoderFlagIgnoreBom = 1 << 1;
+
+bool read_text_decoder_flags(v8::Local<v8::Value> receiver, int &out_flags) {
+  if (!receiver->IsObject()) return false;
+  v8::Local<v8::Object> obj = receiver.As<v8::Object>();
+  if (obj->InternalFieldCount() < 1) return false;
+  v8::Local<v8::Value> slot = obj->GetInternalField(0).As<v8::Value>();
+  if (!slot->IsInt32()) return false;
+  out_flags = slot.As<v8::Int32>()->Value();
+  return true;
+}
+
+void v8_text_decoder_ctor(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  v8::Isolate *isolate = info.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  if (!info.IsConstructCall()) {
+    throw_v8_type_error(isolate, "Failed to construct 'TextDecoder': Please use the 'new' operator.");
+    return;
+  }
+  if (info.Length() >= 1 && !info[0]->IsUndefined()) {
+    v8::Local<v8::String> label_str;
+    if (!info[0]->ToString(context).ToLocal(&label_str)) {
+      return;
+    }
+    const size_t label_len = label_str->Utf8LengthV2(isolate);
+    std::string label(label_len, '\0');
+    if (label_len > 0) {
+      label_str->WriteUtf8V2(
+          isolate,
+          label.data(),
+          label_len,
+          v8::String::WriteFlags::kReplaceInvalidUtf8);
+    }
+    if (!is_utf8_encoding_label(label)) {
+      throw_v8_range_error(isolate, "Failed to construct 'TextDecoder': The encoding label provided is not supported.");
+      return;
+    }
+  }
+  int flags = 0;
+  if (info.Length() >= 2 && !info[1]->IsUndefined() && !info[1]->IsNull()) {
+    if (!info[1]->IsObject()) {
+      throw_v8_type_error(isolate, "Failed to construct 'TextDecoder': The provided value is not of type 'TextDecoderOptions'.");
+      return;
+    }
+    v8::Local<v8::Object> opts = info[1].As<v8::Object>();
+    v8::Local<v8::Value> fatal_val;
+    if (!opts->Get(context, v8::String::NewFromUtf8Literal(isolate, "fatal")).ToLocal(&fatal_val)) {
+      return;
+    }
+    if (fatal_val->BooleanValue(isolate)) flags |= kTextDecoderFlagFatal;
+    v8::Local<v8::Value> bom_val;
+    if (!opts->Get(context, v8::String::NewFromUtf8Literal(isolate, "ignoreBOM")).ToLocal(&bom_val)) {
+      return;
+    }
+    if (bom_val->BooleanValue(isolate)) flags |= kTextDecoderFlagIgnoreBom;
+  }
+  info.This()->SetInternalField(0, v8::Int32::New(isolate, flags));
+  info.GetReturnValue().Set(info.This());
+}
+
+void v8_text_decoder_encoding_getter(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  int flags = 0;
+  if (!read_text_decoder_flags(info.This(), flags)) {
+    throw_v8_type_error(info.GetIsolate(), "Illegal invocation");
+    return;
+  }
+  (void)flags;
+  info.GetReturnValue().Set(v8::String::NewFromUtf8Literal(info.GetIsolate(), "utf-8"));
+}
+
+void v8_text_decoder_fatal_getter(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  int flags = 0;
+  if (!read_text_decoder_flags(info.This(), flags)) {
+    throw_v8_type_error(info.GetIsolate(), "Illegal invocation");
+    return;
+  }
+  info.GetReturnValue().Set((flags & kTextDecoderFlagFatal) != 0);
+}
+
+void v8_text_decoder_ignore_bom_getter(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  int flags = 0;
+  if (!read_text_decoder_flags(info.This(), flags)) {
+    throw_v8_type_error(info.GetIsolate(), "Illegal invocation");
+    return;
+  }
+  info.GetReturnValue().Set((flags & kTextDecoderFlagIgnoreBom) != 0);
+}
+
+void v8_text_decoder_decode(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  v8::Isolate *isolate = info.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  int flags = 0;
+  if (!read_text_decoder_flags(info.This(), flags)) {
+    throw_v8_type_error(isolate, "Illegal invocation");
+    return;
+  }
+  if (info.Length() >= 2 && !info[1]->IsUndefined() && !info[1]->IsNull()) {
+    if (!info[1]->IsObject()) {
+      throw_v8_type_error(isolate, "Failed to execute 'decode' on 'TextDecoder': parameter 2 is not of type 'TextDecodeOptions'.");
+      return;
+    }
+    v8::Local<v8::Value> stream_val;
+    if (!info[1].As<v8::Object>()
+             ->Get(context, v8::String::NewFromUtf8Literal(isolate, "stream"))
+             .ToLocal(&stream_val)) {
+      return;
+    }
+  }
+  if (info.Length() < 1 || info[0]->IsUndefined() || info[0]->IsNull()) {
+    info.GetReturnValue().Set(v8::String::Empty(isolate));
+    return;
+  }
+
+  std::array<uint8_t, 64> inline_storage{};
+  const uint8_t *ptr = nullptr;
+  size_t len = 0;
+  if (info[0]->IsArrayBufferView()) {
+    v8::Local<v8::ArrayBufferView> view = info[0].As<v8::ArrayBufferView>();
+    v8::MemorySpan<uint8_t> span =
+        view->GetContents(v8::MemorySpan<uint8_t>(inline_storage.data(), inline_storage.size()));
+    ptr = span.data();
+    len = span.size();
+  } else if (info[0]->IsArrayBuffer()) {
+    v8::Local<v8::ArrayBuffer> ab = info[0].As<v8::ArrayBuffer>();
+    if (!ab->WasDetached()) {
+      ptr = static_cast<const uint8_t *>(ab->Data());
+      len = ab->ByteLength();
+    }
+  } else if (info[0]->IsSharedArrayBuffer()) {
+    v8::Local<v8::SharedArrayBuffer> sab = info[0].As<v8::SharedArrayBuffer>();
+    ptr = static_cast<const uint8_t *>(sab->Data());
+    len = sab->ByteLength();
+  } else {
+    throw_v8_type_error(isolate, "Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
+    return;
+  }
+
+  if (ptr == nullptr || len == 0) {
+    info.GetReturnValue().Set(v8::String::Empty(isolate));
+    return;
+  }
+  if (len > size_t(std::numeric_limits<int>::max())) {
+    throw_v8_range_error(isolate, "Failed to execute 'decode' on 'TextDecoder': Input exceeds maximum supported length.");
+    return;
+  }
+  const bool fatal = (flags & kTextDecoderFlagFatal) != 0;
+  const bool ignore_bom = (flags & kTextDecoderFlagIgnoreBom) != 0;
+  if (fatal && !is_valid_utf8_bytes(ptr, len)) {
+    throw_v8_type_error(isolate, "Failed to execute 'decode' on 'TextDecoder': The encoded data was not valid for encoding utf-8.");
+    return;
+  }
+  if (!ignore_bom && len >= 3 && ptr[0] == 0xEF && ptr[1] == 0xBB && ptr[2] == 0xBF) {
+    ptr += 3;
+    len -= 3;
+  }
+  if (len == 0) {
+    info.GetReturnValue().Set(v8::String::Empty(isolate));
+    return;
+  }
+  v8::Local<v8::String> decoded;
+  if (v8::String::NewFromUtf8(
+          isolate,
+          reinterpret_cast<const char *>(ptr),
+          v8::NewStringType::kNormal,
+          static_cast<int>(len))
+          .ToLocal(&decoded)) {
+    info.GetReturnValue().Set(decoded);
+  }
+}
+
+void install_v8_utf8_text_codec(v8::Isolate *isolate, v8::Local<v8::Context> context) {
+  if (isolate == nullptr || context.IsEmpty()) return;
+  v8::Local<v8::Object> global = context->Global();
+
+  auto install_if_missing = [&](const char *name, v8::Local<v8::Function> ctor) {
+    v8::Local<v8::String> key =
+        v8::String::NewFromUtf8(isolate, name, v8::NewStringType::kInternalized).ToLocalChecked();
+    bool has_own = false;
+    if (global->HasOwnProperty(context, key).To(&has_own) && has_own) {
+      return;
+    }
+    (void)global->DefineOwnProperty(context, key, ctor, v8::DontEnum);
+  };
+
+  {
+    v8::Local<v8::FunctionTemplate> encoder_tpl = v8::FunctionTemplate::New(isolate, v8_text_encoder_ctor);
+    encoder_tpl->SetClassName(v8::String::NewFromUtf8Literal(isolate, "TextEncoder"));
+    v8::Local<v8::ObjectTemplate> proto_tpl = encoder_tpl->PrototypeTemplate();
+    proto_tpl->SetAccessorProperty(
+        v8::String::NewFromUtf8Literal(isolate, "encoding"),
+        v8::FunctionTemplate::New(isolate, v8_text_encoder_encoding_getter),
+        v8::Local<v8::FunctionTemplate>(),
+        static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum));
+    proto_tpl->Set(
+        v8::String::NewFromUtf8Literal(isolate, "encode"),
+        v8::FunctionTemplate::New(isolate, v8_text_encoder_encode),
+        v8::DontEnum);
+    proto_tpl->Set(
+        v8::String::NewFromUtf8Literal(isolate, "encodeInto"),
+        v8::FunctionTemplate::New(isolate, v8_text_encoder_encode_into),
+        v8::DontEnum);
+    v8::Local<v8::Function> encoder_ctor;
+    if (encoder_tpl->GetFunction(context).ToLocal(&encoder_ctor)) {
+      install_if_missing("TextEncoder", encoder_ctor);
+    }
+  }
+
+  {
+    v8::Local<v8::FunctionTemplate> decoder_tpl = v8::FunctionTemplate::New(isolate, v8_text_decoder_ctor);
+    decoder_tpl->SetClassName(v8::String::NewFromUtf8Literal(isolate, "TextDecoder"));
+    decoder_tpl->InstanceTemplate()->SetInternalFieldCount(1);
+    v8::Local<v8::ObjectTemplate> proto_tpl = decoder_tpl->PrototypeTemplate();
+    auto define_ro_getter = [&](const char *prop_name, v8::FunctionCallback getter) {
+      proto_tpl->SetAccessorProperty(
+          v8::String::NewFromUtf8(isolate, prop_name, v8::NewStringType::kInternalized).ToLocalChecked(),
+          v8::FunctionTemplate::New(isolate, getter),
+          v8::Local<v8::FunctionTemplate>(),
+          static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontEnum));
+    };
+    define_ro_getter("encoding", v8_text_decoder_encoding_getter);
+    define_ro_getter("fatal", v8_text_decoder_fatal_getter);
+    define_ro_getter("ignoreBOM", v8_text_decoder_ignore_bom_getter);
+    proto_tpl->Set(
+        v8::String::NewFromUtf8Literal(isolate, "decode"),
+        v8::FunctionTemplate::New(isolate, v8_text_decoder_decode),
+        v8::DontEnum);
+    v8::Local<v8::Function> decoder_ctor;
+    if (decoder_tpl->GetFunction(context).ToLocal(&decoder_ctor)) {
+      install_if_missing("TextDecoder", decoder_ctor);
+    }
+  }
+}
+
 #if JSBRADGE_ENABLE_TEST_PROBES
 struct V8GcProbeState {
   uint64_t prologue_count = 0;
@@ -778,6 +1205,15 @@ bool V8Runtime::initialize() {
     return false;
   }
   try {
+    {
+      auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+      v8::Isolate::Scope isolate_scope(v8_isolate);
+      v8::HandleScope handle_scope(v8_isolate);
+      v8::Local<v8::Context> local_context =
+          static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+      v8::Context::Scope context_scope(local_context);
+      install_v8_utf8_text_codec(v8_isolate, local_context);
+    }
     v8_native_trace("initialize:console-capture-before");
     inject_console_capture();
   } catch (...) {
